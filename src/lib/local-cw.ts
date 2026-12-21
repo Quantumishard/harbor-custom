@@ -298,6 +298,15 @@ export function localCwEntryMerged(
   return priv.t >= shared.t ? priv : shared;
 }
 
+function localClearKeys(ownerId?: string): Set<string> {
+  // Match listLocalCwMerged: a shared row may also have a private checkpoint.
+  const keys = new Set([storeKey(true, ownerId)]);
+  if (!ownerId && privateCwProfileId()) return keys;
+  keys.add(storeKey(false, ownerId));
+  if (!isNuvioProviderActive() && !ownerId?.startsWith("nuvio-")) keys.add(LEGACY_KEY);
+  return keys;
+}
+
 export function clearLocalCw(
   id: string,
   ownerOrOptions?: string | { acknowledged?: boolean },
@@ -306,23 +315,9 @@ export function clearLocalCw(
   const ownerId = typeof ownerOrOptions === "string" ? ownerOrOptions : undefined;
   const acknowledged =
     typeof ownerOrOptions === "object" ? ownerOrOptions.acknowledged : options.acknowledged;
-  const isNuvio = isNuvioProviderActive() || (ownerId != null && ownerId.startsWith("nuvio-"));
-  const targetKeys = new Set<string>();
-  if (isNuvio) {
-    const eff = effectiveOwner(ownerId) || `nuvio-${getNuvioActiveSlot()}`;
-    targetKeys.add(storeKey(false, eff));
-    targetKeys.add(storeKey(true, eff));
-  } else {
-    if (ownerId) {
-      targetKeys.add(storeKey(true, ownerId));
-      targetKeys.add(storeKey(false, ownerId));
-    } else {
-      targetKeys.add(storeKey(!!privateCwProfileId()));
-    }
-    targetKeys.add(LEGACY_KEY);
-  }
+  const targetKeys = localClearKeys(ownerId);
   const cleanId = id.replace(/^(series|movie|tmdb):/, "").trim();
-  const idVariants = new Set([id, cleanId, `tmdb:${cleanId}`, `series:${cleanId}`]);
+  const idVariants = new Set([id, cleanId, `tmdb:${cleanId}`, `series:${cleanId}`, `movie:${cleanId}`]);
   let changed = false;
   for (const key of targetKeys) {
     const all = readAll(key);
@@ -344,21 +339,7 @@ export function clearLocalCw(
 
 /** Clear many continue-watching rows with one write per store and one notification. */
 export function clearLocalCwBatch(ids: string[], ownerId?: string): void {
-  const isNuvio = isNuvioProviderActive() || (ownerId != null && ownerId.startsWith("nuvio-"));
-  const targetKeys = new Set<string>();
-  if (isNuvio) {
-    const eff = effectiveOwner(ownerId) || `nuvio-${getNuvioActiveSlot()}`;
-    targetKeys.add(storeKey(false, eff));
-    targetKeys.add(storeKey(true, eff));
-  } else {
-    if (ownerId) {
-      targetKeys.add(storeKey(true, ownerId));
-      targetKeys.add(storeKey(false, ownerId));
-    } else {
-      targetKeys.add(storeKey(!!privateCwProfileId()));
-    }
-    targetKeys.add(LEGACY_KEY);
-  }
+  const targetKeys = localClearKeys(ownerId);
 
   const validVariants = new Set<string>();
   for (const id of ids) {
@@ -368,6 +349,7 @@ export function clearLocalCwBatch(ids: string[], ownerId?: string): void {
     validVariants.add(cleanId);
     validVariants.add(`tmdb:${cleanId}`);
     validVariants.add(`series:${cleanId}`);
+    validVariants.add(`movie:${cleanId}`);
   }
   if (validVariants.size === 0) return;
 
@@ -440,9 +422,7 @@ export function clearAllNuvioLocalCw(): void {
 }
 
 export function clearAllLocalCw(ownerId?: string): void {
-  const keys = ownerId
-    ? [storeKey(true, ownerId), storeKey(false, ownerId)]
-    : [storeKey(!!privateCwProfileId())];
+  const keys = localClearKeys(ownerId);
   let changed = false;
   for (const key of keys) {
     const all = readAll(key);

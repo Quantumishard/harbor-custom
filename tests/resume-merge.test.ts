@@ -154,3 +154,13 @@ test("merged resume loop parses the unchanged profile roster and stored sources 
   assert.equal(h.api.readResumeMs("tt77", 1, 1), 1_000);
   assert.equal(h.parses, 4, "roster cache invalidates when the active profile changes");
 });
+
+test("clearing merged resume removes both copies of only the selected episode", () => {
+  const h = harness();
+  const rows = { "tt1|s1e1": { ms: 100, t: 1 }, "tt1|s1e2": { ms: 200, t: 2 } };
+  seed(h, rows, rows);
+  assert.equal(h.api.readResumeMs("tt1", 1, 1), 100);
+  h.api.clearResume("tt1", 1, 1);
+  assert.equal(h.api.readResumeMs("tt1", 1, 1), 0);
+  assert.equal(h.api.readResumeMs("tt1", 1, 2), 200);
+});

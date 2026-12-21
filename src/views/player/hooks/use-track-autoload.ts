@@ -409,6 +409,7 @@ export function useTrackAutoload(params: {
       }
       const base = {
         src,
+        allowForcedFallback: subtitlePolicy === "english",
         settings,
         addons: readyAddons,
         langs,
@@ -581,6 +582,7 @@ export function useTrackAutoload(params: {
     resolvedImdbId,
     resolvedImdbVerified,
     resolutionSettled,
+    subtitlePolicy,
     src,
     snap.audioTracks.length,
     snap.durationSec,
@@ -1021,6 +1023,7 @@ export function useTrackAutoload(params: {
             ? { ...settings, forcedSubsWhenNativeAudio: false, preferEmbeddedSubs: true }
             : settings,
           allow,
+          subtitlePolicy === "english",
         );
         if (want) {
           if (want.id !== current?.id) bridgeRef.current?.setSubtitleTrack(want.id, "automatic");

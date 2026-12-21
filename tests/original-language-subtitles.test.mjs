@@ -122,7 +122,7 @@ test("external English is selected when no embedded English exists", () => {
   assert.deepEqual(runTrackEffect({ original: "fr", tracks }), ["download"]);
 });
 
-test("a foreign original does not enable a non-English or forced-only track", () => {
+test("a foreign original falls back to forced English over a different language", () => {
   assert.deepEqual(
     runTrackEffect({
       original: "ko",
@@ -131,8 +131,32 @@ test("a foreign original does not enable a non-English or forced-only track", ()
         { id: "forced", lang: "en", forced: true },
       ],
     }),
-    [null],
+    ["forced"],
   );
+});
+
+test("forced labels and prepared foreign-only tracks are fallbacks only", () => {
+  for (const fallback of [
+    { id: "forced", lang: "eng", title: "English (Forced)" },
+    {
+      id: "forced",
+      lang: "en",
+      external: true,
+      prepared: true,
+      foreignOnly: true,
+      autoSelectionEligible: true,
+    },
+  ]) {
+    assert.deepEqual(runTrackEffect({ original: "zh", tracks: [fallback] }), ["forced"]);
+    assert.deepEqual(
+      runTrackEffect({ original: "zh", tracks: [fallback, { id: "full", lang: "en" }] }),
+      ["full"],
+    );
+    assert.deepEqual(
+      runTrackEffect({ original: "zh", tracks: [{ ...fallback, timingStatus: "invalid" }] }),
+      [],
+    );
+  }
 });
 
 test("manual subtitle selections stay in control for both English and foreign originals", () => {

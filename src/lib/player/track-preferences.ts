@@ -3,10 +3,7 @@ import type { Settings } from "@/lib/settings";
 import type { PlayerSource, TrackInfo } from "./bridge";
 import { readPlayerPrefs, type PerShowPrefs } from "@/lib/player-prefs";
 import { isKnownLanguage, langScore, normalizeLang, pickBestTrack } from "@/lib/subtitles/language";
-import {
-  isAutoSelectableSubtitleTrack,
-  pickDesiredSubtitleTrack,
-} from "@/lib/subtitles/track-selection";
+import { pickDesiredSubtitleTrack } from "@/lib/subtitles/track-selection";
 import {
   readRememberedSub,
   rememberedSubAppliesToStream,
@@ -24,10 +21,6 @@ function blockWords(s: Settings): string[] {
 function trackMatchesWords(t: { title?: string; label?: string }, words: string[]): boolean {
   const hay = `${t.title ?? ""} ${t.label ?? ""}`.toLowerCase();
   return words.some((w) => hay.includes(w));
-}
-
-function isForcedTrack(t: { title?: string; label?: string }): boolean {
-  return /\bforced\b/i.test(`${t.title ?? ""} ${t.label ?? ""}`);
 }
 
 export function subsOffFor(prefs: PerShowPrefs | null, s: Settings): boolean {
@@ -117,14 +110,19 @@ export function pickAutomaticSubtitle(
   langs: string[],
   settings: Settings,
   allow: (tracks: TrackInfo[]) => TrackInfo[],
+  foreignOriginal = false,
 ) {
   const nativeAudio =
     settings.forcedSubsWhenNativeAudio && audio != null && langScore(audio.lang ?? "", langs) >= 0;
-  return nativeAudio
-    ? (tracks
-        .filter((t) => isForcedTrack(t) && isAutoSelectableSubtitleTrack(t))
-        .sort((a, b) => langScore(b.lang ?? "", langs) - langScore(a.lang ?? "", langs))[0] ?? null)
-    : pickDesiredSubtitleTrack(allow(tracks), langs, settings.preferEmbeddedSubs);
+  const candidates = allow(tracks);
+  if (nativeAudio) {
+    return pickDesiredSubtitleTrack(candidates, langs, settings.preferEmbeddedSubs, true);
+  }
+  const full = pickDesiredSubtitleTrack(candidates, langs, settings.preferEmbeddedSubs);
+  const language = normalizeLang(audio?.lang ?? "");
+  const foreignAudio = language && language !== "und" && langScore(language, langs) < 0;
+  if (full || !(foreignOriginal || foreignAudio)) return full;
+  return pickDesiredSubtitleTrack(candidates, langs, settings.preferEmbeddedSubs, true);
 }
 
 export function pickPreferredAudio(tracks: TrackInfo[], languages: string[]) {

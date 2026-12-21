@@ -152,15 +152,19 @@ export function rankSubtitleCandidates(
   results: SubResult[],
   preferredLangs: string[],
   hints?: StreamHints,
+  allowForcedFallback = false,
 ): SubResult[] {
   return results
     .filter((result) => !isGeneratedLangLabel(result.lang))
     .filter((result) => preferredLangs.length === 0 || langScore(result.lang, preferredLangs) >= 0)
-    .filter((result) => !result.forced && !result.foreignOnly)
+    .filter((result) => allowForcedFallback || (!result.forced && !result.foreignOnly))
     .filter((result) => !explicitEpisodeMismatch(result, hints))
     .filter((result) => streamMatchDetail(result, hints).confidence !== "incompatible")
     .slice()
     .sort((a, b) => {
+      const forcedDelta =
+        Number(!!(a.forced || a.foreignOnly)) - Number(!!(b.forced || b.foreignOnly));
+      if (forcedDelta) return forcedDelta;
       const movieHash = Number(b.hash === "moviehash") - Number(a.hash === "moviehash");
       if (movieHash !== 0) return movieHash;
 

@@ -835,3 +835,11 @@ test("legacy Simkl-only dismissals migrate before the shared store consumes them
   h.setPrivateProfile("alice");
   assert.equal(h.api.isCwDismissed(item("simkl")), true);
 });
+
+test("signed-out individual dismissal clears the local card without cloud writes", () => {
+  const h = harness();
+  const local = { ...item(), _id: "tt100", local: true, external: undefined };
+  h.api.dismissCw(local, null);
+  assert.deepEqual(h.localClears.map(([id]) => id), ["tt100"]);
+  assert.equal(h.cloudWrites.length, 0);
+});

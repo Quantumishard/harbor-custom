@@ -41,31 +41,31 @@ export function Catalogs({ active = true }: { active?: boolean }) {
   useScrollMemory("catalogs", scrollRef, active);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void listBrowseCatalogs(authKey, { pluginRows: settings.pluginsOutsideTab }).then((list) => {
-      if (cancelled) return;
-      setCatalogs(list);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [authKey, settings.pluginsOutsideTab, source, activeProfile?.id]);
-
-  // A plugin's own catalogs arrive after its runtime is up, which is later than the addons.
-  useEffect(() => {
-    let cancelled = false;
-    const stop = subscribeBrowseCatalogs(() => {
+    if (!active) return;
+    let generation = 0;
+    const refresh = () => {
+      const request = ++generation;
       void listBrowseCatalogs(authKey, { pluginRows: settings.pluginsOutsideTab }).then((list) => {
-        if (!cancelled) setCatalogs(list);
+        if (request !== generation) return;
+        setCatalogs(list);
+        setLoading(false);
       });
-    });
-    return () => {
-      cancelled = true;
-      stop();
     };
-  }, [authKey, settings.pluginsOutsideTab, source, activeProfile?.id]);
+    refresh();
+    const stop = subscribeBrowseCatalogs(refresh);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 120_000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("harbor:addons-changed", refresh);
+    return () => {
+      generation++;
+      stop();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("harbor:addons-changed", refresh);
+    };
+  }, [active, authKey, settings.pluginsOutsideTab, source, activeProfile?.id]);
 
   const pinned = settings.catalogsPinned ?? [];
   const hidden = settings.catalogsHidden ?? [];

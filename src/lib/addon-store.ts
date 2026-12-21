@@ -406,6 +406,8 @@ function validateManifest(
     return { ok: false, error: "Manifest is missing an `id`." };
   if (typeof obj.name !== "string" || obj.name.length === 0)
     return { ok: false, error: "Manifest is missing a `name`." };
+  if (obj.catalogs !== undefined && !Array.isArray(obj.catalogs))
+    return { ok: false, error: "Invalid manifest catalogs." };
   return { ok: true, manifest: obj as Addon["manifest"] };
 }
 
@@ -430,7 +432,10 @@ async function fetchManifestUncached(transportUrl: string): Promise<Addon["manif
   // rejects outright ("blocked internal target"). The URL came from the user, so
   // it may reach the local network — public URLs keep the DNS-rebinding guard.
   const doFetch = isLocalNetworkUrl(transportUrl) ? safeFetchLocal : fetch;
-  const res = await doFetch(transportUrl, { headers: { Accept: "application/json" } });
+  const res = await doFetch(transportUrl, {
+    cache: "no-store",
+    headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+  });
   if (!res.ok) {
     const error = new Error(`Manifest fetch failed (HTTP ${res.status}). Check the URL.`);
     if (res.status === 429) {
@@ -598,7 +603,9 @@ export async function fetchInstalledAddons(): Promise<Addon[]> {
     }
     try {
       const manifest = await fetchManifestAt(entry.transportUrl);
-      const updated = loadInstalled().map((e) => (e.id === entry.id ? { ...e, manifest } : e));
+      const updated = loadInstalled().map((e) =>
+        e.transportUrl === entry.transportUrl ? { ...e, manifest } : e,
+      );
       saveInstalled(updated);
       return { manifest, transportUrl: entry.transportUrl };
     } catch {

@@ -302,3 +302,27 @@ test("cut reviews load their full text from the review body", async () => {
   const result = await client.fetchLetterboxdReviewsDirect("tt0120791", 1, "popular");
   assert.equal(result.reviews[0]!.text, "The start of a long review and the rest of it.");
 });
+
+test("Super 8 keeps its canonical slug even without reviews and retries a temporary error", async () => {
+  let redirects = 0;
+  const client = loadClient(async (url) => {
+    if (url.endsWith("/imdb/tt1650062/")) {
+      if (++redirects === 1) return new Response("", { status: 503 });
+      return new Response('<a href="https://letterboxd.com/film/other/"></a><link href="https://letterboxd.com/film/super-8/" rel="canonical">');
+    }
+    return new Response("", { status: 403 });
+  });
+  const result = await client.fetchLetterboxdReviewsDirect("tt1650062");
+  assert.equal(result.filmSlug, "super-8");
+  assert.deepEqual(result.reviews, []);
+  assert.equal(redirects, 2);
+});
+
+test("an empty first review page still uses popular reviews from the film", async () => {
+  const client = loadClient(async (url) =>
+    url.includes("/imdb/") ? filmPage(review("a", "★★★", "Fine")) : new Response("<html></html>"),
+  );
+  const result = await client.fetchLetterboxdReviewsDirect("tt0120791");
+  assert.equal(result.source, "film-page");
+  assert.equal(result.reviews[0]?.author, "a");
+});

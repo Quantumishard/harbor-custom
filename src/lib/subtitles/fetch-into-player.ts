@@ -62,6 +62,7 @@ export type SubFetchParams = {
   bridge: PlayerBridge;
   src: PlayerSrc;
   settings: Settings;
+  allowForcedFallback?: boolean;
   addons: Addon[];
   langs: string[];
   searchImdbId: string | null | undefined;
@@ -355,9 +356,12 @@ export async function fetchSubtitlesIntoPlayer(
   if (!p.isActive()) return { added: 0, found: results.length, hints, selected: null, generated };
 
   if (!deep) {
-    const rankedAuto = rankSubtitleCandidates(results, p.langs, hints).filter(
-      (result) => !attemptedUrls.has(result.url),
-    );
+    const rankedAuto = rankSubtitleCandidates(
+      results,
+      p.langs,
+      hints,
+      p.allowForcedFallback,
+    ).filter((result) => !attemptedUrls.has(result.url));
     const preparedResults = await prepareRankedSubtitleCandidates(
       rankedAuto,
       (result) =>
@@ -414,6 +418,7 @@ export async function fetchSubtitlesIntoPlayer(
       rerankEntries.map(({ candidate }) => candidate),
       p.langs,
       hints,
+      p.allowForcedFallback,
     ).forEach((candidate, rank) => {
       const item = itemByCandidate.get(candidate);
       if (item) selectionRank.set(item, rank);

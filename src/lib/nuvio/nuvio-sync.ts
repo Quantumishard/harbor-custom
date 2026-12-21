@@ -2937,6 +2937,16 @@ export async function pullAddonsFromNuvio(
 }
 
 const NUVIO_MANIFEST_CACHE_PREFIX = "harbor.nuvio.manifest_cache.v1.";
+// Disk entries (including v1 entries without timestamps) are offline fallbacks only.
+// Revalidate on each launch and after changes, then share successful reads briefly.
+const verifiedAt = new Map<string, number>();
+let manifestEpoch = 0;
+if (typeof window !== "undefined") {
+  window.addEventListener("harbor:addons-changed", () => {
+    manifestEpoch++;
+    verifiedAt.clear();
+  });
+}
 const inflightAddonFetch = new Map<string, Promise<Addon[]>>();
 
 function getCachedNuvioManifest(url: string): Addon["manifest"] | null {
@@ -2945,7 +2955,12 @@ function getCachedNuvioManifest(url: string): Addon["manifest"] | null {
       typeof localStorage !== "undefined"
         ? localStorage.getItem(`${NUVIO_MANIFEST_CACHE_PREFIX}${url}`)
         : null;
-    return raw ? JSON.parse(raw) : null;
+    const value = raw ? JSON.parse(raw) : null;
+    return typeof value?.id === "string" &&
+      typeof value.name === "string" &&
+      (value.catalogs === undefined || Array.isArray(value.catalogs))
+      ? value
+      : null;
   } catch {
     return null;
   }
@@ -2955,6 +2970,7 @@ function setCachedNuvioManifest(url: string, manifest: Addon["manifest"]): void 
   try {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(`${NUVIO_MANIFEST_CACHE_PREFIX}${url}`, JSON.stringify(manifest));
+      verifiedAt.set(url, Date.now());
     }
   } catch {}
 }
@@ -2992,13 +3008,15 @@ export function fetchNuvioAddons(harborProfileId?: string | number): Promise<Add
     const addons: Addon[] = await Promise.all(
       activeItems.map(async (n): Promise<Addon> => {
         const cached = getCachedNuvioManifest(n.url);
-        if (cached) {
+        const epoch = manifestEpoch;
+        const age = Date.now() - (verifiedAt.get(n.url) ?? -Infinity);
+        if (cached && age >= 0 && age < 60_000) {
           return {
             transportUrl: n.url,
             manifest: cached,
           };
         }
-        let manifest: Addon["manifest"] = {
+        let manifest: Addon["manifest"] = cached ?? {
           id: n.url,
           name: n.name || "Addon",
         };
@@ -3006,7 +3024,7 @@ export function fetchNuvioAddons(harborProfileId?: string | number): Promise<Add
           const fetched = await fetchManifestAt(n.url);
           if (fetched) {
             manifest = fetched;
-            setCachedNuvioManifest(n.url, fetched);
+            if (epoch === manifestEpoch) setCachedNuvioManifest(n.url, fetched);
           }
         } catch {}
         return {

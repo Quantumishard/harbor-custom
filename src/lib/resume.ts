@@ -41,7 +41,7 @@ function resumeTargetKeys(rawOwner?: string): string[] {
     return [`${PRIVATE_PREFIX}${acc}.${eff}`];
   }
   if (eff) return [KEY, PRIVATE_PREFIX + eff];
-  return [readKey()];
+  return mergedReadKeys();
 }
 
 function readKey(ownerId?: string): string {

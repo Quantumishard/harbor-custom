@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import ts from "typescript";
 
 type Result = {
+  filmSlug?: string;
   reviews: { text: string; author: string; url: string; lang: string; rating: null; date: null }[];
   hasNext: boolean;
   source: string;
@@ -54,6 +55,7 @@ test("a slow answer for an earlier request never replaces the latest one's revie
     HTMLElement: dom.window.HTMLElement,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
+  const opened: string[] = [];
   const pending = new Map<string, ReturnType<typeof deferred>>();
   const icon = () => null;
   const mocks: Record<string, unknown> = {
@@ -74,7 +76,7 @@ test("a slow answer for an earlier request never replaces the latest one's revie
       },
       fetchLetterboxdFriendsReviews: async () => [],
     },
-    "@/lib/window": { openUrl: () => {} },
+    "@/lib/window": { openUrl: (url: string) => opened.push(url) },
     "@/lib/i18n": { useT: () => (text: string) => text, useUiLanguage: () => "en", LANGUAGES: [] },
     "@/lib/settings": { useSettings: () => ({ settings: { blurComments: false } }) },
     "./review-translation": {
@@ -137,10 +139,19 @@ test("a slow answer for an earlier request never replaces the latest one's revie
   await React.act(async () => pending.get("tt3:longest")!.resolve(emptyAnswer));
   assert.equal(chip("All reviews"), undefined, "the previous film's Letterboxd link was cleared");
 
+  chip("View on Letterboxd")!.click();
+  assert.equal(opened.at(-1), "https://letterboxd.com/imdb/tt3/");
+  await show("tt1650062");
+  await React.act(async () =>
+    pending.get("tt1650062:longest")!.resolve({ ...emptyAnswer, filmSlug: "super-8" }),
+  );
+  chip("View on Letterboxd")!.click();
+  assert.equal(opened.at(-1), "https://letterboxd.com/film/super-8/reviews/");
+
   // Unmounting retires anything still in flight.
   await React.act(async () => chip("Lowest rated")!.click());
   await React.act(async () => root.unmount());
-  await React.act(async () => pending.get("tt3:lowest")!.resolve(answer("lowest")));
+  await React.act(async () => pending.get("tt1650062:lowest")!.resolve(answer("lowest")));
   assert.ok(!text().includes("lowest review"));
 });
 

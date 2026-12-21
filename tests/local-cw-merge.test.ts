@@ -151,3 +151,24 @@ test("localCwEntryMerged returns the newest checkpoint per id", () => {
   assert.equal(h.api.localCwEntryMerged("tt1", false)?.positionMs, 10);
   assert.equal(h.api.localCwEntryMerged("missing", false), null);
 });
+
+test("signed-out removal and Clear All survive a fresh read of both visible stores", () => {
+  const h = harness();
+  seed(h, { shared: [entry("tt1", 1000)], private: [entry("tt1", 2000), entry("tt2", 3000)] });
+  seed(h, { private: [entry("tt1", 4000)] }, "b");
+  h.api.clearLocalCw("tt1");
+  const fresh = harness();
+  for (const [k, v] of h.data) fresh.data.set(k, v);
+  assert.deepEqual(fresh.api.listLocalCwMerged().map((e: Entry) => e.id), ["tt2"]);
+  fresh.api.clearAllLocalCw();
+  assert.deepEqual(fresh.api.listLocalCwMerged(), []);
+  assert.ok(JSON.parse(fresh.data.get(PRIVATE_PREFIX + "b")!).tt1);
+});
+
+test("private batch removal leaves the shared row intact", () => {
+  const h = harness({ privateId: "a" });
+  seed(h, { shared: [entry("tt1", 1000)], private: [entry("tt1", 2000)] });
+  h.api.clearLocalCwBatch(["tt1"]);
+  assert.deepEqual(h.api.listLocalCwMerged(), []);
+  assert.ok(JSON.parse(h.data.get(SHARED_PREFIX + "a")!).tt1);
+});

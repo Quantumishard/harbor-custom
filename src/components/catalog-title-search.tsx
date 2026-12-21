@@ -9,9 +9,11 @@ export function CatalogTitleSearch({
   catalog,
   genre,
   onApply,
+  sortedFetcher,
 }: {
   catalog: BrowseCatalog;
   genre: string | null;
+  sortedFetcher?: Fetcher;
   onApply: (fetcher: Fetcher) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -19,7 +21,7 @@ export function CatalogTitleSearch({
   const [message, setMessage] = useState("");
   const revision = useRef(0);
   const index = useRef<CatalogTitleIndex | null>(null);
-  index.current ??= new CatalogTitleIndex(browseFetcher(catalog, genre));
+  index.current ??= new CatalogTitleIndex(sortedFetcher ?? browseFetcher(catalog, genre));
   useEffect(
     () => () => {
       revision.current++;
@@ -59,7 +61,7 @@ export function CatalogTitleSearch({
     setBusy(false);
     setQuery("");
     setMessage("");
-    onApply(browseFetcher(catalog, genre));
+    onApply(sortedFetcher ?? browseFetcher(catalog, genre));
   };
 
   return (

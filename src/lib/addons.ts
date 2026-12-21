@@ -335,6 +335,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response
     allowDirectHost(url);
     return await fetch(url, {
       signal: ac.signal,
+      cache: "no-store",
       headers: al ? { "Accept-Language": al } : undefined,
     });
   } catch {
@@ -450,7 +451,7 @@ export function withDebridKeys(addons: Addon[], keys: DebridKeySet): Addon[] {
 // gatherCatalogAddons call (home, anime, detail, search, library) re-fetched each
 // of their manifests. Only this read-only merge shares the result for a while;
 // install, configure and refresh flows keep calling fetchManifestAt directly.
-const MANIFEST_TTL_MS = 10 * 60 * 1000;
+const MANIFEST_TTL_MS = 60 * 1000;
 const manifestMemo = new Map<string, { at: number; manifest: Addon["manifest"] }>();
 let manifestGeneration = 0;
 
@@ -511,8 +512,6 @@ export async function gatherCatalogAddons(authKey: string | null): Promise<Addon
   const localOnly = filterEnabled(loadInstalled()).filter((l) => !seen.has(l.transportUrl));
   const localFull = await Promise.all(
     localOnly.map(async (l): Promise<Addon | null> => {
-      if (l.manifest?.catalogs?.length)
-        return { manifest: l.manifest, transportUrl: l.transportUrl };
       const manifest = await cachedManifest(l.transportUrl).catch(() => l.manifest ?? null);
       return manifest ? { manifest, transportUrl: l.transportUrl } : null;
     }),
@@ -676,9 +675,18 @@ export async function fetchAddonCatalogPage(
     if (options.throwOnNetworkError) throw new Error("Catalog request timed out");
     return [];
   }
+  const order = extras?.find(e => e.name === "harborOrder")?.value;
+  if (!res.ok && order) throw Error("Catalog ordering unavailable");
   if (!res.ok) return [];
   try {
     const json = await res.json();
+    if (order) {
+      if (json.harborOrder !== order) throw Error("The catalog did not confirm the requested order");
+      if (res.status === 202) {
+        throw Object.assign(Error("Preparing catalog order"), { rankingProgress: Number(json.checked) || 0 });
+      }
+      if (!Array.isArray(json.metas)) throw Error("Invalid sorted catalog");
+    }
     return (json.metas ?? []) as Meta[];
   } catch (error) {
     if (options.throwOnNetworkError) throw error;
@@ -703,7 +711,7 @@ export function createAddonCatalogFetcher(
       skip,
       cursor.extras,
       {
-        timeoutMs: 20_000,
+        timeoutMs: cursor.extras?.some(e => e.name === "harborOrder") ? 90_000 : 20_000,
         throwOnNetworkError: true,
       },
     );

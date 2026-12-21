@@ -61,6 +61,7 @@ const addonUrls = [
   "https://addon-one.example/manifest.json",
   "https://addon-two.example/manifest.json",
 ];
+let offline = false;
 const manifestRequests: string[] = [];
 
 (globalThis as any).fetch = async (input: any) => {
@@ -81,6 +82,7 @@ const manifestRequests: string[] = [];
   }
   if (url.endsWith("/manifest.json")) {
     manifestRequests.push(url);
+    if (offline) throw new Error("offline");
     return {
       ok: true,
       status: 200,
@@ -135,6 +137,8 @@ test("concurrent Nuvio addon fetches across profiles share one manifest burst", 
     lastSyncedAt: Date.now(),
   });
   manifestRequests.length = 0;
+  const cacheKey = "harbor.nuvio.manifest_cache.v1." + addonUrls[0];
+  localStorage.setItem(cacheKey, JSON.stringify({ id: "old", name: "Stale", catalogs: [] }));
 
   const results = await Promise.all([
     fetchNuvioAddons(),
@@ -145,7 +149,27 @@ test("concurrent Nuvio addon fetches across profiles share one manifest burst", 
 
   assert.equal(manifestRequests.length, 2, "each addon manifest fetched exactly once");
   for (const list of results) assert.equal(list.length, 2);
+  const fresh = localStorage.getItem(cacheKey)!;
+  assert.notEqual(JSON.parse(fresh).id, "old");
 
   await fetchNuvioAddons();
   assert.equal(manifestRequests.length, 2, "a later wave reads the manifest cache");
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 61000;
+    offline = true;
+    const fallback = await fetchNuvioAddons();
+    assert.equal(manifestRequests.length, 4);
+    assert.deepEqual(
+      fallback.find((entry) => entry.transportUrl === addonUrls[0])?.manifest,
+      JSON.parse(fresh),
+    );
+    offline = false;
+    await fetchNuvioAddons();
+    assert.equal(manifestRequests.length, 6);
+    assert.notEqual(localStorage.getItem(cacheKey), fresh);
+  } finally {
+    offline = false;
+    Date.now = now;
+  }
 });

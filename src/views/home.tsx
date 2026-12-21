@@ -1138,7 +1138,6 @@ export function Home({
           clearLocalCw(copy._id, `nuvio-${slot}`);
           clearResume(copy._id, undefined, undefined, `nuvio-${slot}`);
         }
-        if (copy.local) clearLocalCw(copy._id);
         dismissCw(copy, copy.local || copy.external || copy.manualWatched ? null : authKey);
       }
     },

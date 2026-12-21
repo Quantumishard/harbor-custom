@@ -262,23 +262,63 @@ const SORT_PATH: Record<LetterboxdReviewSort, string> = {
 };
 const REVIEW_PAGES = 3; // 12 reviews per page
 const FULL_TEXT_CONCURRENCY = 3;
+const SLUG_KEY = "harbor.letterboxd.films.v1";
 const slugCache = new Map<string, string>();
+try {
+  const rows = JSON.parse(localStorage.getItem(SLUG_KEY) ?? "[]");
+  for (const [id, slug] of rows.slice(-500)) {
+    if (/^tt\d+$/.test(id) && typeof slug === "string" && /^[a-zA-Z0-9_-]+$/.test(slug))
+      slugCache.set(id, slug);
+  }
+} catch {}
+
+function rememberFilm(id: string, slug: string | null) {
+  slugCache.delete(id);
+  if (slug) slugCache.set(id, slug);
+  if (slugCache.size > 500) slugCache.delete(slugCache.keys().next().value!);
+  try {
+    localStorage.setItem(SLUG_KEY, JSON.stringify([...slugCache]));
+  } catch {}
+}
+
+async function resolveFilm(imdbId: string) {
+  const cached = slugCache.get(imdbId);
+  if (cached) return { slug: cached, html: null };
+  const page = await fetchLetterboxdPage("https://letterboxd.com/imdb/" + imdbId + "/");
+  if (!("html" in page)) return { slug: null, html: null };
+  // Related films also appear in the document. Only trust the film's own metadata.
+  const filmPath = /^https?:\/\/(?:www\.)?letterboxd\.com\/film\/([a-zA-Z0-9_-]+)\/?(?:[?#].*)?$/i;
+  let slug = page.url?.match(filmPath)?.[1] ?? null;
+  for (const tag of page.html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
+    if (!/\b(?:rel|property)\s*=\s*["'](?:canonical|og:url)["']/i.test(tag)) continue;
+    const href = tag.match(/\b(?:href|content)\s*=\s*["']([^"']+)["']/i)?.[1];
+    slug = href?.match(filmPath)?.[1] ?? slug;
+    if (slug) break;
+  }
+  if (slug) rememberFilm(imdbId, slug);
+  return { slug, html: page.html };
+}
 
 function isChallenge(html: string): boolean {
   return html.includes("Just a moment...") || html.includes("__cf_chl_opt");
 }
 
-type HtmlResult = { html: string } | { failed: "http" | "challenge" | "network" };
+type HtmlResult = { html: string; url?: string } | { failed: "http" | "challenge" | "network"; status?: number };
 
-async function fetchLetterboxdPage(url: string): Promise<HtmlResult> {
+async function fetchLetterboxdPage(url: string, retry = true): Promise<HtmlResult> {
   try {
     const res = await fetchWithCloudflareBypass(url);
-    if (!res.ok) return { failed: "http" };
-    const html = await res.text();
-    return isChallenge(html) ? { failed: "challenge" } : { html };
+    if (res.ok) {
+      const html = await res.text();
+      return isChallenge(html) ? { failed: "challenge" } : { html, url: res.url };
+    }
+    if (!retry || ![500, 502, 503, 504].includes(res.status))
+      return { failed: "http", status: res.status };
   } catch {
-    return { failed: "network" };
+    if (!retry) return { failed: "network" };
   }
+  await new Promise((done) => setTimeout(done, 350));
+  return fetchLetterboxdPage(url, false);
 }
 
 async function fetchLetterboxdHtml(url: string): Promise<string | null> {
@@ -398,6 +438,7 @@ const strip = ({ fullTextUrl: _drop, ...review }: ParsedReview): LetterboxdRevie
 const reviewKey = (r: LetterboxdReview) => `${r.author}\u0000${r.text.slice(0, 80)}`;
 
 export type LetterboxdReviewsResult = {
+  filmSlug?: string | null;
   reviews: LetterboxdReview[];
   hasNext: boolean;
   /** "server": Letterboxd's sorted review pages; "film-page": the film page's popular reviews. */
@@ -426,14 +467,10 @@ export async function fetchLetterboxdReviewsDirect(
   };
   // The IMDb redirect page IS the film's main page: it carries the slug and popular reviews.
   const filmPage = `https://letterboxd.com/imdb/${imdbId}/`;
-  let slug = slugCache.get(imdbId) ?? null;
-  let filmHtml: string | null = null;
-  if (!slug) {
-    filmHtml = await fetchLetterboxdHtml(filmPage);
-    if (!filmHtml) return empty;
-    slug = filmHtml.match(/letterboxd\.com\/film\/([^/"'?\s#]+)/)?.[1] ?? null;
-    if (slug) slugCache.set(imdbId, slug);
-  }
+  const { slug, html } = await resolveFilm(imdbId);
+  if (!slug && !html) return empty;
+  let filmHtml = html;
+  empty.filmSlug = slug;
 
   const reviewsUrl = slug ? `https://letterboxd.com/film/${slug}/reviews/` : filmPage;
   let reviews: ParsedReview[] = [];
@@ -445,17 +482,27 @@ export async function fetchLetterboxdReviewsDirect(
         `${reviewsUrl}${SORT_PATH[sortBy]}${page > 1 ? `page/${page}/` : ""}`,
       );
       if (!("html" in result)) {
+        if (page === 1 && result.status === 404) {
+          rememberFilm(imdbId, null);
+          if (html === null) return fetchLetterboxdReviewsDirect(imdbId, _page, sortBy);
+        }
         pageFailed = true;
         break;
       }
       const found = parseReviewArticles(result.html, reviewsUrl);
-      if (!found.length) break;
+      if (!found.length) {
+        pageFailed = page === 1;
+        break;
+      }
       reviews.push(...found);
     }
   }
   const fromServer = reviews.length > 0;
   if (pageFailed) {
-    filmHtml ??= await fetchLetterboxdHtml(filmPage);
+    if (filmHtml === null && slug) {
+      filmHtml = await fetchLetterboxdHtml("https://letterboxd.com/film/" + slug + "/");
+      filmHtml ??= await fetchLetterboxdHtml(filmPage);
+    }
     const seen = new Set(reviews.map(reviewKey));
     const extra = filmHtml
       ? parseReviewArticles(filmHtml, reviewsUrl).filter((r) => !seen.has(reviewKey(r)))
@@ -472,6 +519,7 @@ export async function fetchLetterboxdReviewsDirect(
     sortBy === "longest" || (pageFailed && (sortBy === "highest" || sortBy === "lowest"));
   if (sortHere) reviews = sortLetterboxdReviews(reviews, sortBy);
   return {
+    filmSlug: slug,
     reviews: reviews.map(strip),
     hasNext: false,
     source,
@@ -489,20 +537,7 @@ export async function fetchLetterboxdFriendsReviews(
   username: string,
   imdbId: string,
 ): Promise<LetterboxdReview[]> {
-  // First resolve the film slug from the IMDb redirect page
-  const url = `https://letterboxd.com/imdb/${imdbId}/`;
-  let html: string;
-  try {
-    const res = await fetchWithCloudflareBypass(url);
-    if (!res.ok) return [];
-    html = await res.text();
-  } catch {
-    return [];
-  }
-  if (html.includes("Just a moment...") || html.includes("__cf_chl_opt")) return [];
-
-  const slugMatch = html.match(/letterboxd\.com\/film\/([^/"'?\s#]+)/);
-  const slug = slugMatch ? slugMatch[1]! : null;
+  const { slug } = await resolveFilm(imdbId);
   if (!slug) return [];
 
   // Now fetch friends reviews

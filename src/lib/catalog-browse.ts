@@ -124,13 +124,14 @@ export async function listBrowseCatalogs(
 export function browseFetcher(
   cat: BrowseCatalog,
   genre: string | null,
+  order?: string,
 ): (page: number, loaded?: number) => Promise<Meta[]> {
   if (isExtensionCatalogueBase(cat.base)) {
     return (page: number) => extensionCataloguePage(cat.base, cat.id, cat.type as MetaType, page);
   }
   const extras: CatalogExtra[] | undefined =
     genre && cat.genreExtra ? [{ name: cat.genreExtra, value: genre }] : undefined;
-  const cursor = { base: cat.base, type: cat.type, id: cat.id, extras };
+  const cursor = { base: cat.base, type: cat.type, id: cat.id, extras: order ? [...(extras ?? []), { name: "harborOrder", value: order }] : extras };
   const origin = { id: cat.key, name: cat.addonName, logo: cat.addonLogo, base: cat.base };
   const collection = isCollectionCatalog({ type: cat.type, id: cat.id, name: cat.name });
   return createAddonCatalogFetcher(cursor, {

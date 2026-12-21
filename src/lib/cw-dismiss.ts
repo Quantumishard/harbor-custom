@@ -421,6 +421,7 @@ function cleanupGroupedSource(
   }
   if (item.local) {
     clearLocalCw(id, options);
+    clearResumeForItem(item, options);
     return null;
   }
   if (item.external) {
@@ -791,17 +792,17 @@ export function dismissCw(
     }
     return undefined;
   }
-  if (item.external) {
-    const { season, episode } = resolveEpisode(item);
+  if (item.local || item.external) {
     try {
-      clearResume(id, season, episode, options);
+      if (item.local) clearLocalCw(id, options);
+      clearResumeForItem(item, options);
     } catch {
       throw new Error(
         "Removed from Continue Watching, but the saved position could not be cleared.",
       );
     }
   }
-  if (item.external || !authKey || !item.state || privateCwProfileId()) {
+  if (item.local || item.external || !authKey || !item.state || privateCwProfileId()) {
     if (!options.acknowledged) {
       if (providerWrite) void providerWrite;
       return;

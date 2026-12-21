@@ -109,7 +109,8 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
       setReviews(result.reviews);
       setSortUnavailable(result.sortUnavailable);
       setPartial(result.partial);
-      if (result.reviews[0]?.url) {
+      if (result.filmSlug) setFilmSlug(result.filmSlug);
+      else if (result.reviews[0]?.url) {
         const m = result.reviews[0].url.match(/letterboxd\.com\/film\/([^/]+)/);
         if (m) setFilmSlug(m[1]!);
       }
@@ -170,11 +171,12 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
     );
   }
 
+  const filmUrl = filmSlug
+    ? "https://letterboxd.com/film/" + filmSlug + "/reviews/"
+    : effectiveImdbId ? "https://letterboxd.com/imdb/" + effectiveImdbId + "/" : null;
+
   // Fallback if nothing loaded
   if (tried && reviews.length === 0 && !loading && sort === "popular") {
-    const filmUrl = effectiveImdbId
-      ? `https://letterboxd.com/imdb/${effectiveImdbId}/reviews/`
-      : null;
     return (
       <section>
         <div className="mb-5 flex items-center gap-2">
@@ -208,7 +210,7 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
   const visible = showAll ? filtered : filtered.slice(0, VISIBLE_COUNT);
   const hiddenCount = filtered.length - visible.length;
 
-  const reviewsUrl = filmSlug ? `https://letterboxd.com/film/${filmSlug}/reviews/` : null;
+  const reviewsUrl = filmSlug ? filmUrl : null;
 
   return (
     <section>
@@ -327,9 +329,9 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
               : tried && reviews.length === 0
                 ? t("Reviews couldn't be loaded right now.")
                 : t("No reviews yet.")}
-          {filter === "all" && !ownLanguage && tried && reviews.length === 0 && (
+          {filmUrl && filter === "all" && !ownLanguage && tried && reviews.length === 0 && (
             <button
-              onClick={() => openUrl(`https://letterboxd.com/imdb/${effectiveImdbId}/reviews/`)}
+              onClick={() => openUrl(filmUrl)}
               className="ms-2 inline-flex items-center gap-1 font-semibold text-ink transition-colors hover:text-amber-300"
             >
               {t("View on Letterboxd")}

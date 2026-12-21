@@ -18,8 +18,12 @@ type SelectableSubtitleTrack = {
   timingStatus?: SubtitleTimingStatus;
 };
 
-function isForcedTrack(track: SelectableSubtitleTrack): boolean {
-  return /\bforced\b/i.test(`${track.title ?? ""} ${track.label ?? ""}`);
+export function isForcedTrack(track: SelectableSubtitleTrack): boolean {
+  return (
+    track.forced === true ||
+    track.foreignOnly === true ||
+    /\bforced\b/i.test(`${track.title ?? ""} ${track.label ?? ""}`)
+  );
 }
 
 function sourceRank(track: SelectableSubtitleTrack, preferEmbedded: boolean): number {
@@ -68,12 +72,11 @@ export function pickDesiredSubtitleTrack<T extends SelectableSubtitleTrack>(
   tracks: T[],
   preferredLanguages: string[],
   preferEmbedded: boolean,
+  forcedOnly = false,
 ): T | null {
   const eligible = tracks.filter(
     (track) =>
-      track.forced !== true &&
-      track.foreignOnly !== true &&
-      !isForcedTrack(track) &&
+      isForcedTrack(track) === forcedOnly &&
       isAutoSelectableSubtitleTrack(track) &&
       langScore(track.lang ?? "", preferredLanguages) >= 0,
   );
