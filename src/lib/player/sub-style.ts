@@ -168,6 +168,7 @@ export type SubRenderContext = {
   assNativeActive: boolean;
   imageNativeActive: boolean;
   assScale?: number;
+  hdrSubRipAspect?: number;
   sdhFilterAllowed?: boolean;
   /** Percent of the subtitle area, from the bottom, a subtitle's lower edge must stay above. */
   liftPct?: number;
@@ -323,6 +324,13 @@ export function subStyleProperties(
     : normScale != null || normalizeFallback
       ? "scale"
       : override;
+  const windowText = usesHdrTextLayout(context);
+  // Compensate for cropped widescreen transfers relative to a 16:9 frame.
+  // Bound the correction for extreme aspect ratios and keep the size slider.
+  const wideScale =
+    windowText && Number.isFinite(context.hdrSubRipAspect)
+      ? clamp(Number(context.hdrSubRipAspect) / (16 / 9), 1, 1.35)
+      : 1;
   const assMargins = subUsesMargins(s, context) ? "yes" : "no";
   const marginY = clamp(Number(s.subMarginY) || 0, 0, 100);
   const liftPct = clamp(Number(context.liftPct) || 0, 0, 100);
@@ -342,7 +350,7 @@ export function subStyleProperties(
       "sub-scale",
       normScale != null
         ? clamp(normScale, 0.2, 6)
-        : Math.min(4, Math.max(0.4, (Number(s.subFontSize) || 32) / 32)),
+        : Math.min(4, Math.max(0.4, ((Number(s.subFontSize) || 32) * wideScale) / 32)),
     ],
     ["sub-color", mpvColor(s.subFontColor, opacity)],
     ["sub-border-color", mpvColor(s.subBorderColor, opacity)],
@@ -350,7 +358,7 @@ export function subStyleProperties(
     ["sub-back-color", isBox ? mpvColor(s.subBoxColor, boxOpacity * opacity) : "#00000000"],
     ["sub-shadow-color", mpvColor("#000000", opacity)],
     ["sub-shadow-offset", isShadow ? 1.4 : 0],
-    ["sub-margin-y", marginY],
+    ["sub-margin-y", windowText ? 0 : marginY],
     ["sub-align-x", s.subAlignX],
     ["sub-ass-override", effOverride],
     ["sub-ass-force-margins", assMargins],
@@ -359,17 +367,28 @@ export function subStyleProperties(
     ["sub-bold", s.subBold ? "yes" : "no"],
     [
       "sub-pos",
-      Math.min(reposition ? clamp(100 - marginY, 0, 100) : 100, liftedSubPos(liftPct, marginY)),
+      Math.min(
+        reposition ? clamp(100 - marginY, 0, 100) : 100,
+        liftedSubPos(liftPct, windowText ? 0 : marginY),
+      ),
     ],
   ];
   const overridden = new Set([...mpvExtraOptionKeys(s.mpvExtraOptions)].map(canonicalSubProperty));
   return props.filter(([name]) => !overridden.has(canonicalSubProperty(name)));
 }
 
+function usesHdrTextLayout(context: SubRenderContext): boolean {
+  return (
+    context.hdrSubRipAspect !== undefined && !context.assNativeActive && !context.imageNativeActive
+  );
+}
+
 /** With margins on, mpv may place subtitles in the letterbox bars instead of inside the video. */
 export function subUsesMargins(s: Settings, context: SubRenderContext): boolean {
   const keepAssLook = s.subAssOverride === "no" || s.subAssOverride === "font";
-  return context.assNativeActive && !keepAssLook;
+  // Native HDR bypasses the HTML overlay. Use the full window for SubRip
+  // sizing and position, applying the percentage inset only once via sub-pos.
+  return usesHdrTextLayout(context) || (context.assNativeActive && !keepAssLook);
 }
 
 /** Glides only sub-pos, so showing or hiding the controls doesn't resend every style. */

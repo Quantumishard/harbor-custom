@@ -165,3 +165,31 @@ test("the second subtitle keeps its gap above the lifted primary", async () => {
   await h.applySecondarySubPos("top", 4, 20);
   assert.equal(h.calls.at(-1)![1], 0);
 });
+
+test("native HDR SubRip uses window placement and compensates cropped widescreen text", () => {
+  const { subStyleProperties } = loadSubStyle();
+  const props = (extra: Record<string, unknown>, size = 32) =>
+    new Map(
+      subStyleProperties(settings({ subMarginY: 12, subFontSize: size, subAssOverride: "no" }), {
+        ...CONTEXT,
+        hdrSubRipAspect: 1920 / 804,
+        ...extra,
+      }),
+    );
+  assert.equal(props({}).get("sub-use-margins"), "yes");
+  assert.equal(props({}).get("sub-margin-y"), 0);
+  assert.equal(props({}).get("sub-pos"), 88);
+  assert.equal(props({ liftPct: 18 }).get("sub-pos"), 82);
+  assert.equal(props({}).get("sub-scale"), 1920 / 804 / (16 / 9));
+  assert.equal(props({ hdrSubRipAspect: 16 / 9 }).get("sub-scale"), 1);
+  assert.equal(props({ hdrSubRipAspect: 4 }, 48).get("sub-scale"), 1.35 * 1.5);
+  for (const ctx of [
+    { hdrSubRipAspect: undefined },
+    { assNativeActive: true },
+    { imageNativeActive: true },
+  ]) {
+    assert.equal(props(ctx).get("sub-use-margins"), "no");
+    assert.equal(props(ctx).get("sub-margin-y"), 12);
+    assert.equal(props(ctx).get("sub-scale"), 1);
+  }
+});

@@ -850,7 +850,12 @@ export function useAutoSync(params: {
           }).catch(() => {});
           progressiveRef.current?.stop();
           progressiveRef.current = null;
-          if (phase === "embedded" && playbackFallbackRef.current) {
+          // A timed-out source read says nothing about audio already in mpv.
+          // Only user-requested audio checks should start a playback capture.
+          if (
+            (phase === "embedded" || (phase === "audio" && force && !isTorrent)) &&
+            playbackFallbackRef.current
+          ) {
             playbackFallbackRef.current(true);
             return;
           }
@@ -2242,12 +2247,15 @@ export function useAutoSync(params: {
                           // Read the active track at recognition time: the stream
                           // can start in French and then switch to English.
                           // Some MKVs specify "English" only in the audio title.
-                          audioLanguage: liveSnapRef.current.audioTracks.find((track) => track.selected)
-                            ?.lang,
-                          audioTrackTitle: liveSnapRef.current.audioTracks.find((track) => track.selected)
-                            ?.title,
-                          subtitleLanguage: liveSnapRef.current.subtitleTracks.find((track) => track.selected)
-                            ?.lang,
+                          audioLanguage: liveSnapRef.current.audioTracks.find(
+                            (track) => track.selected,
+                          )?.lang,
+                          audioTrackTitle: liveSnapRef.current.audioTracks.find(
+                            (track) => track.selected,
+                          )?.title,
+                          subtitleLanguage: liveSnapRef.current.subtitleTracks.find(
+                            (track) => track.selected,
+                          )?.lang,
                           enabled: settingsRef.current.subtitleAutoSyncAsr === true,
                           modelLanguage: settingsRef.current.subtitleMoonshineLanguage,
                           crossLanguage: settingsRef.current.subtitleAutoSyncPivot === true,

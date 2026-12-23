@@ -17,6 +17,7 @@ export function useSubStyleApply(params: {
   assNativeActive: boolean;
   imageNativeActive: boolean;
   subNativeRender: boolean;
+  hdrSubRipAspect?: number;
   controlsInset: number;
   bridgeReady: boolean;
   mediaReady: boolean;
@@ -33,6 +34,7 @@ export function useSubStyleApply(params: {
     assNativeActive,
     imageNativeActive,
     subNativeRender,
+    hdrSubRipAspect,
     controlsInset,
     bridgeReady,
     mediaReady,
@@ -45,7 +47,11 @@ export function useSubStyleApply(params: {
   } = params;
 
   const styleReady = engine === "mpv" && bridgeReady && mediaReady;
-  const usesMargins = subUsesMargins(settings, { assNativeActive, imageNativeActive });
+  const usesMargins = subUsesMargins(settings, {
+    assNativeActive,
+    imageNativeActive,
+    hdrSubRipAspect,
+  });
   const liftCover = styleReady && subNativeRender ? controlsInset : 0;
   const [liftPct, setLiftPct] = useState(0);
   const liftPctRef = useRef(liftPct);
@@ -70,6 +76,7 @@ export function useSubStyleApply(params: {
     void applySubStyle(settings, {
       assNativeActive,
       imageNativeActive,
+      hdrSubRipAspect,
       assScale,
       sdhFilterAllowed,
       liftPct: liftPctRef.current,
@@ -79,6 +86,7 @@ export function useSubStyleApply(params: {
     bridgeKey,
     assNativeActive,
     imageNativeActive,
+    hdrSubRipAspect,
     assScale,
     subTrackId,
     sdhFilterAllowed,
@@ -105,6 +113,7 @@ export function useSubStyleApply(params: {
     void applySubPos(settings, {
       assNativeActive,
       imageNativeActive,
+      hdrSubRipAspect,
       assScale,
       sdhFilterAllowed,
       liftPct,

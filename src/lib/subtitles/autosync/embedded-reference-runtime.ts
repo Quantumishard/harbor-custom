@@ -6,7 +6,7 @@ import {
   summarizeEmbeddedExtraction,
   type EmbeddedExtractionStatus,
 } from "./embedded-extraction";
-import { fitEmbeddedTimingReference } from "./embedded-timing-reference";
+import { fitEmbeddedTimingReference, timingReferenceWindows } from "./embedded-timing-reference";
 import { normalizeLang } from "../language";
 import {
   chooseEmbeddedReferenceTrack,
@@ -50,7 +50,12 @@ export async function readEmbeddedReference(input: {
     input.selected,
     input.allowCrossLanguage,
   );
-  const windows = embeddedReferenceWindows(input.durationSec, input.focusSec);
+  const timingOnly =
+    !!referenceTrack &&
+    normalizeLang(referenceTrack.track.lang) !== normalizeLang(input.selected.lang);
+  const windows = timingOnly
+    ? timingReferenceWindows(input.selectedCues, input.durationSec)
+    : embeddedReferenceWindows(input.durationSec, input.focusSec);
   if (!referenceTrack || windows.length < 2) {
     return {
       checked: false,
@@ -77,9 +82,8 @@ export async function readEmbeddedReference(input: {
     lenSec: excerpt.lenSec,
     cues: embeddedExcerptCues(excerpt),
   }));
-  const timingOnly =
-    normalizeLang(referenceTrack.track.lang) !== normalizeLang(input.selected.lang);
-  const extraction = summarizeEmbeddedExtraction(regions, input.selected.lang ?? "");
+
+  const extraction = summarizeEmbeddedExtraction(regions, referenceTrack.track.lang ?? "");
   // If FFmpeg returned no usable dialogue, no text comparison was possible.
   if (extraction.status !== "usable") {
     return {

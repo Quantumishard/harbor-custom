@@ -136,6 +136,12 @@ export function mpvBridgeHarness(prefs = { volume: 0.35, muted: false }, options
     "./subtitle-fps": { SUBTITLE_FPS_TRANSITION_FAILED_EVENT: "selection-failed" },
     "@/lib/perf/playback-trace": { finishPlaybackTrace() {}, markPlaybackTrace() {} },
     "./prepared-subtitle-cleanups": cleanups,
+    "./shader-properties": {
+      ShaderProperties: class {
+        async apply() {}
+        cancel() {}
+      },
+    },
     "./subtitle-selection": selection,
     "@/lib/subtitles/seed-batch": seeds,
     "@/lib/subtitles/provider-url": { isSafeProviderSubtitleUrl: () => true },

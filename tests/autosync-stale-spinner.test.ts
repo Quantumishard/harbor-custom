@@ -83,7 +83,7 @@ test("transitioning from embedded subtitle extraction to audio analysis restarts
   );
 });
 
-test("an embedded deadline abandons the old session before handing off to buffered audio", () => {
+test("an embedded or manual audio deadline abandons the old session before handing off to buffered audio", () => {
   const deadline = hook.slice(
     hook.indexOf("const armDeadline"),
     hook.indexOf('armDeadline("prepare")'),
@@ -105,6 +105,6 @@ test("an embedded deadline abandons the old session before handing off to buffer
   );
   assert.match(
     deadline,
-    /if \(phase === "embedded" && playbackFallbackRef.current\) \{\s*playbackFallbackRef.current\(true\);\s*return;/,
+    /phase === "embedded" \|\| \(phase === "audio" && force && !isTorrent\)\) &&\s*playbackFallbackRef.current\s*\) \{\s*playbackFallbackRef.current\(true\);\s*return;/,
   );
 });

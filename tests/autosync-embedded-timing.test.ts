@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { fitEmbeddedTimingReference } from "../src/lib/subtitles/autosync/embedded-timing-reference.ts";
+import {
+  fitEmbeddedTimingReference,
+  timingReferenceWindows,
+} from "../src/lib/subtitles/autosync/embedded-timing-reference.ts";
 import { chooseEmbeddedReferenceTrack } from "../src/lib/subtitles/autosync/embedded-reference.ts";
 import type { TrackInfo } from "../src/lib/player/bridge.ts";
 import type { EmbeddedFitTrace } from "../src/lib/subtitles/autosync/embedded-reference.ts";
@@ -114,4 +117,27 @@ test("cross-language selection is opt-in, prefers the same language, and still e
     chooseEmbeddedReferenceTrack([{ ...english, title: "Signs & Songs" }], selected, true),
     null,
   );
+});
+
+test("translation samples avoid silent scenes and recover a known subtitle delay", () => {
+  const cues = [540, 1900, 3250].flatMap((center, scene) =>
+    Array.from({ length: 17 }, (_, i) => {
+      const start = center - 36 + i * 4 + Math.sin(i * 13.7 + scene) * 1.1;
+      return { start, end: start + 1 + (i % 3) * 0.55, text: "Translated dialogue " + i };
+    }),
+  );
+  const windows = timingReferenceWindows(cues, 3600);
+  assert.equal(windows.length, 3);
+  const samples = windows.map(({ startSec, lenSec }, i) => ({
+    startSec,
+    lenSec,
+    cues: cues
+      .filter((c) => c.start >= startSec && c.start < startSec + lenSec)
+      .map((c) => ({ start: c.start - 3.7, end: c.end - 3.7, text: "Source " + i + c.text })),
+  }));
+  assert.ok(samples.every((s) => s.cues.length >= 12 && s.lenSec <= 120));
+  const fit = fitEmbeddedTimingReference(cues, samples, 3600);
+  assert.equal(fit?.transform.offsetSec, -3.7);
+  assert.equal(fit?.strongOffset, false);
+  assert.deepEqual(timingReferenceWindows(cues, 299), []);
 });

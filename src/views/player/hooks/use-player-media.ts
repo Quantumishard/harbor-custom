@@ -300,6 +300,10 @@ export function usePlayerMedia(params: {
     assNativeActive,
     imageNativeActive,
     subNativeRender,
+    hdrSubRipAspect:
+      hdrNativeSurface && /subrip|\bsrt\b/i.test(selectedSubTrack?.codec ?? "")
+        ? snap.videoWidth / snap.videoHeight
+        : undefined,
     controlsInset,
     bridgeReady,
     mediaReady: mpvMediaReadyForStyle,

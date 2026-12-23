@@ -3,6 +3,40 @@ import { crossLanguagePlaybackOffset, robustMedian } from "./drift-dsp";
 import { isLikelyDialogueCue } from "./dialogue-matches";
 import type { EmbeddedReferenceFit, EmbeddedFitTrace } from "./embedded-reference";
 
+/** Keep three independent samples, avoiding silent introductions and credits.
+ * Score the interior that the timing matcher actually sees, favoring both
+ * dialogue and gaps over a continuous wall of captions. */
+export function timingReferenceWindows(selected: SubCue[], durationSec: number) {
+  if (!Number.isFinite(durationSec) || durationSec < 300) return [];
+  const lenSec = Math.min(120, Math.floor(durationSec / 3));
+  const dialogue = selected.filter((cue) => isLikelyDialogueCue(cue.text));
+  return [0.1, 0.48, 0.86].map((fraction) => {
+    const ideal = durationSec * fraction - lenSec / 2;
+    const bound = (start: number) => Math.max(0, Math.min(durationSec - lenSec, start));
+    let startSec = bound(ideal);
+    let best = -Infinity;
+    const radius = Math.min(360, durationSec * 0.075);
+    for (let delta = -radius; delta <= radius; delta += 10) {
+      const start = bound(ideal + delta);
+      let count = 0;
+      let gaps = 0;
+      let end = start + 15;
+      for (const cue of dialogue) {
+        if (cue.start < start + 15 || cue.start >= start + lenSec - 15) continue;
+        if (cue.start - end >= 1) gaps++;
+        end = Math.max(end, cue.end);
+        count++;
+      }
+      const score = Math.min(count, 18) + Math.min(gaps, 10) - Math.abs(delta) / radius;
+      if (score > best) {
+        best = score;
+        startSec = start;
+      }
+    }
+    return { startSec, lenSec };
+  });
+}
+
 /** Different translations may share timing patterns, but never lexical anchors.
  * Require a distinctive offset in two distant, non-overlapping reference regions.
  * The second region independently confirms the first; this remains offer-only.
