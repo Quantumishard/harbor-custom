@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
+import { searchLocale } from "../src/lib/search-locale.ts";
 
 const require = createRequire(import.meta.url);
 function searchHarness() {
@@ -45,17 +46,28 @@ function searchHarness() {
     },
     "react/jsx-runtime": require("react/jsx-runtime"),
     "react-dom": { createPortal: (tree) => tree },
+    "@/lib/search-locale": { searchLocale },
     "@/lib/search-context": {
       useSearch: () => ({
         ...state,
         results: null,
         status: "idle",
+        recordRecent: (query) => {
+          state.recent = query;
+        },
         closeForNavigation: () => {
           state.open = false;
         },
       }),
     },
-    "@/lib/view": { useView: () => ({ topPath: state.topPath }) },
+    "@/lib/view": {
+      useView: () => ({
+        topPath: state.topPath,
+        openFilter: (filter) => {
+          state.filter = filter;
+        },
+      }),
+    },
     "./top-match": { TopMatch },
     "@/lib/i18n": { useT: () => (text) => text },
     "@/lib/settings": { useSettings: () => ({ settings: { aiSearchKey: "", aiGroqKey: "" } }) },
@@ -131,6 +143,11 @@ function searchHarness() {
       return node
         ? {
             element,
+            input: find(tree, (el) => el.type === "input"),
+            browse: find(
+              tree,
+              (el) => el.type === "button" && el.props.className?.includes("border-accent/40"),
+            ),
             commit: () => find(tree, (el) => el.type === TopMatch).props.onClose(),
             scroll: (top) => {
               element.scrollTop = top;
@@ -179,4 +196,27 @@ test("search removes results on committed navigation and restores scroll on imme
   h.state.topPath = "home";
   h.state.open = true;
   assert.equal(h.render().element.scrollTop, 1400);
+});
+
+test("main search opens a country by click and a language by Enter before title results arrive", () => {
+  for (const [query, kind, iso, mediaType] of [
+    ["Iceland", "country", "IS", "movie"],
+    ["Icelandic", "language", "is", "tv"],
+  ]) {
+    const h = searchHarness();
+    assert.equal(h.render().browse, null);
+    h.state.query = query;
+    const { input, browse } = h.render();
+    assert.ok(browse);
+    if (kind === "country") browse.props.onClick();
+    else
+      input.props.onKeyDown({
+        key: "Enter",
+        nativeEvent: { isComposing: false },
+        preventDefault() {},
+      });
+    assert.deepEqual(h.state.filter, { kind, iso, mediaType, name: query });
+    assert.equal(h.state.recent, query);
+    assert.equal(h.state.open, false);
+  }
 });

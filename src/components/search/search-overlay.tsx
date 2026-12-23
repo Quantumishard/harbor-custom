@@ -1,7 +1,7 @@
 import { LiveTvRow } from "./live-tv-row";
 import { MusicRow } from "./music-row";
 import { EBookRow } from "./ebook-row";
-import { X, Loader2, CornerDownLeft, CalendarRange, Tag } from "lucide-react";
+import { X, Loader2, CornerDownLeft, CalendarRange, Tag, Globe, Languages } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -11,6 +11,7 @@ import { tvFocus } from "@/lib/keyboard-navigation";
 import { useT } from "@/lib/i18n";
 import type { Meta } from "@/lib/cinemeta";
 import { useSearch } from "@/lib/search-context";
+import { searchLocale } from "@/lib/search-locale";
 import { matchPersonForQuery } from "@/lib/search-top-match";
 import { useView } from "@/lib/view";
 import { MOVIE_GENRES, TV_GENRES } from "@/lib/feed/tags";
@@ -290,8 +291,15 @@ export function SearchOverlay() {
     status,
   );
 
+  const trimmed = query.trim();
+  const magnetInput = !!trimmed && isMagnetInput(trimmed);
+  const urlInput = !!trimmed && !magnetInput && isDirectVideoUrl(trimmed);
+  const directInput = magnetInput || urlInput;
+  const intent =
+    !directInput && !aiMode && storeQuery === null
+      ? (currentResults?.intent ?? searchLocale(trimmed))
+      : null;
   const onIntent = () => {
-    const intent = currentResults?.intent;
     if (!intent) return;
     if (intent.kind === "genre") {
       const id = (intent.mediaType === "movie" ? MOVIE_GENRES : TV_GENRES)[intent.genre];
@@ -306,10 +314,18 @@ export function SearchOverlay() {
       recordRecent(query);
       finishNavigation();
       openFilter({ kind: "year", mediaType: "movie", value: intent.year });
+      return;
     }
+    recordRecent(query);
+    finishNavigation();
+    openFilter({
+      kind: intent.kind,
+      mediaType: intent.mediaType,
+      name: intent.name,
+      iso: intent.iso,
+    });
   };
 
-  const trimmed = query.trim();
   const filterCounts: Partial<Record<SearchFilterKey, number>> = currentResults
     ? {
         movies: currentResults.movies.length,
@@ -340,10 +356,6 @@ export function SearchOverlay() {
     trimmed,
     currentResults?.topMatch,
   );
-  const magnetInput = !!trimmed && isMagnetInput(trimmed);
-  const urlInput = !!trimmed && !magnetInput && isDirectVideoUrl(trimmed);
-  const directInput = magnetInput || urlInput;
-
   return createPortal(
     <div
       ref={panelRef}
@@ -415,6 +427,12 @@ export function SearchOverlay() {
                       e.preventDefault();
                       setAiRunSignal((n) => n + 1);
                     }
+                    return;
+                  }
+                  if (e.nativeEvent.isComposing) return;
+                  if (intent?.kind === "country" || intent?.kind === "language") {
+                    e.preventDefault();
+                    onIntent();
                     return;
                   }
                   if (personMatch) {
@@ -532,14 +550,18 @@ export function SearchOverlay() {
                   </div>
                 )}
 
-                {trimmed && !directInput && !aiMode && currentResults?.intent && (
+                {intent && (
                   <button
                     onClick={onIntent}
                     className="harbor-search-section mb-5 flex h-14 w-full items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-5 text-start transition-colors hover:bg-accent/15"
                   >
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/20 text-accent">
-                      {currentResults.intent.kind === "year" ? (
+                      {intent.kind === "year" ? (
                         <CalendarRange size={16} strokeWidth={2.1} />
+                      ) : intent.kind === "country" ? (
+                        <Globe size={16} strokeWidth={2.1} />
+                      ) : intent.kind === "language" ? (
+                        <Languages size={16} strokeWidth={2.1} />
                       ) : (
                         <Tag size={16} strokeWidth={2.1} />
                       )}
@@ -548,9 +570,7 @@ export function SearchOverlay() {
                       <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
                         {t("Browse")}
                       </span>
-                      <span className="text-[15px] font-semibold text-ink">
-                        {currentResults.intent.label}
-                      </span>
+                      <span className="text-[15px] font-semibold text-ink">{intent.label}</span>
                     </span>
                     <CornerDownLeft size={15} className="ms-auto text-ink-subtle" />
                   </button>
@@ -696,7 +716,7 @@ export function SearchOverlay() {
                     </div>
                   )}
 
-                {noResults && !directInput && !aiActive && !aiMode && (
+                {noResults && !intent && !directInput && !aiActive && !aiMode && (
                   <div className="harbor-search-section flex flex-col items-center gap-3 py-12 text-center">
                     <span className="text-[17px] font-semibold text-ink">
                       {t('No matches for "{query}"', { query: trimmed })}

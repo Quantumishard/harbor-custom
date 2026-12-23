@@ -264,6 +264,8 @@ const QID: Record<string, string> = {
   ZW: "Q954",
 };
 
+export const countryCodes = Object.keys(QID);
+
 export function countryQid(iso: string): string | null {
   return QID[iso.toUpperCase()] ?? null;
 }
