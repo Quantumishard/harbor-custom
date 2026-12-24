@@ -6,12 +6,14 @@ import { useT } from "@/lib/i18n";
 import { useClaimSeenIds, useDedupOnSeenIds } from "@/lib/feed/seen-ids";
 import { tmdbDiscover } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
-import type { MetaFilter } from "@/lib/view";
+import { useViewActions, type MetaFilter } from "@/lib/view";
 import type { StandardRail } from "./rails-config";
 import { MAX_PAGES, MIN_INITIAL_FILL, SpotlightGateContext } from "./spotlight-gate";
 
 export function RailSection({ filter, rail }: { filter: MetaFilter; rail: StandardRail }) {
   const t = useT();
+  const { openGrid } = useViewActions();
+  const language = filter.kind === "language";
   const posterRow = usePosterRow();
   const { settings } = useSettings();
   const gate = useContext(SpotlightGateContext);
@@ -38,16 +40,17 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
     (async () => {
       loadingRef.current = true;
       let collected: Meta[] = [];
-      let p = 1;
+      let p = 0;
       let stoppedEarly = false;
-      while (!cancelled && collected.length < MIN_INITIAL_FILL && p <= MAX_PAGES) {
+      while (!cancelled && collected.length < MIN_INITIAL_FILL && p < MAX_PAGES) {
         try {
           const res = await tmdbDiscover(settings.tmdbKey, mediaType, {
             ...rail.params,
-            page: String(p),
+            page: String(p + 1),
           });
           if (cancelled) return;
-          const filtered = res.filter((m) => m.poster);
+          p += 1;
+          const filtered = language ? res : res.filter((m) => m.poster);
           let fresh: typeof filtered;
           if (noDedup) {
             claim(filtered);
@@ -60,7 +63,6 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
             stoppedEarly = true;
             break;
           }
-          p += 1;
         } catch {
           break;
         }
@@ -74,7 +76,7 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
     return () => {
       cancelled = true;
     };
-  }, [settings.tmdbKey, mediaType, rail.params, dedup, claim, noDedup, gate.ready]);
+  }, [settings.tmdbKey, mediaType, rail.params, dedup, claim, noDedup, gate.ready, language]);
 
   const onEndReached = () => {
     if (loadingRef.current || exhausted || !settings.tmdbKey) return;
@@ -83,7 +85,7 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
     loadingRef.current = true;
     tmdbDiscover(settings.tmdbKey, mediaType, { ...rail.params, page: String(next) })
       .then((res) => {
-        const filtered = res.filter((m) => m.poster);
+        const filtered = language ? res : res.filter((m) => m.poster);
         let fresh: typeof filtered;
         if (noDedup) {
           claim(filtered);
@@ -104,6 +106,22 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
   const visible = items ? uniqueById(items) : null;
   if (visible && visible.length === 0) return null;
 
+  const seeAll = () => {
+    // Genre rows can share a title between movies and series.
+    const title = rail.params.with_genres ? `${t(rail.title)} · ${t(rail.kicker)}` : t(rail.title);
+    openGrid({
+      title,
+      initial: visible ?? [],
+      initialPage: page,
+      pageLimit: exhausted ? page : 500,
+      fetcher: (next) =>
+        tmdbDiscover(settings.tmdbKey, mediaType, {
+          ...rail.params,
+          page: String(next),
+        }),
+    });
+  };
+
   const title = (
     <span className="flex flex-col">
       <span className="text-[20px] font-medium tracking-tight text-ink">{t(rail.title)}</span>
@@ -114,7 +132,13 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
   );
 
   return (
-    <Row {...posterRow} title={title} onEndReached={onEndReached}>
+    <Row
+      {...posterRow}
+      title={title}
+      onEndReached={onEndReached}
+      onViewAll={language && visible ? seeAll : undefined}
+      viewAllLabel="See all"
+    >
       {visible
         ? visible.map((m) => <PickCard key={m.id} meta={m} />)
         : Array.from({ length: 8 }).map((_, i) => (

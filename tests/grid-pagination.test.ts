@@ -21,19 +21,24 @@ function fixture(grid: any) {
   const same = (a?: any[], b?: any[]) =>
     a && b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   class Observer {
-    active = true;
-    callback: (entries: any[]) => void;
+    state: { active: boolean; callback: (entries: any[]) => void };
     constructor(callback: (entries: any[]) => void) {
-      this.callback = callback;
-      observer = this;
+      this.state = { active: true, callback };
+      observer = this.state;
     }
     observe() {}
     disconnect() {
-      this.active = false;
+      this.state.active = false;
     }
   }
   const mocks: Record<string, any> = {
+    "@/lib/catalog-ranking": { catalogSorts: [], rankingProgress: () => undefined },
+    "@/lib/catalog-browse": {},
+    "@/components/catalog-title-search": {},
+    "@/lib/catalog-genres": { genreChoices: () => [] },
+    "@/components/dropdown": {},
     react: {
+      useMemo: (compute: () => any) => compute(),
       useRef: (value: any) => {
         const i = slot++;
         return (slots[i] ??= { current: value });
@@ -258,3 +263,22 @@ for (const path of [
     }
   });
 }
+
+test("language grids continue beyond the default limit, up to their own page limit", async () => {
+  for (const initialPage of [40, 499]) {
+    const pages: number[] = [];
+    const h = fixture({
+      initial: [meta(initialPage)],
+      initialPage,
+      pageLimit: 500,
+      fetcher: async (page: number) => {
+        pages.push(page);
+        return [meta(page)];
+      },
+    });
+    await h.next();
+    assert.deepEqual(pages, [initialPage + 1]);
+    assert.deepEqual(h.cards(), [String(initialPage), String(initialPage + 1)]);
+    assert.equal(h.active(), initialPage !== 499);
+  }
+});

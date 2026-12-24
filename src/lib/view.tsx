@@ -180,6 +180,7 @@ export type PickerOptions = {
 };
 
 export type GridSpec = {
+  pageLimit?: number;
   naturalCatalog?: import("./catalog-browse").BrowseCatalog;
   title: string;
   fetcher: (page: number, loaded?: number) => Promise<Meta[]>;

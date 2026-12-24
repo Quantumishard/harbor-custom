@@ -52,7 +52,7 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
     : undefined, [catalog, filterValue, activeSort]);
   const fetcher = naturalFetcher ?? sortedFetcher ?? filterOption?.fetcher ?? grid.fetcher;
   const selection = catalogSorts.find(option => option.value === sort);
-  const pageLimit = naturalFetcher || sortable ? 1000 : PAGE_CAP;
+  const pageLimit = grid.pageLimit ?? (naturalFetcher || sortable ? 1000 : PAGE_CAP);
 
   const initialPage =
     filterOption?.initialPage ??

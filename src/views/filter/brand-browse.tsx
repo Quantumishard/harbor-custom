@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PickCard } from "@/components/pick-card";
-import { MOVIE_GENRES, TV_GENRES } from "@/lib/feed/tags";
 import type { Meta } from "@/lib/cinemeta";
 import { browseDiscoverKey } from "@/lib/providers/tmdb/browse-kind";
 import { tmdbDiscover } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
-import { browsedId, type Browsed } from "./browsed";
+import { browseGenres, browsedId, type Browsed } from "./browsed";
 
 type Sort = "popular" | "rated" | "newest" | "oldest";
 
@@ -56,7 +55,7 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
   const [items, setItems] = useState<Meta[] | null>(null);
   const [page, setPage] = useState(1);
   const [done, setDone] = useState(false);
-  const busy = useRef(false);
+  const request = useRef<symbol | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const key = browseDiscoverKey(filter.kind);
@@ -82,17 +81,23 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
   }, [key, browseId, sort, genre, decade, mediaType]);
 
   useEffect(() => {
+    request.current = null;
     setItems(null);
     setPage(1);
     setDone(false);
-  }, [params, mediaType]);
+    return () => {
+      request.current = null;
+    };
+  }, [params, mediaType, settings.tmdbKey]);
 
   const load = useCallback(
     (next: number) => {
-      if (!settings.tmdbKey || busy.current || done) return;
-      busy.current = true;
+      if (!settings.tmdbKey || request.current || (done && next !== 1)) return;
+      const token = Symbol();
+      request.current = token;
       void tmdbDiscover(settings.tmdbKey, mediaType, { ...params, page: String(next) })
         .then((res) => {
+          if (request.current !== token) return;
           setItems((prev) => {
             const seen = new Set((prev ?? []).map((m) => m.id));
             return [...(prev ?? []), ...res.filter((m) => !seen.has(m.id))];
@@ -100,9 +105,14 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
           setPage(next);
           if (res.length < 20) setDone(true);
         })
-        .catch(() => setDone(true))
+        .catch(() => {
+          if (request.current === token) {
+            setItems((prev) => prev ?? []);
+            setDone(true);
+          }
+        })
         .finally(() => {
-          busy.current = false;
+          if (request.current === token) request.current = null;
         });
     },
     [settings.tmdbKey, mediaType, params, done],
@@ -114,7 +124,7 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
 
   useEffect(() => {
     const el = sentinel.current;
-    if (!el) return;
+    if (!el || !items || done) return;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) load(page + 1);
@@ -123,9 +133,9 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [load, page]);
+  }, [load, page, items, done]);
 
-  const genres = mediaType === "movie" ? MOVIE_GENRES : TV_GENRES;
+  const genres = browseGenres(filter);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q || !items) return items;
@@ -165,13 +175,11 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
           ))}
         </div>
         <div className="brand-toolbar-line">
-          {Object.entries(genres)
-            .slice(0, 12)
-            .map(([name, id]) => (
-              <Chip key={name} on={genre === id} onClick={() => setGenre(genre === id ? null : id)}>
-                {t(name)}
-              </Chip>
-            ))}
+          {genres.map(([name, id]) => (
+            <Chip key={name} on={genre === id} onClick={() => setGenre(genre === id ? null : id)}>
+              {t(name)}
+            </Chip>
+          ))}
         </div>
       </div>
 

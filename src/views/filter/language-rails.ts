@@ -55,7 +55,6 @@ export function languageRails(iso: string, name: string): AnyRail[] {
     kicker: string,
     mediaType: "movie" | "tv",
     params: Record<string, string>,
-    noDedup?: boolean,
   ) => {
     rails.push({
       kind: "standard",
@@ -63,94 +62,60 @@ export function languageRails(iso: string, name: string): AnyRail[] {
       title,
       kicker,
       mediaType,
-      noDedup,
-      params: { with_original_language: iso, ...params },
+      noDedup: true,
+      params: {
+        ...params,
+        with_original_language: iso,
+        "vote_count.gte": id.startsWith("new-") || params.with_genres ? "5" : "25",
+      },
     });
   };
 
   add("pop-movies", `Popular ${name} Movies`, "Most watched right now", "movie", {
     sort_by: "popularity.desc",
-    "vote_count.gte": "40",
   });
   add("pop-series", `Popular ${name} Series`, "Trending shows", "tv", {
     sort_by: "popularity.desc",
-    "vote_count.gte": "25",
   });
   add("top-movies", `Top Rated ${name} Movies`, "Critic and audience favorites", "movie", {
     sort_by: "vote_average.desc",
-    "vote_count.gte": "120",
   });
   add("top-series", `Top Rated ${name} Series`, "Acclaimed shows", "tv", {
     sort_by: "vote_average.desc",
-    "vote_count.gte": "80",
   });
   add("new-movies", `New ${name} Movies`, "Fresh releases", "movie", {
     "primary_release_date.gte": recentDate(),
     sort_by: "popularity.desc",
-    "vote_count.gte": "10",
   });
   add("new-series", `New ${name} Series`, "Just premiered", "tv", {
     "first_air_date.gte": recentDate(),
     sort_by: "popularity.desc",
-    "vote_count.gte": "8",
   });
 
   for (const [label, gid] of MOVIE_GENRE_RAILS) {
-    add(
-      `mg-${gid}`,
-      `${name} ${label}`,
-      "Movies",
-      "movie",
-      {
-        with_genres: gid,
-        sort_by: "popularity.desc",
-        "vote_count.gte": "20",
-      },
-      true,
-    );
+    add(`mg-${gid}`, `${name} ${label}`, "Movies", "movie", {
+      with_genres: gid,
+      sort_by: "popularity.desc",
+    });
   }
   for (const [label, gid] of TV_GENRE_RAILS) {
-    add(
-      `tg-${gid}`,
-      `${name} ${label}`,
-      "Series",
-      "tv",
-      {
-        with_genres: gid,
-        sort_by: "popularity.desc",
-        "vote_count.gte": "12",
-      },
-      true,
-    );
+    add(`tg-${gid}`, `${name} ${label}`, "Series", "tv", {
+      with_genres: gid,
+      sort_by: "popularity.desc",
+    });
   }
   for (const [label, gte, lte] of DECADES) {
-    add(
-      `dec-${gte}`,
-      `${name} Movies: ${label}`,
-      "By the decade",
-      "movie",
-      {
-        "primary_release_date.gte": gte,
-        "primary_release_date.lte": lte,
-        sort_by: "vote_average.desc",
-        "vote_count.gte": "20",
-      },
-      true,
-    );
-  }
-  add(
-    "gems",
-    `Hidden ${name} Gems`,
-    "Loved, lesser known",
-    "movie",
-    {
+    add(`dec-${gte}`, `${name} Movies: ${label}`, "By the decade", "movie", {
+      "primary_release_date.gte": gte,
+      "primary_release_date.lte": lte,
       sort_by: "vote_average.desc",
-      "vote_count.gte": "30",
-      "vote_count.lte": "1500",
-      "vote_average.gte": "6.5",
-    },
-    true,
-  );
+    });
+  }
+  add("gems", `Hidden ${name} Gems`, "Loved, lesser known", "movie", {
+    sort_by: "vote_average.desc",
+    "vote_count.lte": "1500",
+    "vote_average.gte": "6.5",
+  });
 
   return rails;
 }
