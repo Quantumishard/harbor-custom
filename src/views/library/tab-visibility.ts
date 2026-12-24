@@ -16,7 +16,6 @@ const HIDEABLE: Record<Exclude<Tab, "library">, true> = {
   mal: true,
   simkl: true,
   publicmetadb: true,
-  letterboxd: true,
 };
 
 /** Every tab except the Library tab itself, which stays as the landing tab. */

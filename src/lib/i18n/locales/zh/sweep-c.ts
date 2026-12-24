@@ -337,8 +337,6 @@ const sweepC: Record<string, string> = {
   "Full details": "完整详情",
   "Full hero banner": "全幅焦点横幅",
   "Full mode — diary, friends & ratings enabled": "完整模式，已启用日记、好友动态和评分",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "完整模式会使用你的 Letterboxd 密码登录，还可解锁日记、好友动态和个人评分。你的密码只会发送给 Stremboxd 以获取令牌，Harbor 绝不会存储密码。",
   "Full Roster": "完整阵容",
   "Full screen": "全屏",
   Fullscreen: "全屏",

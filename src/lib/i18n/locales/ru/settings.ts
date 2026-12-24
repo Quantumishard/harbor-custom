@@ -2192,8 +2192,6 @@ const settings: Record<string, string> = {
     "Добавьте ключ TMDB API в настройках «Библиотека и метаданные», чтобы открыть эту папку.",
   OK: "ОК",
   "Loading...": "Загрузка...",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Перенесите свой список к просмотру, дневник, понравившиеся фильмы и списки Letterboxd в Harbor через мост Stremboxd.",
   "Enable Letterboxd integration": "Включить интеграцию с Letterboxd",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "Показывает ваши каталоги Letterboxd на главной и панель Letterboxd на страницах фильмов.",
@@ -2202,15 +2200,12 @@ const settings: Record<string, string> = {
   Full: "Полный",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "Публичный режим использует только имя пользователя: список к просмотру, понравившиеся фильмы, популярное и Топ-250. Пароль не нужен.",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Полный режим выполняет вход с паролем Letterboxd и дополнительно открывает дневник, активность друзей и ваши оценки. Пароль отправляется только в Stremboxd для получения токена – Harbor его не хранит.",
   "Letterboxd username": "Имя пользователя Letterboxd",
   "Letterboxd password": "Пароль Letterboxd",
   "Your Letterboxd password": "Ваш пароль Letterboxd",
   "Two-factor authentication code": "Код двухфакторной аутентификации",
   "Connect / Verify": "Подключить / Проверить",
   "Verify & connect": "Проверить и подключить",
-  "About Stremboxd": "О Stremboxd",
   "Connected — {n} catalogs available": "Подключено – доступно каталогов: {n}",
   "Full mode — diary, friends & ratings enabled":
     "Полный режим – дневник, друзья и оценки включены",

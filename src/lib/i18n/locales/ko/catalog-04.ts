@@ -427,8 +427,6 @@ const catalog04: Record<string, string> = {
   "Full details": "전체 상세 정보",
   "Full hero banner": "전체 히어로 배너",
   "Full list": "전체 목록",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "전체 모드는 Letterboxd 비밀번호로 로그인하여 다이어리, 친구 활동 및 개인 평점도 이용할 수 있습니다. 비밀번호는 토큰 발급을 위해 Stremboxd에만 전송되며 Harbor에는 절대 저장되지 않습니다.",
   "Full mode — diary, friends & ratings enabled": "전체 모드 · 다이어리, 친구 및 평점 사용 가능",
   "Full quality frames": "최고 화질 프레임",
   "Full quality hero image": "최고 화질 히어로 이미지",

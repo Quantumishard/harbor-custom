@@ -64,7 +64,6 @@ const settings: Record<string, string> = {
     "Environ 200 lignes de JavaScript, sans dépendances. Lisez-les avant le déploiement si vous voulez savoir ce qui sera exécuté.",
   "About AniList": "À propos d’AniList",
   "About Simkl": "À propos de Simkl",
-  "About Stremboxd": "À propos de Stremboxd",
   "About Trakt": "À propos de Trakt",
   "About two minutes for the auto-deploy path.":
     "Environ deux minutes avec le déploiement automatique.",
@@ -240,8 +239,6 @@ const settings: Record<string, string> = {
   "box above.": "dans le champ ci-dessus.",
   "Box color": "Couleur de l’encadré",
   "Brighten dark movies": "Éclaircir les films sombres",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Importez dans Harbor votre liste de films à voir, votre journal, vos films aimés et vos listes Letterboxd via la passerelle Stremboxd.",
   "Brings back the small in-app tips you've dismissed without redoing the welcome flow.":
     "Rétablit les petites astuces dans l’application que vous avez ignorées, sans relancer le parcours de bienvenue.",
   "Browse pull requests": "Parcourir les pull requests",
@@ -673,8 +670,6 @@ const settings: Record<string, string> = {
   "from the Harbor repo into a new directory as":
     "du dépôt Harbor vers un nouveau répertoire nommé",
   "Full hero banner": "Bannière principale complète",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Le mode complet utilise votre mot de passe Letterboxd pour vous connecter et débloquer aussi votre journal, l’activité de vos amis et vos notes personnelles. Votre mot de passe est envoyé uniquement à Stremboxd pour obtenir un jeton, Harbor ne le conserve jamais.",
   "Full mode — diary, friends & ratings enabled": "Mode complet, journal, amis et notes activés",
   "Full quality hero image": "Image principale en pleine qualité",
   "Gamma (midtones)": "Gamma (tons moyens)",

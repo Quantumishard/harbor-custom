@@ -99,7 +99,6 @@ const settings: Record<string, string> = {
     "Yaklaşık 200 satır JavaScript'ten oluşur ve bağımlılığı yoktur. Nelerin çalıştığını öğrenmek istiyorsanız dağıtmadan önce okuyun.",
   "About AniList": "AniList hakkında",
   "About Simkl": "Simkl hakkında",
-  "About Stremboxd": "Stremboxd Hakkında",
   "About Trakt": "Trakt hakkında",
   "About avatar packs": "Avatar paketleri hakkında",
   "About two minutes for the auto-deploy path.": "Otomatik dağıtım yolu için yaklaşık iki dakika.",
@@ -392,8 +391,6 @@ const settings: Record<string, string> = {
   "Box color": "Kutu rengi",
   "Brighten dark movies": "Karanlık filmleri aydınlat",
   Brightness: "Parlaklık",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Letterboxd İzleme Listenizi, günlüğünüzü, beğendiğiniz filmleri ve listelerinizi Stremboxd köprüsü üzerinden Harbor'a aktarın.",
   "Bring your own avatars into the library.": "Kendi avatarlarınızı kütüphaneye ekleyin.",
   "Brings back the small in-app tips you've dismissed without redoing the welcome flow.":
     "Karşılama akışını yeniden başlatmadan, kapattığınız küçük uygulama içi ipuçlarını geri getirir.",
@@ -1124,8 +1121,6 @@ const settings: Record<string, string> = {
   Full: "Tam",
   "Full details": "Tüm ayrıntılar",
   "Full hero banner": "Tam genişlikte öne çıkan afiş",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Tam mod, günlüğünüze, arkadaş etkinliklerine ve kişisel puanlarınıza da erişmek için Letterboxd parolanızla oturum açar. Parolanız yalnızca token almak için Stremboxd'a gönderilir; Harbor parolanızı asla saklamaz.",
   "Full mode — diary, friends & ratings enabled":
     "Tam mod, günlük, arkadaş etkinlikleri ve puanlar etkin",
   "Full quality hero image": "Öne çıkan görselde tam kalite",

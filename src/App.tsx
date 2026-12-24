@@ -187,7 +187,6 @@ import { AnilistProvider } from "@/lib/anilist/provider";
 import { MalProvider } from "@/lib/mal/provider";
 import { SimklProvider } from "@/lib/simkl/provider";
 import { PublicMetaDbProvider } from "@/lib/publicmetadb/provider";
-import { LetterboxdProvider } from "@/lib/stremboxd/provider";
 import {
   useKeyboardNavigation,
   tvFocus,
@@ -546,139 +545,137 @@ export function App({ onReady }: { onReady?: () => void }) {
               <MalProvider>
                 <SimklProvider>
                   <PublicMetaDbProvider>
-                    <LetterboxdProvider>
-                      <RankingsProvider>
-                        <AuthProvider>
-                          <OnboardingProvider>
-                            <TogetherProvider>
-                              <ViewProvider>
-                                <ListenTogetherProvider>
-                                  <SearchProvider>
-                                    <DvrProvider>
-                                      <FavoritesProvider>
-                                        <MediaFavoritesProvider>
-                                          <CharacterFavoritesProvider>
-                                            <MangaFavoritesProvider>
-                                              <LocalWatchlistProvider>
-                                                <ContextMenuProvider>
-                                                  <TopRankModalProvider>
-                                                    <HarborErrorBoundary>
-                                                      <ProfileIdentitySync />
-                                                      <HarborAvatarSync />
-                                                      <HarborNameSync />
-                                                      <SettingsProfileBridge />
-                                                      <TrackerProfileBridge />
-                                                      <AnilistAvatarSync />
-                                                      <MalAvatarSync />
-                                                      <MiddleClickScroll />
-                                                      <ThemeBackdrop />
-                                                      <Profiled id="startup.watchlist-sync">
-                                                        <WatchlistSync />
-                                                      </Profiled>
-                                                      {isMobileWeb() || isRemoteRoute() ? (
-                                                        <>
-                                                          <Suspense fallback={null}>
-                                                            <MobileShell />
-                                                          </Suspense>
-                                                          <RevealOnMount onReady={onReady} />
-                                                        </>
-                                                      ) : (
-                                                        <Profiled id="shell">
-                                                          <Shell onReady={onReady} />
-                                                        </Profiled>
-                                                      )}
-                                                      {!isMobileWeb() && !isRemoteRoute() && (
+                    <RankingsProvider>
+                      <AuthProvider>
+                        <OnboardingProvider>
+                          <TogetherProvider>
+                            <ViewProvider>
+                              <ListenTogetherProvider>
+                                <SearchProvider>
+                                  <DvrProvider>
+                                    <FavoritesProvider>
+                                      <MediaFavoritesProvider>
+                                        <CharacterFavoritesProvider>
+                                          <MangaFavoritesProvider>
+                                            <LocalWatchlistProvider>
+                                              <ContextMenuProvider>
+                                                <TopRankModalProvider>
+                                                  <HarborErrorBoundary>
+                                                    <ProfileIdentitySync />
+                                                    <HarborAvatarSync />
+                                                    <HarborNameSync />
+                                                    <SettingsProfileBridge />
+                                                    <TrackerProfileBridge />
+                                                    <AnilistAvatarSync />
+                                                    <MalAvatarSync />
+                                                    <MiddleClickScroll />
+                                                    <ThemeBackdrop />
+                                                    <Profiled id="startup.watchlist-sync">
+                                                      <WatchlistSync />
+                                                    </Profiled>
+                                                    {isMobileWeb() || isRemoteRoute() ? (
+                                                      <>
                                                         <Suspense fallback={null}>
-                                                          <OnboardingModal />
+                                                          <MobileShell />
                                                         </Suspense>
-                                                      )}
-                                                      <TogetherInviteToast />
-                                                      <TogetherFloater />
-                                                      <TogetherHostLeavingPrompt />
-                                                      <TogetherSummonToast />
-                                                      <TogetherParticipantLeftToast />
-                                                      <AnilistSyncToast />
-                                                      <MalSyncToast />
-                                                      <MangaSyncToast tracker="anilist" />
-                                                      <MangaSyncToast tracker="mal" />
-                                                      <ListToastHost />
-                                                      <DiagnosticsConsentHost />
-                                                      <TogetherLeaveForLiveModal />
-                                                      <AfterFirstPaint>
-                                                        <TogetherLocationPublisher />
-                                                        <IdleAwayRunner />
-                                                        <SessionRefreshRunner />
-                                                        <StremioLeachedExpungeRunner />
-                                                        <NuvioSyncLoopRunner />
-                                                        <RemoteHostMount />
-                                                        <RemoteOpenBridge />
-                                                      </AfterFirstPaint>
-                                                      <AfterFirstPaint delayMs={1500}>
-                                                        <StatsSyncRunner />
-                                                        <FeaturedListsSyncRunner />
-                                                        <RatingsSyncRunner />
-                                                        <ActivitySyncRunner />
-                                                      </AfterFirstPaint>
-                                                      <AfterFirstPaint>
-                                                        <MediaServerSyncRunner />
-                                                        <IdentityStartupRunner />
-                                                        <NuvioMutationRetryRunner />
-                                                        <AutoDownloadRunner />
-                                                        <RemindersRunner />
-                                                        <GameDownloadNotificationsRunner />
-                                                        <GameSourceAlertsRunner />
-                                                        <MangaTrackingRunner />
-                                                      </AfterFirstPaint>
-                                                      <PlayOnModal />
-                                                      <GamepadRunner />
-                                                      <ControllerConnectedToast />
-                                                      <AfterFirstPaint>
-                                                        <DiscordPresence />
-                                                        <WatchPresenceRunner />
-                                                      </AfterFirstPaint>
-                                                      <Profiled id="startup.context-menu">
-                                                        <ContextMenu />
+                                                        <RevealOnMount onReady={onReady} />
+                                                      </>
+                                                    ) : (
+                                                      <Profiled id="shell">
+                                                        <Shell onReady={onReady} />
                                                       </Profiled>
-                                                      <PageContextNavigationDialogs />
-                                                      <AnnouncementGlobal />
-                                                      <WatchLocalModal />
-                                                      <LocalEpisodesModal />
-                                                      <LocalVersionsModal />
-                                                      <HoverPreview />
-                                                      <CustomHoverCssMount />
-                                                      <TopRankModal />
-                                                      <ProfilePickerModal />
-                                                      <ConfirmActionModal />
-                                                      <CurfewGuard />
-                                                      <Profiled id="search.overlay">
-                                                        <SearchOverlay />
-                                                      </Profiled>
-                                                      <SearchHotkey />
-                                                      <LinkOutInterstitial />
-                                                      <EmbedViewportRoot />
-                                                      <InstallerViewportRoot />
-                                                      <UpdateRoot />
-                                                      <VoyageRoot />
-                                                      <ScreensaverRoot />
-                                                    </HarborErrorBoundary>
-                                                    <ErrorView />
-                                                    <DevErrorTrigger />
-                                                  </TopRankModalProvider>
-                                                </ContextMenuProvider>
-                                              </LocalWatchlistProvider>
-                                            </MangaFavoritesProvider>
-                                          </CharacterFavoritesProvider>
-                                        </MediaFavoritesProvider>
-                                      </FavoritesProvider>
-                                    </DvrProvider>
-                                  </SearchProvider>
-                                </ListenTogetherProvider>
-                              </ViewProvider>
-                            </TogetherProvider>
-                          </OnboardingProvider>
-                        </AuthProvider>
-                      </RankingsProvider>
-                    </LetterboxdProvider>
+                                                    )}
+                                                    {!isMobileWeb() && !isRemoteRoute() && (
+                                                      <Suspense fallback={null}>
+                                                        <OnboardingModal />
+                                                      </Suspense>
+                                                    )}
+                                                    <TogetherInviteToast />
+                                                    <TogetherFloater />
+                                                    <TogetherHostLeavingPrompt />
+                                                    <TogetherSummonToast />
+                                                    <TogetherParticipantLeftToast />
+                                                    <AnilistSyncToast />
+                                                    <MalSyncToast />
+                                                    <MangaSyncToast tracker="anilist" />
+                                                    <MangaSyncToast tracker="mal" />
+                                                    <ListToastHost />
+                                                    <DiagnosticsConsentHost />
+                                                    <TogetherLeaveForLiveModal />
+                                                    <AfterFirstPaint>
+                                                      <TogetherLocationPublisher />
+                                                      <IdleAwayRunner />
+                                                      <SessionRefreshRunner />
+                                                      <StremioLeachedExpungeRunner />
+                                                      <NuvioSyncLoopRunner />
+                                                      <RemoteHostMount />
+                                                      <RemoteOpenBridge />
+                                                    </AfterFirstPaint>
+                                                    <AfterFirstPaint delayMs={1500}>
+                                                      <StatsSyncRunner />
+                                                      <FeaturedListsSyncRunner />
+                                                      <RatingsSyncRunner />
+                                                      <ActivitySyncRunner />
+                                                    </AfterFirstPaint>
+                                                    <AfterFirstPaint>
+                                                      <MediaServerSyncRunner />
+                                                      <IdentityStartupRunner />
+                                                      <NuvioMutationRetryRunner />
+                                                      <AutoDownloadRunner />
+                                                      <RemindersRunner />
+                                                      <GameDownloadNotificationsRunner />
+                                                      <GameSourceAlertsRunner />
+                                                      <MangaTrackingRunner />
+                                                    </AfterFirstPaint>
+                                                    <PlayOnModal />
+                                                    <GamepadRunner />
+                                                    <ControllerConnectedToast />
+                                                    <AfterFirstPaint>
+                                                      <DiscordPresence />
+                                                      <WatchPresenceRunner />
+                                                    </AfterFirstPaint>
+                                                    <Profiled id="startup.context-menu">
+                                                      <ContextMenu />
+                                                    </Profiled>
+                                                    <PageContextNavigationDialogs />
+                                                    <AnnouncementGlobal />
+                                                    <WatchLocalModal />
+                                                    <LocalEpisodesModal />
+                                                    <LocalVersionsModal />
+                                                    <HoverPreview />
+                                                    <CustomHoverCssMount />
+                                                    <TopRankModal />
+                                                    <ProfilePickerModal />
+                                                    <ConfirmActionModal />
+                                                    <CurfewGuard />
+                                                    <Profiled id="search.overlay">
+                                                      <SearchOverlay />
+                                                    </Profiled>
+                                                    <SearchHotkey />
+                                                    <LinkOutInterstitial />
+                                                    <EmbedViewportRoot />
+                                                    <InstallerViewportRoot />
+                                                    <UpdateRoot />
+                                                    <VoyageRoot />
+                                                    <ScreensaverRoot />
+                                                  </HarborErrorBoundary>
+                                                  <ErrorView />
+                                                  <DevErrorTrigger />
+                                                </TopRankModalProvider>
+                                              </ContextMenuProvider>
+                                            </LocalWatchlistProvider>
+                                          </MangaFavoritesProvider>
+                                        </CharacterFavoritesProvider>
+                                      </MediaFavoritesProvider>
+                                    </FavoritesProvider>
+                                  </DvrProvider>
+                                </SearchProvider>
+                              </ListenTogetherProvider>
+                            </ViewProvider>
+                          </TogetherProvider>
+                        </OnboardingProvider>
+                      </AuthProvider>
+                    </RankingsProvider>
                   </PublicMetaDbProvider>
                 </SimklProvider>
               </MalProvider>

@@ -181,7 +181,6 @@ const catalogAC: Record<string, string> = {
   "About AniList": "AniList के बारे में",
   "About MyAnimeList": "MyAnimeList के बारे में",
   "About Simkl": "Simkl के बारे में",
-  "About Stremboxd": "Stremboxd के बारे में",
   "About Trakt": "Trakt के बारे में",
   "About a minute. Free for personal use.": "लगभग एक मिनट. निजी उपयोग के लिए मुफ़्त.",
   "About avatar packs": "अवतार पैक के बारे में",
@@ -1165,8 +1164,6 @@ const catalogAC: Record<string, string> = {
   "Bring the Tissues": "रूमाल साथ रखें",
   "Bring trusted source packages aboard through Harbor’s isolated extension worker.":
     "Harbor के आइसोलेटेड एक्सटेंशन वर्कर के ज़रिए भरोसेमंद स्रोत पैकेज जोड़ें.",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Stremboxd ब्रिज के ज़रिए अपनी Letterboxd वॉचलिस्ट, डायरी, पसंद की गई फ़िल्में और सूचियाँ Harbor में लाएँ।",
   "Bring your lists with you": "अपनी सूचियाँ साथ लाएँ",
   "Bring your own": "अपना खुद का लाएँ",
   "Bring your own avatars into the library.": "अपने अवतारों को लाइब्रेरी में लाएँ।",

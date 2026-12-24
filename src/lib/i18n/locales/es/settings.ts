@@ -107,7 +107,6 @@ const settings: Record<string, string> = {
     "Unas 200 líneas de JavaScript, sin dependencias. Léelas antes de implementar si quieres saber qué se ejecuta.",
   "About AniList": "Acerca de AniList",
   "About Simkl": "Acerca de Simkl",
-  "About Stremboxd": "Acerca de Stremboxd",
   "About Trakt": "Acerca de Trakt",
   "About two minutes for the auto-deploy path.":
     "Aproximadamente dos minutos con la implementación automática.",
@@ -280,8 +279,6 @@ const settings: Record<string, string> = {
   "box above.": "cuadro de arriba.",
   "Box color": "Color del cuadro",
   "Brighten dark movies": "Aclarar películas oscuras",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Integra tu lista de Letterboxd, diario, películas que te gustan y listas en Harbor mediante el puente Stremboxd.",
   "Brings back the small in-app tips you've dismissed without redoing the welcome flow.":
     "Restaura los pequeños consejos de la app que descartaste sin repetir el proceso de bienvenida.",
   "Browse pull requests": "Explorar solicitudes de incorporación",
@@ -714,8 +711,6 @@ const settings: Record<string, string> = {
   "Full hero banner": "Banner principal completo",
   "Full mode — diary, friends & ratings enabled":
     "Modo completo: diario, amigos y calificaciones habilitados",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "El modo completo inicia sesión con tu contraseña de Letterboxd para desbloquear también tu diario, la actividad de tus amigos y tus calificaciones personales. Tu contraseña se envía únicamente a Stremboxd para obtener un token; Harbor nunca la almacena.",
   "Full quality hero image": "Imagen principal en calidad completa",
   "Gamma (midtones)": "Gamma (tonos medios)",
   "Generate a Cloudflare API token with": "Genera un token de API de Cloudflare con",

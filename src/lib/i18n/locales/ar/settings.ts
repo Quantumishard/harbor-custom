@@ -2663,8 +2663,6 @@ const settings: Record<string, string> = {
     "يرجى إضافة مفتاح TMDB API الخاص بك في إعدادات المكتبة والبيانات الوصفية لعرض هذه المجموعة.",
   OK: "حسناً",
   "Loading...": "جاري التحميل...",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "قم بجلب قائمة مشاهدتك، ويومياتك، والأفلام التي أعجبتك وقوائمك من ليتربوكسد (Letterboxd) إلى Harbor عبر جسر Stremboxd.",
   "Enable Letterboxd integration": "تفعيل دمج ليتربوكسد (Letterboxd)",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "يعرض كتالوجات ليتربوكسد في الصفحة الرئيسية ولوحة ليتربوكسد في صفحات الأفلام.",
@@ -2673,15 +2671,12 @@ const settings: Record<string, string> = {
   Full: "كامل (Full)",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "الوضع العام يستخدم فقط اسم المستخدم: قائمة المشاهدة، الأفلام المعجب بها، الشائعة وأفضل 250 فيلماً. لا يلزم إدخال كلمة مرور.",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "يسجّل الوضع الكامل الدخول بكلمة مرور Letterboxd لفتح يومياتك ونشاط أصدقائك وتقييماتك الشخصية أيضًا. لا تُرسل كلمة مرورك إلا إلى Stremboxd للحصول على رمز، ولا يحفظها Harbor مطلقًا.",
   "Letterboxd username": "اسم مستخدم ليتربوكسد",
   "Letterboxd password": "كلمة مرور ليتربوكسد",
   "Your Letterboxd password": "كلمة مرور ليتربوكسد الخاصة بك",
   "Two-factor authentication code": "رمز المصادقة الثنائية (2FA)",
   "Connect / Verify": "ربط / تحقق",
   "Verify & connect": "تحقق وربط",
-  "About Stremboxd": "حول Stremboxd",
   "Connected — {n} catalogs available": "متصل، يتوفر {n} كتالوج",
   "Full mode — diary, friends & ratings enabled":
     "الوضع الكامل، تم تفعيل اليوميات والأصدقاء والتقييمات",

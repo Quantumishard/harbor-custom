@@ -2176,8 +2176,6 @@ const settings: Record<string, string> = {
     "Por favor, adicione sua chave de API do TMDB nas configurações de Biblioteca e Metadados para visualizar esta pasta.",
   OK: "OK",
   "Loading...": "Carregando...",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Traga sua watchlist, diário, filmes curtidos e listas do Letterboxd para o Harbor via a ponte Stremboxd.",
   "Enable Letterboxd integration": "Ativar integração com Letterboxd",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "Mostra seus catálogos do Letterboxd na página inicial e um painel do Letterboxd nas páginas de filmes.",
@@ -2186,15 +2184,12 @@ const settings: Record<string, string> = {
   Full: "Completo",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "O modo público usa apenas seu nome de usuário: watchlist, filmes curtidos, populares e Top 250. Não é preciso senha.",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "O modo completo usa sua senha do Letterboxd para liberar também seu diário, a atividade de amigos e suas avaliações pessoais. Sua senha é enviada somente ao Stremboxd para obter um token. O Harbor nunca a armazena.",
   "Letterboxd username": "Nome de usuário do Letterboxd",
   "Letterboxd password": "Senha do Letterboxd",
   "Your Letterboxd password": "Sua senha do Letterboxd",
   "Two-factor authentication code": "Código de autenticação de dois fatores",
   "Connect / Verify": "Conectar / Verificar",
   "Verify & connect": "Verificar e conectar",
-  "About Stremboxd": "Sobre o Stremboxd",
   "Connected — {n} catalogs available": "Conectado · {n} catálogos disponíveis",
   "Full mode — diary, friends & ratings enabled":
     "Modo completo · diário, amigos e avaliações ativados",

@@ -1150,8 +1150,6 @@ const catalogDF: Record<string, string> = {
   "Full details": "पूरी जानकारी",
   "Full hero banner": "पूरा हीरो बैनर",
   "Full list": "पूरी सूची",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "फ़ुल मोड में अपने Letterboxd पासवर्ड से साइन इन करने पर आपकी डायरी, दोस्तों की गतिविधि और निजी रेटिंग भी अनलॉक हो जाती हैं। टोकन पाने के लिए आपका पासवर्ड केवल Stremboxd को भेजा जाता है; Harbor इसे कभी स्टोर नहीं करता।",
   "Full mode — diary, friends & ratings enabled": "फ़ुल मोड - डायरी, दोस्त और रेटिंग चालू",
   "Full quality frames": "पूरी क्वालिटी वाले फ़्रेम",
   "Full quality hero image": "पूरी क्वालिटी वाली हीरो इमेज",

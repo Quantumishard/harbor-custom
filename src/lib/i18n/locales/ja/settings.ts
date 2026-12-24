@@ -2154,8 +2154,6 @@ const settings: Record<string, string> = {
     "このフォルダーを表示するには、「ライブラリとメタデータ」設定でTMDB APIキーを追加してください。",
   OK: "OK",
   "Loading...": "読み込み中...",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Stremboxd連携を使って、Letterboxdのウォッチリスト、日記、いいねした映画、リストをHarborに取り込めます。",
   "Enable Letterboxd integration": "Letterboxd連携を有効にする",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "ホームにLetterboxdのカタログを、映画ページにLetterboxdパネルを表示します。",
@@ -2164,15 +2162,12 @@ const settings: Record<string, string> = {
   Full: "全体",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "公開モードではユーザー名のみを使用し、ウォッチリスト、いいねした映画、人気作品、Top 250を利用できます。パスワードは不要です。",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "フルモードではLetterboxdのパスワードでログインし、日記、フレンドのアクティビティ、自分の評価も利用できます。パスワードはトークン取得のためにStremboxdにのみ送信され、Harborには保存されません。",
   "Letterboxd username": "Letterboxdユーザー名",
   "Letterboxd password": "Letterboxdパスワード",
   "Your Letterboxd password": "Letterboxdのパスワード",
   "Two-factor authentication code": "2段階認証コード",
   "Connect / Verify": "接続 / 確認",
   "Verify & connect": "確認して接続",
-  "About Stremboxd": "Stremboxdについて",
   "Connected — {n} catalogs available": "接続済み: {n}件のカタログを利用できます",
   "Full mode — diary, friends & ratings enabled": "フルモード: 日記、フレンド、評価が有効です",
   "Catalogs to show": "表示するカタログ",

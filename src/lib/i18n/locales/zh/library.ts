@@ -149,8 +149,6 @@ const library: Record<string, string> = {
     "播放看过一部分的内容时，显示提示，让您选择从上次位置继续或从头开始。也适用于从 Stremio 或 Trakt 同步的项目。",
   "Please add your TMDB API key in the Library & Metadata settings to view this folder.":
     "请在“媒体库与元数据”设置中添加 TMDB API 密钥，以查看此文件夹。",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "通过 Stremboxd 桥接服务，将你的 Letterboxd 想看清单、日记、喜欢的电影和列表导入 Harbor。",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "公开模式只需用户名，即可访问想看清单、喜欢的电影、热门电影和 Top 250，无需密码。",
   "Remove list": "移除列表",

@@ -455,8 +455,6 @@ const catalog: Record<string, string> = {
   "Bring in your Stremio library": "Impor perpustakaan Stremio Anda",
   "Bring in your library": "Impor perpustakaan Anda",
   "Bring the Tissues": "Siapkan Tisu",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Impor daftar tontonan, diari, film yang disukai, dan daftar Letterboxd Anda ke Harbor melalui penghubung Stremboxd.",
   "Bring your lists with you": "Bawa serta daftar Anda",
   "Bring your own": "Bawa milik Anda sendiri",
   "Bring your own avatars into the library.": "Tambahkan avatar Anda sendiri ke perpustakaan.",

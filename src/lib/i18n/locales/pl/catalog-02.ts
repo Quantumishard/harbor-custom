@@ -498,8 +498,6 @@ const catalog02: Record<string, string> = {
   "Bring the Tissues": "Przygotuj chusteczki",
   "Bring trusted source packages aboard through Harbor’s isolated extension worker.":
     "Dodawaj zaufane pakiety źródeł za pośrednictwem izolowanego procesu roboczego rozszerzeń Harbor.",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Przenieś listę do obejrzenia, dziennik, polubione filmy i listy z Letterboxd do Harbor za pośrednictwem mostu Stremboxd.",
   "Bring your lists with you": "Zabierz swoje listy ze sobą",
   "Bring your own": "Dodaj własne",
   "Bring your own avatars into the library.": "Dodaj własne awatary do biblioteki.",

@@ -135,8 +135,6 @@ const catalog02: Record<string, string> = {
   "Bring the Tissues": "휴지를 준비하세요",
   "Bring trusted source packages aboard through Harbor’s isolated extension worker.":
     "Harbor의 격리된 확장 프로그램 워커를 통해 신뢰하는 소스 패키지를 추가하세요.",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Stremboxd 브리지를 통해 Letterboxd 관심 목록, 다이어리, 좋아요 표시한 영화 및 리스트를 Harbor로 가져옵니다.",
   "Bring your lists with you": "내 목록 가져오기",
   "Bring your own": "직접 추가",
   "Bring your own avatars into the library.": "내 아바타를 라이브러리로 가져오세요.",

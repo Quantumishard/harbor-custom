@@ -19,7 +19,6 @@ import type { TraktItem } from "@/lib/trakt/types";
 import { useAnilist } from "@/lib/anilist/provider";
 import { useMal } from "@/lib/mal/provider";
 import { useSimkl } from "@/lib/simkl/provider";
-import { useLetterboxd } from "@/lib/stremboxd/provider";
 import { localEntryToMeta, useLocalLibrary, type LocalEntry } from "@/lib/local-library";
 import {
   mediaServerConnections,
@@ -72,7 +71,6 @@ export function useBpLibraryTabs(): Array<{ id: BpLibTab; label: string }> {
   const anilist = useAnilist();
   const mal = useMal();
   const simkl = useSimkl();
-  const letterboxd = useLetterboxd();
 
   return useMemo(() => {
     const out = [...CORE_TABS];
@@ -80,15 +78,8 @@ export function useBpLibraryTabs(): Array<{ id: BpLibTab; label: string }> {
     if (anilist.isConnected) out.push({ id: "anilist", label: "AniList" });
     if (mal.isConnected) out.push({ id: "mal", label: "MyAnimeList" });
     if (simkl.isConnected) out.push({ id: "simkl", label: "Simkl" });
-    if (letterboxd.isActive) out.push({ id: "letterboxd", label: "Letterboxd" });
     return out;
-  }, [
-    trakt.isConnected,
-    anilist.isConnected,
-    mal.isConnected,
-    simkl.isConnected,
-    letterboxd.isActive,
-  ]);
+  }, [trakt.isConnected, anilist.isConnected, mal.isConnected, simkl.isConnected]);
 }
 
 function usable(i: LibraryItem): boolean {

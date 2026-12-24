@@ -11,9 +11,6 @@ import type { MalListEntry } from "@/lib/mal/types";
 import { useSimkl } from "@/lib/simkl/provider";
 import { getLocalCache, syncWatchlistCache, type SimklCache } from "@/lib/simkl/activities";
 import { SIMKL_STATUS_LABELS } from "@/lib/simkl/list-status";
-import { useLetterboxd } from "@/lib/stremboxd/provider";
-import { fetchFullModeCatalog, fetchStremboxdCatalog } from "@/lib/stremboxd/client";
-import { stremboxdMetaToMeta } from "@/lib/stremboxd/to-meta";
 import { parseTs } from "@/views/library/shared";
 import type { BpLibEntry, BpLibFeed, BpLibGroup, BpLibStatus } from "./bp-library-types";
 
@@ -212,50 +209,13 @@ function useSimklFeed(enabled: boolean, reload: number): BpLibFeed {
   return { entries, status, groups: SIMKL_GROUPS };
 }
 
-function useLetterboxdFeed(enabled: boolean, reload: number): BpLibFeed {
-  const { session, configSegment } = useLetterboxd();
-  const userId = session?.userId ?? null;
-  const [entries, setEntries] = useState<BpLibEntry[]>([]);
-  const [status, setStatus] = useState<BpLibStatus>("loading");
-
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    setStatus("loading");
-    const page = userId
-      ? fetchFullModeCatalog(userId, "letterboxd-watchlist", 0)
-      : fetchStremboxdCatalog(configSegment, "letterboxd-watchlist", 0);
-    page
-      .then((result) => {
-        if (!alive) return;
-        setEntries(
-          result.metas.map((m) => {
-            const meta = stremboxdMetaToMeta(m);
-            return { key: meta.id, meta, date: null };
-          }),
-        );
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (alive) setStatus("error");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [enabled, userId, configSegment, reload]);
-
-  return { entries, status, groups: [] };
-}
-
 export function useBpServiceFeed(tab: string, reload: number): BpLibFeed {
   const anilist = useAnilistFeed(tab === "anilist", reload);
   const mal = useMalFeed(tab === "mal", reload);
   const simkl = useSimklFeed(tab === "simkl", reload);
-  const letterboxd = useLetterboxdFeed(tab === "letterboxd", reload);
 
   if (tab === "anilist") return anilist;
   if (tab === "mal") return mal;
   if (tab === "simkl") return simkl;
-  if (tab === "letterboxd") return letterboxd;
   return EMPTY;
 }

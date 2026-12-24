@@ -667,7 +667,6 @@ const sweepA: Record<string, string> = {
   "About AniList": "关于 AniList",
   "About avatar packs": "关于头像包",
   "About MyAnimeList": "关于 MyAnimeList",
-  "About Stremboxd": "关于 Stremboxd",
   "About the same": "差不多",
   "About this series": "关于本系列",
   "About two minutes for the auto-deploy path.": "自动部署方式约需两分钟。",

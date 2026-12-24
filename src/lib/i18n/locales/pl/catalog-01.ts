@@ -316,7 +316,6 @@ const catalog01: Record<string, string> = {
   "About AniList": "AniList - informacje",
   "About MyAnimeList": "Informacje o MyAnimeList",
   "About Simkl": "Simkl - informacje",
-  "About Stremboxd": "O Stremboxd",
   "About Trakt": "Trakt - informacje",
   "About a minute. Free for personal use.": "Około minuty. Bezpłatnie do użytku osobistego.",
   "About avatar packs": "Informacje o pakietach awatarów",

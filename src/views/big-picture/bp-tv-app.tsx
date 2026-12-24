@@ -28,7 +28,6 @@ import { SettingsProvider, useSettings } from "@/lib/settings";
 import { SFX } from "@/lib/sfx";
 import { SimklProvider } from "@/lib/simkl/provider";
 import { PublicMetaDbProvider } from "@/lib/publicmetadb/provider";
-import { LetterboxdProvider } from "@/lib/stremboxd/provider";
 import { TogetherProvider } from "@/lib/together/provider";
 import { TopRankModalProvider } from "@/lib/top-rank-modal";
 import { TraktProvider } from "@/lib/trakt/provider";
@@ -66,7 +65,6 @@ const BP_TV_PROVIDERS: BpTvProvider[] = [
   MalProvider,
   SimklProvider,
   PublicMetaDbProvider,
-  LetterboxdProvider,
   RankingsProvider,
   AuthProvider,
   OnboardingProvider,

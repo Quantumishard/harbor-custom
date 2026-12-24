@@ -65,20 +65,18 @@ test("a slow answer for an earlier request never replaces the latest one's revie
     "@/components/hover-tooltip": {
       HoverTooltip: ({ children }: { children: React.ReactNode }) => children,
     },
-    "@/lib/stremboxd/provider": {
-      useLetterboxd: () => ({ isActive: true, isFullConnected: false, username: "" }),
-    },
-    "@/lib/stremboxd/client": {
+    "@/lib/letterboxd-reviews": {
       fetchLetterboxdReviewsDirect: (id: string, _page: number, sort: string) => {
         const d = deferred();
         pending.set(`${id}:${sort}`, d);
         return d.promise;
       },
-      fetchLetterboxdFriendsReviews: async () => [],
     },
     "@/lib/window": { openUrl: (url: string) => opened.push(url) },
     "@/lib/i18n": { useT: () => (text: string) => text, useUiLanguage: () => "en", LANGUAGES: [] },
-    "@/lib/settings": { useSettings: () => ({ settings: { blurComments: false } }) },
+    "@/lib/settings": {
+      useSettings: () => ({ settings: { showLetterboxdReviews: true, blurComments: false } }),
+    },
     "./review-translation": {
       useReviewTranslator: () => ({ display: (text: string) => text }),
       ReviewTranslateBar: () => null,

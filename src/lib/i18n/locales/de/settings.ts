@@ -76,7 +76,6 @@ const settings: Record<string, string> = {
   "About AniList": "Über AniList",
   "About MyAnimeList": "Über MyAnimeList",
   "About Simkl": "Über Simkl",
-  "About Stremboxd": "Über Stremboxd",
   "About Trakt": "Über Trakt",
   "About two minutes for the auto-deploy path.":
     "Etwa zwei Minuten für die automatische Bereitstellung.",
@@ -302,8 +301,6 @@ const settings: Record<string, string> = {
   "Box color": "Feldfarbe",
   "Brighten dark movies": "Dunkle Filme aufhellen",
   Brightness: "Helligkeit",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Importiere deine Letterboxd-Merkliste, dein Tagebuch, deine mit „Gefällt mir“ markierten Filme und deine Listen über die Stremboxd-Brücke in Harbor.",
   "Brings back the small in-app tips you've dismissed without redoing the welcome flow.":
     "Zeigt die kleinen Hinweise in der App wieder an, die du geschlossen hast, ohne die Einführung zu wiederholen.",
   "Browse all releases": "Alle Veröffentlichungen durchsuchen",
@@ -869,8 +866,6 @@ const settings: Record<string, string> = {
   "From other devices on your Wi-Fi": "Von anderen Geräten in deinem WLAN",
   Full: "Voll",
   "Full hero banner": "Vollflächiges Hero-Banner",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Im Vollmodus meldest du dich mit deinem Letterboxd-Passwort an, um zusätzlich dein Tagebuch, die Aktivitäten deiner Freunde und deine persönlichen Bewertungen freizuschalten. Dein Passwort wird nur an Stremboxd gesendet, um ein Token zu erhalten; Harbor speichert es niemals.",
   "Full mode — diary, friends & ratings enabled":
     "Vollmodus: Tagebuch, Freunde und Bewertungen aktiviert",
   "Full quality frames": "Einzelbilder in voller Qualität",

@@ -223,7 +223,6 @@ import { MangaAwardCorner } from "./manga/collection-badge";
 import { useAnimeAnilistDetails } from "./detail/use-anime-anilist-details";
 import { useAnimeCharacters } from "./detail/use-anime-characters";
 import { TraktComments } from "./detail/trakt-comments";
-import { LetterboxdPanel } from "./detail/letterboxd-panel";
 import { ParentsGuidePanel } from "./detail/parents-guide-panel";
 import { RateButton } from "@/components/ratings/rate-button";
 import {
@@ -3525,18 +3524,7 @@ function DetailContent({
               node: <AnilistComments harborId={animeCanonicalId ?? meta.id} />,
             });
           }
-          if (!isAnime) {
-            railSections.push({
-              key: "letterboxdPanel",
-              label: t("Letterboxd"),
-              minHeight: 120,
-              node: (
-                <LetterboxdPanel
-                  meta={meta}
-                  imdbId={detail?.imdbId ?? (meta.id.startsWith("tt") ? meta.id : null)}
-                />
-              ),
-            });
+          if (!isAnime && settings.showLetterboxdReviews && meta.type !== "series") {
             railSections.push({
               key: "letterboxdReviews",
               label: t("Letterboxd Reviews"),

@@ -96,8 +96,6 @@ const catalog: Record<string, string> = {
   "Full details": "Detail lengkap",
   "Full hero banner": "Banner hero penuh",
   "Full list": "Daftar lengkap",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Mode penuh masuk dengan kata sandi Letterboxd Anda untuk turut membuka diari, aktivitas teman, dan peringkat pribadi Anda. Kata sandi Anda hanya dikirim ke Stremboxd untuk memperoleh token - Harbor tidak pernah menyimpannya.",
   "Full mode — diary, friends & ratings enabled":
     "Mode penuh - diari, teman & peringkat diaktifkan",
   "Full quality frames": "Frame kualitas penuh",

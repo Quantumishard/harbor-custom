@@ -192,6 +192,8 @@ export function parseStoredSettings(raw: string | null): {
   }
   try {
     const parsed = JSON.parse(raw) as Partial<Settings> & {
+      letterboxd?: unknown;
+      showLetterboxdCard?: unknown;
       topbarGlassControls?: boolean;
       _subStyleV2?: boolean;
       _subAssForceV1?: boolean;
@@ -430,9 +432,12 @@ export function parseStoredSettings(raw: string | null): {
     const legacySyncIndicator =
       typeof parsed.syncIndicator === "boolean" ? parsed.syncIndicator : undefined;
     delete parsed.syncIndicator;
+    delete parsed.letterboxd;
+    delete parsed.showLetterboxdCard;
     const settings: Settings = {
       ...DEFAULT,
       ...parsed,
+      showLetterboxdReviews: parsed.showLetterboxdReviews !== false,
       harborCursor: parsed.harborCursor === true,
       harborCursorScale: sanitizeHarborCursorScale(parsed.harborCursorScale),
       anilistSyncIndicator:
@@ -553,10 +558,6 @@ export function parseStoredSettings(raw: string | null): {
       animeRows: {
         ...DEFAULT.animeRows,
         ...parsed.animeRows,
-      },
-      letterboxd: {
-        ...DEFAULT.letterboxd,
-        ...parsed.letterboxd,
       },
       preferredSubLangs: (parsed.preferredSubLangs ?? DEFAULT.preferredSubLangs).map(languageName),
       preferredAudioLangs: (parsed.preferredAudioLangs ?? DEFAULT.preferredAudioLangs).map(

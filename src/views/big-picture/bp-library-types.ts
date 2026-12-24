@@ -12,8 +12,7 @@ export type BpLibTab =
   | "trakt"
   | "anilist"
   | "mal"
-  | "simkl"
-  | "letterboxd";
+  | "simkl";
 
 export type BpLibStatus = "loading" | "ready" | "error";
 

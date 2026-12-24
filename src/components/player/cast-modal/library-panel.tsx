@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useAnilist } from "@/lib/anilist/provider";
-import { useLetterboxd } from "@/lib/stremboxd/provider";
 import { useMal } from "@/lib/mal/provider";
 import { useSimkl } from "@/lib/simkl/provider";
 import { useTrakt } from "@/lib/trakt/provider";
 import { AnilistTab } from "@/views/library/anilist-tab";
 import { FavoritesTab } from "@/views/library/favorites-tab";
 import { HistoryTab } from "@/views/library/history-tab";
-import { LetterboxdTab } from "@/views/library/letterboxd-tab";
 import { LocalTab } from "@/views/library/local-tab";
 import { MalTab } from "@/views/library/mal-tab";
 import { MyListsTab } from "@/views/library/my-lists-tab";
@@ -32,7 +30,6 @@ function readSavedTab(): Tab {
       "trakt",
       "anilist",
       "simkl",
-      "letterboxd",
       "mal",
     ];
     if (v && (known as string[]).includes(v)) return v as Tab;
@@ -51,7 +48,6 @@ export function LibraryPanel() {
   const { isConnected: anilistConnected } = useAnilist();
   const { isConnected: malConnected } = useMal();
   const { isConnected: simklConnected } = useSimkl();
-  const lb = useLetterboxd();
 
   useEffect(() => {
     if (tab === savedTab.current) return;
@@ -64,9 +60,8 @@ export function LibraryPanel() {
     if (tab === "trakt" && !traktConnected) setTab("library");
     else if (tab === "anilist" && !anilistConnected) setTab("library");
     else if (tab === "simkl" && !simklConnected) setTab("library");
-    else if (tab === "letterboxd" && !lb.isActive) setTab("library");
     else if (tab === "mal" && !malConnected) setTab("library");
-  }, [tab, traktConnected, anilistConnected, simklConnected, malConnected, lb.isActive]);
+  }, [tab, traktConnected, anilistConnected, simklConnected, malConnected]);
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8">
@@ -109,11 +104,6 @@ export function LibraryPanel() {
             Simkl
           </TabBtn>
         )}
-        {lb.isActive && (
-          <TabBtn active={tab === "letterboxd"} onClick={() => setTab("letterboxd")}>
-            Letterboxd
-          </TabBtn>
-        )}
       </div>
 
       {tab === "library" && <WatchlistTab mode="library" />}
@@ -125,7 +115,6 @@ export function LibraryPanel() {
       {tab === "trakt" && traktConnected && <TraktTab />}
       {tab === "anilist" && anilistConnected && <AnilistTab />}
       {tab === "simkl" && simklConnected && <SimklTab />}
-      {tab === "letterboxd" && lb.isActive && <LetterboxdTab />}
       {tab === "mal" && malConnected && <MalTab />}
     </div>
   );

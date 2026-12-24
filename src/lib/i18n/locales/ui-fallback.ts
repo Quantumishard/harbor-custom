@@ -471,8 +471,6 @@ const uiFallback: Record<string, string> = {
   Bench: "Bench",
   "Both shows direct, debrid, and peer-to-peer results together. Direct/debrid keeps torrents out of the way unless nothing else is available. P2P puts torrents first.":
     "Both shows direct, debrid, and peer-to-peer results together. Direct/debrid keeps torrents out of the way unless nothing else is available. P2P puts torrents first.",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor through the Stremboxd bridge.":
-    "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor through the Stremboxd bridge.",
   "Browse community badge packs": "Browse community badge packs",
   "Build a pack in one of these tools, export the JSON, host it as a gist, then paste the raw link below.":
     "Build a pack in one of these tools, export the JSON, host it as a gist, then paste the raw link below.",
@@ -498,8 +496,6 @@ const uiFallback: Record<string, string> = {
   "Changing the metadata language reloads Harbor so the new language takes effect. Apply when you're done with the options above.":
     "Changing the metadata language reloads Harbor so the new language takes effect. Apply when you're done with the options above.",
   "Charity Navigator": "Charity Navigator",
-  "Checks the username against Stremboxd and turns on the catalogs it finds.":
-    "Checks the username against Stremboxd and turns on the catalogs it finds.",
   "Chips are off, so the row stays bare.": "Chips are off, so the row stays bare.",
   "Choose a file": "Choose a file",
   "Choose source": "Choose source",
@@ -638,8 +634,6 @@ const uiFallback: Record<string, string> = {
     "Frosts the still image on each unwatched episode in the list.",
   "Full mode is active, so diary, friends activity and your ratings all work.":
     "Full mode is active, so diary, friends activity and your ratings all work.",
-  "Full mode signs in with your Letterboxd password so your diary, friends activity and personal ratings work too. The password goes only to Stremboxd to fetch a token, and Harbor never stores it.":
-    "Full mode signs in with your Letterboxd password so your diary, friends activity and personal ratings work too. The password goes only to Stremboxd to fetch a token, and Harbor never stores it.",
   "Full pack format reference: docs/avatar-packs.md in the Harbor repository.":
     "Full pack format reference: docs/avatar-packs.md in the Harbor repository.",
   "Full time": "Full time",
@@ -873,8 +867,6 @@ const uiFallback: Record<string, string> = {
     "Opens Stremio's donation page in your browser.",
   "Opens anilist.co in your browser, where you can read what AniList does and make a free account.":
     "Opens anilist.co in your browser, where you can read what AniList does and make a free account.",
-  "Opens stremboxd.com, the community bridge that reads Letterboxd on Harbor's behalf.":
-    "Opens stremboxd.com, the community bridge that reads Letterboxd on Harbor's behalf.",
   "Opens three editors for CSS, JavaScript, and an HTML overlay. Changes apply as you type.":
     "Opens three editors for CSS, JavaScript, and an HTML overlay. Changes apply as you type.",
   "Opens trakt.tv in your browser, where you can read what Trakt does and make a free account.":
@@ -1019,8 +1011,6 @@ const uiFallback: Record<string, string> = {
     "Send every title in your Harbor watchlist up to Trakt. Safe to run again, Trakt skips anything it already has.",
   "Send the alert through the Telegram bot set up on the Destinations tab.":
     "Send the alert through the Telegram bot set up on the Destinations tab.",
-  "Sent once to Stremboxd to obtain a sign-in token. Harbor never keeps it.":
-    "Sent once to Stremboxd to obtain a sign-in token. Harbor never keeps it.",
   "Set as home team": "Set as home team",
   "Shader files": "Shader files",
   "Shadow strength": "Shadow strength",

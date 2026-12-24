@@ -2083,8 +2083,6 @@ const settings: Record<string, string> = {
     "Vui lòng thêm khóa API TMDB trong phần cài đặt Thư viện & Siêu dữ liệu để xem thư mục này.",
   OK: "OK",
   "Loading...": "Đang tải...",
-  "Bring your Letterboxd watchlist, diary, liked films and lists into Harbor via the Stremboxd bridge.":
-    "Đưa danh sách xem, nhật ký, phim đã thích và các danh sách trên Letterboxd vào Harbor qua cầu nối Stremboxd.",
   "Enable Letterboxd integration": "Bật tích hợp Letterboxd",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "Hiển thị các danh mục Letterboxd trên trang chủ và bảng Letterboxd trên trang phim.",
@@ -2093,15 +2091,12 @@ const settings: Record<string, string> = {
   Full: "Đầy đủ",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "Chế độ công khai chỉ sử dụng tên người dùng của bạn: danh sách xem, phim đã thích, phim phổ biến và Top 250. Không cần mật khẩu.",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "Chế độ đầy đủ đăng nhập bằng mật khẩu Letterboxd để mở khóa thêm nhật ký, hoạt động của bạn bè và điểm đánh giá cá nhân. Mật khẩu chỉ được gửi đến Stremboxd để lấy mã thông báo - Harbor không bao giờ lưu mật khẩu.",
   "Letterboxd username": "Tên người dùng Letterboxd",
   "Letterboxd password": "Mật khẩu Letterboxd",
   "Your Letterboxd password": "Mật khẩu Letterboxd của bạn",
   "Two-factor authentication code": "Mã xác thực hai yếu tố",
   "Connect / Verify": "Kết nối / Xác minh",
   "Verify & connect": "Xác minh và kết nối",
-  "About Stremboxd": "Giới thiệu về Stremboxd",
   "Connected — {n} catalogs available": "Đã kết nối - có {n} danh mục",
   "Full mode — diary, friends & ratings enabled":
     "Chế độ đầy đủ - đã bật nhật ký, bạn bè và điểm đánh giá",

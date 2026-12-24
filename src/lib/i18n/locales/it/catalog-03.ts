@@ -1101,8 +1101,6 @@ const catalog03: Record<string, string> = {
   "Full details": "Dettagli completi",
   "Full hero banner": "Banner principale completo",
   "Full list": "Lista completa",
-  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
-    "La modalità completa accede con la tua password Letterboxd e sblocca anche il diario, l'attività degli amici e le tue valutazioni personali. La password viene inviata solo a Stremboxd per ottenere un token; Harbor non la memorizza mai.",
   "Full mode — diary, friends & ratings enabled":
     "Modalità completa: diario, amici e valutazioni abilitati",
   "Full quality frames": "Fotogrammi a qualità piena",

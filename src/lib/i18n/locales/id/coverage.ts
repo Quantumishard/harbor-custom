@@ -322,7 +322,6 @@ const coverage: Record<string, string> = {
   "About AniList": "Tentang AniList",
   "About MyAnimeList": "Tentang MyAnimeList",
   "About Simkl": "Tentang Simkl",
-  "About Stremboxd": "Tentang Stremboxd",
   "About Trakt": "Tentang Trakt",
   "About avatar packs": "Tentang paket avatar",
   "About the same": "Kurang lebih sama",

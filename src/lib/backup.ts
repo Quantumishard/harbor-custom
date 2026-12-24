@@ -107,14 +107,13 @@ export const BACKUP_SECTIONS: readonly BackupSection[] = [
   {
     key: "sessions",
     label: "Service sign-ins",
-    description: "Your saved Trakt, Simkl, MAL, AniList, and Letterboxd logins.",
+    description: "Your saved Trakt, Simkl, MAL, and AniList logins.",
     warning: true,
     patterns: [
       "harbor.trakt.session.v1",
       "harbor.simkl.session.v1",
       "harbor.mal.session.v1",
       "harbor.anilist.session.v1",
-      "harbor.letterboxd.session.v1",
     ],
   },
   {
@@ -270,6 +269,8 @@ export type Backup = {
 
 function isPortable(key: string): boolean {
   if (!key.startsWith("harbor.")) return false;
+  // Never transfer the obsolete account session, even in the catch-all section.
+  if (key === "harbor.letterboxd.session.v1") return false;
   // Update enrollment and staged-install state belong to this installation.
   if (key.startsWith("harbor.update.")) return false;
   if (key === "harbor.auth" || key.startsWith("harbor.auth.")) return false;

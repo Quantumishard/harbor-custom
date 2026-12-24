@@ -144,7 +144,6 @@ const catalog01: Record<string, string> = {
   "About AniList": "AniList 정보",
   "About MyAnimeList": "MyAnimeList 정보",
   "About Simkl": "Simkl 정보",
-  "About Stremboxd": "Stremboxd 정보",
   "About Trakt": "Trakt 정보",
   "About a minute. Free for personal use.": "약 1분이 걸립니다. 개인 용도는 무료입니다.",
   "About avatar packs": "아바타 팩 정보",
