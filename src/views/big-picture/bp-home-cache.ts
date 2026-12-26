@@ -69,6 +69,39 @@ async function writeSlot(slot: string, value: unknown): Promise<void> {
   });
 }
 
+type StartupRead = { promise: Promise<Stored | undefined>; value?: Stored };
+let startup: StartupRead | undefined;
+let release: number | undefined;
+
+function clearStartup() {
+  startup = undefined;
+  clearTimeout(release);
+  release = undefined;
+}
+
+// Start the one disk read alongside the shell import. Its key is checked
+// only after profile, provider and language settings have been restored.
+export async function warmBpHomeCache() {
+  if (startup) return;
+  const read = { promise: readSlot<Stored>(SLOT).catch(() => undefined) };
+  startup = read;
+  const value = await read.promise;
+  if (read !== startup) return;
+  startup.value = value;
+  // Setup and profile selection can prevent the shell from ever mounting.
+  if (typeof window !== "undefined") release = window.setTimeout(clearStartup, 30_000);
+}
+
+function snapshot(value: Stored | undefined, key: string): BpHomeSnapshot | null {
+  if (!value || value.key !== key || Date.now() - value.at > MAX_AGE_MS) return null;
+  if (!Array.isArray(value.rows) || value.rows.length === 0) return null;
+  return { rows: value.rows, hero: Array.isArray(value.hero) ? value.hero : [] };
+}
+
+export function peekBpHomeCache(key: string) {
+  return snapshot(startup?.value, key);
+}
+
 /**
  * The home screen the viewer saw last time, kept so the next cold start opens
  * on real shelves instead of on nothing.
@@ -82,11 +115,9 @@ async function writeSlot(slot: string, value: unknown): Promise<void> {
  */
 export async function bpHomeCacheLoad(key: string): Promise<BpHomeSnapshot | null> {
   try {
-    const value = await readSlot<Stored>(SLOT);
-    if (!value || value.key !== key) return null;
-    if (Date.now() - value.at > MAX_AGE_MS) return null;
-    if (!Array.isArray(value.rows) || value.rows.length === 0) return null;
-    return { rows: value.rows, hero: Array.isArray(value.hero) ? value.hero : [] };
+    const pending = startup;
+    clearStartup();
+    return snapshot(await (pending?.promise ?? readSlot<Stored>(SLOT)), key);
   } catch {
     return null;
   }
@@ -94,12 +125,15 @@ export async function bpHomeCacheLoad(key: string): Promise<BpHomeSnapshot | nul
 
 export async function bpHomeCacheSave(key: string, snap: BpHomeSnapshot): Promise<void> {
   if (snap.rows.length === 0) return;
+  clearStartup();
   // Trimmed before it is written, never after it is read. What goes in is what
   // the opening frame draws, and drawing thirty cards of a row nobody has
   // scrolled to costs the same as drawing three hundred.
   const rows = snap.rows
     .slice(0, MAX_ROWS)
-    .map((r) => ({ ...r, metas: r.metas.slice(0, MAX_PER_ROW) }));
+    // IndexedDB rejects the entire snapshot if even one row retains a
+    // pagination function. Reconnect those from the live settings on read.
+    .map(({ fetcher: _fetcher, ...row }) => ({ ...row, metas: row.metas.slice(0, MAX_PER_ROW) }));
   const payload: Stored = { key, at: Date.now(), rows, hero: snap.hero.slice(0, 12) };
   try {
     await writeSlot(SLOT, payload);

@@ -6,11 +6,13 @@ import {
   setCollectionSharedWithResult,
   type Collection,
 } from "@/lib/collections";
-import { isMembershipProfileCurrent, type MembershipProfile } from "@/lib/membership-operations";
+import { isSharedProfileCurrent, type MembershipProfile } from "@/lib/membership-operations";
 import { authToken } from "@/lib/theme-auth";
 import {
+  isSavedCopy,
   notifyCommunityChanged,
   publishCollectionSnapshot,
+  publishOverAccount,
   readOwnedCollectionMirror,
 } from "@/lib/social/collections-sync";
 import { queueCollectionPublication } from "@/lib/collection-publication-queue";
@@ -23,7 +25,7 @@ export async function setCollectionPublication(request: {
 }): Promise<void> {
   const { collectionId, shared, profile, token } = request;
   return queueCollectionPublication(profile, token, async () => {
-    if (!isMembershipProfileCurrent(profile) || !token || authToken() !== token) {
+    if (!isSharedProfileCurrent(profile) || !token || authToken() !== token) {
       throw new Error("The active profile or Harbor account changed. Reopen the share dialog.");
     }
     const snapshot = readPersistedCollectionSnapshot(profile);
@@ -35,25 +37,27 @@ export async function setCollectionPublication(request: {
     if (!collection) throw new Error("This collection no longer exists.");
     if (collection.sourceHandle || collection.sourceId)
       throw new Error("Only the original author can publish a saved community collection.");
-    if (
-      snapshot.containers.length > MAX_COLLECTIONS ||
-      snapshot.containers.some((entry) => entry.items.length > MAX_COLLECTION_ITEMS)
-    ) {
-      throw new Error(
-        "The collections exceed the publication limit. No collections were published.",
-      );
-    }
-    const candidate = snapshot.containers.map((entry) =>
-      entry.id === collectionId ? { ...entry, shared, updatedAt: Date.now() } : entry,
-    );
-    await publishCollectionSnapshot(candidate as unknown as Collection[], token);
+    let updatedAt: number | undefined;
+    await publishOverAccount(snapshot.containers as unknown as Collection[], token, (newest) => {
+      if (newest.id !== collectionId) return newest;
+      const now = Math.max(Date.now(), (newest.updatedAt ?? 0) + 1);
+      // An older copy here must not pass for the newest one because of its sharing.
+      if ((newest as unknown) === collection) updatedAt = now;
+      return { ...newest, shared, updatedAt: now };
+    });
     notifyCommunityChanged();
-    if (!isMembershipProfileCurrent(profile) || authToken() !== token) {
+    if (!isSharedProfileCurrent(profile) || authToken() !== token) {
       throw new Error(
         "The server accepted the publication change, but the local profile or account changed. Reopen this collection to reconcile its sharing state.",
       );
     }
-    const saved = setCollectionSharedWithResult(collectionId, shared, profile, snapshot.raw);
+    const saved = setCollectionSharedWithResult(
+      collectionId,
+      shared,
+      profile,
+      snapshot.raw,
+      updatedAt,
+    );
     if (saved.status === "error") {
       throw new Error(
         "The server accepted the publication change, but local storage could not be updated. Your local collection was preserved; retry after resolving storage or concurrent edits.",
@@ -85,9 +89,10 @@ export async function deleteCollectionAcknowledged(request: {
       );
     const collection = snapshot.containers.find((entry) => entry.id === collectionId);
     if (!collection) throw new Error("This collection no longer exists.");
-    const authored = !collection.sourceHandle && !collection.sourceId;
+    const savedCopy = isSavedCopy(collection as Pick<Collection, "sourceHandle" | "sourceId">);
     let accountRemoved = false;
-    if (authored && !localOnly) {
+    // Older versions sent saved collections to the account as well, where nothing else removes them.
+    if (!localOnly && (token || !savedCopy)) {
       if (!token || authToken() !== token) throw new CollectionMirrorUnavailableError();
       let mirror: Collection[];
       try {
@@ -95,7 +100,7 @@ export async function deleteCollectionAcknowledged(request: {
       } catch {
         throw new CollectionMirrorUnavailableError();
       }
-      if (!isMembershipProfileCurrent(profile) || authToken() !== token)
+      if (!isSharedProfileCurrent(profile) || authToken() !== token)
         throw new Error(
           "The active profile or Harbor account changed. Reopen the collection action.",
         );
@@ -113,7 +118,7 @@ export async function deleteCollectionAcknowledged(request: {
         accountRemoved = true;
         notifyCommunityChanged();
       }
-      if (!isMembershipProfileCurrent(profile) || authToken() !== token)
+      if (!isSharedProfileCurrent(profile) || authToken() !== token)
         throw new Error(
           "The collection was unpublished, but the local profile or account changed. Your local collection was preserved.",
         );

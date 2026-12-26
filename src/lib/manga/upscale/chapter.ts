@@ -1,29 +1,20 @@
 import { chapterPages } from "../api";
 import { pageHeadersFor } from "../plugins/adapter";
 import { downloadedPages } from "../../manga-downloads";
-import { isColorPage, readBlob } from "@/views/manga/manga-reader/manga-upscale";
 import {
-  cachedMangaPage,
-  downloadMangaModel,
-  mangaUpscaleStatus,
-  retainMangaUpscaler,
-  upscaleMangaPage,
-} from "./index";
-import {
-  bestModelInstalled,
-  cachedBestPage,
-  downloadBestModel,
-  retainBestUpscaler,
-  upscaleBestPage,
-} from "./best";
-import { nearestBestHeight } from "./model";
-import { MAX_GPU_PAGE_PIXELS } from "./eligibility";
+  enhancePageForExport,
+  type RequestedUpscaleQuality,
+  type UpscaleQuality,
+} from "./export-page";
 
 type Options = {
-  quality: "fast" | "best";
+  quality: RequestedUpscaleQuality;
+  onModel?: (quality: UpscaleQuality) => void;
   autoDownload: boolean;
   sourceId?: string;
+  offlineOnly?: boolean;
   isValid?: () => boolean;
+  onProgress?: (done: number, total: number, model?: UpscaleQuality) => void;
 };
 const jobs = new Map<string, Promise<void>>();
 let pending: Promise<void> = Promise.resolve();
@@ -34,7 +25,13 @@ export function preUpscaleChapter(
   chapterId: string,
   options: Options,
 ): Promise<void> {
-  const id = JSON.stringify([mangaId, chapterId, options.sourceId, options.quality]);
+  const id = JSON.stringify([
+    mangaId,
+    chapterId,
+    options.sourceId,
+    options.quality,
+    !!options.offlineOnly,
+  ]);
   const existing = jobs.get(id);
   if (existing) return existing;
   const task = pending.then(async () => {
@@ -46,51 +43,42 @@ export function preUpscaleChapter(
       chapterId.includes("::") || !options.sourceId
         ? chapterId
         : `${options.sourceId}::${chapterId}`;
-    const pages = (await downloadedPages(chapterId)) ?? (await chapterPages(resolvedId));
+    const local = await downloadedPages(chapterId);
+    if (options.offlineOnly && !local) throw new Error("Downloaded chapter is no longer available");
+    const pages = local ?? (await chapterPages(resolvedId));
     if (!pages.length) throw new Error("No chapter pages are available");
-    const releaseFast = retainMangaUpscaler();
-    const releaseBest = retainBestUpscaler();
-    let bestHeight: number | undefined;
-    try {
-      for (let index = 0; index < pages.length; index++) {
-        valid();
-        const key = `${mangaId}:${chapterId}:${index}`;
-        if (options.quality === "best" ? await cachedBestPage(key) : await cachedMangaPage(key))
-          continue;
-        const url = pages[index];
-        const blob = await readBlob(url, pageHeadersFor(url));
-        if (!blob) throw new Error(`Could not load page ${index + 1}`);
-        const bitmap = await createImageBitmap(blob);
+    options.onProgress?.(0, pages.length);
+    for (let index = 0; index < pages.length; index++) {
+      valid();
+      const url = pages[index];
+      let actual: UpscaleQuality;
+      for (let attempt = 0; ; attempt++) {
         try {
-          if (bitmap.width * bitmap.height > MAX_GPU_PAGE_PIXELS)
-            throw new Error(`Page ${index + 1} is too large to upscale`);
+          const result = await enhancePageForExport({
+            key: `${mangaId}:${chapterId}:${index}`,
+            url,
+            headers: pageHeadersFor(url),
+            quality: options.quality,
+            onModel: options.onModel,
+            autoDownload: options.autoDownload,
+            priority: true,
+            valid: () => options.isValid?.() ?? true,
+          });
+          actual = result.quality;
+          break;
+        } catch (error) {
           valid();
-          if (options.quality === "best" && !(await isColorPage(blob))) {
-            bestHeight ??= nearestBestHeight(bitmap.height);
-            if (!(await bestModelInstalled(bestHeight))) {
-              if (!options.autoDownload)
-                throw new Error("Install the manga upscale model in Reader settings first");
-              await downloadBestModel(bestHeight);
-            }
-            valid();
-            await upscaleBestPage(key, blob, bestHeight);
-          } else {
-            if (await cachedMangaPage(key)) continue;
-            if (!(await mangaUpscaleStatus()).installed) {
-              if (!options.autoDownload)
-                throw new Error("Install the manga upscale model in Reader settings first");
-              await downloadMangaModel();
-            }
-            valid();
-            await upscaleMangaPage(key, bitmap);
-          }
-        } finally {
-          bitmap.close();
+          if (
+            attempt >= 5 ||
+            !(error instanceof Error) ||
+            error.message !== "Manga preload cancelled"
+          )
+            throw error;
+          await new Promise((resolve) => setTimeout(resolve, 500));
         }
       }
-    } finally {
-      releaseFast();
-      releaseBest();
+      valid();
+      options.onProgress?.(index + 1, pages.length, actual);
     }
   });
   jobs.set(id, task);

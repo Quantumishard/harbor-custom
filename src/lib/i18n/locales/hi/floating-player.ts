@@ -1,4 +1,6 @@
 export default {
+  "player.noAudioDetected": "ऑडियो नहीं मिला। वीडियो में आवाज़ नहीं है या उसका ऑडियो फ़ॉर्मैट समर्थित नहीं है।",
+  "player.mayNotPlay": "शायद यह स्ट्रीम इस डिवाइस पर न चले। कोई दूसरी स्ट्रीम आज़माएँ।",
   "floatingPlayer.playbackSettings": "प्लेबैक सेटिंग",
   "floatingPlayer.restoreVideo": "Harbor पर वापस जाएँ",
   "floatingPlayer.closeVideo": "रोकें और बंद करें",

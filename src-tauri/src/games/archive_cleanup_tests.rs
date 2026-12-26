@@ -1,11 +1,13 @@
-use super::super::{archive_jobs::PrepareArchive, p2p::Torrents, transfers::Transfers};
+use super::super::{
+    archive_jobs::PrepareArchive, archives::tests::SERIAL, p2p::Torrents, transfers::Transfers,
+};
 use super::*;
 use sha2::{Digest, Sha256};
 use std::{
     io::{Cursor, Write},
     sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, MutexGuard, PoisonError,
     },
     time::{Duration, Instant},
 };
@@ -17,12 +19,14 @@ pub(crate) struct Fixture {
     pub(crate) manager: Arc<Archives>,
     pub(crate) job: ArchiveJob,
     pub(crate) payload: Vec<u8>,
+    _serial: MutexGuard<'static, ()>,
 }
 fn hash(path: &Path) -> String {
     format!("{:x}", Sha256::digest(fs::read(path).unwrap()))
 }
 impl Fixture {
     pub(crate) fn new(multipart: bool) -> Self {
+        let serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let base = PathBuf::from(
             std::env::var_os("HARBOR_GAME_TEST_ROOT").expect("explicit fixture root"),
         );
@@ -86,6 +90,7 @@ impl Fixture {
             manager,
             job,
             payload,
+            _serial: serial,
         }
     }
     pub(crate) fn review(&self) -> Result<Review> {
@@ -331,6 +336,7 @@ fn cancellation_profile_isolation_and_removed_job_leave_originals_untouched() {
         "archive_canceled"
     );
     assert!(f.review().unwrap().files_verified);
+    let removed = AtomicBool::new(false);
     assert_eq!(
         f.manager
             .review_cleanup(
@@ -339,7 +345,10 @@ fn cancellation_profile_isolation_and_removed_job_leave_originals_untouched() {
                 &uuid::Uuid::new_v4().to_string(),
                 || Ok(vec![]),
                 |_| {
-                    f.manager.remove(PROFILE, &f.job.id).unwrap();
+                    // A slow store write here can make hashing report progress again; remove only once.
+                    if !removed.swap(true, Ordering::SeqCst) {
+                        f.manager.remove(PROFILE, &f.job.id).unwrap();
+                    }
                 }
             )
             .unwrap_err(),

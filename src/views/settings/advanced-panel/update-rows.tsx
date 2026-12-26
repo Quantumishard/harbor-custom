@@ -1,7 +1,6 @@
-import { Blocks, Download, FlaskConical, Loader2, RotateCw } from "../icons";
-import { useEffect, useId, useState } from "react";
-import { useSettings } from "@/lib/settings";
-import { readChannelPreference, selectedUpdateChannel } from "@/lib/updater/channel";
+import { Blocks, Download, Loader2, RotateCw } from "../icons";
+import { useEffect, useState } from "react";
+import { selectedUpdateChannel } from "@/lib/updater/channel";
 import { readBetaReturnContext } from "@/lib/updater/beta-return";
 import {
   openModify,
@@ -14,74 +13,16 @@ import {
 } from "@/lib/updater/handoff";
 import {
   checkForUpdate,
-  setUpdateChannel,
   openUpdatePanel,
   updateAvailable,
   useUpdate,
 } from "@/lib/updater/use-update";
 import { IS_BETA_BUILD } from "@/lib/build-info";
 import { useT } from "@/lib/i18n";
-import { ToggleRow } from "../shared";
 import { ROW_ACTION, ROW_ACTION_PRIMARY, SettingRow } from "../kit";
 
 const QUAL =
   "inline-flex h-[22px] shrink-0 items-center rounded-[6px] px-2 text-[13px] font-bold uppercase leading-[17px] tracking-[0.72px]";
-
-export function BetaChannelRow() {
-  const t = useT();
-  const { settings, update } = useSettings();
-  const u = useUpdate();
-  const [error, setError] = useState<string | null>(null);
-  const descriptionId = useId();
-  const preference = readChannelPreference();
-  const on = preference ? preference.normal === "beta" : settings.betaUpdates;
-  const experimental = selectedUpdateChannel() === "experimental";
-  const locked = experimental || u.status === "downloading" || u.status === "installing";
-  return (
-    <fieldset
-      disabled={locked}
-      className="min-w-0"
-      aria-describedby={locked ? descriptionId : undefined}
-    >
-      <ToggleRow
-        label={t("Get beta updates")}
-        sub={t(
-          "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.",
-        )}
-        leading={
-          <span
-            className={`flex h-9 w-9 items-center justify-center rounded-md ${
-              on ? "bg-accent-soft text-accent" : "bg-raised text-ink-subtle"
-            }`}
-          >
-            <FlaskConical size={16} strokeWidth={2.2} />
-          </span>
-        }
-        value={on}
-        onChange={(betaUpdates) => {
-          if (!setUpdateChannel(betaUpdates ? "beta" : "stable")) {
-            setError(t("Couldn't save the update channel. Free some storage and try again."));
-            return;
-          }
-          setError(null);
-          update({ betaUpdates });
-        }}
-      />
-      {locked && (
-        <p id={descriptionId} className="px-4 py-2 text-[12px] text-ink-subtle">
-          {experimental
-            ? t("Leave experimental builds before changing your normal update channel.")
-            : t("Finish the current download or installation before changing channels.")}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="px-4 py-2 text-[12px] text-danger">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  );
-}
 
 export function UpdatesRow() {
   const t = useT();
@@ -93,7 +34,7 @@ export function UpdatesRow() {
     u.intent === "return-beta"
       ? t("Continue the return to beta in Experimental builds below.")
       : u.status === "checking"
-        ? t("Checking harborcommunity.site for a newer build.")
+        ? t("Checking GitHub for a newer build.")
         : u.status === "downloading"
           ? t("Downloading {pct}%", { pct: Math.round(u.progress * 100) })
           : u.status === "downloaded"

@@ -56,6 +56,29 @@ const FAMILY_NAMES: Record<string, string> = {
   "harbor.addon.": "Addon data",
 };
 
+/** Kept in several places, but one thing to whoever reads this page. */
+const SAME_THING: Record<string, string> = {
+  "harbor.watchlist.aggregate": "harbor.watchlist",
+  "harbor.localwatchlist": "harbor.watchlist",
+  "harbor.manualwatched.at": "harbor.manualwatched",
+  "harbor.manualwatched.dismissed": "harbor.manualwatched",
+  "harbor.manualwatched.fromremote": "harbor.manualwatched",
+  "harbor.manualwatched.meta": "harbor.manualwatched",
+};
+
+/**
+ * What an entry holds: its key up to the version, profile id or number that follows, so the
+ * entries of all profiles are one row. The first part after "harbor." is always a name.
+ */
+function kindOf(key: string): string {
+  const family = FAMILIES.find((prefix) => key.startsWith(prefix));
+  if (family) return family;
+  const parts = key.split(".");
+  const end = parts.findIndex((part, at) => at > 1 && /\d/.test(part));
+  const kind = end < 0 ? key : parts.slice(0, end).join(".");
+  return SAME_THING[kind] ?? kind;
+}
+
 function localStorageBreakdown(): {
   total: number;
   top: { key: string; bytes: number; count: number }[];
@@ -75,13 +98,13 @@ function localStorageBreakdown(): {
   }
   const grouped = new Map<string, { key: string; bytes: number; count: number }>();
   for (const row of rows) {
-    const family = FAMILIES.find((prefix) => row.key.startsWith(prefix)) ?? row.key;
-    const held = grouped.get(family);
+    const kind = kindOf(row.key);
+    const held = grouped.get(kind);
     if (held) {
       held.bytes += row.bytes;
       held.count += 1;
     } else {
-      grouped.set(family, { key: family, bytes: row.bytes, count: 1 });
+      grouped.set(kind, { key: kind, bytes: row.bytes, count: 1 });
     }
   }
   const top = [...grouped.values()].sort((a, b) => b.bytes - a.bytes).slice(0, 6);
@@ -92,17 +115,17 @@ function friendlyKey(key: string): string {
   if (FAMILY_NAMES[key]) return FAMILY_NAMES[key];
   const known: Record<string, string> = {
     "harbor.jikancatalog2": "Anime catalog cache",
-    "harbor.awards.wikidata": "Awards cache",
     "harbor.heroPool": "Featured titles cache",
     "harbor.settings.shared": "Shared preferences",
     "harbor.settings": "Profile preferences",
     "harbor.armcache": "Anime title matching",
+    "harbor.localcw": "Continue Watching",
+    "harbor.customlists": "My Lists",
+    "harbor.manualwatched": "Marked as watched",
   };
-  const base = key.replace(/\.v\d+$/, "");
-  if (known[base]) return known[base];
+  if (known[key]) return known[key];
   const words = key
     .replace(/^harbor\./, "")
-    .replace(/\.v\d+$/, "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[-_.]/g, " ")
     .trim();

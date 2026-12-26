@@ -1,12 +1,9 @@
 import { effectiveTmdbLanguage, get } from "./tmdb-client";
+import type { TmdbSeason } from "./tmdb-season";
 import { loadStoredSettings } from "../../settings/load";
 import { tmdbBackdropUrl, tmdbPosterThumbUrl } from "./tmdb-image-rungs";
-import {
-  pickTmdbTitle,
-  tmdbEnglishTitle,
-  tmdbLanguageBase,
-  type TmdbTranslations,
-} from "./tmdb-title-fallback";
+import { tmdbEnglishTitle, tmdbLanguageBase, type TmdbTranslations } from "./tmdb-title-fallback";
+import { aiPickTmdbTitle } from "../../metadata-ai-translation";
 
 const poster = (p: string | null | undefined) => tmdbPosterThumbUrl(p) ?? null;
 const still = (p: string | null | undefined) => tmdbBackdropUrl(p) ?? null;
@@ -14,13 +11,13 @@ const backdrop = (p: string | null | undefined) => tmdbBackdropUrl(p) ?? null;
 
 const ANIMATION_GENRE_ID = 16;
 
-function calendarTitle(
+async function calendarTitle(
   localized: string | undefined,
   original: string | undefined,
   originalLanguage: string | undefined,
   translations: TmdbTranslations | undefined,
-): string {
-  return pickTmdbTitle({
+): Promise<string> {
+  return aiPickTmdbTitle({
     localized: localized ?? "",
     original: original ?? "",
     english: tmdbEnglishTitle(translations),
@@ -88,18 +85,6 @@ type TvDetail = {
   seasons?: Array<{ season_number?: number; air_date?: string | null }>;
 };
 
-type SeasonDetail = {
-  episodes?: Array<{
-    season_number?: number;
-    episode_number?: number;
-    name?: string;
-    air_date?: string | null;
-    still_path?: string | null;
-    overview?: string;
-    vote_average?: number;
-  }>;
-};
-
 export async function tmdbTvPoster(key: string, tvId: number): Promise<string | null> {
   const tv = await get<TvDetail>(key, `tv/${tvId}`);
   return tv ? poster(tv.poster_path) : null;
@@ -131,7 +116,7 @@ export async function tmdbTvUpcoming(
   }
   const episodes: TmdbUpcomingEpisode[] = [];
   for (const season of seasons) {
-    const sd = await get<SeasonDetail>(key, `tv/${tvId}/season/${season}`);
+    const sd = await get<TmdbSeason>(key, `tv/${tvId}/season/${season}`);
     for (const ep of sd?.episodes ?? []) {
       const date = (ep.air_date ?? "").slice(0, 10);
       if (!date || !inWindow(date) || typeof ep.episode_number !== "number") continue;
@@ -147,7 +132,7 @@ export async function tmdbTvUpcoming(
     }
   }
   return {
-    name: calendarTitle(tv.name, tv.original_name, tv.original_language, tv.translations),
+    name: await calendarTitle(tv.name, tv.original_name, tv.original_language, tv.translations),
     poster: poster(tv.poster_path),
     isAnime,
     episodes,
@@ -172,7 +157,7 @@ export async function tmdbMovieRelease(
   }>(key, `movie/${movieId}`, wantsTranslations() ? { append_to_response: "translations" } : {});
   if (!m) return null;
   return {
-    name: calendarTitle(m.title, m.original_title, m.original_language, m.translations),
+    name: await calendarTitle(m.title, m.original_title, m.original_language, m.translations),
     poster: poster(m.poster_path),
     background: backdrop(m.backdrop_path),
     releaseDate: (m.release_date ?? "").slice(0, 10),

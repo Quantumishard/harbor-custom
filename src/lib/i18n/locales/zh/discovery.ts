@@ -1,62 +1,4 @@
 const discovery: Record<string, string> = {
-  "search.placeholder": "搜索电影、剧集、人物…",
-  "Show less": "收起",
-  "Show more": "展开",
-  "Clear search": "清除搜索",
-  "Refine search": "细化搜索",
-  "{n} title": "{n} 部作品",
-  "{n} genre": "{n} 个类型",
-  "Featured hero": "焦点推荐",
-  "Featured tonight": "今晚精选",
-  "TV Genre": "电视剧类型",
-  "Top 10 Trending This Week": "本周热门前 10 名",
-  "Show as a normal row": "显示为普通内容栏",
-  "Show as a Top 10 with big numerals": "显示为带大号排名数字的前 10 名榜单",
-  "Show every addon row": "显示每个插件的内容栏",
-  "Show on home": "在首页显示",
-  "Hide from home": "从首页隐藏",
-  "Feature this catalog in the hero carousel": "在焦点轮播中推荐此目录",
-  "Customize home": "自定义首页",
-  "How the Home page assembles its rails.": "首页内容栏的排列方式。",
-  "Cleaner grid when your poster service already prints the title on the artwork.":
-    "如果海报图片上已有作品名称，隐藏下方标题可让网格更简洁。",
-  "Cinemeta didn't return anything for {genre}. Try a different genre or add a TMDB key.":
-    "Cinemeta 未返回任何 {genre} 内容。请尝试其他类型或添加 TMDB 密钥。",
-  "That's everything Cinemeta has for {genre}. Add a TMDB key for deeper rails.":
-    "以上是 Cinemeta 提供的全部 {genre} 内容。添加 TMDB 密钥可浏览更多内容栏。",
-  "The best {genre} {media}, layered by mood. Browse trending, dive into a director's run, sort by decade, find quiet gems.":
-    "精选 {genre} {media}，按氛围分层呈现。浏览热门内容，探索导演作品，按年代排序，发现低调佳作。",
-  "Original title": "原始标题",
-  "Title info": "标题信息",
-  "Play movie": "播放电影",
-  "Movie's too new. Subtitles haven't been published yet.": "电影太新，字幕尚未发布。",
-  "Show HI/SDH": "显示 HI/SDH",
-  "Show others' drawings": "显示其他人的绘制内容",
-  "About this title": "关于此片",
-  Browse: "浏览",
-  "Browse provider": "浏览提供商",
-  "Hide search": "隐藏搜索",
-  "Just the next show: {title}": "仅录制下一个节目：{title}",
-  Movie: "电影",
-  "Movie's too new": "电影太新了",
-  "No channels match. Try a different category or clear the search.":
-    "没有匹配的频道。请尝试其他类别或清除搜索条件。",
-  "No subtitles found yet. Try the search at the bottom.":
-    "尚未找到字幕。请尝试使用底部的搜索功能。",
-  Search: "搜索",
-  "Search {n} channels": "搜索 {n} 个频道",
-  "Search {n} favorites": "搜索 {n} 个收藏项",
-  "Show details": "显示详情",
-  "Show downloaded file": "显示已下载的文件",
-  "Show flagged ({n})": "显示已标记项（{n}）",
-  "Show in folder": "在文件夹中显示",
-  "Show sources hidden by the trust filter": "显示被可信度筛选器隐藏的来源",
-  "Show {langs} only": "仅显示 {langs}",
-  "Sources are not cached for this title. Open the picker page to refresh.":
-    "未缓存此片名的来源。请打开选择器页面刷新。",
-  "Subtitles haven't been published yet. Try search below or check back in a few days.":
-    "字幕尚未发布。请尝试在下方搜索，或过几天再来查看。",
-  "This and next: + {title}": "本节目及下一节目：+ {title}",
   "This show: {title}": "本节目：{title}",
   Title: "标题",
   "Drag to resize. Use arrow keys to adjust, or Home to reset.":
@@ -177,11 +119,8 @@ const discovery: Record<string, string> = {
   "Show P2P status overlay": "显示 P2P 状态浮层",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "在首页显示你的 Letterboxd 目录，并在电影页面显示 Letterboxd 面板。",
-  "Catalogs to show": "要显示的目录",
-  "Show my rating on movie posters": "在电影海报上显示我的评分",
   "Overlays your Letterboxd rating on catalog posters (when available).":
     "在目录海报上叠加显示你的 Letterboxd 评分（如有）。",
-  "Popular This Week": "本周热门",
   Trending: "趋势",
   Popular: "热门",
   "Trending · Cinemeta": "趋势 · Cinemeta",
@@ -383,7 +322,6 @@ const discovery: Record<string, string> = {
   "this title": "此条目",
   "Title & info": "标题和信息",
   "Show password": "显示密码",
-  Discover: "发现",
   "Loading the catalog": "正在加载目录",
   "Curated for popularity and reliability. No paid placements. Install anything else by URL on the Browse tab.":
     "按热门度和可靠性精选，无付费推广。可在“浏览”标签页中通过 URL 安装其他任意插件。",
@@ -398,8 +336,8 @@ const discovery: Record<string, string> = {
     "热门趋势、正在上映，以及各流媒体平台的内容。",
   "Hero, Top 10, Trending, In Theaters, per-service rails. Your addons append underneath.":
     "焦点推荐、热门前 10、热门趋势、正在上映及各流媒体服务内容栏。你的插件内容栏将依次显示在下方。",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "免费注册，仅需两分钟。可解锁“热门趋势”、“正在上映”、“高分内容”和各流媒体平台目录（Netflix、Disney+、Hulu 等）。密钥仅保存在此设备上。",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "免费注册，仅需两分钟。可解锁“热门趋势”、“正在上映”、“高分内容”和各流媒体平台目录（Netflix、Disney+、Hulu 等）。",
   "Harbor pulls the most popular titles each service has right now. Toggle off anything you don't subscribe to.":
     "Harbor 会获取各服务当前最热门的内容。请关闭未订阅的服务。",
   "Show as a row on": "在以下页面显示为内容栏",
@@ -614,6 +552,7 @@ const discovery: Record<string, string> = {
     "Harbor 中的共享合集很快会显示在这里。",
   "Show 1 reply": "显示 1 条回复",
   "Show More info button": "显示“更多信息”按钮",
+  "Show addon names": "显示插件名称",
   "Show {count} replies": "显示 {count} 条回复",
   "We'll show a one-time recovery key right after you sign up. Save it: it's the only way back in if you forget your password.":
     "注册后，我们会立即显示一次恢复密钥。请妥善保存：如果忘记密码，这是重新登录的唯一方式。",
@@ -637,8 +576,8 @@ const discovery: Record<string, string> = {
   "Show {n} more reviews#few": "再显示 {n} 条评论",
   "{n} genre#one": "{n} 个类型",
   "{n} genre#few": "{n} 个类型",
-  "{n} title#one": "{n} 部作品#one",
-  "{n} title#few": "{n} 部作品#few",
+  "{n} title#one": "{n} 部作品",
+  "{n} title#few": "{n} 部作品",
   "Insurance that covers the home": "为住宅提供保障的保险",
   "Most Popular": "最受欢迎",
   "Spotlighted at the show": "展会焦点作品",

@@ -64,7 +64,7 @@ export function compareSubtitleMatch(
   if (aMatch.score !== bMatch.score) return bMatch.score - aMatch.score;
   const downloads = (b.downloads ?? 0) - (a.downloads ?? 0);
   if (downloads !== 0) return downloads;
-  return (a.title || "").localeCompare(b.title || "");
+  return (a.title || "").localeCompare(b.title || "", undefined, { numeric: true });
 }
 
 function strongProviderConfidenceRank(result: SubResult): number {

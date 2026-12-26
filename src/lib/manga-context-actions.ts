@@ -27,6 +27,8 @@ export function mangaContextProgress(
       (entry.id.includes("::") || !entry.sourceId || entry.sourceId === "all"
         ? entry.id
         : `${entry.sourceId}::${entry.id}`) === qualified &&
+      entry.titleStatus !== "completed" &&
+      !entry.completed &&
       !!entry.chapterId &&
       Number.isFinite(entry.page) &&
       entry.page >= 1 &&

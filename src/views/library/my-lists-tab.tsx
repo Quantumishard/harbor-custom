@@ -1,7 +1,8 @@
 import { Layers, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAX_LISTS, sharedLists, type ListStore } from "@/lib/custom-lists";
 import { useT } from "@/lib/i18n";
+import { useSectionBack } from "@/lib/section-back";
 import { CreateListModal } from "@/components/lists/create-list-modal";
 import { ListCard } from "@/components/lists/list-card";
 import { ListDetail } from "./list-detail";
@@ -10,10 +11,13 @@ export function MyListsTab({
   store = sharedLists,
   emptyCopy,
   showSearch = true,
+  active = false,
 }: {
   store?: ListStore;
   emptyCopy?: { title: string; body: string; action: string };
   showSearch?: boolean;
+  /** Whether Back may close an open list. */
+  active?: boolean;
 } = {}) {
   const t = useT();
   const lists = store.useLists();
@@ -27,6 +31,25 @@ export function MyListsTab({
   const listsRef = useRef(lists);
   listsRef.current = lists;
   const suppressClick = useRef(false);
+  const backRef = useRef<HTMLButtonElement>(null);
+
+  // The button that had the keys goes away with the page it was on.
+  const openBefore = useRef(selectedListId);
+  useEffect(() => {
+    const closed = openBefore.current;
+    openBefore.current = selectedListId;
+    if (closed === selectedListId || document.activeElement !== document.body) return;
+    const next = selectedListId
+      ? backRef.current
+      : closed && rowRefs.current.get(closed)?.querySelector("button");
+    if (next) next.focus({ preventScroll: true });
+  }, [selectedListId]);
+
+  const closeList = () => {
+    setSelectedListId(null);
+    setInitialListAction(undefined);
+  };
+  useSectionBack(closeList, active && !!selectedListId, true);
 
   const onDown = (e: React.PointerEvent, id: string) => {
     if (e.button !== 0) return;
@@ -81,10 +104,8 @@ export function MyListsTab({
         store={store}
         showSearch={showSearch}
         initialSettingsAction={initialListAction}
-        onBack={() => {
-          setSelectedListId(null);
-          setInitialListAction(undefined);
-        }}
+        onBack={closeList}
+        backRef={backRef}
       />
     );
   }

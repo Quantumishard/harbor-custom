@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
 import {
+  aniZipEntryEpisode,
   animeCoordPairs,
   findAnimeEntryNumber,
   isScopedSplitFranchiseRoot,
@@ -182,6 +183,29 @@ test("entry-relative keys take precedence over absoluteEpisodeNumber", () => {
     },
   };
   assert.equal(findAnimeEntryNumber(shifted, [[1, 7]]), 7);
+});
+
+// AniZip kitsu:1444 (Reborn) leaves TVDB S7E15 unmapped and shifts its keys around it.
+const REBORN = {
+  mappings: { kitsu_id: 1444 },
+  episodes: {
+    "1": { seasonNumber: 1, episodeNumber: 1, absoluteEpisodeNumber: 1 },
+    "166": { seasonNumber: 7, episodeNumber: 13, absoluteEpisodeNumber: 166 },
+    "167": { seasonNumber: 7, episodeNumber: 14, absoluteEpisodeNumber: 167 },
+    "168": { seasonNumber: 7, episodeNumber: 16, absoluteEpisodeNumber: 169 },
+    "169": { episodeNumber: 169 },
+    "170": { seasonNumber: 7, episodeNumber: 17, absoluteEpisodeNumber: 170 },
+  },
+};
+
+test("a multi-season entry resolves by absolute number where AniZip keys drift", () => {
+  assert.equal(findAnimeEntryNumber(REBORN, [[7, 14]]), 167);
+  assert.equal(findAnimeEntryNumber(REBORN, [[7, 15]]), 168);
+  assert.equal(findAnimeEntryNumber(REBORN, [[7, 16]]), 169);
+  assert.equal(findAnimeEntryNumber(REBORN, [[7, 17]]), 170);
+  assert.equal(aniZipEntryEpisode(REBORN, 169)?.episodeNumber, 16);
+  assert.equal(aniZipEntryEpisode(REBORN, 168), undefined);
+  assert.equal(findAnimeEntryNumber(REBORN, [[7, 30]]), null);
 });
 
 test("seasonal anime resolves its own cour-relative number", () => {

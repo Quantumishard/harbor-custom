@@ -1,4 +1,5 @@
 import type { Meta } from "@/lib/cinemeta";
+import { t } from "@/lib/i18n";
 import type { PlayEpisode, PlayerSrc } from "@/lib/view";
 import { mediaServerAdapter } from "./sync";
 import { mediaServerConnections, updateMediaServerConnection } from "./connections";
@@ -11,6 +12,10 @@ function providerName(provider: MediaServerConnection["provider"]): string {
   if (provider === "plex") return "Plex";
   if (provider === "jellyfin") return "Jellyfin";
   return "Emby";
+}
+
+export function playMethod(direct: boolean): string {
+  return direct ? t("Direct play") : t("Transcode");
 }
 
 export function mediaServerPlayerSrc(args: {
@@ -49,7 +54,7 @@ export function mediaServerPlayerSrc(args: {
       trustedSource: true,
     })),
     title: meta.name,
-    subtitle: `${providerName(connection.provider)} · ${connection.name} · ${playback.direct ? "Direct play" : "Transcode"}`,
+    subtitle: `${providerName(connection.provider)} · ${connection.name} · ${playMethod(playback.direct)}`,
     notWebReady: true,
     resume: (item.progress?.positionMs ?? 0) > 0,
     homeServer: {
@@ -116,7 +121,7 @@ export async function switchMediaServerQuality(args: {
       quality: next.effectiveQuality,
       playbackSessionId: next.playbackSessionId,
     },
-    subtitle: `${providerName(connection.provider)} · ${connection.name} · ${next.direct ? "Direct play" : "Transcode"}`,
+    subtitle: `${providerName(connection.provider)} · ${connection.name} · ${playMethod(next.direct)}`,
   };
   updateMediaServerConnection(connection.id, { preferredQuality: args.quality });
   if (context.playbackSessionId && adapter.stopPlayback) {

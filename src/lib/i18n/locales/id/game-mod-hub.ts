@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "Halaman kreator",
   "games.modHub.filesPending": "Memuat berkas proyek…",
   "games.modHub.picked": "Pilihan MTS",
+  "common.refresh": "Segarkan",
 };

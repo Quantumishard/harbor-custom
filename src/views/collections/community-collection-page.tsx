@@ -1,5 +1,6 @@
 import { ArrowLeft, Pencil, Rows3, PanelTopOpen, Share2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import { posterPlate } from "@/components/poster";
 import { ResultPoster } from "@/components/search/result-poster";
@@ -248,7 +249,7 @@ export function CommunityCollectionPage({
         </div>
 
         <header ref={headerContextRef} className="flex min-w-0 max-w-4xl flex-col gap-4">
-          <span className="text-[11px] font-bold uppercase tracking-[0.28em] text-ink-subtle">
+          <span className="text-[11px] font-bold uppercase tracking-[0.28em] text-ink-muted">
             {t("Collection")}
           </span>
           <h1 className="font-display text-[clamp(2.6rem,6vw,4.25rem)] font-medium leading-[1.02] tracking-tight text-ink">
@@ -290,7 +291,7 @@ export function CommunityCollectionPage({
             <button
               type="button"
               onClick={() => onEdit(id)}
-              className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-white transition-transform hover:scale-[1.03]"
+              className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-on-accent transition-transform hover:scale-[1.03]"
             >
               <Pencil size={15} strokeWidth={2.2} />
               {t("Add titles")}
@@ -313,6 +314,7 @@ export function CommunityCollectionPage({
                           ? "border-transparent bg-ink text-canvas"
                           : "border-edge-soft bg-canvas/40 text-ink-muted hover:border-edge hover:text-ink"
                       }`}
+                      {...chosen(on)}
                     >
                       {f.id !== "all" && (
                         <span className={`h-1.5 w-1.5 rounded-full ${TYPE_DOT[f.id]}`} />
@@ -349,6 +351,7 @@ export function CommunityCollectionPage({
                       <div className="relative transition-transform duration-200 ease-out group-hover/poster:-translate-y-0.5">
                         <ResultPoster
                           id={item.id}
+                          type={item.type}
                           poster={item.poster}
                           className="ring-1 ring-transparent transition-all duration-200 group-hover/poster:ring-edge"
                         />

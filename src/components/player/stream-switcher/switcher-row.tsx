@@ -114,7 +114,7 @@ export function SwitcherRow({
             onPick();
           }
         }}
-        className={`group relative flex w-full items-start gap-3.5 px-5 py-3.5 text-start transition-colors focus-visible:outline-none ${
+        className={`group relative flex w-full items-start gap-3.5 px-5 py-3.5 text-start max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 transition-colors focus-visible:outline-none ${
           isCurrent
             ? "cursor-default bg-accent-soft/40"
             : resolving
@@ -159,7 +159,7 @@ export function SwitcherRow({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 pt-0.5">
+        <div className="flex shrink-0 items-center gap-2 pt-0.5 max-sm:w-full max-sm:flex-wrap max-sm:pt-0">
           {filterReason && (
             <span
               title={t("Hidden by filter: {reason}", { reason: filterReason })}

@@ -205,7 +205,7 @@ const plurals: Record<string, string> = {
     "حُظر {n} طلب تعقّب في هذه الجلسة. ولا يرسل Harbor نفسه أي قياسات.",
   "{n} tracker request blocked this session. Harbor itself sends zero telemetry.#one":
     "حُظر {n} طلب تعقّب في هذه الجلسة. ولا يرسل Harbor نفسه أي قياسات.",
-  "{n} votes#few": "{n} صوت",
+  "{n} votes#few": "عدد الأصوات: {n}",
   "{n} votes#one": "{n} صوت",
   "{n} winner#few": "{n} فائز",
   "{n} winner#one": "{n} فائز",

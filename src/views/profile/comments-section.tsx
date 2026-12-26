@@ -70,9 +70,12 @@ export function CommentsSection({
     if (next >= roots.length && hasMore) loadMore();
   };
   return (
-    <section aria-label={t("Comments")} className="rounded-lg bg-surface p-5 ring-1 ring-edge-soft">
+    <section
+      aria-label={t("Profile comments")}
+      className="rounded-lg bg-surface p-5 ring-1 ring-edge-soft"
+    >
       <div className="mb-4 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        <MessageSquare size={20} /> {t("Comments")}
+        <MessageSquare size={20} /> {t("Profile comments")}
         {total > 0 && <span className="tabular-nums text-ink-subtle">({total})</span>}
       </div>
 

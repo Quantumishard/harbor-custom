@@ -80,9 +80,9 @@ test("provider download policy is marked internally and pinned natively", () => 
   );
   assert.match(safeFetchSource, /publicNetworkOnly/);
   assert.match(safeFetchSource, /policyHeaders\.delete\(SUBTITLE_PUBLIC_NETWORK_HEADER\)/);
-  assert.match(nativeSource, /public_http_client\(&current_url\)/);
-  assert.match(nativeSource, /let addresses = resolve_public_target\(url\)/);
-  assert.match(nativeSource, /resolve_to_addrs\(host, &addresses\)/);
+  assert.match(nativeSource, /guarded_download_client\(&current_url\)/);
+  assert.match(nativeSource, /let addresses = guarded_addresses\(url, resolved\)/);
+  assert.match(nativeSource, /resolve_to_addrs\(host, addresses\)/);
 });
 
 test("public-network policy applies only to provider-derived subtitle tracks", () => {

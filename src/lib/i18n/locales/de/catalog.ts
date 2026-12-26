@@ -65,7 +65,6 @@ const catalog: Record<string, string> = {
   "Up Next": "Als Nächstes",
   "Up next": "Als Nächstes",
   "Up next in {s}s": "Als Nächstes in {s} s",
-  Upcoming: "Demnächst",
   "Year, runtime, language, and country filters need TMDB. Genre browsing falls back to Cinemeta automatically.":
     "Filter für Jahr, Laufzeit, Sprache und Land benötigen TMDB. Für die Genresuche wird automatisch auf Cinemeta zurückgegriffen.",
   "You Might Also Like": "Das könnte dir auch gefallen",

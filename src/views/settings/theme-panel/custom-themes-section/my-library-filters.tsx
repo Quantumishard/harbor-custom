@@ -1,3 +1,4 @@
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { useT } from "@/lib/i18n";
 
@@ -31,7 +32,7 @@ export function MyLibraryFilters({
   const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex h-11 items-center gap-2 rounded-md bg-canvas px-3.5">
+      <div className="flex h-11 max-w-full min-w-0 items-center gap-2 rounded-md bg-elevated px-3.5">
         <Search size={18} className="text-ink-subtle" />
         <input
           value={query}
@@ -50,11 +51,12 @@ export function MyLibraryFilters({
             key={c.id}
             type="button"
             onClick={() => onCat(c.id)}
-            className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-3.5 text-[15.5px] font-semibold transition-colors ${
+            className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-md px-3.5 text-[15.5px] font-semibold transition-colors ${
               on
                 ? "border-ink bg-ink text-canvas"
                 : "border-edge-soft bg-elevated text-ink-muted hover:bg-raised hover:text-ink"
             }`}
+            {...chosen(on)}
           >
             {t(c.label)}
             <span className={`tabular-nums ${on ? "text-canvas/70" : "text-ink-subtle"}`}>

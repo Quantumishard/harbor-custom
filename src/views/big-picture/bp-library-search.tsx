@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
+import { isAndroid } from "@/lib/platform";
 import { SFX } from "@/lib/sfx";
+import { pushBpBack } from "./bp-back";
 import { BpKeyboard } from "./bp-keyboard";
 import { useBpT } from "./bp-i18n";
 import { currentBpFocus, setBpFocus } from "./use-bp-focus";
@@ -24,12 +26,22 @@ export function BpLibrarySearch({
 }) {
   const t = useBpT();
   const doneRef = useRef<HTMLButtonElement | null>(null);
+  const fieldRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(
+    () =>
+      pushBpBack(() => {
+        onClose();
+        return true;
+      }),
+    [onClose],
+  );
 
   // The route level autofocus pass stops after its settle window, so a dialog
   // opened later seeds itself and hands focus back on close.
   useEffect(() => {
     const previous = currentBpFocus(document.querySelector<HTMLElement>("[data-bp-root]"));
-    if (doneRef.current) setBpFocus(doneRef.current, { silent: true });
+    setBpFocus(fieldRef.current ?? doneRef.current, { silent: true });
     return () => {
       if (previous?.isConnected) setBpFocus(previous, { silent: true });
     };
@@ -47,13 +59,29 @@ export function BpLibrarySearch({
           <div data-bp-scroll-x className="flex items-center gap-[clamp(9px,0.9vw,16px)]">
             <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--bp-r-md)] bg-[var(--bp-panel-2)] px-[clamp(16px,1.4vw,26px)] py-[clamp(10px,1.2vh,18px)]">
               <Search size={19} strokeWidth={2.2} className="shrink-0 text-ink-subtle" />
-              <span
-                className={`min-w-0 flex-1 truncate text-[clamp(16px,2.4vh,30px)] font-semibold ${
-                  query ? "text-ink" : "text-ink-subtle"
-                }`}
-              >
-                {query || t("Search title")}
-              </span>
+              {isAndroid() ? (
+                // Android brings its own keyboard, so BpKeyboard stays away there.
+                <input
+                  ref={fieldRef}
+                  data-bp-focusable
+                  data-tv-text-auto
+                  data-controller-keyboard-managed
+                  value={query}
+                  maxLength={60}
+                  onChange={(e) => onChange(e.target.value)}
+                  placeholder={t("Search title")}
+                  aria-label={t("Search title")}
+                  className="min-w-0 flex-1 bg-transparent text-[clamp(16px,2.4vh,30px)] font-semibold text-ink outline-none placeholder:text-ink-subtle"
+                />
+              ) : (
+                <span
+                  className={`min-w-0 flex-1 truncate text-[clamp(16px,2.4vh,30px)] font-semibold ${
+                    query ? "text-ink" : "text-ink-subtle"
+                  }`}
+                >
+                  {query || t("Search title")}
+                </span>
+              )}
             </div>
             <button
               ref={doneRef}

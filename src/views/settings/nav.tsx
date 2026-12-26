@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
+import { PairedNavigation, pairedPage, pairedOption, receiverOptions } from "./paired-navigation";
 import { useSettings } from "@/lib/settings";
+import { useHarborRows } from "@/themes/harbor/use-harbor-rows";
 import { useT } from "@/lib/i18n";
-import { activeLayout } from "@/lib/theme";
+import { isMobilePhoneLayout } from "@/lib/platform";
+import { activeLayout, DEFAULT_THEME } from "@/lib/theme";
 import { useView } from "@/lib/view";
 import {
   matchesSettingsSearch,
@@ -11,7 +14,6 @@ import {
 import { settingsAnchor, type SectionId } from "./shared";
 import { TOP_GROUPS } from "./groups";
 import { markSectionSeen, useSettingsNew } from "./settings-new";
-import { useExperimentalAccess } from "@/lib/updater/experimental-access";
 import { useStreamPluginCount } from "@/lib/plugins";
 import { useInstallFeatures } from "@/lib/features/install";
 import { quickLibraryAvailable } from "@/lib/features/quick-library";
@@ -390,6 +392,15 @@ function IconWebhooks(p: IconProps) {
   );
 }
 
+function IconMessages(p: IconProps) {
+  return (
+    <IconBase {...p}>
+      <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3A7.5 7.5 0 1 1 20 11.5Z" />
+      <path d="M8.5 11.5h7M8.5 14.5h4.5" />
+    </IconBase>
+  );
+}
+
 function IconTrakt(p: IconProps) {
   return (
     <IconBase {...p}>
@@ -546,7 +557,7 @@ const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
         id: "letterboxd",
         label: "Letterboxd",
         Icon: IconLetterboxd,
-        keywords: ["letterboxd", "reviews", "films"],
+        keywords: ["letterboxd", "stremboxd", "watchlist", "diary", "films", "ratings", "friends"],
       },
     ],
   },
@@ -894,7 +905,6 @@ const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
           "subtitle providers",
           "opensubtitles",
           "open subtitles",
-          "wyzie",
           "subtitle addon",
           "add subtitle source",
           "dedupe subtitles",
@@ -989,6 +999,12 @@ const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
   {
     heading: "Notifications",
     items: [
+      {
+        id: "dmNotifications",
+        label: "Direct messages",
+        Icon: IconMessages,
+        keywords: ["dm", "dms", "message", "messages", "toast", "sound", "alert", "preview"],
+      },
       {
         id: "webhooks",
         label: "Webhooks",
@@ -1119,7 +1135,7 @@ export type SettingsOption = {
   tab?: string;
   anchorTitle?: string;
   keywords?: string[];
-  feature?: "games" | "library";
+  feature?: "games" | "library" | "posterOverlays";
 };
 
 const NAV_ITEM_BY_ID = new Map(NAV_GROUPS.flatMap((g) => g.items).map((i) => [i.id, i] as const));
@@ -1246,12 +1262,18 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "theme",
     anchorTitle: "Screensaver",
     keywords: [
+      "shuffle",
+      "change interval",
+      "slideshow",
       "own screensaver",
       "video screensaver",
       "gif screensaver",
       "screensaver image",
       "add screensaver",
       "screensaver media",
+      "screensaver shuffle",
+      "screensaver rotation",
+      "screensaver playlist",
     ],
   },
   {
@@ -1262,6 +1284,10 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "screensaver",
       "screen saver",
       "idle screen",
+      "black screen",
+      "dark",
+      "oled",
+      "burn-in",
       "when harbor sits idle",
       "cat",
       "cat and boat",
@@ -1272,6 +1298,8 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "ambient",
       "what shows when idle",
       "change the screensaver",
+      "screensaver clock",
+      "black screensaver",
     ],
   },
   {
@@ -1886,7 +1914,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Subtitle sources (OpenSubtitles, Wyzie, addons)",
+    label: "Subtitle sources (OpenSubtitles, addons)",
     section: "subtitles",
     tab: "sources",
     anchorTitle: "Subtitle sources",
@@ -1896,7 +1924,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "subtitle providers",
       "opensubtitles",
       "open subtitles",
-      "wyzie",
       "subtitle addon",
       "subtitle addons",
       "enable opensubtitles",
@@ -2028,7 +2055,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Custom regex badge rules",
     section: "badges",
-    tab: "badges",
+    tab: "rules",
     anchorTitle: "Custom rules",
     keywords: ["regex badge", "pattern badge", "custom rule", "badge rule", "match stream name"],
   },
@@ -2293,6 +2320,41 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Devices and video processing",
+    section: "remotes",
+    keywords: [
+      "processor",
+      "network video",
+      "ASS",
+      "burn in subtitles",
+      "transcode",
+      "HTML5",
+      "HDR10",
+      "paired devices",
+      "P2P streaming",
+      "share engine",
+      "manga reader remote",
+      "control from phone",
+      "use my phone",
+      "phone as remote",
+      "control harbor from my phone",
+      "phone remote",
+      "remote control",
+      "couch",
+      "control playback",
+      "cast from phone",
+      "pause from phone",
+      "volume remote",
+      "manga remote",
+      "reader remote",
+      "flipbook remote",
+      "turn pages",
+      "page turner",
+      "manga phone",
+      "TV settings",
+    ],
+  },
+  {
     label: "Harbor on other devices (web app)",
     section: "remotes",
     anchorTitle: "Harbor on other devices",
@@ -2307,37 +2369,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "tv browser",
       "laptop",
       "open on phone",
-    ],
-  },
-  {
-    label: "Phone remote",
-    section: "remotes",
-    anchorTitle: "Phone remote",
-    keywords: [
-      "control from phone",
-      "use my phone",
-      "phone as remote",
-      "control harbor from my phone",
-      "phone remote",
-      "remote control",
-      "couch",
-      "control playback",
-      "cast from phone",
-      "pause from phone",
-      "volume remote",
-    ],
-  },
-  {
-    label: "Manga reader remote",
-    section: "remotes",
-    anchorTitle: "Manga reader remote",
-    keywords: [
-      "manga remote",
-      "reader remote",
-      "flipbook remote",
-      "turn pages",
-      "page turner",
-      "manga phone",
     ],
   },
   {
@@ -2398,6 +2429,12 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "vpn",
       "home server",
       "stremio service",
+      "external streaming servers",
+      "no fallback",
+      "test remote server connection",
+      "run test",
+      "clear url",
+      "remove server",
     ],
   },
   {
@@ -2486,12 +2523,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: [
       "hardware acceleration",
       "hwdec",
+      "mediacodec",
       "gpu decoding",
       "graphics card",
       "cpu",
       "decode",
       "battery",
     ],
+  },
+  {
+    label: "Renderer",
+    section: "mpv",
+    tab: "quality",
+    anchorTitle: "Compatibility",
+    keywords: ["renderer", "gpu-next", "gpu next", "gpu compatibility", "simple color mode"],
   },
   {
     label: "Picture adjustments (brightness, contrast, sharpen)",
@@ -2569,12 +2614,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Advanced mpv options (mpv.conf)",
+    label: "Engine Directives (mpv.conf)",
     section: "mpv",
     tab: "advanced",
-    anchorTitle: "Advanced (mpv.conf)",
+    anchorTitle: "Engine Directives (mpv.conf)",
     keywords: [
       "advanced mpv",
+      "engine directives",
       "mpv.conf",
       "mpv options",
       "extra options",
@@ -2584,7 +2630,35 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "key=value",
       "power user",
       "raw config",
+      "input.conf",
+      "custom key bindings",
+      "glsl shaders",
+      "lua scripts",
+      "mpv conf",
+      "custom mpv flags",
+      "escape hatch",
     ],
+  },
+  {
+    label: "Input Configuration (input.conf)",
+    section: "mpv",
+    tab: "advanced",
+    anchorTitle: "Input Configuration (input.conf)",
+    keywords: ["input.conf", "hotkeys", "key bindings", "mpv keys", "shortcuts"],
+  },
+  {
+    label: "Custom GLSL Shaders",
+    section: "mpv",
+    tab: "advanced",
+    anchorTitle: "GLSL Shaders",
+    keywords: ["glsl", "shaders", "custom shaders", "hook", "gpu passes"],
+  },
+  {
+    label: "Custom Lua Scripts",
+    section: "mpv",
+    tab: "advanced",
+    anchorTitle: "Lua Scripts",
+    keywords: ["lua", "scripts", "mpv scripts", "javascript", "plugins"],
   },
 
   {
@@ -2601,6 +2675,27 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "screentone",
       "manga shaders",
       "download model",
+    ],
+  },
+  {
+    label: "Smart picture",
+    section: "shaders",
+    tab: "smart",
+    anchorTitle: "Smart picture",
+    keywords: [
+      "smart picture",
+      "automatic shaders",
+      "auto shaders",
+      "auto upscale",
+      "upscale",
+      "upscaling",
+      "mpv-anime-build",
+      "anime build",
+      "fsrcnnx",
+      "nnedi3",
+      "sharpen",
+      "line thinner",
+      "weak gpu",
     ],
   },
   {
@@ -3168,12 +3263,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
 
   {
-    label: "Experimental builds",
-    section: "updates",
-    anchorTitle: "Experimental builds",
-    keywords: ["experimental", "developer builds", "test builds", "preview", "early fixes"],
-  },
-  {
     label: "Updates & rollback",
     section: "updates",
     anchorTitle: "Updates",
@@ -3182,6 +3271,8 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "version",
       "check for updates",
       "beta updates",
+      "join the beta",
+      "experimental builds",
       "roll back",
       "rollback",
       "downgrade",
@@ -3366,6 +3457,50 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "trackers",
     tab: "simkl",
     keywords: ["simkl", "sync", "watched", "watchlist", "connect", "disconnect", "avatar", "anime"],
+  },
+  {
+    label: "Letterboxd",
+    section: "trackers",
+    tab: "letterboxd",
+    keywords: [
+      "letterboxd",
+      "stremboxd",
+      "watchlist",
+      "diary",
+      "films",
+      "ratings",
+      "friends",
+      "connect",
+      "disconnect",
+      "top 250",
+      "popular",
+    ],
+  },
+  {
+    label: "Message preview toast",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm preview toast",
+      "direct message preview",
+      "message popup",
+      "sender message snippet",
+      "chat notification preview",
+      "معاينة الرسائل",
+    ],
+  },
+  {
+    label: "Message sound alert",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm sound",
+      "direct message sound",
+      "chat notification sound",
+      "message alert audio",
+      "dm chime",
+      "صوت الرسائل",
+    ],
   },
   {
     label: "Webhooks (Discord / Telegram)",
@@ -4178,14 +4313,14 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "card hover",
       "poster hover",
       "peek",
+      "default",
+      "custom",
       "marquee",
       "trailer card",
       "elegantfin",
       "frosted glass",
       "cinema",
       "spotlight",
-      "minimal",
-      "glare",
       "overview",
       "preview style",
     ],
@@ -4505,8 +4640,25 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     label: "Show Letterboxd reviews",
     section: "trackers",
     tab: "letterboxd",
-    anchorTitle: "Letterboxd",
-    keywords: ["letterboxd", "reviews", "films", "movie details"],
+    keywords: ["letterboxd", "letterbox", "reviews", "enable", "films"],
+  },
+  {
+    label: "Letterboxd username",
+    section: "trackers",
+    tab: "letterboxd",
+    keywords: ["username", "handle", "account name", "friends reviews"],
+  },
+  {
+    label: "Your watchlist and lists",
+    section: "trackers",
+    tab: "letterboxd",
+    keywords: ["stremboxd", "letterboxd watchlist", "letterboxd list", "diary", "top 250", "addon"],
+  },
+  {
+    label: "Blur reviews by default",
+    section: "trackers",
+    tab: "letterboxd",
+    keywords: ["blur reviews", "spoilers", "film pages", "reveal"],
   },
   {
     label: "Harbor Relay",
@@ -4622,6 +4774,9 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     tab: "picker",
     anchorTitle: "Picker layout",
     keywords: [
+      "harbor modern",
+      "modern picker",
+      "sortable list",
       "condensed",
       "stremio layout",
       "picker style",
@@ -4650,6 +4805,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "trim",
       "tidier rows",
       "addon description",
+      "full file names",
+    ],
+  },
+  {
+    label: "Artwork behind the picker",
+    section: "streaming",
+    tab: "picker",
+    anchorTitle: "Picker details",
+    keywords: [
+      "picker artwork",
+      "picker background",
+      "picker backdrop",
+      "source list background",
+      "harbor modern",
     ],
   },
   {
@@ -5009,34 +5178,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["web ui", "browser app", "serve web", "phone", "tv browser", "11471", "web version"],
   },
   {
-    label: "Use exclusively (never fall back to local)",
-    section: "p2p",
-    tab: "server",
-    anchorTitle: "Remote streaming server",
-    keywords: ["strict remote", "vpn", "no fallback", "exclusive", "playback fails"],
-  },
-  {
-    label: "Test remote server connection",
-    section: "p2p",
-    tab: "server",
-    anchorTitle: "Remote streaming server",
-    keywords: [
-      "test connection",
-      "run test",
-      "probe",
-      "reachable",
-      "ping server",
-      "settings endpoint",
-    ],
-  },
-  {
-    label: "Forget",
-    section: "p2p",
-    tab: "server",
-    anchorTitle: "Remote streaming server",
-    keywords: ["forget server", "clear url", "remove server", "reset"],
-  },
-  {
     label: "Subtitle languages",
     section: "subtitles",
     tab: "languages",
@@ -5051,6 +5192,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "cc",
       "subtitels",
     ],
+  },
+  {
+    label: "Local subtitles",
+    section: "subtitles",
+    tab: "languages",
+    anchorTitle: "Local subtitles",
+    keywords: ["subtitle folder", "local captions", "automatic local subtitles", "subtitle files"],
   },
   {
     label: "Start with subtitles off",
@@ -5460,6 +5608,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Anime watched threshold",
+    section: "player",
+    tab: "play",
+    anchorTitle: "Watched status",
+    keywords: ["anime completion percent", "anime mark watched", "anime tracker sync"],
+  },
+  {
+    label: "Movies and series watched threshold",
+    section: "player",
+    tab: "play",
+    anchorTitle: "Watched status",
+    keywords: ["completion percent", "mark watched", "tracker sync", "watched percentage"],
+  },
+  {
     label: "Stay in fullscreen after closing the player",
     section: "player",
     tab: "onscreen",
@@ -5501,6 +5663,28 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "hud placement",
       "overlay position",
     ],
+  },
+  {
+    label: "Speed pop-up while watching",
+    section: "player",
+    tab: "onscreen",
+    anchorTitle: "Speed pop-up",
+    keywords: [
+      "speed hud",
+      "speed overlay",
+      "speed popup",
+      "playback speed indicator",
+      "on screen speed",
+      "speed osd",
+      "rate indicator",
+    ],
+  },
+  {
+    label: "Speed pop-up position",
+    section: "player",
+    tab: "onscreen",
+    anchorTitle: "Speed pop-up",
+    keywords: ["speed position", "speed hud placement", "speed overlay position"],
   },
   {
     label: "Auto",
@@ -5582,38 +5766,29 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Tonemap to SDR",
-    section: "player",
-    tab: "engine",
-    anchorTitle: "Player engine",
-    keywords: ["hdr to sdr", "tonemap", "washed out hdr", "grey hdr", "bt2446a", "sdr display"],
-  },
-  {
-    label: "True HDR, separate window",
-    section: "player",
-    tab: "engine",
-    anchorTitle: "Player engine",
-    keywords: [
-      "true hdr",
-      "hdr window",
-      "real hdr",
-      "hdr10",
-      "brightness slider dimming",
-      "separate playback window",
-    ],
-  },
-  {
-    label: "True HDR, embedded",
+    label: "Default HDR",
     section: "player",
     tab: "engine",
     anchorTitle: "HDR",
     keywords: [
+      "default",
+      "mpv",
+      "auto hdr",
+      "automatic hdr",
+      "windows hdr",
+      "hdr looks dim",
+      "true hdr",
+      "hdr10",
       "embedded hdr",
-      "hdr inside harbor",
-      "experimental hdr",
-      "overlay controls",
-      "floating controls",
+      "passthrough",
     ],
+  },
+  {
+    label: "Force SDR",
+    section: "player",
+    tab: "engine",
+    anchorTitle: "HDR",
+    keywords: ["hdr to sdr", "tonemap", "washed out hdr", "grey hdr", "sdr display"],
   },
   {
     label: "HDR-to-SDR tonemapping",
@@ -5644,7 +5819,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     label: "Line-free video mode",
     section: "player",
     tab: "engine",
-    anchorTitle: "Picture",
+    anchorTitle: "Legacy compatibility option",
     keywords: [
       "bright line",
       "edge line",
@@ -6083,6 +6258,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Cache streams on disk",
+    section: "mpv",
+    tab: "network",
+    anchorTitle: "Disk cache",
+    keywords: [
+      "disk cache",
+      "cache on disk",
+      "playback cache folder",
+      "low memory",
+      "save ram",
+      "mpv cache",
+      "cache location",
+    ],
+  },
+  {
     label: "Audio downmix",
     section: "player",
     tab: "audio",
@@ -6104,25 +6294,10 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Advanced (mpv.conf)",
-    section: "mpv",
-    tab: "advanced",
-    anchorTitle: "Advanced (mpv.conf)",
-    keywords: [
-      "mpv conf",
-      "mpv options",
-      "custom mpv flags",
-      "key=value",
-      "power user",
-      "escape hatch",
-      "extra options",
-    ],
-  },
-  {
     label: "View generated mpv options",
     section: "mpv",
     tab: "advanced",
-    anchorTitle: "Advanced (mpv.conf)",
+    anchorTitle: "Engine Directives (mpv.conf)",
     keywords: [
       "generated config",
       "compiled mpv conf",
@@ -6475,6 +6650,69 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["settings shortcut", "settings hotkey", "ctrl s", "preferences"],
   },
   {
+    label: "Open search",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["search overlay", "ctrl k", "quick open", "command palette"],
+  },
+  {
+    label: "Next room",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["ctrl tab", "next tab", "switch room", "next section"],
+  },
+  {
+    label: "Previous room",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["ctrl shift tab", "previous tab", "switch room back", "previous section"],
+  },
+  {
+    label: "Go to room 1-9",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["ctrl number", "room number keys", "jump to tab", "sidebar shortcut"],
+  },
+  {
+    label: "Toggle window fullscreen",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["f11", "window fullscreen", "full screen app", "maximize window"],
+  },
+  {
+    label: "Toggle memory monitor",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["memory hud", "ctrl shift m", "cache monitor", "developer"],
+  },
+  {
+    label: "Show test error page",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Global",
+    keywords: ["error page", "ctrl shift e", "test error", "developer"],
+  },
+  {
+    label: "Write a chat message",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["chat key", "t key", "watch party chat", "together chat"],
+  },
+  {
+    label: "Jump through video 0-9",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["number keys", "jump to percent", "digit seek", "0-9"],
+  },
+  {
     label: "Increase interface scale",
     section: "hotkeys",
     tab: "keys",
@@ -6508,6 +6746,19 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     tab: "keys",
     anchorTitle: "Player",
     keywords: ["player shortcuts", "playback keys", "in player hotkeys", "video shortcuts"],
+  },
+  {
+    label: "Show player shortcuts in tooltips",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: [
+      "tooltip shortcuts",
+      "shortcut hints",
+      "hide key hints",
+      "hotkey tooltips",
+      "key chips",
+    ],
   },
   {
     label: "Close player",
@@ -6584,7 +6835,14 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "hotkeys",
     tab: "keys",
     anchorTitle: "Player",
-    keywords: ["clip last 30 seconds", "save clip", "video capture", "c key", "clip with audio"],
+    keywords: ["clip last seconds", "save clip", "video capture", "c key", "clip with audio"],
+  },
+  {
+    label: "Clip length",
+    section: "hotkeys",
+    tab: "behaviour",
+    anchorTitle: "Behavior",
+    keywords: ["clip length", "clip seconds", "longer clip", "save video clip", "clip duration"],
   },
   {
     label: "Toggle Anime4K",
@@ -6598,14 +6856,14 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "hotkeys",
     tab: "keys",
     anchorTitle: "Player",
-    keywords: ["anime4k enable key", "ctrl 1", "upscaling on", "force anime4k"],
+    keywords: ["anime4k enable key", "alt a", "upscaling on", "force anime4k"],
   },
   {
     label: "Anime4K off",
     section: "hotkeys",
     tab: "keys",
     anchorTitle: "Player",
-    keywords: ["anime4k disable key", "ctrl 0", "upscaling off", "stop shaders"],
+    keywords: ["anime4k disable key", "shift a", "upscaling off", "stop shaders"],
   },
   {
     label: "Toggle RTX Video HDR",
@@ -6678,6 +6936,27 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["end key", "skip to end", "finish", "last seconds"],
   },
   {
+    label: "Set loop start (A)",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["ab loop start", "loop point a", "repeat section", "shift i"],
+  },
+  {
+    label: "Set loop end (B)",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["ab loop end", "loop point b", "repeat section", "shift o"],
+  },
+  {
+    label: "Clear A-B loop",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["stop ab loop", "clear loop", "end repeat", "shift l"],
+  },
+  {
     label: "Volume up",
     section: "hotkeys",
     tab: "keys",
@@ -6710,7 +6989,35 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "hotkeys",
     tab: "keys",
     anchorTitle: "Player",
-    keywords: ["alternate subtitle key", "c key", "muscle memory", "second binding"],
+    keywords: ["alternate subtitle key", "muscle memory", "second binding"],
+  },
+  {
+    label: "Cycle subtitles backward",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["previous subtitle", "reverse subtitle cycle", "shift s", "subtitles back"],
+  },
+  {
+    label: "Cycle audio tracks backward",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["previous audio track", "reverse audio cycle", "shift d", "audio back"],
+  },
+  {
+    label: "Download video",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["download key", "save video offline", "y key", "cancel download"],
+  },
+  {
+    label: "Cast",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["cast key", "chromecast shortcut", "shift c", "send to tv"],
   },
   {
     label: "Subtitle delay −0.1s",
@@ -7601,23 +7908,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Get beta updates",
-    section: "updates",
-    anchorTitle: "Updates",
-    keywords: [
-      "join beta",
-      "join the beta",
-      "beta program",
-      "early access",
-      "beta channel",
-      "early builds",
-      "prerelease",
-      "beta opt in",
-      "nightly",
-      "back to stable",
-    ],
-  },
-  {
     label: "Roll back to an earlier build",
     section: "updates",
     anchorTitle: "Updates",
@@ -7671,6 +7961,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "save location",
       "downloads directory",
       "where videos save",
+    ],
+  },
+  {
+    label: "Player captures",
+    section: "advanced",
+    tab: "system",
+    anchorTitle: "Player captures",
+    keywords: [
+      "screenshot folder",
+      "gif folder",
+      "clip folder",
+      "frame grab folder",
+      "where screenshots go",
+      "capture location",
     ],
   },
   {
@@ -7802,6 +8106,86 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["progress bar discord", "timestamp", "elapsed time", "how far in"],
   },
   {
+    label: "Episode description",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "episode summary",
+      "plot on discord",
+      "description on card",
+      "overview line",
+      "hide synopsis",
+    ],
+  },
+  {
+    label: "Card language",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "discord language",
+      "rpc language",
+      "translate presence",
+      "card in arabic",
+      "card in turkish",
+      "card in chinese",
+    ],
+  },
+  {
+    label: "Get Harbor button",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "website button",
+      "harbor link",
+      "discord buttons",
+      "site link on discord",
+      "download button",
+    ],
+  },
+  {
+    label: "Open links on",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "harbor or imdb or simkl or tmdb",
+      "link site",
+      "episode link site",
+      "discord buttons site",
+    ],
+  },
+  {
+    label: "View on Harbor",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "view on imdb",
+      "view on simkl",
+      "view on tmdb",
+      "title button",
+      "imdb button",
+      "discord link button",
+    ],
+  },
+  {
+    label: "View Episode on Harbor",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "view episode on imdb",
+      "view episode on simkl",
+      "view episode on tmdb",
+      "episode button",
+      "imdb episode link",
+      "discord episode button",
+    ],
+  },
+  {
     label: "Show what you are listening to",
     section: "advanced",
     tab: "privacy",
@@ -7814,6 +8198,34 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     tab: "privacy",
     anchorTitle: "Discord Rich Presence",
     keywords: ["join button", "watch party invite", "room link", "party join"],
+  },
+  {
+    label: "Wishlist note",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: ["wishlist", "watchlist", "on your wishlist", "saved title line"],
+  },
+  {
+    label: "Titles",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: [
+      "mute show",
+      "hide a show",
+      "block a title",
+      "private show",
+      "no rpc for show",
+      "per title settings",
+    ],
+  },
+  {
+    label: "Fit the poster",
+    section: "advanced",
+    tab: "privacy",
+    anchorTitle: "Discord Rich Presence",
+    keywords: ["cropped poster", "square poster", "whole poster", "letterbox", "poster fit"],
   },
   {
     label: "API budget",
@@ -7950,6 +8362,54 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "center window",
       "remember window position",
       "player window",
+    ],
+  },
+  {
+    label: "Sync this device",
+    section: "account",
+    tab: "sync",
+    anchorTitle: "Harbor sync",
+    keywords: [
+      "sync devices",
+      "sync settings",
+      "sync profiles",
+      "account sync",
+      "same settings on phone",
+      "cloud sync",
+    ],
+  },
+  {
+    label: "Sync sign-ins",
+    section: "account",
+    tab: "sync",
+    anchorTitle: "Harbor sync",
+    keywords: ["sync Stremio", "sync trackers", "sync logins"],
+  },
+  {
+    label: "Sync paid API keys",
+    section: "account",
+    tab: "sync",
+    anchorTitle: "Harbor sync",
+    keywords: ["sync debrid keys", "sync AI keys"],
+  },
+  {
+    label: "Pair my devices automatically",
+    section: "account",
+    tab: "sync",
+    anchorTitle: "Harbor sync",
+    keywords: ["sync pairings", "automatic pairing", "pair through account"],
+  },
+  {
+    label: "Apply to all devices",
+    section: "account",
+    tab: "sync",
+    anchorTitle: "Settings on other devices",
+    keywords: [
+      "apply to all devices",
+      "copy settings to tv",
+      "copy settings to phone",
+      "copy settings from computer",
+      "restore earlier settings",
     ],
   },
   {
@@ -8119,6 +8579,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Jump to the next unwatched episode",
+    section: "library",
+    tab: "detail",
+    anchorTitle: "Episode cards",
+    keywords: [
+      "scroll to episode",
+      "first unwatched",
+      "next up",
+      "auto scroll",
+      "jump to episode",
+      "where i left off",
+      "season change scroll",
+    ],
+  },
+  {
     label: "Hide and skip episodes",
     section: "library",
     tab: "detail",
@@ -8131,6 +8606,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "up next skip",
       "show hidden",
       "episode hiding",
+    ],
+  },
+  {
+    label: "Friends’ ratings on posters",
+    section: "library",
+    tab: "cards",
+    anchorTitle: "Hover preview",
+    keywords: [
+      "friends ratings on posters",
+      "friends rated titles",
+      "friend avatars",
+      "pfps on posters",
+      "friend profile pictures",
+      "poster friends",
+      "تقييمات الأصدقاء على الملصقات",
     ],
   },
   {
@@ -8283,6 +8773,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
   {
     label: "Award tab position",
+    feature: "posterOverlays",
     section: "library",
     tab: "cards",
     anchorTitle: "Card overlays",
@@ -8297,6 +8788,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
   {
     label: "Top 10 ribbon",
+    feature: "posterOverlays",
     section: "library",
     tab: "cards",
     anchorTitle: "Card overlays",
@@ -8304,6 +8796,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
   {
     label: "Ribbon corner",
+    feature: "posterOverlays",
     section: "library",
     tab: "cards",
     anchorTitle: "Card overlays",
@@ -9138,6 +9631,19 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["speed step", "playback rate step", "speed increment", "0.25x", "bracket keys"],
   },
   {
+    label: "Scroll over the speed button to change speed",
+    section: "hotkeys",
+    tab: "behaviour",
+    anchorTitle: "Behavior",
+    keywords: [
+      "scroll wheel speed",
+      "mouse wheel playback speed",
+      "wheel rate",
+      "speed button scroll",
+      "faster slower wheel",
+    ],
+  },
+  {
     label: "Short seek back",
     section: "hotkeys",
     tab: "keys",
@@ -9360,6 +9866,22 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "dialogue size",
       "styled subs",
       "auto adjust size",
+    ],
+  },
+  {
+    label: "Wyzie subtitle source",
+    section: "subtitles",
+    tab: "sources",
+    anchorTitle: "Subtitle sources",
+    keywords: [
+      "wyzie",
+      "wyzie api key",
+      "subtitle source",
+      "subtitle provider",
+      "community subtitles",
+      "captions",
+      "srt",
+      "add subtitle source",
     ],
   },
   {
@@ -9598,6 +10120,19 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Trailer start time",
+    section: "library",
+    tab: "home",
+    anchorTitle: "Home hero",
+    keywords: [
+      "trailer start time",
+      "trailer delay",
+      "hero delay",
+      "hero trailer delay",
+      "trailer wait time",
+    ],
+  },
+  {
     label: "Home hero audio",
     section: "library",
     tab: "home",
@@ -9709,6 +10244,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["launch logo", "startup", "splash", "boot", "big picture", "custom logo"],
   },
   {
+    label: "artwork.launchAnimation",
+    section: "theme",
+    tab: "logo",
+    anchorTitle: "artwork.title",
+    keywords: [
+      "launch animation",
+      "startup animation",
+      "boot animation",
+      "splash",
+      "intro",
+      "sail in",
+    ],
+  },
+  {
     label: "Wordmark",
     section: "theme",
     tab: "logo",
@@ -9799,7 +10348,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Test badge rules (Try it)",
     section: "badges",
-    tab: "badges",
+    tab: "rules",
     anchorTitle: "Custom rules",
     keywords: [
       "test badge",
@@ -10098,6 +10647,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
   {
     label: "Max scores per card",
+    feature: "posterOverlays",
     section: "library",
     tab: "cards",
     anchorTitle: "Scores",
@@ -10240,7 +10790,19 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["scroll trailer", "trailer on scroll", "autoplay trailer", "hero trailer"],
   },
   {
-    label: "Serve Harbor on your network",
+    label: "Run in the background",
+    section: "remotes",
+    anchorTitle: "Harbor on other devices",
+    keywords: ["android", "background", "notifications", "recording", "alerts"],
+  },
+  {
+    label: "Connect with other devices",
+    section: "remotes",
+    anchorTitle: "Harbor on other devices",
+    keywords: ["pair", "pairing", "remote control", "network", "lan", "play on"],
+  },
+  {
+    label: "Harbor in a browser",
     section: "remotes",
     anchorTitle: "Harbor on other devices",
     keywords: [
@@ -11035,18 +11597,27 @@ setSettingsSearchVocabulary([
   ]),
 ]);
 
+let html5Options: SettingsOption[] | undefined;
+const desktopSections = new Set(["plugins"]);
+export function phoneSectionAvailable(id: string, _tab?: string) {
+  return !desktopSections.has(id);
+}
+
 export function useNavSearch(trimmed: string) {
+  const harborPosters = useHarborRows();
+  const paired = useContext(PairedNavigation);
+  const mobile = isMobilePhoneLayout();
   const t = useT();
-  const experimentalAccess = useExperimentalAccess();
   const features = useInstallFeatures();
-  const gamesEnabled = features.games;
-  const libraryEnabled = quickLibraryAvailable(features.games, features.music);
+  const gamesEnabled = !mobile && features.games;
+  const libraryEnabled = !mobile && quickLibraryAvailable(features.games, features.music);
   const matches = useMemo<NavItem[] | null>(() => {
     if (!trimmed) return null;
     const out: NavItem[] = [];
     for (const group of NAV_GROUPS) {
       const groupHit = group.heading ? matchesSettingsSearch(trimmed, [group.heading], t) : false;
       for (const item of group.items) {
+        if (paired ? !pairedPage(item.id) : mobile && !phoneSectionAvailable(item.id)) continue;
         const hit =
           groupHit || matchesSettingsSearch(trimmed, [item.label], t, item.keywords ?? []);
         if (hit) out.push(item);
@@ -11057,26 +11628,33 @@ export function useNavSearch(trimmed: string) {
         rankSettingsSearch(trimmed, a.label, a.keywords ?? []) -
         rankSettingsSearch(trimmed, b.label, b.keywords ?? []),
     );
-  }, [t, trimmed]);
+  }, [paired, mobile, t, trimmed]);
   const optionMatches = useMemo<SettingsOption[] | null>(() => {
     if (!trimmed) return null;
-    return SETTINGS_OPTIONS.filter(
-      (o) =>
-        (o.feature !== "games" || gamesEnabled) &&
-        (o.feature !== "library" || libraryEnabled) &&
-        (o.label !== "Experimental builds" || experimentalAccess) &&
-        matchesSettingsSearch(
-          trimmed,
-          o.anchorTitle ? [o.label, o.anchorTitle] : [o.label],
-          t,
-          o.keywords ?? [],
-        ),
-    ).sort(
-      (a, b) =>
-        rankSettingsSearch(trimmed, a.label, a.keywords ?? []) -
-        rankSettingsSearch(trimmed, b.label, b.keywords ?? []),
-    );
-  }, [experimentalAccess, gamesEnabled, libraryEnabled, t, trimmed]);
+    const options =
+      paired || typeof window === "undefined" || "__TAURI_INTERNALS__" in window
+        ? SETTINGS_OPTIONS
+        : (html5Options ??= receiverOptions(SETTINGS_OPTIONS));
+    return options
+      .filter(
+        (o) =>
+          (paired ? pairedOption(o) : !mobile || phoneSectionAvailable(o.section, o.tab)) &&
+          (o.feature !== "games" || gamesEnabled) &&
+          (o.feature !== "library" || libraryEnabled) &&
+          (o.feature !== "posterOverlays" || !harborPosters) &&
+          matchesSettingsSearch(
+            trimmed,
+            o.anchorTitle ? [o.label, o.anchorTitle] : [o.label],
+            t,
+            o.keywords ?? [],
+          ),
+      )
+      .sort(
+        (a, b) =>
+          rankSettingsSearch(trimmed, a.label, a.keywords ?? []) -
+          rankSettingsSearch(trimmed, b.label, b.keywords ?? []),
+      );
+  }, [paired, gamesEnabled, libraryEnabled, harborPosters, mobile, t, trimmed]);
   return { matches, optionMatches };
 }
 
@@ -11176,9 +11754,13 @@ function SearchField({
           placeholder={t("Search settings")}
           aria-describedby="settings-search-mode"
           className={NAV_FIELD_INPUT}
+          data-escape-clears
           onKeyDown={(e) => {
             if (e.key === "Enter") onSubmit();
-            else if (e.key === "Escape") setQuery("");
+            else if (e.key === "Escape" && query) {
+              e.stopPropagation();
+              setQuery("");
+            }
           }}
         />
         {query && (
@@ -11357,7 +11939,7 @@ export function SettingsNav({
     anilist: null,
     mal: null,
     simkl: null,
-    letterboxd: settings.showLetterboxdReviews ? "ON" : null,
+    letterboxd: settings.letterboxd.enabled ? "ON" : null,
     trackers: null,
     updates: null,
     relay: relayLive,
@@ -11378,17 +11960,21 @@ export function SettingsNav({
           : "max",
     anime: settings.playerMotionInterp || settings.playerSvp ? "on" : null,
     shaders:
-      settings.playerAnime4k || Object.values(settings.playerShaders ?? {}).some((s) => s?.enabled)
+      settings.playerSmartPicture ||
+      settings.playerAnime4k ||
+      Object.values(settings.playerShaders ?? {}).some((s) => s?.enabled)
         ? "on"
         : null,
     playerLayout: null,
     controllers: settings.controllerSupportEnabled ? "on" : null,
     theme:
-      settings.theme.preset === "cool-grey" && settings.theme.fontPair === "sentient-switzer"
+      settings.theme.preset === DEFAULT_THEME.preset &&
+      settings.theme.fontPair === DEFAULT_THEME.fontPair
         ? null
         : "•",
     badges: null,
     awardIcons: null,
+    dmNotifications: null,
     webhooks: webhookActive ? "live" : null,
     hotkeys: null,
     bug: null,

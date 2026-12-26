@@ -1,6 +1,6 @@
+import { memo } from "react";
 import { ArrowLeft, Captions, CaptionsOff, Volume2, VolumeX } from "lucide-react";
 import { SFX } from "@/lib/sfx";
-import { runBpBack } from "../bp-back";
 import { useBpT } from "../bp-i18n";
 import type { BpPlayerSlotEntry } from "./bp-player-slots";
 import type { BpPlayback } from "./use-bp-playback";
@@ -38,7 +38,7 @@ function BpRailChip({
       className={`${CHIP} ${active ? "border-transparent bg-[var(--bp-on)] text-ink" : ""}`}
     >
       {icon}
-      {label}
+      <span>{label}</span>
     </button>
   );
 }
@@ -48,15 +48,17 @@ function BpRailChip({
  * Panels name themselves through the slot's label, so a builder adds a surface
  * and its way in with one declaration instead of editing the shell.
  */
-export function BpPlayerRail({
+export const BpPlayerRail = memo(function BpPlayerRail({
   panels,
   panel,
   playback,
+  onExit,
   onOpenPanel,
 }: {
   panels: BpPlayerSlotEntry[];
   panel: string | null;
   playback: BpPlayback;
+  onExit: () => void;
   onOpenPanel: (id: string) => void;
 }) {
   const t = useBpT();
@@ -72,7 +74,7 @@ export function BpPlayerRail({
         label={t("Back")}
         restoreKey="panel:back"
         icon={<ArrowLeft size={21} strokeWidth={2.2} className="rtl:rotate-180" />}
-        onPress={() => runBpBack()}
+        onPress={onExit}
       />
       {panels.map((p) => (
         <BpRailChip
@@ -114,4 +116,4 @@ export function BpPlayerRail({
       />
     </div>
   );
-}
+});

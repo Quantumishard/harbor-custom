@@ -1,3 +1,4 @@
+import { isTvBuild } from "@/lib/platform";
 import { FlameStreak } from "@/components/icons/flame-streak";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -14,7 +15,8 @@ import { artAtWidth } from "@/lib/image-rung";
 
 function capsuleBg(url?: string): string | undefined {
   if (!url) return url;
-  return sizeImageUrl(url.replace("/background/medium/", "/background/small/"), 520);
+  // 520px rounds up to a 780px download for every 236px capsule.
+  return sizeImageUrl(url.replace("/background/medium/", "/background/small/"), 500);
 }
 
 export function VoyageBanner({ pool }: { pool: Meta[] }) {
@@ -49,6 +51,29 @@ export function VoyageBanner({ pool }: { pool: Meta[] }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number>();
   const [onScreen, setOnScreen] = useState(true);
+  const [near, setNear] = useState(true);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!isTvBuild() || !root || typeof IntersectionObserver === "undefined") return;
+    // The animated strip has two copies of every image and its own GL
+    // context. Retire both when the user is several screens away, but
+    // keep its height, the active voyage and the trigger in the page.
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        window.clearTimeout(timer);
+        if (entries[entries.length - 1].isIntersecting) setNear(true);
+        else if (!root.closest("[data-standard-covered]"))
+          timer = window.setTimeout(() => setNear(false), 900);
+      },
+      { rootMargin: "2400px 0px" },
+    );
+    observer.observe(root);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const content = contentRef.current;
@@ -83,7 +108,9 @@ export function VoyageBanner({ pool }: { pool: Meta[] }) {
     const src = active?.pool?.length ? active.pool : pool;
     return src.filter((m) => m.background && m.background !== m.poster && m.name).slice(0, 8);
   }, [active, pool]);
-  const strip = items.length >= 2 ? [...items, ...items] : items;
+  const repeat = items.length >= 2;
+  const strip = repeat ? [...items, ...items] : items;
+  const capsules = near && strip.map((m, i) => <VoyageCapsule key={m.id + "-" + i} meta={m} />);
 
   const sailing = active?.phase === "sailing";
   const ready = !!active && !sailing && active.routeIds.length >= active.targetLength;
@@ -132,15 +159,13 @@ export function VoyageBanner({ pool }: { pool: Meta[] }) {
               style={{ left: "39%", right: "-34px" }}
             >
               <div
-                className={`flex h-full items-stretch gap-2 ${reduce ? "" : "voyage-marquee"} group-hover:[animation-play-state:paused]`}
+                className={`flex h-full items-stretch gap-2 ${repeat && !reduce ? "voyage-marquee pe-2" : ""} group-hover:[animation-play-state:paused]`}
                 style={{
                   width: "max-content",
                   animationPlayState: onScreen ? undefined : "paused",
                 }}
               >
-                {strip.map((m, i) => (
-                  <VoyageCapsule key={`${m.id}-${i}`} meta={m} />
-                ))}
+                {capsules}
               </div>
             </div>
 
@@ -193,10 +218,6 @@ export function VoyageBanner({ pool }: { pool: Meta[] }) {
           </div>
         )}
       </div>
-      <style>{`
-        @keyframes voyage-marquee { from { transform: translate3d(0,0,0) } to { transform: translate3d(-50%,0,0) } }
-        .voyage-marquee { animation: voyage-marquee 48s linear infinite; }
-      `}</style>
     </section>
   );
 }

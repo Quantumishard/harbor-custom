@@ -1,3 +1,4 @@
+import { musicVideosAvailable } from "@/lib/music/phone-limits";
 import { MusicActionGlyph, useMusicActionReceipt } from "@/components/music/music-action-feedback";
 import { MusicPlaylistToolbar } from "@/components/music/music-playlist-toolbar";
 import { usePlaylistFilters } from "@/lib/music/use-playlist-filters";
@@ -70,6 +71,7 @@ const DEFAULT_VIEW: MusicDetailViewState = { query: "", sort: "default", section
 export type MusicDetailState = {
   item: MusicCatalogItem;
   tracks: MusicTrack[];
+  searchQueue?: MusicTrack[];
   rows: CatalogRow[];
   loading: boolean;
   error: string;
@@ -105,7 +107,7 @@ export function MusicDetail({
   onOpen: (item: MusicCatalogItem, siblings: MusicCatalogItem[]) => void;
   onRetry: () => void;
   onLoadMore: () => void;
-  onLoadMoreReleases: () => void;
+  onLoadMoreReleases: () => void | Promise<unknown>;
   onWatch: (track: MusicTrack) => void;
   onVideo: (track: MusicTrack, queue: MusicTrack[]) => void;
   onArtistSearch: (name: string, track?: MusicTrack) => void;
@@ -314,7 +316,14 @@ export function MusicDetail({
         <ChevronLeft size={18} />
         {t("music.watch.back")}
       </button>
-      <MusicStickyTitle title={title} tracks={filtered} onPlay={onPlay} revealAfter={hero} />
+      <MusicStickyTitle
+        title={title}
+        tracks={filtered}
+        playbackQueue={detail.searchQueue}
+        singleSong={item.kind === "track" && item.mediaKind !== "video"}
+        onPlay={onPlay}
+        revealAfter={hero}
+      />
       <header
         ref={hero}
         className="music-detail-hero"
@@ -414,6 +423,8 @@ export function MusicDetail({
             <div className="music-detail-hero-actions">
               <MusicCollectionControls
                 tracks={filtered}
+                playbackQueue={detail.searchQueue}
+                singleSong={item.kind === "track" && item.mediaKind !== "video"}
                 onPlay={onPlay}
                 disabled={loading}
                 loading={loading}
@@ -505,21 +516,23 @@ export function MusicDetail({
               ["artists", "music.detail.relatedArtists", UserRound],
               ["videos", "music.videos.title", Video],
               ["interviews", "music.videos.interviews", UserRound],
-            ].map(([id, label, Icon]) => {
-              const Glyph = Icon as typeof Music2;
-              return (
-                <button
-                  key={String(id)}
-                  type="button"
-                  aria-pressed={section === id}
-                  onClick={() => setSection(String(id))}
-                  className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm ${section === id ? "bg-ink text-canvas" : "bg-elevated text-ink-muted hover:text-ink"}`}
-                >
-                  <Glyph size={16} />
-                  {t(String(label))}
-                </button>
-              );
-            })}
+            ]
+              .slice(0, musicVideosAvailable ? undefined : -2)
+              .map(([id, label, Icon]) => {
+                const Glyph = Icon as typeof Music2;
+                return (
+                  <button
+                    key={String(id)}
+                    type="button"
+                    aria-pressed={section === id}
+                    onClick={() => setSection(String(id))}
+                    className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm ${section === id ? "bg-ink text-canvas" : "bg-elevated text-ink-muted hover:text-ink"}`}
+                  >
+                    <Glyph size={16} />
+                    {t(String(label))}
+                  </button>
+                );
+              })}
           </div>
           {showTracks && tracks.length > 1 && trackControls}
         </div>
@@ -693,7 +706,7 @@ export function MusicDetail({
           </button>
         </div>
       )}
-      {item.kind === "artist" && (
+      {item.kind === "artist" && musicVideosAvailable && (
         <>
           {(section === "all" || section === "videos") && (
             <MusicVideoDiscovery

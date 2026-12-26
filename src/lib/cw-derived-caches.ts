@@ -12,12 +12,10 @@ import { privateCwProfileId } from "@/lib/cw-profile";
 /**
  * Stable Stremio identity for the active source profile; never the auth token.
  *
- * shortcut: signInWithKey() stores a placeholder `stremio:<key prefix>` id when
- * the user lookup fails. It is treated as an owner here because the session is
- * still account-scoped, but it is not a verified Stremio user identity. Upgrade
- * when auth starts recording whether a user id is verified.
+ * An older Harbor stored a placeholder `stremio:<key prefix>` id when the user
+ * lookup failed. It counts as an owner here, since the session is still one account's.
  */
-function stremioAccountId(profileId: string): string | null {
+export function stremioAccountId(profileId: string): string | null {
   try {
     const raw = localStorage.getItem(`harbor.auth.${profileId}`);
     return raw ? (JSON.parse(raw)?.user?._id ?? null) : null;

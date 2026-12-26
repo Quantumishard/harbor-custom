@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { localDateTimeFromIso } from "../src/lib/calendar-time.ts";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 
 type CalendarRow = {
   id: string;
@@ -36,7 +37,12 @@ type Api = {
     }>,
     year: number,
     month: number,
-    opts: { tmdbKey: string; onProgress?: (items: CalendarRow[]) => void },
+    opts: {
+      tmdbKey: string;
+      onProgress?: (items: CalendarRow[]) => void;
+      signal?: AbortSignal;
+      onCount?: (done: number, total: number) => void;
+    },
   ) => Promise<CalendarRow[]>;
 };
 
@@ -75,6 +81,7 @@ function load(overrides: Record<string, unknown> = {}): Api {
     "./anime-tracker-entry": { resolveTrackerAnimeEntry: async () => null },
     "./providers/anime-franchise-root": { franchiseRoot: async (id: string) => id },
     "./calendar-time": { localDateTimeFromIso },
+    "./recent-failures": { recentFailures },
     ...overrides,
   };
   const exports: Record<string, unknown> = {};
@@ -85,8 +92,7 @@ function load(overrides: Record<string, unknown> = {}): Api {
   return exports as Api;
 }
 
-// The library calendar only keeps episodes inside its recent-lookback window,
-// so fixtures must be relative to today rather than a fixed month.
+// The library calendar drops episodes over 31 days old; behind UTC the 1st can be that old on the 31st, so fixtures avoid it.
 const now = new Date();
 const CURRENT_YEAR = now.getFullYear();
 const CURRENT_MONTH = now.getMonth();
@@ -97,8 +103,8 @@ const TOUGEN_S2 = {
   titles: { en: "Tougen Anki: Nikko Kegon Falls Arc" },
   mappings: {},
   episodes: {
-    "1": { episode: "1", airdate: monthDay(1) },
-    "2": { episode: "2", airdate: monthDay(2) },
+    "1": { episode: "1", airdate: monthDay(10) },
+    "2": { episode: "2", airdate: monthDay(11) },
   },
 };
 
@@ -120,7 +126,7 @@ test("a locally started anime reaches the library calendar without a Stremio ent
   });
   assert.equal(out.length, 2);
   assert.equal(out[0].id, "mal:63181:1:1");
-  assert.equal(out[0].releaseDate, monthDay(1));
+  assert.equal(out[0].releaseDate, monthDay(10));
 });
 
 test("manual-watched anime also becomes a candidate", async () => {
@@ -229,7 +235,7 @@ test("a catalog row in the same franchise as an anime row is dropped", async () 
               titles: { en: "Bleach: Thousand-Year Blood War - The Calamity" },
               mappings: {},
               episodes: {
-                "9": { episode: "9", seasonNumber: 17, episodeNumber: 49, airdate: monthDay(1) },
+                "9": { episode: "9", seasonNumber: 17, episodeNumber: 49, airdate: monthDay(10) },
               },
             }
           : null,
@@ -247,7 +253,7 @@ test("a catalog row in the same franchise as an anime row is dropped", async () 
             season: 2,
             number: 49,
             name: "THE BLADE",
-            airDate: monthDay(2),
+            airDate: monthDay(11),
             image: null,
             overview: "",
             voteAverage: 0,
@@ -263,7 +269,7 @@ test("a catalog row in the same franchise as an anime row is dropped", async () 
     includeTrakt: false,
   });
   assert.equal(out.length, 1, "the catalog duplicate must be dropped");
-  assert.equal(out[0].releaseDate, monthDay(1));
+  assert.equal(out[0].releaseDate, monthDay(10));
   assert.match(out[0].name, /S17E49/);
 });
 
@@ -336,7 +342,7 @@ test("series and movie enrichment start in parallel", async () => {
           return {
             name: "Series",
             genres: [],
-            videos: [{ season: 1, episode: 1, released: monthDay(1), name: "Episode" }],
+            videos: [{ season: 1, episode: 1, released: monthDay(10), name: "Episode" }],
           };
         }
         movieStarted();
@@ -344,7 +350,7 @@ test("series and movie enrichment start in parallel", async () => {
         return {
           id: "tt200",
           name: "Movie",
-          releaseDate: monthDay(2),
+          releaseDate: monthDay(11),
           genres: [],
           description: "",
           imdbRating: "0",
@@ -385,14 +391,14 @@ test("library resolution publishes partial rows before the slowest batch finishe
           return {
             name: "Series",
             genres: [],
-            videos: [{ season: 1, episode: 1, released: monthDay(1), name: "Episode" }],
+            videos: [{ season: 1, episode: 1, released: monthDay(10), name: "Episode" }],
           };
         }
         await movieGate;
         return {
           id: "tt400",
           name: "Movie",
-          releaseDate: monthDay(2),
+          releaseDate: monthDay(11),
           genres: [],
           description: "",
           imdbRating: "0",
@@ -428,9 +434,56 @@ test("library resolution publishes partial rows before the slowest batch finishe
   assert.equal(final.length, 2);
 });
 
+test("leaving the calendar stops subsequent lookup batches", async () => {
+  const api = load();
+  const controller = new AbortController();
+  const candidates = Array.from({ length: 24 }, (_, i) => ({
+    id: "tt" + (510 + i),
+    type: "series" as const,
+    name: "Test",
+    mtime: i,
+    temp: false,
+  }));
+  let resolved = 0;
+  await assert.rejects(
+    api.resolveSavedCalendar(candidates, CURRENT_YEAR, CURRENT_MONTH, {
+      tmdbKey: "",
+      signal: controller.signal,
+      onCount: (done) => {
+        resolved = done;
+      },
+      onProgress: () => controller.abort(),
+    }),
+    { name: "AbortError" },
+  );
+  assert.ok(resolved > 0 && resolved < candidates.length);
+});
+
+test("library resolution counts every saved title it checks", async () => {
+  const api = load();
+  const counts: Array<[number, number]> = [];
+  await api.resolveSavedCalendar(
+    [
+      { id: "tt500", type: "series", name: "Series", mtime: 3, temp: false },
+      { id: "tt501", type: "series", name: "Other series", mtime: 2, temp: false },
+      { id: "tt502", type: "movie", name: "Movie", mtime: 1, temp: false },
+    ],
+    CURRENT_YEAR,
+    CURRENT_MONTH,
+    { tmdbKey: "", onCount: (done, total) => counts.push([done, total]) },
+  );
+  assert.deepEqual(counts[0], [0, 3]);
+  assert.deepEqual(
+    counts.map(([done]) => done),
+    [0, 1, 2, 3],
+  );
+  assert.ok(counts.every(([, total]) => total === 3));
+});
+
 test("library anime dates follow the exact second-season AniList schedule", async () => {
   // Provider IDs and dates are synthetic fixtures, not live release metadata.
-  const correctAt = Date.parse("2026-11-21T13:30:00.000Z");
+  const correctAt = Math.floor(Date.now() / 1000) * 1000 + 864e5;
+  const releaseDay = new Date(correctAt);
   const api = load({
     "./providers/anizip": {
       aniZipByAnilist: async () => null,
@@ -438,7 +491,11 @@ test("library anime dates follow the exact second-season AniList schedule", asyn
       aniZipByMal: async () => ({
         titles: { en: "A Wild Last Boss Appeared! Season 2" },
         episodes: {
-          "9": { seasonNumber: 1, episodeNumber: 9, airDateUtc: "2026-11-28T13:30:00Z" },
+          "9": {
+            seasonNumber: 1,
+            episodeNumber: 9,
+            airDateUtc: new Date(correctAt + 7 * 864e5).toISOString(),
+          },
         },
       }),
       pickEpisodeTitle: () => null,
@@ -456,8 +513,8 @@ test("library anime dates follow the exact second-season AniList schedule", asyn
         temp: false,
       },
     ],
-    2026,
-    10,
+    releaseDay.getFullYear(),
+    releaseDay.getMonth(),
     { tmdbKey: "" },
   );
   assert.equal(rows.length, 1);

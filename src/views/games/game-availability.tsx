@@ -45,7 +45,7 @@ export function GameAvailabilityCover({
 }) {
   return (
     <span className="games-availability-cover">
-      <GameArt src={src} fallback={fallback} />
+      <GameArt src={src} fallback={fallback} thumbnail />
       <GameAvailabilityBadge game={game} />
     </span>
   );

@@ -651,6 +651,9 @@
   color: var(--color-ink);
 }
 .games-section-heading {
+  /* Over the room a row below keeps above its cards, like the heading of a row itself. */
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1064,7 +1067,7 @@
   justify-content: flex-end;
   color: #f5f5f2;
   background: #0c1315;
-  overflow: hidden;
+  overflow: clip;
 }
 .games-showcase-scenes,
 .games-showcase-shade {
@@ -1864,6 +1867,9 @@
   color: var(--color-ink-subtle);
 }
 .games-inline-status {
+  /* Over the room a row above keeps below its cards. */
+  position: relative;
+  z-index: 20;
   padding-block: 20px;
   font-size: 13px;
   color: var(--color-ink-muted);

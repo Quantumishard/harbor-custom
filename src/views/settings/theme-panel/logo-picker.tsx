@@ -340,6 +340,7 @@ function AppIconPicker() {
         </div>
       )}
       <ToggleRow
+        desktopOnly
         label={t("Use the album art as the app icon while music plays")}
         sub={t(
           "The taskbar button becomes the cover of the track you are listening to, and goes back to your Harbor icon when music stops. The thumbnail preview always shows the cover either way.",

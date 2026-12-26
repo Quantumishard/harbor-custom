@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { readSettingsFor } from "@/lib/layout-sync/store";
 import type { BpOnboardStepProps } from "../../bp-onboarding-frame";
 import { useBpT } from "../../bp-i18n";
 import { BpOnboardField } from "../bp-onboard-field";
@@ -12,6 +14,7 @@ import {
   BpDecisionScroll,
   BpStepConfirmed,
 } from "../bp-step-parts";
+import { safeFetch } from "@/lib/safe-fetch";
 
 type Check = "idle" | "checking" | "rejected" | "unreachable";
 
@@ -31,14 +34,25 @@ export function BpStepTmdb({ setSatisfied, setPrimaryGuard }: BpOnboardStepProps
     setSatisfied(!entering);
   }, [entering, setSatisfied]);
 
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const verify = async (): Promise<boolean> => {
     const key = draft.trim();
     if (!key || check === "checking") return false;
+    const id = activeProfileId();
     setCheck("checking");
     try {
-      const res = await fetch(
+      const res = await safeFetch(
         `https://api.themoviedb.org/3/configuration?api_key=${encodeURIComponent(key)}`,
       );
+      if (!here.current || id !== activeProfileId() || readSettingsFor(id)?.tmdbKey.trim())
+        return false;
       if (!res.ok) {
         setCheck("rejected");
         return false;
@@ -79,10 +93,7 @@ export function BpStepTmdb({ setSatisfied, setPrimaryGuard }: BpOnboardStepProps
   if (!entering) {
     return (
       <BpDecisionScroll>
-        <BpStepConfirmed
-          title={t("TMDB connected")}
-          detail={t("The key is saved on this device only.")}
-        />
+        <BpStepConfirmed title={t("TMDB connected")} detail={t("sync.tmdbNotice")} />
         <BpDecisionRow>
           <BpDecisionAction
             label={t("Use a different key")}

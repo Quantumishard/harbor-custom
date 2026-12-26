@@ -1,6 +1,7 @@
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { selectManualSubtitle } from "../../src/lib/player/subtitle-selection";
 import * as memory from "../../src/lib/subtitles/subtitle-memory.ts";
 import { normalizeLang } from "../../src/lib/subtitles/language.ts";
 import { emptySnapshot, type PlayerSnapshot, type TrackInfo } from "../../src/lib/player/bridge.ts";
@@ -158,6 +159,7 @@ export function memoryControlsHarness() {
       },
     },
     "@/lib/player-prefs": { writePlayerPrefs() {} },
+    "@/lib/player/subtitle-selection": { selectManualSubtitle },
     "@/lib/subtitles/subtitle-memory": {
       ...memory,
       readRememberedSub: (key: string) => saved.get(key),

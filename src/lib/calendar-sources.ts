@@ -1,37 +1,44 @@
 import type { CalendarItem } from "./calendar-core";
 import { toLocalDateISO, toLocalTimeLabel, localDateTimeFromIso } from "./calendar-time";
-import type { SavedCandidate } from "./calendar-library";
+import type { CountReporter, SavedCandidate } from "./calendar-library";
+import { recentFailures } from "./recent-failures";
 
-interface CacheEntry {
-  items: CalendarItem[];
-  timestamp: number;
-}
+/** `complete` is false when a service did not answer for all of it. */
+type Fetched = { items: CalendarItem[]; complete: boolean };
+type CacheEntry = Fetched & { until: number };
 
+const incomplete = recentFailures();
 const calendarCache = new Map<string, CacheEntry>();
 const calendarInFlight = new Map<string, Promise<CalendarItem[]>>();
 const CACHE_STALE_MS = 30 * 60 * 1000;
 
+function store(cacheKey: string, fetched: Fetched): CalendarItem[] {
+  const held = calendarCache.get(cacheKey);
+  const kept = !fetched.complete && held?.complete ? held : fetched;
+  if (fetched.complete) incomplete.answered(cacheKey);
+  else incomplete.add(cacheKey);
+  const until = fetched.complete ? Date.now() + CACHE_STALE_MS : 0;
+  calendarCache.set(cacheKey, { ...kept, until });
+  return kept.items;
+}
+
 function withCalendarCache(
   cacheKey: string,
-  fetcher: () => Promise<CalendarItem[]>,
+  fetcher: () => Promise<Fetched>,
 ): Promise<CalendarItem[]> {
   const cached = calendarCache.get(cacheKey);
-  const now = Date.now();
+  const stale = !!cached && Date.now() >= cached.until && !incomplete.has(cacheKey);
 
-  if (cached) {
-    if (now - cached.timestamp >= CACHE_STALE_MS) {
-      if (!calendarInFlight.has(cacheKey)) {
-        const promise = fetcher()
-          .then((items) => {
-            calendarCache.set(cacheKey, { items, timestamp: Date.now() });
-            return items;
-          })
-          .catch(() => cached.items)
-          .finally(() => {
-            calendarInFlight.delete(cacheKey);
-          });
-        calendarInFlight.set(cacheKey, promise);
-      }
+  // An empty month that may only be a failure is waited for, instead of shown once more.
+  if (cached && (!stale || cached.complete || cached.items.length > 0)) {
+    if (stale && !calendarInFlight.has(cacheKey)) {
+      const promise = fetcher()
+        .then((fetched) => store(cacheKey, fetched))
+        .catch(() => cached.items)
+        .finally(() => {
+          calendarInFlight.delete(cacheKey);
+        });
+      calendarInFlight.set(cacheKey, promise);
     }
     return Promise.resolve(cached.items);
   }
@@ -41,10 +48,7 @@ function withCalendarCache(
   }
 
   const promise = fetcher()
-    .then((items) => {
-      calendarCache.set(cacheKey, { items, timestamp: Date.now() });
-      return items;
-    })
+    .then((fetched) => store(cacheKey, fetched))
     .finally(() => {
       calendarInFlight.delete(cacheKey);
     });
@@ -54,6 +58,7 @@ function withCalendarCache(
 
 export function clearCalendarSourceCache() {
   calendarCache.clear();
+  incomplete.clear();
   calendarInFlight.clear();
 }
 
@@ -64,7 +69,7 @@ export async function fetchSimklPremieresCalendar(
   const cacheKey = `simkl-premieres:${year}-${month}`;
   return withCalendarCache(cacheKey, async () => {
     const { fetchSimklCdnCalendar } = await import("./simkl/calendar");
-    return fetchSimklCdnCalendar(year, month).catch(() => []);
+    return fetchSimklCdnCalendar(year, month);
   });
 }
 
@@ -76,16 +81,16 @@ export async function fetchAniListAiringCalendar(
   return withCalendarCache(cacheKey, async () => {
     const { fetchAniListAiringCalendar } = await import("./anilist/airing");
     // Do not turn AniList errors into a successful empty month and cache it.
-    return fetchAniListAiringCalendar(year, month);
+    return { items: await fetchAniListAiringCalendar(year, month), complete: true };
   });
 }
 
 export async function fetchAnimeDubCalendar(year: number, month: number): Promise<CalendarItem[]> {
   const cacheKey = `anime-dub:${year}-${month}`;
-  return withCalendarCache(cacheKey, () => mapDubFeedToCalendar(year, month).catch(() => []));
+  return withCalendarCache(cacheKey, () => mapDubFeedToCalendar(year, month));
 }
 
-async function mapDubFeedToCalendar(year: number, month: number): Promise<CalendarItem[]> {
+async function mapDubFeedToCalendar(year: number, month: number): Promise<Fetched> {
   const { fetchDubSchedule } = await import("./providers/anime-dub-sub");
   const entries = await fetchDubSchedule();
   const out: CalendarItem[] = [];
@@ -124,24 +129,31 @@ async function mapDubFeedToCalendar(year: number, month: number): Promise<Calend
     }
   }
   out.sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
-  return out;
+  // The feed never rejects: without a single entry it did not come.
+  return { items: out, complete: entries.length > 0 };
 }
 
 export async function fetchSimklCalendar(
   year: number,
   month: number,
-  opts: { tmdbKey: string },
+  opts: { tmdbKey: string; onProgress?: (items: CalendarItem[]) => void; onCount?: CountReporter },
 ): Promise<CalendarItem[]> {
-  const [{ isAuthenticated }, { fetchWatchlist, fetchWatchingItems }] = await Promise.all([
+  const [{ getSession }, { fetchWatchlist, fetchWatchingItems }] = await Promise.all([
     import("./simkl/session"),
     import("./simkl/watchlist"),
   ]);
-  if (!isAuthenticated()) return [];
-  const cacheKey = `simkl-calendar:${year}-${month}`;
+  const account = getSession()?.accessToken;
+  if (!account) return [];
+  const cacheKey = `simkl-calendar:${account}:${year}-${month}`;
   return withCalendarCache(cacheKey, async () => {
+    let complete = true;
+    const unanswered = () => {
+      complete = false;
+      return [];
+    };
     const [watchlist, watching] = await Promise.all([
-      fetchWatchlist().catch(() => []),
-      fetchWatchingItems().catch(() => []),
+      fetchWatchlist().catch(unanswered),
+      fetchWatchingItems().catch(unanswered),
     ]);
     const items = [...watchlist, ...watching];
     const candidates: SavedCandidate[] = [];
@@ -167,9 +179,13 @@ export async function fetchSimklCalendar(
         temp: false,
       });
     }
-    if (candidates.length === 0) return [];
+    if (candidates.length === 0) return { items: [], complete };
     const { resolveSavedCalendar } = await import("./calendar-library");
-    return resolveSavedCalendar(candidates, year, month, opts);
+    const resolved = await resolveSavedCalendar(candidates, year, month, {
+      ...opts,
+      onUnanswered: unanswered,
+    });
+    return { items: resolved, complete };
   });
 }
 

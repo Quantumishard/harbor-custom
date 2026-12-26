@@ -49,6 +49,7 @@ function harness(
             fetchAdjacentEpisodes: async () => {
               state.adjacentCalls++;
               return {
+                prev: { season: 1, episode: 1 },
                 next:
                   opts.nextEp !== undefined
                     ? opts.nextEp

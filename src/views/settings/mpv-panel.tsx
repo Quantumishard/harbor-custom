@@ -1,12 +1,15 @@
-import { Info } from "./icons";
+import { ProcessorHdrControls } from "@/components/player/processor-hdr-controls";
+import { ProcessorSettings, ProcessorToggle } from "./mpv-panel/processor";
 import { useState } from "react";
+import { isAndroid } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
-import { ROW_DESC, Section, Segmented, ToggleRow } from "./shared";
+import { Section, Segmented, ToggleRow } from "./shared";
 import { SettingRow } from "./kit";
 import { isTauri } from "./player-panel/internals";
 import { QualityProfile } from "./mpv-panel/profile";
 import { BufferSizeSection } from "./mpv-panel/buffer";
+import { DiskCacheSection } from "./mpv-panel/disk-cache";
 import { PictureDialsSection, ColorHdrSection } from "./mpv-panel/dials";
 import { AdvancedMpvSection } from "./mpv-panel/advanced";
 import { useSubTabs } from "./sub-tabs";
@@ -16,35 +19,44 @@ type Tab = "quality" | "picture" | "network" | "advanced";
 export function MpvPanel() {
   const { settings, update } = useSettings();
   const t = useT();
-  const [tab, setTab] = useState<Tab>("quality");
+  const phone = isAndroid();
+  const [tab, setTab] = useState<Tab>(isTauri ? "quality" : "picture");
   useSubTabs(
     isTauri
       ? [
           { id: "quality", label: t("Quality") },
           { id: "picture", label: t("Picture") },
           { id: "network", label: t("Network") },
-          { id: "advanced", label: t("mpv.conf") },
+          {
+            id: "advanced",
+            label: phone ? t("Engine Directives (mpv.conf)") : t("Engine & Scripts"),
+          },
         ]
-      : [],
+      : [
+          { id: "picture", label: t("Picture") },
+          { id: "network", label: t("Network") },
+        ],
     tab,
     (id) => setTab(id as Tab),
   );
 
   if (!isTauri) {
+    const page = tab === "network" ? "network" : "picture";
     return (
-      <Section
-        title={t("Desktop only")}
-        subtitle={t(
-          "These tune the bundled mpv engine, which runs in the Harbor desktop app. They have no effect in the browser.",
-        )}
-      >
-        <div className="flex items-start gap-2.5 rounded-[10px] bg-elevated px-4 py-3">
-          <Info size={18} className="mt-[2px] shrink-0 text-ink-subtle" />
-          <p className={`max-w-[66ch] ${ROW_DESC}`}>
-            {t("Download the desktop app to use video tuning.")}
-          </p>
-        </div>
-      </Section>
+      <div key={page} className="harbor-cascade flex flex-col gap-10">
+        <ProcessorSettings page={page}>
+          {page === "picture" ? (
+            <>
+              <PictureDialsSection processor />
+              <ColorHdrSection>
+                <ProcessorHdrControls Toggle={ProcessorToggle} />
+              </ColorHdrSection>
+            </>
+          ) : (
+            <BufferSizeSection paired />
+          )}
+        </ProcessorSettings>
+      </div>
     );
   }
 
@@ -66,17 +78,19 @@ export function MpvPanel() {
               wide
               label={t("Hardware acceleration")}
               desc={
-                settings.mpvHwdec === "off"
-                  ? t(
-                      "Uses the processor to decode video. Try this if hardware decoding causes picture problems.",
-                    )
-                  : settings.mpvHwdec === "on"
+                phone && settings.mpvHwdec === "auto"
+                  ? "MediaCodec → MediaCodec (copy) → CPU"
+                  : settings.mpvHwdec === "off"
                     ? t(
-                        "Always requests hardware decoding. Switch back to Auto if a video will not play.",
+                        "Uses the processor to decode video. Try this if hardware decoding causes picture problems.",
                       )
-                    : t(
-                        "Uses the graphics card when supported, with a processor fallback. Recommended for most computers.",
-                      )
+                    : settings.mpvHwdec === "on"
+                      ? t(
+                          "Always requests hardware decoding. Switch back to Auto if a video will not play.",
+                        )
+                      : t(
+                          "Uses the graphics card when supported, with a processor fallback. Recommended for most computers.",
+                        )
               }
             >
               <Segmented
@@ -117,6 +131,18 @@ export function MpvPanel() {
                 onChange={(v) => update({ mpvRenderer: v })}
               />
             </SettingRow>
+            {phone && (
+              <SettingRow wide label={t("HDR output")}>
+                <Segmented
+                  value={settings.playerHdrToSdr ? "sdr" : "auto"}
+                  options={[
+                    { value: "auto", label: t("Default") },
+                    { value: "sdr", label: t("Force SDR") },
+                  ]}
+                  onChange={(v) => update({ playerHdrToSdr: v === "sdr" })}
+                />
+              </SettingRow>
+            )}
             <ToggleRow
               label={t("Simple color mode")}
               sub={t(
@@ -134,7 +160,12 @@ export function MpvPanel() {
           <ColorHdrSection />
         </>
       )}
-      {tab === "network" && <BufferSizeSection />}
+      {tab === "network" && (
+        <>
+          <BufferSizeSection />
+          {isTauri && <DiskCacheSection />}
+        </>
+      )}
       {tab === "advanced" && <AdvancedMpvSection />}
     </div>
   );

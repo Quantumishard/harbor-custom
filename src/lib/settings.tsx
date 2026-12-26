@@ -4,12 +4,15 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useInsertionEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { applyTheme, isKnownPreset, nextColorTheme } from "@/lib/theme";
+import { rememberHomeColors } from "@/lib/boot-splash/hints";
 import { applyAppIcon } from "@/lib/app-icon";
 import { getCustomThemes, subscribeCustomThemes } from "@/lib/custom-themes";
 import { loadBgImage, saveBgImage } from "@/lib/theme-storage";
@@ -23,23 +26,43 @@ import { readSettingsFile, writeSettingsFile } from "./settings/file-store";
 import { torrentEngineSetEnabled } from "./torrent/local-engine";
 import { loadFontData, saveFontData } from "./font-storage";
 import { isRemovedBuiltinAvatar } from "./avatars/catalog";
-import { isLinuxDesktop } from "@/lib/platform";
+import { isLinuxDesktop, isAndroid } from "@/lib/platform";
+import { setWebviewZoom } from "@/lib/webview-zoom";
 import { svpApply } from "@/lib/svp";
+import { legacyCleanupDeletesActiveCache } from "@/lib/player/disk-cache";
 import {
   forkToProfile,
   loadEffective,
   persistEffective,
   readActiveSource,
+  readSettingsSecrets,
+  changeStoredSettings,
+  hasSharedSettings,
   recoverSettingsFile,
   seedSharedFromLegacy,
   sourceKeyFor,
+  writeSettingsSecrets,
 } from "./settings/profile-store";
+import { changedSecrets, mergeSecrets } from "./settings/secret-fields";
+import { setTmdbKey } from "./settings/tmdb-key";
+import { setActiveAdultFilter } from "./addons-store/adult-filter";
+import {
+  flushSecrets,
+  getSecretsWriteStatus,
+  subscribeSecretsSettled,
+  subscribeSecretsWriteStatus,
+} from "./secret-store";
 import type { Settings, StreamingService } from "./settings/types";
 import { mergeRecoveredSettings, recoveryMatchesSource } from "./settings/recovery";
 import { markSectionDirty } from "./profile-sync/scheduler";
 import { configureLayoutStore } from "./layout-sync/store";
-import { SYNCED_SETTINGS_FIELDS } from "./layout-sync/sections";
+import { settingsOwner } from "./layout-sync/owner";
+import { sectionsForPatch } from "./settings-sync/dirty";
+import { notePaidEdits } from "./account/secret-edits";
+import { noteKeyEdits } from "./settings-sync/synced-keys";
 import { startTrayMenuBridge, type TrayMenuBridge } from "./tray-menu-bridge";
+import { setCurrentWatchedThresholds } from "./watched-threshold";
+import { setDownloadUpscalePolicy } from "./manga/upscale/download-policy";
 
 export type {
   ContentCategory,
@@ -62,6 +85,31 @@ type SettingsValue = {
 
 const Ctx = createContext<SettingsValue | null>(null);
 
+/** The first start has settings before it has a profile. What is changed then is for who comes. */
+const NOBODY_YET = "default";
+
+export function SettingsEditorProvider({
+  settings,
+  update,
+  children,
+}: Pick<SettingsValue, "settings" | "update"> & { children: ReactNode }) {
+  return (
+    <Ctx.Provider
+      value={{
+        settings,
+        update,
+        torrentEnginePolicyPending: false,
+        torrentEnginePolicyError: false,
+        toggleStreaming: () => {},
+        switchProfile: () => {},
+        setSettingsLinked: () => {},
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
+}
+
 export function SettingsProvider({
   children,
   syncTorrentEnginePolicy = false,
@@ -71,7 +119,7 @@ export function SettingsProvider({
   syncTorrentEnginePolicy?: boolean;
   preserveStoredHarborCursor?: boolean;
 }) {
-  const sourceRef = useRef({ profileId: "default", linked: true });
+  const sourceRef = useRef({ profileId: NOBODY_YET, linked: true });
   const [settings, setSettings] = useState<Settings>(() => {
     seedSharedFromLegacy();
     const src = readActiveSource();
@@ -79,6 +127,13 @@ export function SettingsProvider({
     const s = loadEffective(src.profileId, src.linked);
     setUiLanguage(s.uiLanguage, s.region);
     return s;
+  });
+  setCurrentWatchedThresholds(settings);
+  setDownloadUpscalePolicy({
+    enabled: settings.mangaUpscaleEnabled && settings.mangaPreUpscaleDownloads,
+    keepUpscaledOnly: settings.mangaKeepUpscaledOnly,
+    quality: settings.mangaUpscaleQuality,
+    autoDownload: settings.mangaUpscaleAutoDownload,
   });
   const [settingsReady, setSettingsReady] = useState(false);
   const settingsReadyRef = useRef(settingsReady);
@@ -101,6 +156,7 @@ export function SettingsProvider({
   }, [settings.uiLanguage, settings.region]);
 
   setTmdbLanguage(settings.tmdbLanguage);
+  setTmdbKey(settings.tmdbKey);
   setPosterLanguage(settings.tmdbImageLangs, settings.tmdbLanguage, settings.uiLanguage);
 
   const lastSavedImageRef = useRef<{ profileId: string; image: string | null }>({
@@ -112,7 +168,7 @@ export function SettingsProvider({
     let cancelled = false;
     const activeId = sourceRef.current.profileId;
     void loadBgImage(activeId).then((img) => {
-      if (cancelled || !img) return;
+      if (cancelled || !img || sourceRef.current.profileId !== activeId) return;
       lastSavedImageRef.current = { profileId: activeId, image: img };
       setSettings((s) =>
         s.theme.backgroundImage ? s : { ...s, theme: { ...s.theme, backgroundImage: img } },
@@ -149,11 +205,16 @@ export function SettingsProvider({
   // Remove the app-owned subfolder from a custom playback cache chosen in an
   // older version. The path stays until cleanup succeeds, so an offline drive
   // is retried on the next launch instead of being forgotten.
+  const legacyCleanupBlocked = legacyCleanupDeletesActiveCache(settings);
   useEffect(() => {
     const dir = settings.playbackCacheDir;
     if (!settingsReady || !dir || !("__TAURI_INTERNALS__" in window)) return;
     let cancelled = false;
-    void invoke("cleanup_legacy_playback_cache", { dir })
+    // While the opt-in disk cache writes to that subfolder, forget the legacy path without deleting it.
+    const cleanup = legacyCleanupBlocked
+      ? Promise.resolve()
+      : invoke("cleanup_legacy_playback_cache", { dir });
+    void cleanup
       .then(() => {
         if (!cancelled) {
           setSettings((s) => (s.playbackCacheDir ? { ...s, playbackCacheDir: "" } : s));
@@ -163,7 +224,7 @@ export function SettingsProvider({
     return () => {
       cancelled = true;
     };
-  }, [settingsReady, settings.playbackCacheDir]);
+  }, [settingsReady, settings.playbackCacheDir, legacyCleanupBlocked]);
 
   useEffect(() => {
     setSettings((s) => (isRemovedBuiltinAvatar(s.harborAvatar) ? { ...s, harborAvatar: null } : s));
@@ -181,6 +242,53 @@ export function SettingsProvider({
     lastSavedImageRef.current = { profileId: activeId, image: img };
     void saveBgImage(img, activeId);
   }, [settings.theme.backgroundImage]);
+
+  // Settling merges stored secrets (store wins) and bumps the epoch, so one persist moves blob-only keys to the store.
+  const [secretsEpoch, setSecretsEpoch] = useState(0);
+  useEffect(
+    () =>
+      subscribeSecretsSettled(() => {
+        const { profileId, linked } = sourceRef.current;
+        setSettings((s) => mergeSecrets(s, readSettingsSecrets(profileId, linked)));
+        setSecretsEpoch((n) => n + 1);
+      }),
+    [],
+  );
+  // The blob carries its secrets while secrets.json writes fail, so each change of write health re-persists it.
+  useEffect(() => {
+    let ok = getSecretsWriteStatus().ok;
+    return subscribeSecretsWriteStatus(() => {
+      if (getSecretsWriteStatus().ok === ok) return;
+      ok = !ok;
+      setSecretsEpoch((n) => (n === 0 ? 0 : n + 1));
+    });
+  }, []);
+  // Secret edits reach the store only after settling and only within one scope, so a profile switch never copies keys.
+  const secretBaselineRef = useRef<{ settings: Settings; scope: string } | null>(null);
+  useEffect(() => {
+    if (secretsEpoch === 0) return;
+    const { profileId, linked } = sourceRef.current;
+    const scope = sourceKeyFor(profileId, linked);
+    const prev = secretBaselineRef.current;
+    secretBaselineRef.current = { settings, scope };
+    if (prev?.scope !== scope) return;
+    writeSettingsSecrets(profileId, linked, changedSecrets(prev.settings, settings));
+  }, [settings, secretsEpoch]);
+  // Leaving the page writes secrets.json at once, since the blob may already have dropped its copies.
+  useEffect(() => {
+    const flush = () => void flushSecrets();
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, []);
 
   useEffect(() => {
     if (!settingsReady) return;
@@ -202,7 +310,7 @@ export function SettingsProvider({
         }
       }
     }
-  }, [preserveStoredHarborCursor, settings, settingsReady]);
+  }, [preserveStoredHarborCursor, settings, settingsReady, secretsEpoch]);
 
   // Apply the saved frame rate once per launch on Linux, so a vpy written by an
   // older choice matches the setting. Never launches SVP; failures stay silent.
@@ -260,11 +368,35 @@ export function SettingsProvider({
     return () => window.clearTimeout(t);
   }, [settings.tmdbImageLangs]);
 
-  useEffect(() => {
+  // The first time before the layout effects: a part that measures itself there would do so in the
+  // wrong look, and the browser would lay out the whole window twice. Later ones wait until a
+  // window that shows a theme has put the old one back while it closed.
+  const themeOnPage = useRef<Settings["theme"] | null>(null);
+  useInsertionEffect(() => {
+    if (themeOnPage.current) return;
+    themeOnPage.current = settings.theme;
     applyTheme(settings.theme);
   }, [settings.theme]);
-
   useEffect(() => {
+    if (themeOnPage.current !== settings.theme) {
+      themeOnPage.current = settings.theme;
+      applyTheme(settings.theme);
+    }
+    // The launch animation paints Home's colors before any module loads (index.html). Saved here
+    // and not in applyTheme, which also shows theme previews that are not saved; main.tsx saves
+    // them again at each start, once Kids mode and custom CSS have painted too. After the next
+    // paint, when reading them no longer makes the browser style the page twice.
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(rememberHomeColors, 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [settings.theme]);
+
+  useInsertionEffect(() => {
     document.documentElement.style.setProperty("--poster-radius", `${settings.posterRadius}px`);
   }, [settings.posterRadius]);
 
@@ -274,9 +406,7 @@ export function SettingsProvider({
       | (HTMLElement & { style: CSSStyleDeclaration & { zoom?: string } })
       | null;
     if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-      void import("@tauri-apps/api/webview")
-        .then(({ getCurrentWebview }) => getCurrentWebview().setZoom(scale))
-        .catch(() => {});
+      void setWebviewZoom(scale).catch(() => {});
       if (root) root.style.zoom = scale !== 1 ? "1" : "";
     } else if (root) {
       root.style.zoom = scale !== 1 ? String(scale) : "";
@@ -287,7 +417,11 @@ export function SettingsProvider({
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
     const shouldServe = settings.serveWebUi || settings.remoteControlEnabled;
     void import("@tauri-apps/api/core").then(({ invoke }) => {
-      if (shouldServe) invoke("web_serve_start").catch(() => {});
+      if (shouldServe)
+        invoke("web_serve_start", {
+          webApp: settings.serveWebUi,
+          remote: settings.remoteControlEnabled,
+        }).catch(() => {});
       else invoke("web_serve_stop").catch(() => {});
     });
   }, [settings.serveWebUi, settings.remoteControlEnabled]);
@@ -383,7 +517,7 @@ export function SettingsProvider({
     void import("@/lib/privacy/blocklist").then(({ setTrackerBlocking }) => {
       setTrackerBlocking(settings.blockTrackers);
     });
-    if (settingsReady && "__TAURI_INTERNALS__" in window) {
+    if (settingsReady && !isAndroid() && "__TAURI_INTERNALS__" in window) {
       void import("@tauri-apps/api/core")
         .then(({ invoke }) => invoke("privacy_set_enabled", { enabled: settings.blockTrackers }))
         .catch((error) => console.warn("Stream blocker preference could not be applied", error));
@@ -550,16 +684,44 @@ export function SettingsProvider({
     };
   }, []);
 
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((s) => ({ ...s, ...patch }));
-    // The write-side trigger for account sync. Without it a layout change is persisted
-    // locally and never queued, so the section only ever travels device-to-server by
-    // accident. Marking on the patch rather than diffing the whole blob keeps this off
-    // the hot path: update is called for every settings toggle in the app.
-    for (const [section, field] of SYNCED_SETTINGS_FIELDS) {
-      if (field in patch) markSectionDirty(section);
+  /** Changes the settings of anybody: the ones that are open, or those that are stored. */
+  const change = useCallback((profileId: string, patch: Partial<Settings>): boolean => {
+    const open = sourceRef.current;
+    if (profileId === open.profileId || profileId === NOBODY_YET) {
+      setSettings((s) => ({ ...s, ...patch }));
+      return true;
     }
+    const { theme } = patch;
+    if (theme?.backgroundImage) void saveBgImage(theme.backgroundImage, profileId);
+    // Also when they are open: the account sync reads at once what it has written, before the change
+    // is drawn, and would send what stood there before.
+    const stored = changeStoredSettings(profileId, patch);
+    if (!open.linked || !hasSharedSettings(profileId)) return stored;
+    // Who shares the settings still has a background picture of their own.
+    const { backgroundImage } = settingsRef.current.theme;
+    setSettings((s) => ({
+      ...s,
+      ...patch,
+      ...(theme && { theme: { ...theme, backgroundImage } }),
+    }));
+    return true;
   }, []);
+
+  // Whoever a page was drawn for made the change on it, also when somebody else is there by now.
+  const [owner, setOwner] = useState(() => sourceRef.current.profileId);
+  const update = useCallback(
+    (patch: Partial<Settings>) => {
+      if (!change(owner, patch)) return;
+      // Queues the change for account sync at once. The scheduler also compares every section now
+      // and then, which catches the settings written without going through here.
+      const profileId = owner === NOBODY_YET ? undefined : settingsOwner(owner);
+      const target = profileId ?? settingsOwner(sourceRef.current.profileId);
+      noteKeyEdits(target, patch);
+      notePaidEdits(target, owner, patch);
+      for (const section of sectionsForPatch(patch)) markSectionDirty(section, profileId);
+    },
+    [change, owner],
+  );
 
   // Same contract as the roster store: sync reads and writes through the provider for
   // the ACTIVE profile, and straight to disk for any other, because only the active
@@ -567,13 +729,16 @@ export function SettingsProvider({
   useEffect(() => {
     configureLayoutStore({
       activeProfileId: () => sourceRef.current.profileId,
-      isLinked: (profileId) =>
-        profileId === sourceRef.current.profileId ? sourceRef.current.linked : true,
       readActive: () => settingsRef.current,
-      writeActive: (patch) => setSettings((s) => ({ ...s, ...patch })),
+      write: (profileId, patch) => {
+        // The ref too: sync applies several documents before React renders the first.
+        if (profileId === sourceRef.current.profileId)
+          settingsRef.current = { ...settingsRef.current, ...patch };
+        return change(profileId, patch);
+      },
     });
     return () => configureLayoutStore(null);
-  }, []);
+  }, [change]);
 
   useEffect(() => {
     try {
@@ -592,6 +757,7 @@ export function SettingsProvider({
       ...s,
       streaming: { ...s.streaming, [svc]: !s.streaming[svc] },
     }));
+    markSectionDirty("prefs.shared", settingsOwner(sourceRef.current.profileId));
   }, []);
 
   const switchProfile = useCallback((profileId: string, linked: boolean) => {
@@ -599,6 +765,7 @@ export function SettingsProvider({
     if (cur.profileId === profileId && cur.linked === linked) {
       return;
     }
+    setOwner(profileId);
 
     if (sourceKeyFor(cur.profileId, cur.linked) === sourceKeyFor(profileId, linked)) {
       sourceRef.current = { profileId, linked };
@@ -656,6 +823,16 @@ export function SettingsProvider({
     },
     [switchProfile],
   );
+
+  const hideAdult = settings.hideContent.adult !== false;
+  const previousHideAdult = useRef(hideAdult);
+  useLayoutEffect(() => {
+    setActiveAdultFilter(hideAdult);
+    if (previousHideAdult.current !== hideAdult) {
+      previousHideAdult.current = hideAdult;
+      window.dispatchEvent(new Event("harbor:addons-changed"));
+    }
+  }, [hideAdult]);
 
   const previousSettings = useRef(settings);
   useEffect(() => {

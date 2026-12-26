@@ -12,8 +12,8 @@ const settingsFill: Record<string, string> = {
   "5s": "5 s",
   "A community subtitle source. Off until you add your Subsource API key.":
     "Eine Untertitelquelle der Community. Deaktiviert, bis du deinen Subsource-API-Schlüssel hinzufügst.",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Ein schneller Community-Index für Untertitel. Standardmäßig deaktiviert. Aktiviere ihn für eine größere Auswahl bei neueren oder weniger bekannten Veröffentlichungen.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Durchsuche den Community-Untertitelindex von Wyzie. Erfordert einen API-Schlüssel.",
   "A good correction only has to be found once. Harbor can share verified fixes so the next person with the same file and subtitle gets an instant result. Records are keyed by salted fingerprints, never your files or anything personal.":
     "Eine gute Korrektur muss nur einmal gefunden werden. Harbor kann verifizierte Korrekturen teilen, damit die nächste Person mit derselben Datei und demselben Untertitel sofort ein Ergebnis erhält. Einträge werden über gesalzene Fingerabdrücke zugeordnet, niemals über deine Dateien oder persönliche Daten.",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
@@ -346,7 +346,6 @@ const settingsFill: Record<string, string> = {
   "Second subtitle language": "Zweite Untertitelsprache",
   "See what you get": "Sieh, was du bekommst",
   "Serve Harbor on your network": "Harbor in deinem Netzwerk bereitstellen",
-  "Set up Live TV": "Live-TV einrichten",
   "Settings storage": "Speicher für Einstellungen",
   Setup: "Einrichtung",
   "Setup QR code": "Einrichtungs-QR-Code",
@@ -438,13 +437,9 @@ const settingsFill: Record<string, string> = {
     "Wenn Esc den Player schließen würde, zuerst eine kurze Bestätigung anzeigen. Dort kannst du „Nicht erneut fragen“ aktivieren, um den Player mit Esc künftig immer zu verlassen.",
   "When Harbor sits idle in the foreground, it drifts through cinematic backdrops with a clock and what's trending. Any movement or key brings you back. Off by default.":
     "Wenn Harbor im Vordergrund inaktiv ist, wechselt es zwischen filmischen Hintergrundbildern mit einer Uhr und aktuellen Trends. Jede Bewegung oder Taste bringt dich zurück. Standardmäßig deaktiviert.",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "Wenn Untertitel zu früh oder zu spät erscheinen, analysiert Harbor die Sprache und korrigiert das Timing automatisch. Standardmäßig aus.",
   "When you reopen a show you were already browsing, jump straight back to your spot (usually the episode list) instead of starting at the top. The jump happens before the page shows, so there is no flash.":
     "Wenn du eine Serie erneut öffnest, in der du bereits gestöbert hast, kehrst du direkt zu deiner letzten Position zurück (normalerweise zur Episodenliste), statt wieder ganz oben zu beginnen. Der Sprung erfolgt, bevor die Seite angezeigt wird, sodass nichts kurz aufblitzt.",
   "Where it shows": "Wo es angezeigt wird",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Solange Beta-Updates aktiviert sind, bietet Harbor bei der nächsten Suche nach Updates erneut den neuesten Build an. Deaktiviere Beta-Updates oben, um bei einer früheren Version zu bleiben.",
   "Who keeps the lights on, what Harbor is built on, and where to put money if you want to.":
     "Wer den Betrieb finanziert, worauf Harbor aufbaut und wohin dein Geld gehen kann, wenn du etwas geben möchtest.",
   "Who keeps this running": "Wer das hier am Laufen hält",

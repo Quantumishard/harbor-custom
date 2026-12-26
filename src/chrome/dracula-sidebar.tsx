@@ -109,7 +109,10 @@ export function DraculaSidebar() {
               aria-label={t("chrome.harborHome")}
               className="flex items-center gap-2 text-ink"
             >
-              <HarborMark className="harbor-dracula-moon h-7 w-7 shrink-0 text-accent drop-shadow-[0_0_10px_var(--color-accent-soft)] lg:h-[26px] lg:w-[26px]" />
+              <HarborMark
+                bootDock
+                className="harbor-dracula-moon h-7 w-7 shrink-0 text-accent drop-shadow-[0_0_10px_var(--color-accent-soft)] lg:h-[26px] lg:w-[26px]"
+              />
               {!collapsed && (
                 <span
                   className="hidden text-[40px] font-medium leading-none tracking-tight lg:inline"

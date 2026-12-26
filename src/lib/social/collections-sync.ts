@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { HarborFetchResponse, HarborUploadArgs } from "@/lib/generated/fetch-ipc";
 import { safeFetch } from "@/lib/safe-fetch";
 import { authToken, currentAuthor } from "@/lib/theme-auth";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
@@ -10,7 +11,7 @@ import {
   type Collection,
   type CollectionItem,
 } from "@/lib/collections";
-import { captureMembershipProfile, isMembershipProfileCurrent } from "@/lib/membership-operations";
+import { captureMembershipProfile, isSharedProfileCurrent } from "@/lib/membership-operations";
 import { queueCollectionPublication } from "@/lib/collection-publication-queue";
 
 const BASE = `${HARBOR_API_BASE}/themes/api/social`;
@@ -90,13 +91,18 @@ function stripDataUrl(u: string | undefined): string | undefined {
   return typeof u === "string" && u.startsWith("data:") ? undefined : u;
 }
 
+/** Saved from somebody else: it stays on this PC and is nothing for the account. */
+export function isSavedCopy(entry: Pick<Collection, "sourceHandle" | "sourceId">): boolean {
+  return Boolean(entry.sourceHandle || entry.sourceId);
+}
+
 function trimForPublish(collections: Collection[]): Collection[] {
   return collections.slice(0, MAX_COLLECTIONS).map((c) => ({
     id: c.id,
     name: c.name,
     description: c.description,
     tags: c.tags,
-    shared: !c.sourceHandle && !c.sourceId && c.shared === true ? true : undefined,
+    shared: !isSavedCopy(c) && c.shared === true ? true : undefined,
     numbered: c.numbered,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
@@ -145,12 +151,13 @@ export async function readOwnedCollectionMirror(token: string): Promise<Collecti
     data.isOwner !== true ||
     !("handle" in data) ||
     typeof data.handle !== "string" ||
-    data.handle.toLowerCase() !== handle.toLowerCase() ||
-    !("collections" in data) ||
-    !Array.isArray(data.collections)
+    data.handle.toLowerCase() !== handle.toLowerCase()
   )
     throw new Error("The server did not confirm access to your complete account collections.");
-  const raw = data.collections;
+  // An account that never published has no list at all in its otherwise complete answer.
+  const raw = "collections" in data ? data.collections : [];
+  if (!Array.isArray(raw))
+    throw new Error("The server did not confirm access to your complete account collections.");
   const collections = extractCollections(data);
   if (
     collections.length !== raw.length ||
@@ -295,6 +302,35 @@ export async function publishCollectionSnapshot(
   return echoed;
 }
 
+/** Publishing replaces the whole list of the account, which other PCs publish to as well: what only
+ *  the account knows is kept, and of two copies the newer one, which `change` can still alter.
+ *  Collections saved from other people are not published; older versions did, so those of this PC
+ *  are taken out.
+ *  Only call while holding queueCollectionPublication. */
+export async function publishOverAccount(
+  local: Collection[],
+  token: string,
+  change: (entry: Collection) => Collection = (entry) => entry,
+): Promise<Collection[]> {
+  const account = await readOwnedCollectionMirror(token);
+  const own = local.filter((entry) => !isSavedCopy(entry));
+  const localIds = new Set(local.map((entry) => entry.id));
+  const merged = [
+    ...own.map((entry) => {
+      const stored = account.find((candidate) => candidate.id === entry.id);
+      return change(stored && stored.updatedAt > (entry.updatedAt ?? 0) ? stored : entry);
+    }),
+    ...account.filter((entry) => !localIds.has(entry.id)),
+  ];
+  if (own.length === 0 && merged.length === account.length) return account;
+  if (
+    merged.length > MAX_COLLECTIONS ||
+    merged.some((entry) => entry.items.length > MAX_COLLECTION_ITEMS)
+  )
+    throw new Error("The collections exceed the publication limit. No collections were published.");
+  return publishCollectionSnapshot(merged, token, merged.length === 0);
+}
+
 /** Editor synchronization must read after the queue lock, never retain a stale full-array payload. */
 export function publishCollections(): Promise<Collection[]> {
   const profile = captureMembershipProfile();
@@ -306,19 +342,8 @@ export function publishCollections(): Promise<Collection[]> {
       throw new Error(
         "Could not read saved collections safely. Resolve pending storage changes and try again.",
       );
-    if (
-      snapshot.containers.length > MAX_COLLECTIONS ||
-      snapshot.containers.some((entry) => entry.items.length > MAX_COLLECTION_ITEMS)
-    )
-      throw new Error(
-        "The collections exceed the publication limit. No collections were published.",
-      );
-    const result = await publishCollectionSnapshot(
-      snapshot.containers as unknown as Collection[],
-      token,
-      snapshot.containers.length === 0,
-    );
-    if (!isMembershipProfileCurrent(profile) || authToken() !== token)
+    const result = await publishOverAccount(snapshot.containers as unknown as Collection[], token);
+    if (!isSharedProfileCurrent(profile) || authToken() !== token)
       throw new Error(
         "The server accepted the collection changes, but the local profile or account changed. Reopen the collection to reconcile its state.",
       );
@@ -420,17 +445,16 @@ async function postImage(
   if (!token) throw new Error("Sign in first.");
   if (isTauri) {
     const dataBase64 = await blobToBase64(blob);
-    const resp = await invoke<{ status: number; ok: boolean; body: string }>("harbor_upload", {
-      args: {
-        url: `${BASE}${path}`,
-        field,
-        filename,
-        contentType: blob.type || "image/webp",
-        dataBase64,
-        headers: { authorization: `Bearer ${token}` },
-        timeoutMs: 30000,
-      },
-    });
+    const args: HarborUploadArgs = {
+      url: `${BASE}${path}`,
+      field,
+      filename,
+      contentType: blob.type || "image/webp",
+      dataBase64,
+      headers: { authorization: `Bearer ${token}` },
+      timeoutMs: 30000,
+    };
+    const resp = await invoke<HarborFetchResponse>("harbor_upload", { args });
     return readImageResult(new Response(resp.body, { status: resp.status || 502 }));
   }
   const fd = new FormData();

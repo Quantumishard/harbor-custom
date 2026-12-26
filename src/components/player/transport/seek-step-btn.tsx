@@ -1,42 +1,82 @@
-import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Minus, Plus, Settings2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { formatSeekStep, sanitizeSeekStep, seekStepChoices } from "@/lib/seek-step";
-const DEFAULT_SHORT_SEC = 3;
-const CURATED_SEEK = [5, 10, 30];
+import type { HotkeyId } from "@/lib/hotkeys";
+import { formatSeekStep, nudgeStep, sanitizeSeekStep } from "@/lib/seek-step";
 import { useSettings } from "@/lib/settings";
+import type { Settings } from "@/lib/settings/types";
+import { DEFAULT } from "@/lib/settings/defaults";
+import { PlayerMenuKeys } from "../menu-keys";
+import { KeyChips } from "./hotkey-label";
 import { Tooltip } from "./tooltip";
+
+type SeekAction = { key: string; label: string; hotkey: HotkeyId; run: () => void };
+type StepSetting = Extract<
+  keyof Settings,
+  | "seekBackStepSec"
+  | "seekForwardStepSec"
+  | "seekBackStepShortSec"
+  | "seekForwardStepShortSec"
+  | "seekBackStepLongSec"
+  | "seekForwardStepLongSec"
+>;
+
+function StepButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-canvas/60 text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+    >
+      {children}
+    </button>
+  );
+}
 
 export function SeekStepBtn({
   direction,
   seconds: defaultSeconds,
   onSeekStep,
+  onFrameStep,
 }: {
   direction: "back" | "forward";
   seconds: number;
   onSeekStep: (delta: number) => void;
+  onFrameStep?: (dir: 1 | -1) => void;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
-  const word = direction === "back" ? t("Back") : t("Forward");
+  const back = direction === "back";
+  const sign = back ? -1 : 1;
+  const word = back ? t("Back") : t("Forward");
   const seconds = sanitizeSeekStep(
-    direction === "back" ? settings.seekBackStepSec : settings.seekForwardStepSec,
+    back ? settings.seekBackStepSec : settings.seekForwardStepSec,
     defaultSeconds,
   );
-  const shortSeconds = sanitizeSeekStep(
-    direction === "back" ? settings.seekBackStepShortSec : settings.seekForwardStepShortSec,
-    DEFAULT_SHORT_SEC,
-  );
+  const shortSeconds = back
+    ? sanitizeSeekStep(settings.seekBackStepShortSec, DEFAULT.seekBackStepShortSec)
+    : sanitizeSeekStep(settings.seekForwardStepShortSec, DEFAULT.seekForwardStepShortSec);
+  const longSeconds = back
+    ? sanitizeSeekStep(settings.seekBackStepLongSec, DEFAULT.seekBackStepLongSec)
+    : sanitizeSeekStep(settings.seekForwardStepLongSec, DEFAULT.seekForwardStepLongSec);
+  const stepHotkey: HotkeyId = back ? "playerSeekBack10" : "playerSeekForward10";
   const numberedSrc = `/player-icons/seek-${direction}-${seconds}.png`;
   const [numberedOk, setNumberedOk] = useState(true);
   useEffect(() => setNumberedOk(true), [numberedSrc]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
-    if (!pickerOpen) setExpanded(false);
+    if (!pickerOpen) setEditing(false);
   }, [pickerOpen]);
-  const choicesFor = (v: number) =>
-    expanded ? seekStepChoices(v) : seekStepChoices(v, CURATED_SEEK);
   const wrapRef = useRef<HTMLDivElement>(null);
   const holdTimerRef = useRef<number | null>(null);
   const claimedRef = useRef(false);
@@ -46,7 +86,7 @@ export function SeekStepBtn({
     const el = iconRef.current;
     if (!el) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const deg = direction === "back" ? -40 : 40;
+    const deg = back ? -40 : 40;
     el.animate(
       [
         { transform: "rotate(0deg)" },
@@ -62,15 +102,8 @@ export function SeekStepBtn({
     const onDoc = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setPickerOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPickerOpen(false);
-    };
     window.addEventListener("pointerdown", onDoc);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDoc);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("pointerdown", onDoc);
   }, [pickerOpen]);
 
   const cancelTimer = () => {
@@ -79,6 +112,13 @@ export function SeekStepBtn({
       holdTimerRef.current = null;
     }
   };
+
+  useEffect(
+    () => () => {
+      if (holdTimerRef.current != null) window.clearTimeout(holdTimerRef.current);
+    },
+    [],
+  );
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -99,36 +139,83 @@ export function SeekStepBtn({
     }
     if (holdTimerRef.current != null) {
       cancelTimer();
-      onSeekStep(direction === "back" ? -seconds : seconds);
+      onSeekStep(sign * seconds);
       playNudge();
     }
   };
 
-  const onPointerLeave = () => {
-    cancelTimer();
-  };
+  // The button itself is the normal step, so the menu only offers the other ways to move.
+  const actions: SeekAction[] = [];
+  if (onFrameStep) {
+    actions.push({
+      key: "frame",
+      label: back ? t("Previous frame") : t("Next frame"),
+      hotkey: back ? "playerFrameBack" : "playerFrameForward",
+      run: () => onFrameStep(back ? -1 : 1),
+    });
+  }
+  actions.push(
+    {
+      key: "short",
+      label: t("{word} {n} seconds", { word, n: shortSeconds }),
+      hotkey: back ? "playerSeekBackShort" : "playerSeekForwardShort",
+      run: () => onSeekStep(sign * shortSeconds),
+    },
+    {
+      key: "long",
+      label: t("{word} {n} seconds", { word, n: longSeconds }),
+      hotkey: back ? "playerSeekBack30" : "playerSeekForward30",
+      run: () => onSeekStep(sign * longSeconds),
+    },
+  );
 
-  const commitChoice = (s: number) => {
-    if (direction === "back") update({ seekBackStepSec: s });
-    else update({ seekForwardStepSec: s });
-    setPickerOpen(false);
-  };
-
-  const commitShortChoice = (s: number) => {
-    if (direction === "back") update({ seekBackStepShortSec: s });
-    else update({ seekForwardStepShortSec: s });
-    setPickerOpen(false);
-  };
+  const steps: { key: string; label: string; value: number; setting: StepSetting }[] = [
+    {
+      key: "normal",
+      label: t("Seek step"),
+      value: seconds,
+      setting: back ? "seekBackStepSec" : "seekForwardStepSec",
+    },
+    {
+      key: "short",
+      label: t("Short seek"),
+      value: shortSeconds,
+      setting: back ? "seekBackStepShortSec" : "seekForwardStepShortSec",
+    },
+    {
+      key: "long",
+      label: t("Long seek"),
+      value: longSeconds,
+      setting: back ? "seekBackStepLongSec" : "seekForwardStepLongSec",
+    },
+  ];
 
   return (
     <div ref={wrapRef} className="relative">
-      <Tooltip label={t("Hold for more options")}>
+      <Tooltip
+        label={
+          <span className="inline-flex flex-col items-center gap-1">
+            <span className="inline-flex items-center gap-2">
+              <span>{t("{word} {n} seconds", { word, n: seconds })}</span>
+              <KeyChips ids={[stepHotkey]} tone="tip" />
+            </span>
+            <span className="text-white/60">{t("Right-click or hold for more options")}</span>
+          </span>
+        }
+        hidden={pickerOpen}
+      >
         <button
           type="button"
+          onClick={(e) => {
+            // Keyboard and assistive tech click without pointer events; a mouse click already seeked on release.
+            if (e.detail !== 0 || pickerOpen) return;
+            onSeekStep(sign * seconds);
+            playNudge();
+          }}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
-          onPointerLeave={onPointerLeave}
-          onPointerCancel={onPointerLeave}
+          onPointerLeave={cancelTimer}
+          onPointerCancel={cancelTimer}
           onContextMenu={(e) => {
             e.preventDefault();
             setPickerOpen(true);
@@ -169,81 +256,76 @@ export function SeekStepBtn({
         </button>
       </Tooltip>
       {pickerOpen && (
-        <div className="absolute bottom-[calc(100%+12px)] left-1/2 z-30 w-60 max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-md bg-elevated p-3 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop">
-          <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
-            {word}
-          </div>
-          <SeekGroup
-            label={t("Arrows")}
-            value={seconds}
-            options={choicesFor(seconds)}
-            onPick={commitChoice}
-            ariaFor={(n) => t("{word} {n} seconds", { word, n })}
-          />
-          <div className="my-2.5 h-px bg-edge-soft" />
-          <SeekGroup
-            label={t("Shift + Arrows")}
-            value={shortSeconds}
-            options={choicesFor(shortSeconds)}
-            onPick={commitShortChoice}
-            ariaFor={(n) => t("Short {word} {n} seconds", { word, n })}
-          />
-          <button
-            type="button"
-            onClick={() => setExpanded((e) => !e)}
-            className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-[11.5px] font-medium text-ink-subtle transition-colors hover:bg-canvas/55 hover:text-ink"
-          >
-            {expanded ? t("Show less") : t("All times")}
-            <ChevronDown
-              size={13}
-              strokeWidth={2.4}
-              className={`transition-transform ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SeekGroup({
-  label,
-  value,
-  options,
-  onPick,
-  ariaFor,
-}: {
-  label: string;
-  value: number;
-  options: readonly number[];
-  onPick: (seconds: number) => void;
-  ariaFor: (seconds: number) => string;
-}) {
-  return (
-    <div>
-      <div className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        {label}
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map((s) => {
-          const sel = s === value;
-          return (
+        <div
+          data-tv-focus-scope
+          role="menu"
+          className="absolute bottom-[calc(100%+12px)] left-1/2 z-30 w-60 max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <PlayerMenuKeys onClose={() => setPickerOpen(false)} />
+          <div className="flex items-center justify-between gap-2 ps-2.5 pe-1 pb-1 pt-0.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
+              {word}
+            </span>
             <button
-              key={s}
               type="button"
-              onClick={() => onPick(s)}
-              aria-label={ariaFor(s)}
-              className={`flex h-9 min-w-[44px] items-center justify-center rounded-lg px-2.5 text-[13px] tabular-nums transition-colors ${
-                sel
-                  ? "bg-accent/15 font-semibold text-accent ring-1 ring-inset ring-accent/40"
-                  : "bg-canvas/50 text-ink-muted hover:bg-canvas/70 hover:text-ink"
+              onClick={() => setEditing((v) => !v)}
+              aria-pressed={editing}
+              aria-label={editing ? t("Done") : t("Change seek steps")}
+              title={editing ? t("Done") : t("Change seek steps")}
+              className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                editing
+                  ? "bg-accent/20 text-accent"
+                  : "text-ink-subtle hover:bg-canvas/60 hover:text-ink"
               }`}
             >
-              {formatSeekStep(s)}
+              {editing ? (
+                <Check size={15} strokeWidth={2.4} />
+              ) : (
+                <Settings2 size={15} strokeWidth={2.2} />
+              )}
             </button>
-          );
-        })}
-      </div>
+          </div>
+          {editing &&
+            steps.map((s) => (
+              <div
+                key={s.key}
+                className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px] text-ink"
+              >
+                <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                <StepButton
+                  label={t("Shorter")}
+                  onClick={() => update({ [s.setting]: nudgeStep(s.value, -1) })}
+                >
+                  <Minus size={14} strokeWidth={2.4} />
+                </StepButton>
+                <span className="w-10 text-center tabular-nums">{formatSeekStep(s.value)}</span>
+                <StepButton
+                  label={t("Longer")}
+                  onClick={() => update({ [s.setting]: nudgeStep(s.value, 1) })}
+                >
+                  <Plus size={14} strokeWidth={2.4} />
+                </StepButton>
+              </div>
+            ))}
+          {!editing &&
+            actions.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  a.run();
+                  playNudge();
+                  setPickerOpen(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-start text-[13px] text-ink transition-colors hover:bg-canvas/60"
+              >
+                <span className="min-w-0 flex-1 truncate tabular-nums">{a.label}</span>
+                <KeyChips ids={[a.hotkey]} />
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

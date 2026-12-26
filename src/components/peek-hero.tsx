@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { Play } from "@/components/icons/play-filled";
 import { useEffect, useRef, useState } from "react";
 import { ImdbIcon } from "@/components/icons/imdb-icon";
@@ -11,7 +12,9 @@ import { useTitleLogo } from "@/lib/title-logo";
 import { smartPlayEpisode } from "@/lib/smart-play";
 import { useView } from "@/lib/view";
 import { useHeroContext } from "@/lib/context-menu";
-import { observe, usePageVisible } from "@/lib/visibility";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
+import { observe } from "@/lib/visibility";
 
 const ROTATE_MS = 9500;
 const EASE = "cubic-bezier(0.32, 0.72, 0.24, 1)";
@@ -27,7 +30,7 @@ export function PeekHero({ slides }: { slides: Meta[] }) {
   const [dragging, setDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [inViewport, setInViewport] = useState(true);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const ref = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const startX = useRef(0);
@@ -44,10 +47,12 @@ export function PeekHero({ slides }: { slides: Meta[] }) {
   }, []);
 
   useEffect(() => {
-    if (paused || dragging || !inViewport || !pageVisible || slides.length < 2) return;
-    const id = setInterval(() => setActive((a) => (a + 1) % slides.length), ROTATE_MS);
+    if (paused || dragging || !inViewport || !pageInSight || slides.length < 2) return;
+    const id = setInterval(() => {
+      if (!keysAreIn(ref.current)) setActive((a) => (a + 1) % slides.length);
+    }, ROTATE_MS);
     return () => clearInterval(id);
-  }, [paused, dragging, inViewport, pageVisible, slides.length]);
+  }, [paused, dragging, inViewport, pageInSight, slides.length]);
 
   useEffect(() => {
     if (active >= slides.length) setActive(0);
@@ -130,6 +135,7 @@ export function PeekHero({ slides }: { slides: Meta[] }) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onClickCapture={onClickCapture}
+        data-peek-track
         className={`relative h-[440px] overflow-hidden ${
           dragging ? "cursor-grabbing" : slides.length > 1 ? "cursor-grab" : ""
         } select-none`}
@@ -151,6 +157,7 @@ export function PeekHero({ slides }: { slides: Meta[] }) {
           );
         })}
       </div>
+      {slides.length === 0 && <div className="box-content h-1.5 pt-1" />}
       {slides.length > 1 && (
         <div className="flex justify-center gap-2 pt-1">
           {slides.map((_, i) => (
@@ -158,7 +165,7 @@ export function PeekHero({ slides }: { slides: Meta[] }) {
               key={i}
               onClick={() => setActive(i)}
               aria-label={t("Slide {n}", { n: i + 1 })}
-              className={`h-1.5 rounded-full transition-all duration-500 ${
+              className={`relative h-1.5 rounded-full transition-all duration-500 before:absolute before:-inset-x-1 before:-inset-y-2.5 ${
                 i === active ? "w-8 bg-ink" : "w-1.5 bg-ink-muted/55 hover:bg-ink-muted"
               }`}
             />
@@ -201,7 +208,6 @@ function PeekSlide({
   const [logoState, setLogo] = useState<string | undefined>(meta.logo);
   const pinnedLogo = useTitleLogo(meta.id);
   const logo = pinnedLogo ?? logoState;
-  const [logoLoaded, setLogoLoaded] = useState(false);
   const bg = upsizeTmdb(meta.background || meta.poster);
   const onContextMenu = useHeroContext(meta, bg);
 
@@ -236,6 +242,7 @@ function PeekSlide({
     <div
       onClick={() => (active ? openMeta(meta) : onSelect())}
       onContextMenu={onContextMenu}
+      data-peek-slide
       className="absolute left-1/2 top-1/2 h-[420px] w-[920px] overflow-hidden rounded-xl shadow-[0_28px_60px_-26px_rgba(0,0,0,0.7)]"
       style={{
         transform: `translate(-50%, -50%) translateX(${translatePct}%) scale(${scale})`,
@@ -256,19 +263,17 @@ function PeekSlide({
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       {active && <MetaAwardsCorner meta={meta} imdbId={resolvedImdb} />}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3.5 px-9 pb-9">
-        <div className="flex min-h-[68px] items-end">
+      <div data-peek-copy className="absolute inset-x-0 bottom-0 flex flex-col gap-3.5 px-9 pb-9">
+        <div data-harbor-hero-title className="flex min-h-[80px] items-end">
           {logo ? (
-            <img
+            <TitleLogo
+              keep={meta.id}
               src={logo}
               alt={meta.name}
               decoding="async"
-              onLoad={() => setLogoLoaded(true)}
               className="max-h-[80px] w-auto max-w-[360px] object-contain object-left rtl:object-right drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)]"
-              style={{
-                opacity: logoLoaded ? 1 : 0,
-                transition: "opacity 320ms ease-out",
-              }}
+              fade="320ms ease-out"
+              onDark
             />
           ) : (
             <h3 className="font-display text-[40px] font-medium leading-[0.95] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
@@ -276,43 +281,42 @@ function PeekSlide({
             </h3>
           )}
         </div>
-        {active && (
-          <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] uppercase tracking-[0.18em] text-white/70">
-              {meta.releaseInfo && <span>{meta.releaseInfo}</span>}
-              {imdbRating && (
-                <span className="flex items-center gap-1.5 normal-case tracking-normal">
-                  <ImdbIcon className="h-[14px] w-auto rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.4)]" />
-                  <span className="text-[13px] font-semibold text-white">{imdbRating}</span>
-                </span>
-              )}
-              {meta.genres && meta.genres.length > 0 && (
-                <span>{meta.genres.slice(0, 2).join(" · ")}</span>
-              )}
-            </div>
-            <div className="flex items-center gap-2.5 pt-1">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openPicker(meta, smartPlayEpisode(meta), { autoPlay: settings.instantPlay });
-                }}
-                className="flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition-transform hover:scale-[1.04] active:scale-[0.97]"
-              >
-                <Play size={14} fill="currentColor" />
-                {t("Play")}
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openMeta(meta);
-                }}
-                className="flex h-10 items-center gap-2 rounded-full bg-canvas/80 px-5 text-[13px] font-medium text-ink transition-colors hover:bg-canvas/95"
-              >
-                {t("Episodes")}
-              </button>
-            </div>
-          </>
-        )}
+        {/* Neighbours keep the room, so a title does not jump when its slide takes the middle. */}
+        <div className={active ? "contents" : "invisible contents"}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] uppercase tracking-[0.18em] text-white/90">
+            {meta.releaseInfo && <span>{meta.releaseInfo}</span>}
+            {imdbRating && (
+              <span className="flex items-center gap-1.5 normal-case tracking-normal">
+                <ImdbIcon className="h-[14px] w-auto rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.4)]" />
+                <span className="text-[13px] font-semibold text-white">{imdbRating}</span>
+              </span>
+            )}
+            {meta.genres && meta.genres.length > 0 && (
+              <span>{meta.genres.slice(0, 2).join(" · ")}</span>
+            )}
+          </div>
+          <div data-harbor-hero-actions className="flex items-center gap-2.5 pt-1">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                openPicker(meta, smartPlayEpisode(meta), { autoPlay: settings.instantPlay });
+              }}
+              className="flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition-transform hover:scale-[1.04] active:scale-[0.97]"
+            >
+              <Play size={14} fill="currentColor" />
+              {t("Play")}
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                openMeta(meta);
+              }}
+              className="flex h-10 items-center gap-2 rounded-full bg-canvas/80 px-5 text-[13px] font-medium text-ink transition-colors hover:bg-canvas/95"
+            >
+              {t("Episodes")}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

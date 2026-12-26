@@ -1,3 +1,5 @@
+import { formatAirDate } from "@/lib/dates";
+
 // The horizontal track every detail rail uses. The tall top padding and the
 // negative bottom margin are what stop the focus-scaled card being clipped by
 // the row above and below it.
@@ -32,9 +34,18 @@ export const BP_DETAIL_HEADING =
 export const BP_METRIC_CHIP =
   "inline-flex items-center gap-[0.42em] rounded-[10px] bg-[var(--bp-void)]/85 ring-1 ring-[var(--bp-edge-2)] px-[0.62em] py-[0.28em] font-bold leading-none tabular-nums text-ink";
 
+let shortDate: Intl.DateTimeFormat | undefined;
+
 export function bpShortDate(iso: string | undefined): string {
   if (!iso) return "";
+  // Calendar dates have no local offset. Timed releases do.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return formatAirDate(iso) || iso;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  shortDate ??= new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+  return shortDate.format(d);
 }

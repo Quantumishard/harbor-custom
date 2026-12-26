@@ -1,14 +1,17 @@
-import { manualWatchedState, createManualWatchedReader } from "@/lib/manual-watched";
+import {
+  createManualWatchedReader,
+  lastUnwatchedAt,
+  manualWatchedState,
+} from "@/lib/manual-watched";
 import { lastPlayedEpisode, readResumeEntry, createResumeReader } from "@/lib/resume";
 import { pmdbUsesAbsoluteOrder } from "@/lib/publicmetadb/watched-order";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 
 export type EpisodeProgress = {
   ratio: number;
   watched: boolean;
   startedAt: number;
 };
-
-const WATCHED_THRESHOLD = 0.85;
 
 export function createEpisodeProgressSnapshot() {
   return { manualWatchedState: createManualWatchedReader(), readResumeEntry: createResumeReader() };
@@ -67,33 +70,34 @@ export function getEpisodeProgress(
   season: number,
   episode: number,
   runtimeMin: number | null,
-  traktImdbId: string | null,
+  imdbId: string | null,
   traktWatched: Set<string>,
   stremioWatched?: Set<string>,
   anilistWatched?: Set<string>,
   simklWatched?: Set<string>,
   malWatched?: Set<string>,
-  traktSeason?: number,
-  traktEpisode?: number,
+  imdbSeason?: number,
+  imdbEpisode?: number,
   pmdbWatched?: Set<string>,
   absoluteNumber?: number,
   local?: ReturnType<typeof createEpisodeProgressSnapshot>,
+  isAnime?: boolean,
 ): EpisodeProgress {
   const readResume = local?.readResumeEntry ?? readResumeEntry;
   const readManual = local?.manualWatchedState ?? manualWatchedState;
   const animeId = /^(kitsu|mal|anilist|anidb):/.test(resumeId);
   const hasMapping =
-    typeof traktSeason === "number" &&
-    Number.isInteger(traktSeason) &&
-    traktSeason >= 0 &&
-    typeof traktEpisode === "number" &&
-    Number.isInteger(traktEpisode) &&
-    traktEpisode > 0;
+    typeof imdbSeason === "number" &&
+    Number.isInteger(imdbSeason) &&
+    imdbSeason >= 0 &&
+    typeof imdbEpisode === "number" &&
+    Number.isInteger(imdbEpisode) &&
+    imdbEpisode > 0;
   const providerCoordinates = !animeId || hasMapping;
-  const canonS = providerCoordinates ? (traktSeason ?? season) : season;
-  const canonE = providerCoordinates ? (traktEpisode ?? episode) : episode;
+  const canonS = providerCoordinates ? (imdbSeason ?? season) : season;
+  const canonE = providerCoordinates ? (imdbEpisode ?? episode) : episode;
   const canonDiffers = canonS !== season || canonE !== episode;
-  const imdbAlias = providerCoordinates && traktImdbId !== resumeId ? traktImdbId : null;
+  const imdbAlias = providerCoordinates && imdbId !== resumeId ? imdbId : null;
   // The primary ID owns the supplied storage coordinates. Only aliases use the mapping.
   const resumeTargets: Array<[string, number, number]> = [[resumeId, season, episode]];
   if (imdbAlias) resumeTargets.push([imdbAlias, canonS, canonE]);
@@ -104,17 +108,34 @@ export function getEpisodeProgress(
   }
   const startedAt = entry?.t ?? 0;
 
-  const manualSelf = readManual(
-    resumeId,
-    season,
-    episode,
-    imdbAlias ? [resumeId, imdbAlias] : [resumeId],
-  );
-  const manualCanon = canonDiffers
-    ? readManual(resumeId, canonS, canonE, imdbAlias ? [resumeId, imdbAlias] : [resumeId])
-    : undefined;
-  const manual = manualSelf !== undefined ? manualSelf : manualCanon;
-  if (manual === false) return { ratio: 0, watched: false, startedAt };
+  const aliasIds = imdbAlias ? [resumeId, imdbAlias] : [resumeId];
+  let unmarkedAt = 0;
+  const readMark = (id: string, s: number, e: number, altIds?: string[]) => {
+    const mark = readManual(id, s, e, altIds);
+    // Marks from before their time was kept cannot be compared, so they go on hiding.
+    if (mark === false)
+      unmarkedAt = Math.max(unmarkedAt, lastUnwatchedAt(id, s, e, altIds) || Infinity);
+    return mark;
+  };
+  let manual: boolean | undefined;
+  if (animeId) {
+    // An entry numbers its own rows from 1, so its marks are read without the show's IMDb id.
+    manual = readMark(resumeId, season, episode);
+    // Playback stores the provider season with the entry's episode number. Bulk marks store the
+    // mapped pair there too, so skip a key that an earlier row of the entry maps onto.
+    const mappedOffset = canonE - episode;
+    if (
+      manual === undefined &&
+      canonS !== season &&
+      (mappedOffset === 0 || (mappedOffset > 0 && episode <= mappedOffset))
+    )
+      manual = readMark(resumeId, canonS, episode);
+    if (manual === undefined && imdbAlias) manual = readMark(imdbAlias, canonS, canonE);
+  } else {
+    const manualSelf = readMark(resumeId, season, episode, aliasIds);
+    const manualCanon = canonDiffers ? readMark(resumeId, canonS, canonE, aliasIds) : undefined;
+    manual = manualSelf !== undefined ? manualSelf : manualCanon;
+  }
 
   const durationMs = runtimeMin && runtimeMin > 0 ? runtimeMin * 60 * 1000 : 0;
   const pct = entry?.pct;
@@ -125,9 +146,11 @@ export function getEpisodeProgress(
     : durationMs > 0 && ms > 0
       ? Math.min(1, ms / durationMs)
       : 0;
+  // The mark hides what was seen before it, not what was seen again since.
+  if (manual === false)
+    return { ratio: startedAt > unmarkedAt ? ratio : 0, watched: false, startedAt };
 
-  const traktKey =
-    providerCoordinates && traktImdbId ? `imdb:${traktImdbId}:${canonS}:${canonE}` : null;
+  const traktKey = providerCoordinates && imdbId ? `imdb:${imdbId}:${canonS}:${canonE}` : null;
   const traktDone = traktKey ? traktWatched.has(traktKey) : false;
   const stremioDone = stremioWatched ? stremioWatched.has(`${season}:${episode}`) : false;
   const anilistDone = anilistWatched ? anilistWatched.has(`${season}:${episode}`) : false;
@@ -142,9 +165,9 @@ export function getEpisodeProgress(
     pmdbWatched && providerCoordinates
       ? pmdbWatched.has(`${canonS}:${canonE}`) ||
         (hasAbs ? pmdbWatched.has(`1:${absoluteNumber}`) : false) ||
-        (traktImdbId
-          ? pmdbWatched.has(`imdb:${traktImdbId}:${canonS}:${canonE}`) ||
-            (hasAbs ? pmdbWatched.has(`imdb:${traktImdbId}:1:${absoluteNumber}`) : false)
+        (imdbId
+          ? pmdbWatched.has(`imdb:${imdbId}:${canonS}:${canonE}`) ||
+            (hasAbs ? pmdbWatched.has(`imdb:${imdbId}:1:${absoluteNumber}`) : false)
           : false) ||
         (resumeId.startsWith("tmdb:tv:")
           ? pmdbWatched.has(`${resumeId}:${canonS}:${canonE}`) ||
@@ -158,7 +181,7 @@ export function getEpisodeProgress(
 
   return {
     ratio: done ? 1 : ratio,
-    watched: done || ratio >= WATCHED_THRESHOLD,
+    watched: done || ratio >= watchedThresholdForId(resumeId, isAnime || animeId, 85) / 100,
     startedAt,
   };
 }

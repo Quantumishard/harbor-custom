@@ -105,7 +105,7 @@ export function AnimeSeasonPicker({
                 : t("{n} eps", { n: f.episodeCount })
               : ""}
             {f.episodeCount && f.startDate ? "  ·  " : ""}
-            {f.startDate ? f.startDate.slice(0, 4) : f.isUpcoming ? "TBA" : ""}
+            {f.startDate ? f.startDate.slice(0, 4) : f.isUpcoming ? t("TBA") : ""}
           </span>
         </div>
       </button>
@@ -133,14 +133,18 @@ export function AnimeSeasonPicker({
       {menu &&
         createPortal(
           <div
+            data-back-layer
             ref={menuRef}
             onMouseDown={(e) => e.stopPropagation()}
-            style={{ right: menu.right, top: menu.top, bottom: menu.bottom }}
-            className="animate-fade-in fixed z-[200] w-[360px] max-w-[min(360px,calc(100vw-3rem))] overflow-hidden rounded-lg border border-edge bg-elevated py-1.5 shadow-[0_18px_44px_-12px_rgba(0,0,0,0.6)]"
+            style={{
+              right: `min(${menu.right}px, calc(100vw - min(360px, 100vw - 3rem) - 16px))`,
+              top: menu.top,
+              bottom: menu.bottom,
+              maxHeight: menu.maxH,
+            }}
+            className="animate-fade-in fixed z-[200] flex w-[360px] flex-col max-w-[min(360px,calc(100vw-3rem))] overflow-hidden rounded-lg border border-edge bg-elevated py-1.5 shadow-[0_18px_44px_-12px_rgba(0,0,0,0.6)]"
           >
-            <div className="overflow-y-auto" style={{ maxHeight: menu.maxH }}>
-              {seasonIdxs.map(renderEntry)}
-            </div>
+            <div className="min-h-0 overflow-y-auto">{seasonIdxs.map(renderEntry)}</div>
           </div>,
           document.body,
         )}

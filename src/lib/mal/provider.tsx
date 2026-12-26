@@ -25,6 +25,7 @@ type Value = {
   session: MalSession | null;
   isConnected: boolean;
   userName: string | null;
+  avatar: string | null;
   connectState: ConnectState;
   beginConnect: () => void;
   submitCode: (code: string) => void;
@@ -88,6 +89,7 @@ export function MalProvider({ children }: { children: ReactNode }) {
       session,
       isConnected: !!session && isAuthenticated(),
       userName: session?.userName ?? null,
+      avatar: session?.avatar ?? null,
       connectState,
       beginConnect,
       submitCode,

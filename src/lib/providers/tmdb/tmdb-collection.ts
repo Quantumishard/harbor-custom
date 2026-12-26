@@ -2,7 +2,8 @@ import type { Meta } from "../../cinemeta";
 import { effectiveTmdbLanguage, get, IMG } from "./tmdb-client";
 import { loadStoredSettings } from "../../settings/load";
 import { tmdbBackdropUrl, tmdbPosterUrl } from "./tmdb-image-rungs";
-import { pickTmdbTitle, shouldUseEnglishTitle } from "./tmdb-title-fallback";
+import { shouldUseEnglishTitle } from "./tmdb-title-fallback";
+import { aiPickTmdbTitle } from "../../metadata-ai-translation";
 
 export type TmdbCollection = {
   id: number;
@@ -73,27 +74,29 @@ async function run(key: string, id: number): Promise<TmdbCollection | null> {
       genreCounts[g] = (genreCounts[g] ?? 0) + 1;
     }
   }
-  const parts: Meta[] = rawParts
-    .map((p: any): Meta => ({
-      id: `tmdb:movie:${p.id}`,
-      type: "movie",
-      name: pickTmdbTitle({
-        localized: p.title ?? p.name ?? "",
-        original: p.original_title ?? p.original_name ?? "",
-        english: englishNames?.get(p.id),
-        originalLanguage: p.original_language,
-        targetLanguage: language,
-        translateTitles: settings.translateTitles,
-      }),
-      poster: tmdbPosterUrl(p.poster_path),
-      background: tmdbBackdropUrl(p.backdrop_path),
-      description: p.overview,
-      releaseInfo: (p.release_date ?? "").slice(0, 4) || undefined,
-      releaseDate: p.release_date || undefined,
-      imdbRating: p.vote_average > 0 ? Number(p.vote_average).toFixed(1) : undefined,
-      adult: p.adult,
-    }))
-    .sort((a: Meta, b: Meta) => (a.releaseDate ?? "zzz").localeCompare(b.releaseDate ?? "zzz"));
+  const parts: Meta[] = (
+    await Promise.all(
+      rawParts.map(async (p: any): Promise<Meta> => ({
+        id: `tmdb:movie:${p.id}`,
+        type: "movie",
+        name: await aiPickTmdbTitle({
+          localized: p.title ?? p.name ?? "",
+          original: p.original_title ?? p.original_name ?? "",
+          english: englishNames?.get(p.id),
+          originalLanguage: p.original_language,
+          targetLanguage: language,
+          translateTitles: settings.translateTitles,
+        }),
+        poster: tmdbPosterUrl(p.poster_path),
+        background: tmdbBackdropUrl(p.backdrop_path),
+        description: p.overview,
+        releaseInfo: (p.release_date ?? "").slice(0, 4) || undefined,
+        releaseDate: p.release_date || undefined,
+        imdbRating: p.vote_average > 0 ? Number(p.vote_average).toFixed(1) : undefined,
+        adult: p.adult,
+      })),
+    )
+  ).sort((a: Meta, b: Meta) => (a.releaseDate ?? "zzz").localeCompare(b.releaseDate ?? "zzz"));
   return {
     id: raw.id,
     name: raw.name ?? "",
@@ -165,19 +168,21 @@ export async function tmdbSearchCollections(
   query: string,
   page = 1,
 ): Promise<{ hits: CollectionHit[]; totalPages: number }> {
-  if (!key || !query.trim()) return { hits: [], totalPages: 0 };
+  if (!key) throw new Error("Missing TMDB key");
+  if (!query.trim()) return { hits: [], totalPages: 0 };
   const raw = await get<{
     results?: Array<{ id: number; name?: string; backdrop_path?: string | null }>;
     total_pages?: number;
   }>(key, "search/collection", { query, page: String(page) });
-  const hits = (raw?.results ?? [])
+  if (!Array.isArray(raw?.results)) throw new Error("Collection search unavailable");
+  const hits = raw.results
     .filter((r) => Number.isFinite(r.id) && r.name)
     .map((r) => ({
       id: r.id,
       name: r.name ?? "",
       backdrop: tmdbBackdropUrl(r.backdrop_path) ?? null,
     }));
-  return { hits, totalPages: Math.min(raw?.total_pages ?? 0, 500) };
+  return { hits, totalPages: Math.min(raw.total_pages ?? 0, 500) };
 }
 
 export function tmdbCollectionsFeed(

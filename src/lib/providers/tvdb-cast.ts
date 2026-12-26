@@ -1,3 +1,4 @@
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import { kitsuToTvdb } from "./anime-mapping";
 import type { CastEntry } from "./tmdb/tmdb-details";
@@ -17,6 +18,7 @@ type TvdbCharacter = {
 
 const cache = new Map<string, CastEntry[]>();
 const inflight = new Map<string, Promise<CastEntry[]>>();
+const failures = recentFailures();
 
 function img(v: string | null | undefined): string | null {
   if (!v) return null;
@@ -41,10 +43,13 @@ async function v4<T>(rel: string): Promise<V4Result<T>> {
   }
 }
 
-async function resolveIds(imdb: string): Promise<{ series: number | null; movie: number | null }> {
+async function resolveIds(
+  imdb: string,
+): Promise<{ series: number | null; movie: number | null } | null> {
   const res = await v4<Array<{ series?: { id?: number } | null; movie?: { id?: number } | null }>>(
     `/search/remoteid/${imdb}`,
   );
+  if (!res.ok) return null;
   const out = { series: null as number | null, movie: null as number | null };
   for (const row of res.data ?? []) {
     const s = Number(row?.series?.id);
@@ -84,20 +89,26 @@ export async function fetchTvdbCast(opts: {
   const key = `${opts.type}:${opts.imdb ?? ""}:${opts.kitsuId ?? ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  if (failures.has(key)) return [];
   const pending = inflight.get(key);
   if (pending) return pending;
   const p = (async () => {
     let seriesId: number | null = null;
     let movieId: number | null = null;
-    if (opts.kitsuId != null) seriesId = await kitsuToTvdb(opts.kitsuId).catch(() => null);
+    let anyFailed = false;
+    if (opts.kitsuId != null) {
+      seriesId = await kitsuToTvdb(opts.kitsuId).catch(() => null);
+      // null is also what an outage of the id services looks like.
+      anyFailed = seriesId == null;
+    }
     if (seriesId == null && opts.imdb && opts.imdb.startsWith("tt")) {
       const ids = await resolveIds(opts.imdb);
-      seriesId = ids.series;
-      movieId = ids.movie;
+      if (!ids) anyFailed = true;
+      seriesId = ids?.series ?? null;
+      movieId = ids?.movie ?? null;
     }
     const prefer: Array<"movies" | "series"> =
       opts.type === "movie" ? ["movies", "series"] : ["series", "movies"];
-    let anyFailed = false;
     for (const kind of prefer) {
       const id = kind === "movies" ? movieId : seriesId;
       if (id == null) continue;
@@ -118,7 +129,8 @@ export async function fetchTvdbCast(opts: {
     }
     // Only remember "no cast" when every source actually answered. Caching a
     // transient failure killed cast for that title for the rest of the session.
-    if (!anyFailed) cache.set(key, []);
+    if (anyFailed) failures.add(key);
+    else cache.set(key, []);
     return [];
   })().finally(() => {
     inflight.delete(key);

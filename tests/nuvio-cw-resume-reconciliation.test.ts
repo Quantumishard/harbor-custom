@@ -123,6 +123,29 @@ test("Nuvio CW: provider fetch time does not outrank the saved resume", () => {
   assert.equal(card.state?.timeOffset, PROGRESS_MS);
 });
 
+test("Nuvio CW: watched history ahead of finished progress keeps the seeded next-up", () => {
+  resetStorage();
+  const items = buildNuvioPlaybackItems(
+    [
+      {
+        profile_id: 0,
+        content_id: CONTENT,
+        season: 1,
+        episode: 9,
+        progress_seconds: 3000,
+        duration_seconds: 3000,
+        last_watched: Date.now() - 120_000,
+      },
+    ],
+    1,
+    [watched(1, 9, Date.now() - 120_000), watched(1, 10, Date.now())],
+  );
+  const card = items.find((item) => item._id === CONTENT);
+  assert.ok(card);
+  assert.equal(card.state?.episode, 11);
+  assert.equal(card.upNext, true);
+});
+
 test("Nuvio CW: a newer manual unwatch blocks the older resume", () => {
   resetStorage();
   saveProgress(CONTENT, PROGRESS_MS, 0.23);

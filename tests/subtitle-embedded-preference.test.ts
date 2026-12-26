@@ -81,3 +81,16 @@ test("no eligible embedded track leaves external selection open", () => {
     false,
   );
 });
+
+test("an excluded embedded picture track cannot win automatic selection", () => {
+  const bitmap = { id: "pgs", external: false, lang: "eng", autoSelectionEligible: false };
+  const text = {
+    id: "text",
+    external: true,
+    lang: "eng",
+    prepared: true,
+    autoSelectionEligible: true,
+  };
+  assert.equal(pickDesiredSubtitleTrack([bitmap, text], ["en"], true)?.id, "text");
+  assert.equal(desiredSubtitleIsEmbedded([bitmap], ["en"], true), false);
+});

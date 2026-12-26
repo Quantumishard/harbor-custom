@@ -1,7 +1,9 @@
 import { ArrowLeft, X } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
+import { TmdbNudge } from "@/components/nudge";
 import { CollectionCard } from "@/components/collection-card";
 import { HarborLoader } from "@/components/harbor-loader";
 import { COLLECTION_CATEGORIES, COLLECTIONS_CATALOG } from "@/lib/collections-catalog";
@@ -36,6 +38,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
   const [hits, setHits] = useState<CollectionHit[]>([]);
   const [page, setPage] = useState(0);
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const loadingRef = useRef(false);
   const queryEpoch = useRef(0);
@@ -54,19 +57,20 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
   const catFeed = useCategoryFeed({
     tmdbKey: settings.tmdbKey,
     category,
-    active: !searchActive && category !== "All",
+    active: !!settings.tmdbKey && !searchActive && category !== "All",
     excludeNames: curatedNames,
     stripSuffix,
   });
 
   useEffect(() => {
     queryEpoch.current += 1;
+    setFailed(false);
     setHits([]);
     setPage(0);
     setDone(!remoteQuery);
     setLoading(false);
     loadingRef.current = false;
-  }, [remoteQuery]);
+  }, [remoteQuery, searchActive, settings.tmdbKey]);
 
   useEffect(() => {
     const el = stickySentinelRef.current;
@@ -81,18 +85,20 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
   }, []);
 
   useEffect(() => {
-    if (done || !remoteQuery) return;
+    if (done || failed || !remoteQuery || !settings.tmdbKey) return;
+    let disposed = false;
+    let timer: number | undefined;
     const el = sentinelRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (!entries[0]?.isIntersecting || loadingRef.current) return;
+        if (disposed || !entries[0]?.isIntersecting || loadingRef.current) return;
         loadingRef.current = true;
         setLoading(true);
         const next = page + 1;
         const epoch = queryEpoch.current;
         const delay = searchActive && next === 1 ? 350 : 0;
-        const timer = window.setTimeout(() => {
+        timer = window.setTimeout(() => {
           if (queryEpoch.current !== epoch) return;
           tmdbSearchCollections(settings.tmdbKey, remoteQuery, next)
             .then(({ hits: batch, totalPages }) => {
@@ -113,7 +119,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
               });
             })
             .catch(() => {
-              if (queryEpoch.current === epoch) setDone(true);
+              if (queryEpoch.current === epoch) setFailed(true);
             })
             .finally(() => {
               if (queryEpoch.current !== epoch) return;
@@ -121,17 +127,23 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
               setLoading(false);
             });
         }, delay);
-        return () => window.clearTimeout(timer);
       },
       { rootMargin: "1200px 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, [remoteQuery, page, done, searchActive, settings.tmdbKey, curatedNames]);
+    return () => {
+      disposed = true;
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [remoteQuery, page, done, failed, searchActive, settings.tmdbKey, curatedNames]);
 
   return (
     <main ref={scrollRef} className="absolute inset-0 z-30 overflow-y-auto bg-canvas">
-      <div className="mx-auto flex w-full max-w-[1700px] flex-col px-12 pb-24">
+      <div
+        data-collections-page
+        className="mx-auto flex w-full max-w-[1700px] flex-col px-12 pb-24"
+      >
         <div data-tv-chrome-offset className="flex items-center gap-5 pt-24">
           {!layoutHasGlobalBack() && (
             <button
@@ -153,7 +165,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
         </div>
 
         <div ref={stickySentinelRef} aria-hidden className="h-px" />
-        <div className="sticky top-24 z-40 mt-8">
+        <div data-collections-filter className="sticky top-24 z-40 mt-8">
           <div
             className={`flex flex-wrap items-center gap-3 transition-all duration-300 ${
               stuck
@@ -192,7 +204,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
               )}
             </div>
             {!searchActive && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div data-collections-categories className="flex flex-wrap items-center gap-1.5">
                 {["All", ...COLLECTION_CATEGORIES].map((c) => (
                   <button
                     key={c}
@@ -203,6 +215,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
                         ? "bg-ink text-canvas"
                         : "bg-elevated/50 text-ink-muted ring-1 ring-edge-soft hover:bg-raised hover:text-ink"
                     }`}
+                    {...chosen(category === c)}
                   >
                     {t(c)}
                   </button>
@@ -239,7 +252,7 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
             </section>
           )}
 
-          {!searchActive && category !== "All" && (
+          {!searchActive && category !== "All" && settings.tmdbKey && (
             <section className="flex flex-col gap-5">
               <p className="text-[13px] text-ink-subtle">
                 {t("More {category}", { category: t(category) })}
@@ -261,7 +274,10 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
                   ))}
                 </div>
               )}
-              {!catFeed.done && <div ref={catFeed.sentinelRef} className="h-2" />}
+              {catFeed.failed && <CollectionRetry onRetry={catFeed.retry} />}
+              {!catFeed.failed && !catFeed.done && (
+                <div ref={catFeed.sentinelRef} className="h-2" />
+              )}
               {catFeed.loading && (
                 <div className="flex justify-center py-6">
                   <HarborLoader size="sm" />
@@ -279,7 +295,8 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
             </section>
           )}
 
-          {remoteQuery && (
+          {!settings.tmdbKey && <TmdbNudge required />}
+          {remoteQuery && settings.tmdbKey && (
             <section className="flex flex-col gap-5">
               <p className="text-[13px] text-ink-subtle">
                 {searchActive
@@ -302,7 +319,8 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
                   </div>
                 ))}
               </div>
-              {!done && <div ref={sentinelRef} className="h-2" />}
+              {failed && <CollectionRetry onRetry={() => setFailed(false)} />}
+              {!failed && !done && <div ref={sentinelRef} className="h-2" />}
               {loading && (
                 <div className="flex justify-center py-6">
                   <HarborLoader size="sm" />
@@ -319,5 +337,24 @@ export function CollectionsView({ active = true }: { active?: boolean } = {}) {
       </div>
       <BackToTop scrollRef={scrollRef} />
     </main>
+  );
+}
+
+function CollectionRetry({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-center gap-3 py-5 text-sm text-ink-muted"
+    >
+      <p>{t("collections.feed.error")}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="min-h-11 rounded-lg bg-elevated px-5 font-semibold text-ink hover:bg-elevated-hover"
+      >
+        {t("Retry")}
+      </button>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnchoredMenu } from "@/components/anchored-menu";
 import { HarborAccountDialog } from "@/views/account/harbor-account-dialog";
 import { ParentalPinModal } from "@/components/parental-pin-modal";
 import { verifyProfilePassword } from "@/lib/profile-password";
@@ -11,7 +11,8 @@ import { useAccountMenu } from "./use-account-menu";
 export function AccountMenuFloating() {
   const ctrl = useAccountMenu();
   const { setView } = useView();
-  const [anchor, setAnchor] = useState<AccountMenuAnchor>(null);
+  const [anchor, setAnchor] = useState<AccountMenuAnchor | null>(null);
+  const anchorRef = useMemo(() => ({ current: anchor }), [anchor]);
   const {
     menuOpen,
     setMenuOpen,
@@ -21,13 +22,12 @@ export function AccountMenuFloating() {
     activeProfile,
     authReturnFocus,
   } = ctrl;
-  const panelRef = ctrl.ref;
 
   useEffect(
     () =>
       subscribeAccountMenuOpen((a) => {
         authReturnFocus.current =
-          a?.opener ??
+          a.opener ??
           (document.activeElement instanceof HTMLElement ? document.activeElement : null);
         setAnchor(a);
         setMenuOpen(true);
@@ -35,42 +35,28 @@ export function AccountMenuFloating() {
     [authReturnFocus, setMenuOpen],
   );
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!panelRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen, setMenuOpen]);
-
-  const top = anchor ? Math.min(anchor.bottom + 8, window.innerHeight - 120) : 84;
-  const end = anchor ? Math.max(12, window.innerWidth - anchor.right) : 18;
+  const close = useCallback(() => setMenuOpen(false), [setMenuOpen]);
 
   return (
     <>
-      {menuOpen &&
-        createPortal(
-          <div ref={panelRef} className="fixed z-[160] w-64" style={{ top, insetInlineEnd: end }}>
-            <div className="relative">
-              <AccountMenuPanel
-                ctrl={ctrl}
-                positionClass="top-0 start-0 w-64"
-                showHeader
-                showSettings
-                onOpenSettings={() => setView("settings")}
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
+      <AnchoredMenu
+        anchorRef={anchorRef}
+        open={menuOpen}
+        onClose={close}
+        width={256}
+        align="end"
+        backdrop={false}
+      >
+        <div ref={ctrl.ref} className="flex min-h-0 flex-col">
+          <AccountMenuPanel
+            ctrl={ctrl}
+            positionClass="relative overflow-y-auto"
+            showHeader
+            showSettings
+            onOpenSettings={() => setView("settings")}
+          />
+        </div>
+      </AnchoredMenu>
       {ctrl.authOpen && (
         <HarborAccountDialog
           onClose={() => ctrl.setAuthOpen(false)}

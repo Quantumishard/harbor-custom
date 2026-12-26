@@ -103,6 +103,7 @@ import "./games-loading.css";
 import "./game-explore-polish.css";
 
 import { deferredGameView, GameVisited } from "./game-deferred";
+import { hideMissingBundledArt } from "./bundled-artwork";
 
 const ModsWorkspace = deferredGameView(async () => ({
   default: (await import("./mods-workspace")).ModsWorkspace,
@@ -897,7 +898,11 @@ function GamesViewContent({
           profile={profileId}
           active={active}
         >
-          <div ref={workspace} className={`games-workspace${libraryContext ? " is-library" : ""}`}>
+          <div
+            ref={workspace}
+            className={`games-workspace${libraryContext ? " is-library" : ""}`}
+            onErrorCapture={hideMissingBundledArt}
+          >
             <GameLibrarySidebar
               harborNavigationOpen={harborNavigationOpen}
               onHarborNavigationChange={onHarborNavigationChange}
@@ -921,7 +926,7 @@ function GamesViewContent({
               collections={personalCollections}
               openCollection={openPersonalCollection}
             />
-            <main className="games-view" ref={scroll} aria-label={t("nav.games")}>
+            <main data-catalog-page className="games-view" ref={scroll} aria-label={t("nav.games")}>
               {/* Keep each browse layer mounted so Back restores its exact card and scroll position. */}
               <div
                 key={"games-browser-v2:" + profileId}

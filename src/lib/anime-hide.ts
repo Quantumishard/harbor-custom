@@ -32,7 +32,7 @@ export function useHideAnimeSlides<T extends { meta: Meta }>(slides: T[]): T[] {
   );
 }
 
-export function useHideAnimeRows<T extends { metas: Meta[] }>(rows: T[]): T[] {
+export function useHideAnimeRows<T extends { metas: Meta[]; node?: unknown }>(rows: T[]): T[] {
   const on = useHideAnime();
   const version = useDetectedAnimeVersion();
   useEffect(() => {
@@ -43,6 +43,6 @@ export function useHideAnimeRows<T extends { metas: Meta[] }>(rows: T[]): T[] {
     if (!on) return rows;
     return rows
       .map((r) => ({ ...r, metas: r.metas.filter((m) => !metaLooksAnime(m)) }))
-      .filter((r) => r.metas.length > 0);
+      .filter((r) => r.node || r.metas.length > 0);
   }, [on, rows, version]);
 }

@@ -1,0 +1,104 @@
+/* The launch artwork shown before the app bundle runs. */
+
+.launch-poster-wall {
+  position: absolute;
+  inset: -22vh 0;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1vw;
+  opacity: 0.32;
+  -webkit-mask-image: radial-gradient(ellipse, transparent, black 76%);
+}
+
+.launch-poster-wall img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: cover;
+  border-radius: 1vw;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The browser can start decoding the arrival before the app bundle runs.
+     It plays once. Still copies of its last frame then take over, so only
+     the ship keeps moving until Harbor is ready. Keep the original mark for
+     reduced motion and custom launch artwork. */
+  html[data-harbor-webos] #harbor-boot > svg,
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::before,
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::after {
+    width: min(58vw, 640px);
+    height: min(21.75vw, 240px);
+    background: center / contain no-repeat;
+  }
+  html[data-harbor-webos] #harbor-boot > svg {
+    background-image: url("./harbor-intro.webp");
+    filter: none;
+    animation: launch-arrived 1ms 3.9s forwards;
+  }
+  html[data-harbor-webos] #harbor-boot > svg > g {
+    opacity: 0;
+  }
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::before,
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::after {
+    content: "";
+    position: absolute;
+    /* The app's reset clears an automatic margin once it loads. */
+    top: calc(50% - min(10.875vw, 120px));
+    left: calc(50% - min(29vw, 320px));
+    opacity: 0;
+    animation: launch-settled 1ms 3.9s forwards;
+  }
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::before {
+    background-image: url("./harbor-wordmark.webp");
+  }
+  html[data-harbor-webos] #harbor-boot:not([data-custom-art])::after {
+    background-image: url("./harbor-ship.webp");
+    transform-origin: 14% 56%;
+    animation:
+      launch-settled 1ms 3.9s forwards,
+      launch-bob 2.8s 3.9s ease-in-out infinite;
+  }
+  /* The flying copies have taken over (src/lib/boot-splash/tv-dock.ts). */
+  html[data-harbor-webos] #harbor-boot[data-docking]::before,
+  html[data-harbor-webos] #harbor-boot[data-docking]::after {
+    visibility: hidden;
+  }
+  @keyframes launch-arrived {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes launch-settled {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes launch-bob {
+    0%,
+    50%,
+    100% {
+      transform: none;
+    }
+    25% {
+      transform: translateY(-4px) rotate(-2deg);
+    }
+    75% {
+      transform: translateY(2px) rotate(2deg);
+    }
+  }
+  .launch-poster-wall {
+    animation: launch-wall-drift 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes launch-wall-drift {
+  from {
+    transform: translateY(12vh);
+  }
+  to {
+    transform: translateY(-12vh);
+  }
+}

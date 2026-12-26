@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Lock, Pencil, Plus, RefreshCw, Tv } from "lucide-react";
+import { avatarLetters } from "@/lib/avatar-letters";
 import { useT } from "@/lib/i18n";
 import { loadNuvioState, isNuvioSignedIn } from "@/lib/nuvio/nuvio-client";
 import {
@@ -190,7 +191,7 @@ export function NuvioProfilesTab() {
                           />
                         ) : (
                           <div
-                            className="flex h-full w-full items-center justify-center text-xl font-bold uppercase text-white"
+                            className={`flex h-full w-full items-center justify-center text-xl font-bold uppercase ${avatarLetters(color)}`}
                             style={{ backgroundColor: color }}
                           >
                             {p.name.slice(0, 2) || "P"}

@@ -1,24 +1,26 @@
+import { useT } from "@/lib/i18n";
+import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { Check, Gauge, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { PlayerSrc } from "@/lib/view";
 import { switchMediaServerQuality } from "@/lib/media-server/playback";
 import { MEDIA_SERVER_QUALITIES } from "@/lib/media-server/quality";
 import type { MediaServerQuality } from "@/lib/media-server/types";
+import { PlayerMenuKeys } from "@/components/player/menu-keys";
 import { Tooltip } from "@/components/player/transport/tooltip";
 
 export function HomeServerQualityControl({
   src,
-  positionMs,
   playing,
   theme,
   replace,
 }: {
   src: PlayerSrc;
-  positionMs: number;
   playing: boolean;
   theme: "default" | "stremio";
   replace: (next: PlayerSrc) => void;
 }) {
+  const t = useT();
   const context = src.homeServer;
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState("");
@@ -39,10 +41,13 @@ export function HomeServerQualityControl({
     setSwitching(true);
     setError("");
     try {
+      const positionMs = Math.max(0, getPlaybackPosition() * 1000);
       replace(await switchMediaServerQuality({ src, quality, positionMs, playing }));
     } catch (cause) {
       setError(
-        `${cause instanceof Error ? cause.message : String(cause)} Original quality remains available.`,
+        t("{error} Original quality remains available.", {
+          error: cause instanceof Error ? cause.message : String(cause),
+        }),
       );
     } finally {
       setSwitching(false);
@@ -50,7 +55,10 @@ export function HomeServerQualityControl({
   };
 
   const label =
-    MEDIA_SERVER_QUALITIES.find((quality) => quality.id === context.quality)?.label ?? "Original";
+    context.quality === "original"
+      ? t("Original")
+      : (MEDIA_SERVER_QUALITIES.find((quality) => quality.id === context.quality)?.label ??
+        t("Original"));
   return (
     <div
       ref={wrap}
@@ -58,9 +66,13 @@ export function HomeServerQualityControl({
       onClick={(event) => event.stopPropagation()}
     >
       {open && (
-        <div className="absolute bottom-[calc(100%+12px)] left-1/2 w-56 max-w-[calc(100vw-32px)] -translate-x-1/2 animate-menu-pop overflow-hidden rounded-md bg-elevated p-1.5 text-ink shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]">
+        <div
+          data-tv-focus-scope
+          className="absolute bottom-[calc(100%+12px)] left-1/2 w-56 max-w-[calc(100vw-32px)] -translate-x-1/2 animate-menu-pop overflow-hidden rounded-md bg-elevated p-1.5 text-ink shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+        >
+          <PlayerMenuKeys onClose={() => setOpen(false)} />
           <div className="px-3 pb-2 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Home server quality
+            {t("Home server quality")}
           </div>
           {MEDIA_SERVER_QUALITIES.map((quality) => {
             const active = quality.id === context.quality;
@@ -73,19 +85,19 @@ export function HomeServerQualityControl({
                   setOpen(false);
                   void switchQuality(quality.id);
                 }}
-                className={`flex h-9 w-full items-center justify-between rounded px-3 text-start text-[12.5px] transition-colors ${active ? "bg-accent text-white" : "text-ink-muted hover:bg-white/10 hover:text-ink"}`}
+                className={`flex h-9 w-full items-center justify-between rounded px-3 text-start text-[12.5px] transition-colors ${active ? "bg-accent text-on-accent" : "text-ink-muted hover:bg-white/10 hover:text-ink"}`}
               >
-                <span>{quality.label}</span>
+                <span>{quality.id === "original" ? t("Original") : quality.label}</span>
                 {active && <Check size={14} />}
               </button>
             );
           })}
         </div>
       )}
-      <Tooltip label={`Home server quality · ${label}`}>
+      <Tooltip label={t("Home server quality · {label}", { label })}>
         <button
           type="button"
-          aria-label={`Home server quality: ${label}`}
+          aria-label={t("Home server quality: {label}", { label })}
           aria-haspopup="menu"
           aria-expanded={open}
           disabled={switching}

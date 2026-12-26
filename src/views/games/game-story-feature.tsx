@@ -78,7 +78,7 @@ export function GameStoryFeature({
   });
   const more = () => {
     if (row.loaded && !row.busy && !row.failed && row.nextOffset !== null)
-      void row.more(row.games.length + 12);
+      return row.more(row.games.length + 12);
   };
   return (
     <section className="games-section games-inset games-connected-shelf" ref={root}>

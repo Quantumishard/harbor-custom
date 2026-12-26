@@ -37,7 +37,6 @@ const catalog08: Record<string, string> = {
   "Sleep timer": "Timer di sospensione",
   "Sleep timer in the top bar": "Timer di sospensione nella barra superiore",
   Slice: "Sezione",
-  "Slice of Life": "Slice of Life",
   "Slide {n}": "Diapositiva {n}",
   Slider: "Cursore",
   "Slightly lighter than background.": "Leggermente più chiaro dello sfondo.",
@@ -78,7 +77,6 @@ const catalog08: Record<string, string> = {
   Social: "Social",
   "Social links": "Link social",
   Socials: "Social",
-  "Soft (Reinhard)": "Morbido (Reinhard)",
   "Soft blur with a floating pill.": "Sfocatura morbida con un pulsante fluttuante.",
   "Soft grey": "Grigio tenue",
   "Soft halo around the text. Cleanest on most content.":
@@ -104,8 +102,6 @@ const catalog08: Record<string, string> = {
   "Something went wrong on the way there.": "Qualcosa è andato storto durante il percorso.",
   "Something went wrong reaching Harbor. Check your connection and try again.":
     "Si è verificato un errore nel contattare Harbor. Controlla la connessione e riprova.",
-  "Something went wrong reaching the ranking feed.":
-    "Si è verificato un errore nel recuperare il feed della classifica.",
   "Something went wrong.": "Qualcosa è andato storto.",
   Song: "Brano",
   "Song ID provider": "Provider di identificazione dei brani",
@@ -123,14 +119,12 @@ const catalog08: Record<string, string> = {
   Sorting: "Ordinamento",
   "Sound effects": "Effetti sonori",
   "Sound effects volume": "Volume degli effetti sonori",
-  "Sound on": "Audio attivo",
   "Sound pack: {name}": "Pacchetto audio: {name}",
   "Sound profile": "Profilo audio",
   "Sound style": "Stile audio",
   Source: "Fonte",
   "Source added": "Fonte aggiunta",
   "Source code": "Codice sorgente",
-  "Source extension": "Estensione della fonte",
   "Source filter": "Filtro fonti",
   "Source name": "Nome della fonte",
   "Source overview": "Panoramica della fonte",
@@ -139,7 +133,6 @@ const catalog08: Record<string, string> = {
   "Source:": "Fonte:",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
     "Codice sorgente: {code}. Circa 200 righe di JavaScript, senza dipendenze. Leggilo prima della distribuzione se vuoi sapere cosa viene eseguito.",
-  Sources: "Fonti",
   "Sources & library": "Fonti e libreria",
   "Sources Harbor flagged as broken. Clear to give them another chance.":
     "Fonti che Harbor ha contrassegnato come non funzionanti. Cancella l'elenco per dare loro un'altra possibilità.",
@@ -159,11 +152,9 @@ const catalog08: Record<string, string> = {
   "Spaces: 2": "Spazi: 2",
   "Spaghetti Westerns": "Western all'italiana",
   Spain: "Spagna",
-  Spanish: "Spagnolo",
   "Spanish (Latin America)": "Spagnolo (America Latina)",
   "Spanish cinema": "Cinema spagnolo",
   "Spanish-Language": "In lingua spagnola",
-  Special: "Speciale",
   Specials: "Speciali",
   Speech: "Voce",
   Speed: "Velocità",
@@ -181,18 +172,13 @@ const catalog08: Record<string, string> = {
     "Avvia un piccolo server sul piano gratuito Workers di Cloudflare. Resta online per sempre, o finché non lo arresti. Gli amici si collegano tramite URL.",
   "Spirit Award": "Premio Spirit",
   "Spirit Awards": "Premi Spirit",
-  "Split the borrowed amount equally": "Dividere equamente la somma presa in prestito",
-  "Spoiler — Click": "Spoiler - Fai clic",
-  "Spoiler — Click to reveal": "Spoiler - Fai clic per mostrare",
   Spoilers: "Spoiler",
   "Spoilers (blur)": "Spoiler (sfocati)",
   "Spooky Season": "Stagione da brividi",
-  Sports: "Sport",
   "Sports & live TV": "Sport e TV in diretta",
   Spotify: "Spotify",
   Spotlight: "In evidenza",
   "Spotlight {n}": "In evidenza {n}",
-  "Spotlighted at the show": "In evidenza all'evento",
   "Spring Awakening": "Risveglio di primavera",
   Square: "Quadrato",
   "Square looks best": "Il formato quadrato rende meglio",
@@ -201,12 +187,10 @@ const catalog08: Record<string, string> = {
   "Square play button": "Pulsante Riproduci quadrato",
   Stable: "Stabile",
   "Stable selectors": "Selettori stabili",
-  Stance: "Orientamento",
   "Standalone guide source to attach to existing playlists.":
     "Fonte guida autonoma da associare a playlist esistenti.",
   "Starring a Favorite": "Con un preferito nel cast",
   Start: "Avvia",
-  "Start Over": "Ricomincia",
   "Start Reading": "Inizia a leggere",
   "Start Watching": "Inizia a guardare",
   "Start a new room": "Crea una nuova stanza",
@@ -242,27 +226,22 @@ const catalog08: Record<string, string> = {
   "Start with a template": "Inizia da un modello",
   "Start with subtitles off": "Avvia con i sottotitoli disattivati",
   "Start with these {count}": "Inizia con questi {count}",
-  "Started at {time}": "Avviato alle {time}",
   Starters: "Per iniziare",
   Starting: "Avvio",
-  "Starting a probation period": "Iniziare un periodo di prova",
   "Starting or joining a room. It has to happen on the device that is playing.":
     "Avvio o accesso a una stanza. Deve avvenire sul dispositivo in riproduzione.",
   "Starting…": "Avvio…",
   "Starts at": "Inizia alle",
   "Startup & default": "Avvio e impostazioni predefinite",
-  Statistics: "Statistiche",
   "Statistics not available yet.": "Statistiche non ancora disponibili.",
   Stats: "Statistiche",
   "Stats overlay": "Riquadro statistiche",
-  Status: "Stato",
   Stay: "Resta",
   "Stay in fullscreen after closing the player":
     "Resta a schermo intero dopo la chiusura del lettore",
   "Stay in party": "Resta nel party",
   "Stay on one source for a season": "Mantieni la stessa fonte per una stagione",
   "Stays signed in on this device only.": "L'accesso resta attivo solo su questo dispositivo.",
-  "Steady popularity across TMDB right now.": "Popolarità costante su TMDB in questo momento.",
   Steals: "Palle rubate",
   "Steer your Top Picks and hero toward what you love, and hide what you don't.":
     "Orienta le tue Scelte migliori e il contenuto principale verso ciò che ami, nascondendo quello che non ti piace.",
@@ -285,14 +264,12 @@ const catalog08: Record<string, string> = {
   "Steps to reproduce": "Passaggi per riprodurre il problema",
   "Stick and timing": "Posizione e temporizzazione",
   "Still done on the TV": "Si fa comunque sulla TV",
-  "Still loading?": "Caricamento ancora in corso?",
   "Still looking. Some torrents take a minute to find their first peer.":
     "La ricerca continua. Alcuni torrent impiegano un minuto per trovare il primo peer.",
   "Still off": "Ancora disattivato",
   "Still searching {count} more…": "Ricerca di altri {count}…",
   "Still watching?": "Stai ancora guardando?",
   "Still {n}": "Ancora {n}",
-  Stills: "Fotogrammi",
   "Stoner Auteur": "Autore stoner",
   Stop: "Interrompi",
   "Stop ({n})": "Interrompi ({n})",
@@ -330,8 +307,6 @@ const catalog08: Record<string, string> = {
     "Salvata come fonte EPG autonoma. Non viene caricato alcun canale per le voci solo EPG; restano qui per essere associate in futuro a playlist esistenti.",
   "Stored locally on this device. Credentials never leave your machine. If a channel fails to play, your provider may rate-limit shared accounts: refresh the playlist or check with them.":
     "Salvato localmente su questo dispositivo. Le credenziali non lasciano mai il dispositivo. Se un canale non viene riprodotto, il provider potrebbe limitare la frequenza degli account condivisi: aggiorna la playlist o contattalo.",
-  "Stories that reward your attention before the day gets loud.":
-    "Storie che premiano la tua attenzione prima che la giornata si faccia frenetica.",
   "Stories you love": "Storie che ami",
   "Straight into the apps you already pay for.":
     "Direttamente nelle app per cui hai già un abbonamento.",
@@ -366,9 +341,7 @@ const catalog08: Record<string, string> = {
   "Streaming catalogs (Netflix, Disney+, etc.)": "Cataloghi di streaming (Netflix, Disney+, ecc.)",
   "Streaming now": "Ora in streaming",
   "Streaming quality": "Qualità dello streaming",
-  "Streaming server": "Server di streaming",
   "Streaming services on the TV": "Servizi di streaming sulla TV",
-  "Streaming sources": "Fonti di streaming",
   Streams: "Stream",
   "Streams from peers": "Stream dai peer",
   "Streams in these languages rank first. Toggle below to drop everything else.":
@@ -406,14 +379,12 @@ const catalog08: Record<string, string> = {
   Strict: "Rigorosi",
   "Strict filters dropped everything": "I filtri rigorosi hanno escluso tutto",
   Strikeouts: "Eliminazioni al piatto",
-  Strikes: "Strike",
   Strikethrough: "Barrato",
   "Strips the source list back to name and size.":
     "Riduce l'elenco delle fonti a nome e dimensione.",
   Strong: "Forte",
   "Strong desktops with a dedicated graphics card": "Desktop potenti con scheda grafica dedicata",
   Structured: "Strutturato",
-  Studio: "Studio",
   "Stunts & Spies": "Acrobazie e spie",
   "Style name": "Nome dello stile",
   "Style the timeline at the bottom of the player. Swap the dot for a sticker, change the bar height, recolor it. Settings live-preview right here.":
@@ -455,7 +426,6 @@ const catalog08: Record<string, string> = {
   "Subtitle delay −0.1s": "Anticipa i sottotitoli di 0,1 s",
   "Subtitle details": "Dettagli dei sottotitoli",
   "Subtitle font size": "Dimensione del carattere dei sottotitoli",
-  "Subtitle indicator dot": "Punto indicatore dei sottotitoli",
   "Subtitle language order": "Ordine delle lingue dei sottotitoli",
   "Subtitle languages": "Lingue dei sottotitoli",
   "Subtitle languages & autoload": "Lingue e caricamento automatico dei sottotitoli",
@@ -495,8 +465,6 @@ const catalog08: Record<string, string> = {
   "Suggest another": "Suggeriscine un'altra",
   Suggested: "Consigliato",
   "Suggestion sent": "Suggerimento inviato",
-  "Sum borrowed plus earned interest": "Il capitale iniziale più gli interessi maturati",
-  Summary: "Riepilogo",
   "Summary needs at least 6 characters": "Il riepilogo deve contenere almeno 6 caratteri",
   "Summer Blockbusters": "Campioni d'incassi estivi",
   Sun: "Dom",
@@ -534,9 +502,6 @@ const catalog08: Record<string, string> = {
     "Se preferisci scegliere personalmente la fonte, seleziona Manuale nelle Impostazioni.",
   "Switch to channel list (hide program guide)":
     "Passa all'elenco dei canali (nascondi la guida programmi)",
-  "Switch to program guide": "Passa alla guida programmi",
-  "Switch to sharing? This profile will use {name}'s library, watchlist and addons. Its own data is kept but hidden until you switch back.":
-    "Passare alla condivisione? Questo profilo userà la raccolta, la Lista e gli Add-on di {name}. I suoi dati resteranno salvati, ma saranno nascosti finché non tornerai a usarlo.",
   "Switch to this playlist first": "Passa prima a questa playlist",
   "Switch to {name}": "Passa a {name}",
   "Switch to {name}: {why}": "Passa a {name}: {why}",
@@ -573,7 +538,6 @@ const catalog08: Record<string, string> = {
   Synced: "Sincronizzato",
   "Synced addons": "Add-on sincronizzati",
   "Synced to Trakt": "Sincronizzato con Trakt",
-  "Synced: on": "Sincronizzazione: attiva",
   "Synchronizes playback state between participants in the same room.":
     "Sincronizza lo stato di riproduzione tra i partecipanti nella stessa stanza.",
   "Syncing Trakt…": "Sincronizzazione con Trakt…",
@@ -595,11 +559,9 @@ const catalog08: Record<string, string> = {
   "TAAF (detail logo)": "TAAF (logo nei dettagli)",
   TBD: "Da definire",
   "THEN notify on": "POI notifica su",
-  TMDB: "TMDB",
   "TMDB API key": "Chiave API TMDB",
   "TMDB API key (v3)": "Chiave API TMDB (v3)",
   "TMDB API key, v3 auth": "Chiave API TMDB, autenticazione v3",
-  "TMDB Rating": "Valutazione TMDB",
   "TMDB asks for an app URL when you create the key. Put any URL at all, like https://harbor.app. The only thing you need back is the API key.":
     "Quando crei la chiave, TMDB richiede l'URL di un'app. Inserisci un URL qualsiasi, ad esempio https://harbor.app. Ti servirà solo la chiave API.",
   "TMDB asks what the key is for. Choose Yes, this is for my own personal use only.":
@@ -618,8 +580,6 @@ const catalog08: Record<string, string> = {
     "TMDB non segnala uscite rilevanti per questo mese e questa regione.",
   "TMDB is aboard.": "TMDB è a bordo.",
   "TMDB is connected. Your TV has it.": "TMDB è connesso. È disponibile sulla tua TV.",
-  "TMDB is temporarily unavailable, so these results may be incomplete.":
-    "TMDB è temporaneamente non disponibile, quindi questi risultati potrebbero essere incompleti.",
   "TMDB is temporarily unavailable. Try your search again shortly.":
     "TMDB è temporaneamente non disponibile. Riprova a cercare tra poco.",
   "TMDB may show a captcha while you register. Complete it to carry on.":
@@ -659,7 +619,6 @@ const catalog08: Record<string, string> = {
   Taiwanese: "Taiwanese",
   "Take the short API Key at the very bottom, not the long API Read Access Token above it.":
     "Prendi la chiave API breve in fondo alla pagina, non il lungo API Read Access Token più in alto.",
-  Taken: "Già in uso",
   "Takes about 10 seconds.": "Richiede circa 10 secondi.",
   Tamil: "Tamil",
   Tap: "Tocca",
@@ -702,9 +661,7 @@ const catalog08: Record<string, string> = {
   "Telegram sends through a bot you create. You need two things: a":
     "Telegram invia tramite un bot creato da te. Ti servono due cose: un",
   "Telesync rip": "Rip telesync",
-  "Television Award": "Premio televisivo",
   "Television's finest": "Il meglio della televisione",
-  "Telling your boss you're quitting": "Comunicare al tuo responsabile che ti dimetti",
   Template: "Modello",
   "Temporary files": "File temporanei",
   "Tennis tournaments": "Tornei di tennis",
@@ -742,7 +699,6 @@ const catalog08: Record<string, string> = {
     "Harbor è in rete ma non risponde, quindi non può essere controllato.",
   "That SVG is {size} (max 512 KB). Optimize it at svgomg or save it smaller and try again.":
     "Questo SVG pesa {size} (massimo 512 KB). Ottimizzalo con svgomg oppure salvalo con dimensioni inferiori e riprova.",
-  "That code has expired": "Il codice è scaduto",
   "That code is no longer valid. Look at your TV for a new one.":
     "Il codice non è più valido. Guarda la TV per trovarne uno nuovo.",
   "That config is not valid. Check baseUrl, popularPath, list, chapters, and pages.":
@@ -789,7 +745,6 @@ const catalog08: Record<string, string> = {
   "That's every TVDB list we could find.": "Queste sono tutte le liste TVDB che abbiamo trovato.",
   "That's every TVDB list we could reach. Some are unavailable right now.":
     "Queste sono tutte le liste TVDB che siamo riusciti a raggiungere. Alcune non sono disponibili al momento.",
-  "That's every collection TMDB knows about.": "Queste sono tutte le raccolte note a TMDB.",
   "That's every shared collection right now.":
     "Queste sono tutte le raccolte condivise al momento.",
   "That's every {category} collection we could find.":
@@ -841,7 +796,6 @@ const catalog08: Record<string, string> = {
   "The addon didn't tell us anything about this file's resolution or source. It could be anything from 4K Blu-ray to a phone capture. Pick a labeled stream if one exists.":
     "L'Add-on non ha fornito informazioni sulla risoluzione o sulla fonte del file. Potrebbe essere qualsiasi cosa, da un Blu-ray 4K a una ripresa effettuata con un telefono. Se disponibile, scegli uno stream con un'etichetta.",
   "The all-time greats": "I più grandi di sempre",
-  "The anime adaptation covers ": "L'adattamento anime copre ",
   "The anime adaptation ends at this chapter": "L'adattamento anime termina a questo capitolo",
   "The anime adaptation runs through ": "L'adattamento anime arriva fino a ",
   "The anime adaptation starts at ": "L'adattamento anime inizia da ",
@@ -852,7 +806,6 @@ const catalog08: Record<string, string> = {
   "The badge that appears over the player when an episode syncs to your tracker.":
     "Il badge che appare sopra il player quando un Episodio viene sincronizzato con il tracker.",
   "The balanced default.": "L'impostazione predefinita bilanciata.",
-  "The bank's quarterly profit": "L'utile trimestrale della banca",
   "The best {genre} {media}, layered by mood. Browse trending, dive into a director's run, sort by decade, find quiet gems.":
     "Il meglio di {genre} tra i {media}, organizzato per atmosfera. Scopri le tendenze, esplora la filmografia di un regista, ordina per decennio e trova perle nascoste.",
   "The button set your layout is built on. Your customizations are kept separately for each style.":
@@ -862,8 +815,6 @@ const catalog08: Record<string, string> = {
   "The code from sign up": "Il codice ricevuto alla registrazione",
   "The collection shows up as its own row you can reorder or hide from that page.":
     "La raccolta appare come una sezione separata che puoi riordinare o nascondere da quella pagina.",
-  "The comics industry's highest honor": "Il più prestigioso riconoscimento del mondo del fumetto",
-  "The cost of borrowing per year": "Il costo annuo del denaro preso in prestito",
   "The credentials in the URL are wrong. Edit the playlist and double check the username and password against what your provider sent.":
     "Le credenziali nell'URL sono errate. Modifica la playlist e verifica che nome utente e password corrispondano a quelli inviati dal provider.",
   "The critics' cut": "La versione dei critici",
@@ -873,8 +824,6 @@ const catalog08: Record<string, string> = {
   "The draw is not published yet.": "Il tabellone non è ancora stato pubblicato.",
   "The eBook download was canceled.": "Il download dell'eBook è stato annullato.",
   "The eBook export was canceled.": "L'esportazione dell'eBook è stata annullata.",
-  'The economy has "inflation". What\'s happening?':
-    "Nell'economia c'è inflazione. Che cosa sta succedendo?",
   "The editor is a working copy of the player. Click any control on it to move, resize, restyle or hide that control.":
     "L'editor è una copia interattiva del player. Fai clic su un controllo per spostarlo, ridimensionarlo, cambiarne lo stile o nasconderlo.",
   "The end time has to be after the start.":
@@ -885,7 +834,6 @@ const catalog08: Record<string, string> = {
     "L'opzione avanzata per utenti esperti. Un'opzione mpv per riga nel formato key=value, esattamente come in mpv.conf. Queste opzioni vengono applicate per ultime, quindi hanno la precedenza su tutte le impostazioni precedenti. Harbor ignora ciò che non riesce a leggere, perciò un errore di battitura non interromperà la riproduzione. Riavvia la riproduzione per applicarle.",
   "The free tier is $0 for personal use. Just pick the first option, no payment needed.":
     "Il piano gratuito costa $0 per uso personale. Scegli la prima opzione, non è richiesto alcun pagamento.",
-  "The full annual amount upfront": "L'intero importo annuo in anticipo",
   "The generated audio could not be played": "Impossibile riprodurre l'audio generato",
   "The highlighted tag shows its name and class.":
     "Il tag evidenziato mostra il proprio nome e la propria classe.",
@@ -895,16 +843,12 @@ const catalog08: Record<string, string> = {
     "L'host non ha risposto. L'URL potrebbe essere scaduto (molti provider cambiano dominio), il server potrebbe non essere disponibile oppure la rete potrebbe bloccarlo. Contatta il provider per un URL aggiornato.",
   "The host starts playback for the whole room.":
     "L'host avvia la riproduzione per tutta la stanza.",
-  "The hourly rate": "La paga oraria",
-  "The key is saved on this device only.": "La chiave viene salvata solo su questo dispositivo.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "L'etichetta indica una qualità alta (1080p / 4K), ma non corrisponde alle dimensioni previste del file o al periodo di uscita. Spesso è un CAM o TS con un'altra etichetta. Prova uno stream Theater Capture o controlla la lista delle fonti prima di procedere.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
     "La lingua in cui TMDB fornisce i testi di Serie e Film. È distinta dalla lingua dell'interfaccia selezionata sopra.",
   "The languages above all obey your preferred subtitle language order, which lives in the Languages page.":
     "Le lingue qui sopra rispettano tutte l'ordine delle lingue preferite per i Sottotitoli, impostato nella pagina Lingue.",
-  "The lighter fill showing how much is buffered or downloaded ahead. It hides automatically once a stream is fully cached (green dot).":
-    "Il riempimento più chiaro indica quanto contenuto è stato precaricato o scaricato in anticipo. Scompare automaticamente quando lo stream è interamente nella cache (punto verde).",
   "The link to your TV": "Il link alla tua TV",
   "The little 4K · HDR · codec · audio chips that ride along each stream in the play picker.":
     "I piccoli badge 4K · HDR · codec · audio che accompagnano ogni stream nel selettore di riproduzione.",
@@ -940,7 +884,6 @@ const catalog08: Record<string, string> = {
   "The pointer your right stick moves around Harbor. Pick a shape or use your own image.":
     "Il puntatore che muovi in Harbor con la levetta destra. Scegli una forma o usa un'immagine personalizzata.",
   "The practical default.": "La scelta predefinita più pratica.",
-  "The price drops by half": "Il prezzo si dimezza",
   "The primary manages profiles and can't be deleted. Transfer it here to delete the old one.":
     "Il profilo principale gestisce gli altri profili e non può essere eliminato. Trasferiscilo qui per eliminare quello precedente.",
   "The provider refused the request. The link is likely expired, region locked, or out of quota.":
@@ -957,13 +900,10 @@ const catalog08: Record<string, string> = {
   "The real footage": "Le riprese reali",
   "The resolution Harbor downloads for each image when you export a title's metadata next to the file on disk.":
     "La risoluzione usata da Harbor per scaricare ogni immagine quando esporti i metadati di un titolo accanto al file sul disco.",
-  "The same as gross": "Lo stesso importo della retribuzione lorda",
   "The same camera pan on each setting. The lit lane is what you get right now.":
     "La stessa panoramica con ogni impostazione. La corsia illuminata mostra il risultato attuale.",
   "The series that make the rest of the night disappear.":
     "Le serie che fanno sparire il resto della serata.",
-  "The server URL, username, or password is wrong. Edit the playlist and re-check the credentials your provider sent.":
-    "L'URL del server, il nome utente o la password non sono corretti. Modifica la playlist e ricontrolla le credenziali inviate dal provider.",
   "The server answered with status {status}. Is that a streaming server?":
     "Il server ha risposto con il codice di stato {status}. È un server di streaming?",
   "The server could not load that repository":
@@ -984,12 +924,10 @@ const catalog08: Record<string, string> = {
     "La struttura dell'intera pagina Home. Le opzioni qui sotto regolano le righe al suo interno.",
   "The ship is sailing away. Thanks for watching with Harbor, it's time to listen to your grown-ups.":
     "La nave sta salpando. Grazie per aver guardato con Harbor: ora è il momento di ascoltare i grandi.",
-  "The signing bonus from year one": "Un premio alla firma previsto nel primo anno",
   "The source responded but the stream would not open. Try a different one.":
     "La fonte ha risposto, ma non è stato possibile aprire lo stream. Provane un'altra.",
   "The source returned a bad response for this manga. It may be temporary, or the title may have moved. Try another source, or head back and pick something else.":
     "La fonte ha restituito una risposta non valida per questo manga. Potrebbe essere un problema temporaneo oppure il titolo potrebbe essere stato spostato. Prova un'altra fonte oppure torna indietro e scegli qualcos'altro.",
-  "The standard year-end bonus": "Un normale premio di fine anno",
   "The stronger fix when streams refuse to load. Cached stream files and the DHT cache are removed, so the next stream starts from scratch.":
     "La soluzione più efficace quando gli stream non si caricano. I file degli stream memorizzati nella cache e la cache DHT vengono rimossi, così lo stream successivo riparte da zero.",
   "The test calls": "Le chiamate di test",
@@ -1001,7 +939,6 @@ const catalog08: Record<string, string> = {
     "La differenza di sincronizzazione era troppo grande per correggerla in sicurezza. Prova un altro sottotitolo.",
   "The title shown at the top of the player.":
     "Il titolo mostrato nella parte superiore del lettore.",
-  "The total revenue": "Il fatturato totale",
   "The two clock labels are ordinary controls. Move or hide either of them in the layout editor.":
     "Le due indicazioni dell'ora sono normali controlli. Spostale o nascondile nell'editor del layout.",
   "The web build can't run mpv, the trickplay generator, the local bandwidth probe, or your own Cloudflare relay. If you want HDR passthrough, TrueHD or DTS-HD audio, and smoother seeking, grab the desktop app.":
@@ -1020,7 +957,6 @@ const catalog08: Record<string, string> = {
   "Theme cheat sheet": "Guida rapida ai temi",
   "Theme name": "Nome del tema",
   "Theme on the TV": "Tema sulla TV",
-  "Theme preset": "Tema predefinito",
   "Theme studio": "Studio dei temi",
   "Themes and lists": "Temi e liste",
   "Themes you imported or built.": "Temi che hai importato o creato.",
@@ -1075,7 +1011,6 @@ const catalog08: Record<string, string> = {
     "Questa versione non può ancora sincronizzare le impostazioni della TV con l'account. Tutto ciò che trovi in questa pagina viene salvato su questo computer e sarà sincronizzato non appena verranno abilitate le relative sezioni.",
   "This catalog came back empty. Try another one, or check the addon in Settings.":
     "Questo catalogo non contiene risultati. Provane un altro o controlla l'Add-on nelle Impostazioni.",
-  "This channel isn't responding": "Questo canale non risponde",
   "This chapter could not be loaded from this source.":
     "Impossibile caricare questo capitolo da questa fonte.",
   "This chapter could not be loaded.": "Impossibile caricare questo capitolo.",
@@ -1100,8 +1035,6 @@ const catalog08: Record<string, string> = {
     "Questo file è contrassegnato come non riproducibile sul web. Prova il backend mpv nelle Impostazioni o scegli un altro stream.",
   'This file is in OneDrive. If "Files On-Demand" is on, the file is a cloud placeholder until it\'s downloaded. Right-click it in Explorer and pick':
     'Questo file si trova in OneDrive. Se "File su richiesta" è attivo, il file resta un segnaposto nel cloud finché non viene scaricato. Fai clic destro sul file in Esplora file e scegli',
-  "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
-    "Questo file ripristina le {n} voci salvate e sostituisce solo le parti corrispondenti della configurazione. Tutto ciò che non contiene resta esattamente com'è.",
   "This font did not load. Remove it and upload it again.":
     "Impossibile caricare questo font. Rimuovilo e caricalo di nuovo.",
   "This game couldn't load right now.": "Impossibile caricare questo gioco al momento.",
@@ -1125,10 +1058,7 @@ const catalog08: Record<string, string> = {
   "This is a metadata-based release estimate, not a measured timing score.":
     "Questa è una stima della data di uscita basata sui metadati, non un punteggio di sincronizzazione misurato.",
   "This is how a subtitle will look.": "Ecco come apparirà un sottotitolo.",
-  "This is how your subtitles will look.": "Ecco come appariranno i tuoi sottotitoli.",
   "This is in your local library": "È nella tua libreria locale",
-  "This is the only time you'll see it. If you ever forget your password, this code is the only way back into your account. Store it somewhere safe.":
-    "Questa è l'unica volta in cui lo vedrai. Se dimentichi la password, questo codice sarà l'unico modo per recuperare l'accesso al tuo account. Conservalo in un luogo sicuro.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Questo è l'unico modo per recuperare l'accesso all'account se dimentichi la password. Viene mostrato una sola volta.",
   "This is the part people get stuck on. None of it is checked and nothing is billed. Give the app any name, any URL, pick a type of use, and write a sentence for the summary. The contact fields can be anything real enough to look sensible. Tick the agreement and press Subscribe.":
@@ -1174,20 +1104,14 @@ const catalog08: Record<string, string> = {
     "Questa operazione sostituisce la configurazione attuale di Harbor, inclusi tema, layout della Home, impostazioni, Add-on, profili e altro, con le {n} voci salvate nel file. L'accesso a Stremio resta invariato. Al termine, Harbor si ricarica.",
   "This repository lists no eBook extensions.":
     "Questo repository non contiene estensioni per eBook.",
-  "This repository lists no plugins.": "Questo repository non contiene plugin.",
   "This score only appears on cards.": "Questo punteggio appare solo sulle schede.",
   "This screen stopped. Going back to Home usually clears it.":
     "Questa schermata si è bloccata. Di solito basta tornare alla Home per risolvere.",
-  "This section depends on the addon": "Questa sezione dipende dall'Add-on",
-  "This section relies on TMDB discovery features.":
-    "Questa sezione usa le funzioni di scoperta di TMDB.",
   "This server is too old to add repos from Harbor":
     "Questo server è troppo vecchio per aggiungere repository da Harbor",
   "This server lists no extensions": "Questo server non contiene estensioni",
   "This server needs a username and password": "Questo server richiede nome utente e password",
   "This server responded but is not supported": "Il server ha risposto, ma non è supportato",
-  "This session cannot refresh its token. Sign out and back in, or the TV will never see these changes.":
-    "Questa sessione non può aggiornare il proprio token. Esci e accedi di nuovo, altrimenti la TV non vedrà mai queste modifiche.",
   "This sets the interface, metadata, subtitle, and audio languages to match.":
     "Imposta la stessa lingua per interfaccia, metadati, sottotitoli e audio.",
   "This show": "Questa serie",
@@ -1216,7 +1140,6 @@ const catalog08: Record<string, string> = {
     "Questo sottotitolo sembra riferirsi a un montaggio diverso. Prova un'altra corrispondenza.",
   "This subtitle looks like a different version of the video.":
     "Questo sottotitolo sembra appartenere a una versione diversa del video.",
-  "This thread is locked.": "Questa discussione è bloccata.",
   "This title would not open": "Impossibile aprire questo titolo",
   "This trailer plays on YouTube.": "Questo trailer viene riprodotto su YouTube.",
   "This user has chosen to keep activity private":
@@ -1227,16 +1150,11 @@ const catalog08: Record<string, string> = {
   "This usually means antivirus removed the server file (stremio-server.exe). Add Harbor's install folder to your antivirus exclusions, then reinstall.":
     "Di solito significa che l'antivirus ha rimosso il file del server (stremio-server.exe). Aggiungi la cartella di installazione di Harbor alle esclusioni dell'antivirus, quindi reinstalla.",
   "This week": "Questa settimana",
-  "Thread body (optional)": "Testo della discussione (facoltativo)",
-  "Thread title": "Titolo della discussione",
   "Three Point %": "Percentuale da tre punti",
   "Three ways to add art": "Tre modi per aggiungere immagini",
   "Three-Time Oscar": "Tre volte premio Oscar",
-  Thriller: "Thriller",
   Thrillers: "Thriller",
   Thu: "Gio",
-  "Thumbs down hides this title from Featured. Thumbs up helps surface similar picks.":
-    "Il pollice verso nasconde questo titolo dalla sezione In primo piano. Il pollice su aiuta a mostrare suggerimenti simili.",
   "Ticking Clocks": "Orologi che ticchettano",
   "Tied to your account. Manage it in My themes.":
     "Associato al tuo account. Gestiscilo in I miei temi.",
@@ -1277,7 +1195,6 @@ const catalog08: Record<string, string> = {
   "To the side": "Di lato",
   Today: "Oggi",
   "Today's openers": "Le aperture di oggi",
-  Together: "Insieme",
   Toggle: "Attiva/disattiva",
   "Toggle Anime4K": "Attiva/disattiva Anime4K",
   "Toggle Fullscreen": "Attiva/disattiva schermo intero",

@@ -2,6 +2,7 @@ import { addonBaseUrl } from "@/lib/addon-url";
 import { useCallback, useState } from "react";
 import { useView } from "@/lib/view";
 import { tmdbSourceParams, type SourceFolder } from "@/lib/custom-sources";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useAuth } from "@/lib/auth";
 import { createAddonCatalogFetcher, gatherCatalogAddons } from "@/lib/addons";
 import { Pencil, X } from "lucide-react";
@@ -203,7 +204,7 @@ export function SourceFolderCard({
               setIsEditModalOpen(true);
             }}
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-accent">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-accent hover:text-on-accent">
               <Pencil className="h-4 w-4" />
             </div>
           </div>
@@ -218,13 +219,21 @@ export function SourceFolderCard({
               if (e.target === e.currentTarget) setErrorAddon(null);
             }}
           >
-            <div className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Addon not installed")}
+              data-tv-focus-scope
+              className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200"
+            >
+              <TvMenuKeys onClose={() => setErrorAddon(null)} />
               <div className="flex items-start justify-between gap-4">
                 <h2 className="text-[19px] font-medium tracking-tight text-ink">
                   {t("Addon not installed")}
                 </h2>
                 <button
                   onClick={() => setErrorAddon(null)}
+                  aria-label={t("Close")}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas/40 text-ink-subtle transition-colors hover:bg-canvas/60 hover:text-ink"
                 >
                   <X size={16} />
@@ -244,8 +253,9 @@ export function SourceFolderCard({
                   )}
                 </p>
                 <button
+                  data-tv-initial-focus
                   onClick={() => setErrorAddon(null)}
-                  className="w-full rounded-full bg-accent px-6 py-2.5 font-medium text-white shadow-sm transition-opacity hover:opacity-90"
+                  className="w-full rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent shadow-sm transition-opacity hover:opacity-90"
                 >
                   {t("OK")}
                 </button>
@@ -263,13 +273,21 @@ export function SourceFolderCard({
               if (e.target === e.currentTarget) setMissingTmdbKey(false);
             }}
           >
-            <div className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Missing TMDB Key")}
+              data-tv-focus-scope
+              className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200"
+            >
+              <TvMenuKeys onClose={() => setMissingTmdbKey(false)} />
               <div className="flex items-start justify-between gap-4">
                 <h2 className="text-[19px] font-medium tracking-tight text-ink">
                   {t("Missing TMDB Key")}
                 </h2>
                 <button
                   onClick={() => setMissingTmdbKey(false)}
+                  aria-label={t("Close")}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas/40 text-ink-subtle transition-colors hover:bg-canvas/60 hover:text-ink"
                 >
                   <X size={16} />
@@ -285,8 +303,9 @@ export function SourceFolderCard({
                   )}
                 </p>
                 <button
+                  data-tv-initial-focus
                   onClick={() => setMissingTmdbKey(false)}
-                  className="w-full rounded-full bg-accent px-6 py-2.5 font-medium text-white shadow-sm transition-opacity hover:opacity-90"
+                  className="w-full rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent shadow-sm transition-opacity hover:opacity-90"
                 >
                   {t("OK")}
                 </button>

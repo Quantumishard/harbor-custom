@@ -57,7 +57,8 @@ export const SHADER_CATALOG: ShaderCatalogEntry[] = [
       },
       {
         id: "light",
-        label: "Light",
+        // An id: the plain "Light" is translated as the colour word in most languages.
+        label: "shaders.variant.light",
         sub: "8-0-4-1. Half the passes, kinder to weaker cards.",
         files: ["FSRCNNX_x2_8-0-4-1.glsl"],
       },

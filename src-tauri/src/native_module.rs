@@ -102,14 +102,14 @@ async fn spawn(app: &AppHandle, spec: ModuleSpec) -> Result<Arc<Bridge>, String>
     crate::proc_guard::adopt(&child);
     eprintln!("[native-module] native module started");
 
-    let mut stdin = child.stdin.take().ok_or("bridge stdin unavailable")?;
+    let mut stdin = crate::child_pipe::take_stdin(&mut child).ok_or("bridge stdin unavailable")?;
     stdin
         .write_all(b"start\n")
         .await
         .map_err(|e| e.to_string())?;
     stdin.flush().await.map_err(|e| e.to_string())?;
-    let stdout = child.stdout.take().ok_or("bridge stdout unavailable")?;
-    let stderr = child.stderr.take().ok_or("bridge stderr unavailable")?;
+    let stdout = crate::child_pipe::take_stdout(&mut child).ok_or("bridge stdout unavailable")?;
+    let stderr = crate::child_pipe::take_stderr(&mut child).ok_or("bridge stderr unavailable")?;
 
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
     let pending: Arc<SyncMutex<HashMap<String, oneshot::Sender<Value>>>> =

@@ -10,7 +10,8 @@ import {
   registerPlayerSubDelayTrackKindResolver,
 } from "@/lib/player-prefs";
 import { initialDelayForSelectedTrack } from "@/lib/player/subtitle-delay-scope";
-import { fetchAndParse, parseSubtitle, type SubCue } from "@/lib/subtitles/parser";
+import { safeFetch } from "@/lib/safe-fetch";
+import { parseSubtitle, type SubCue } from "@/lib/subtitles/parser";
 import { decodeSubtitleBytes } from "@/lib/subtitles/encoding";
 import { readNonNetworkSubtitleBytes } from "@/lib/subtitles/save-to-disk";
 import { SUBTITLE_PREPARATION_LIMITS } from "@/lib/subtitles/prepare";
@@ -60,6 +61,14 @@ import {
   cancelNativeAnalysis,
   newAnalysisSessionId,
 } from "@/lib/subtitles/autosync/analysis-session";
+import {
+  alignmentOutcome,
+  alignWithBuiltinSubtitles,
+  alignWithSpeech,
+  coversWholeFilm,
+  type NativeAlignment,
+} from "@/lib/subtitles/autosync/timing-match";
+import { isAssText, retimeAss } from "@/lib/subtitles/autosync/ass-retime";
 import { readEmbeddedReference } from "@/lib/subtitles/autosync/embedded-reference-runtime";
 import {
   isOwnGeneratedSyncTrack,
@@ -108,6 +117,7 @@ import {
   autoSyncUiWatchdogMs,
   buildContext,
   isLoopback,
+  isStreamProxyLink,
   liveSyncFailureReason,
   outcomeScore,
   shouldFallbackToPlayback,
@@ -152,7 +162,7 @@ export type AutoSyncHandle = {
 };
 
 type SubFmt = SubtitleFormat;
-type WritableSubFmt = Extract<SubFmt, "srt" | "vtt">;
+type WritableSubFmt = Exclude<SubFmt, "unknown">;
 type AutoSyncScope = { mediaKey: string; trackId: string; audioKey: string };
 type AppliedState = {
   transform: SyncTransform | null;
@@ -177,9 +187,13 @@ const EMBEDDED_REFERENCE_DEADLINE_MS = 55_000;
 // A remote source that cannot be independently decoded should not keep
 // its "Checking sources and audio" spinner up for the full torrent budget.
 const REMOTE_ANALYSIS_DEADLINE_MS = 55_000;
+const SPEECH_BUDGET_SEC = 45;
+// A torrent can only be listened to where it has downloaded, so look again as it fills up.
+const TORRENT_RETRY_MS = 60_000;
+const TORRENT_RETRIES = 30;
 
 function isSyncedTrack(t: { title?: string } | null | undefined): boolean {
-  return /^Synced \((?:SRT|VTT)\)/.test(t?.title ?? "");
+  return /^Synced \((?:SRT|VTT|ASS|SSA)\)/.test(t?.title ?? "");
 }
 
 function autoSyncMediaKey(src: PlayerSrc): string {
@@ -523,6 +537,8 @@ export function useAutoSync(params: {
     (cues: SubCue[], transform: SyncTransform, bindingRule: string) => {
       const applied = appliedRef.current;
       if (!applied.changed || !isCurrentAutoSyncScope(applied.scope)) return;
+      // Judged on part of the film. Saving it would stop the full check next time.
+      if (bindingRule === "speech-timing-partial") return;
       const audioKey = persistenceAudioKey(liveSnapRef.current);
       if (!audioKey) return;
       const scene = bindingRule === "live-tap" || bindingRule === "embedded-text-reference-local";
@@ -578,19 +594,29 @@ export function useAutoSync(params: {
         a.transform = t;
         return true;
       }
-      if (fmt === "ass" || fmt === "ssa") {
-        dwarn(`[auto-sync] ${fmt.toUpperCase()} structural rewrite blocked to preserve formatting`);
+      const source = fmt === "srt" || fmt === "vtt" ? null : await readSelectedText(b);
+      if (!isCurrent()) return false;
+      const styled = source !== null && isAssText(source);
+      if (!styled && (fmt === "ass" || fmt === "ssa")) {
+        dwarn("[auto-sync] the styled subtitle could not be read for retiming");
         return false;
       }
-      if (fmt === "unknown") {
-        dwarn("[auto-sync] structural rewrite blocked because subtitle format is unknown");
-        return false;
-      }
+      const outFmt: WritableSubFmt = styled
+        ? fmt === "ssa"
+          ? "ssa"
+          : "ass"
+        : fmt === "vtt"
+          ? "vtt"
+          : "srt";
       const finalCues = transformCues(cues, t);
-      if (finalCues.length === 0 || !isCurrent()) return false;
-      const text = fmt === "vtt" ? toVtt(finalCues) : toSrt(finalCues);
+      if (finalCues.length === 0) return false;
+      const text = styled
+        ? retimeAss(source, t)
+        : outFmt === "vtt"
+          ? toVtt(finalCues)
+          : toSrt(finalCues);
       if (
-        !(await writeSyncedTrack(b, text, fmt, isCurrent, a.subDelayBefore, (path) => {
+        !(await writeSyncedTrack(b, text, outFmt, isCurrent, a.subDelayBefore, (path) => {
           a.generatedTrackPath = path;
         }))
       ) {
@@ -777,7 +803,9 @@ export function useAutoSync(params: {
         fileIdx: active.streamRef?.fileIdx ?? null,
       });
       const isTorrent = cls === "torrent";
-      if (!isTorrent && isLoopback(active.url)) return null;
+      // Harbor's own proxy links lead to a readable source. Other local addresses do not.
+      const localLink = !isTorrent && isLoopback(active.url);
+      if (localLink && !force && !isStreamProxyLink(active.url)) return null;
       const sourceKind = sourceKindFor(cls, active.url);
       const fileIdx = active.streamRef?.fileIdx ?? 0;
 
@@ -822,6 +850,8 @@ export function useAutoSync(params: {
 
       const cancelled = { current: false };
       const nativeSessionId = newAnalysisSessionId();
+      let torrentRetry: number | null = null;
+      let torrentSessionId: string | null = null;
       const runLabel = nativeSessionId.slice(-10);
       let embeddedReferenceFailure:
         | "repeated-seek"
@@ -915,6 +945,113 @@ export function useAutoSync(params: {
               return;
             }
             const fmt = formatOf(b, activeSelected);
+            const ctx = {
+              ...buildContext(active, activeSnap, sourceKind, cues, {
+                language: activeSelected.lang,
+                preferredLanguages: settingsRef.current.preferredSubLangs,
+                format: fmt,
+              }),
+              analysisSessionId: nativeSessionId,
+            };
+            const infoHash = active.streamRef?.infoHash;
+            const torrent = isTorrent && infoHash ? { infoHash, fileIdx } : undefined;
+            const media = {
+              url: active.url,
+              headers: active.headers,
+              cues,
+              durationSec: activeSnap.durationSec,
+              sessionId: nativeSessionId,
+            };
+            const isLive = () => !cancelled.current && isCurrentAutoSyncScope(statusScope);
+            const finishWith = (
+              result: NativeAlignment | null,
+              source: "builtin" | "speech",
+            ): boolean => {
+              if (!result || !isLive()) return false;
+              // Counts and rounded timing only, never addresses or subtitle text.
+              void invoke("mpv_command", {
+                cmd: [
+                  "print-text",
+                  `[harbor/autosync] ${source}=${result.status} score=${result.score.toFixed(2)} lead=${result.lead.toFixed(2)} heard=${result.heardSec.toFixed(0)} span=${result.span.toFixed(2)} parts=${result.segments.length} offset=${result.segments[0]?.offsetSec.toFixed(2) ?? "na"} ratio=${result.segments[0]?.ratio.toFixed(4) ?? "na"} run=${runLabel}`,
+                ],
+              }).catch(() => {});
+              const outcome = alignmentOutcome(
+                result,
+                cues,
+                source,
+                settingsRef.current.autoSyncApplyStructural,
+              );
+              if (!outcome) return false;
+              if (outcome.candidate?.kind === "affine" && outcome.decision.decision !== "refuse") {
+                lastReportRef.current = {
+                  ctx,
+                  transform: outcome.candidate,
+                  confidence: outcome.decision.pCorrect,
+                };
+              }
+              bestScoreRef.current = -1;
+              handleOutcome(outcome, cues, fmt, cancelled, statusScope);
+              return true;
+            };
+            const attempt = (work: Promise<NativeAlignment>) =>
+              work.catch((error) => {
+                dwarn("[auto-sync] timing match failed", error);
+                return null;
+              });
+
+            // The timing of every built-in subtitle, in any language or format, covers the whole
+            // film, so it is both the quickest and the most exact guide.
+            armDeadline("embedded");
+            setAnalysisRevision((revision) => revision + 1);
+            if (finishWith(await attempt(alignWithBuiltinSubtitles(media)), "builtin")) return;
+            if (!isLive()) return;
+
+            armDeadline("audio");
+            setAnalysisRevision((revision) => revision + 1);
+            const listenTo = (sessionId: string) =>
+              attempt(
+                alignWithSpeech({
+                  ...media,
+                  sessionId,
+                  torrent,
+                  mapSpec: audioStreamMap(activeSnap),
+                  budgetSec: SPEECH_BUDGET_SEC,
+                }),
+              );
+            const heard = await listenTo(nativeSessionId);
+            if (!isLive()) return;
+            const fromSpeech = finishWith(heard, "speech");
+            if (torrent && !(heard && coversWholeFilm(heard))) {
+              let left = TORRENT_RETRIES;
+              let ours = fromSpeech;
+              const again = async () => {
+                torrentRetry = null;
+                if (!isLive() || (appliedRef.current.transform && !ours)) return;
+                torrentSessionId = newAnalysisSessionId();
+                const result = await listenTo(torrentSessionId);
+                if (!isLive() || (appliedRef.current.transform && !ours)) return;
+                if (result && (coversWholeFilm(result) || !ours) && finishWith(result, "speech")) {
+                  ours = true;
+                  if (coversWholeFilm(result)) return;
+                }
+                left -= 1;
+                if (left > 0) torrentRetry = window.setTimeout(again, TORRENT_RETRY_MS);
+              };
+              torrentRetry = window.setTimeout(again, TORRENT_RETRY_MS);
+            }
+            if (fromSpeech) return;
+            if (localLink) {
+              clearDeadline();
+              if (force && playbackFallbackRef.current) {
+                playbackFallbackRef.current(true);
+                return;
+              }
+              setReason(
+                "Harbor couldn't finish verifying the subtitle timing through a separate audio read. Playback can still be fine. Try Sync from playback to analyze buffered audio, or use Manual offset.",
+              );
+              setStatus("declined");
+              return;
+            }
             // Compare the downloaded external subtitle with a text subtitle
             // physically embedded in this exact video, before audio heuristics.
             // The reader never changes mpv's selected subtitle.
@@ -1030,14 +1167,6 @@ export function useAutoSync(params: {
             // timer fires 65 seconds after beginRun, even if the audio stage
             // only started 20-30 seconds ago and its native deadline is live.
             setAnalysisRevision((revision) => revision + 1);
-            const ctx = {
-              ...buildContext(active, activeSnap, sourceKind, cues, {
-                language: activeSelected.lang,
-                preferredLanguages: settingsRef.current.preferredSubLangs,
-                format: fmt,
-              }),
-              analysisSessionId: nativeSessionId,
-            };
             const os = defaultOsConfig(settingsRef.current);
             const pipelineOptions = (tryHarder: boolean) => ({
               tryHarder,
@@ -1222,6 +1351,8 @@ export function useAutoSync(params: {
         liveTapCancelRef.current?.();
         cancelled.current = true;
         cancelNativeAnalysis(nativeSessionId);
+        if (torrentRetry !== null) window.clearTimeout(torrentRetry);
+        if (torrentSessionId) cancelNativeAnalysis(torrentSessionId);
         progressiveRef.current?.stop();
         progressiveRef.current = null;
         stopDrift();
@@ -2442,8 +2573,8 @@ export function useAutoSync(params: {
       infoHash: active.streamRef?.infoHash ?? null,
       fileIdx: active.streamRef?.fileIdx ?? null,
     });
-    // Internal loopback endpoints deliberately cannot use the full analyzer.
-    if (cls !== "torrent" && isLoopback(active.url)) {
+    // Other local addresses cannot be read by the full analyzer.
+    if (cls !== "torrent" && isLoopback(active.url) && !isStreamProxyLink(active.url)) {
       listen(true);
       return;
     }
@@ -2548,7 +2679,7 @@ async function writeSyncedTrack(
 
 async function applySwap(
   b: PlayerBridge,
-  subSwap: { url: string; format: WritableSubFmt },
+  subSwap: { url: string; format: "srt" | "vtt" },
   os: OsConfig,
   isCurrent: () => boolean,
 ): Promise<boolean> {
@@ -2571,24 +2702,25 @@ async function applySwap(
 async function loadCues(b: PlayerBridge): Promise<SubCue[] | null> {
   const inline = b.getSelectedTrackCues();
   if (inline && inline.length > 0) return inline;
+  const text = await readSelectedText(b);
+  return text === null ? null : parseSubtitle(text);
+}
+
+async function readSelectedText(b: PlayerBridge): Promise<string | null> {
   const raw = b.getSelectedTrackUrl();
   if (!raw) return null;
-  // Local subtitle files must be read as bytes. Converting them to an asset URL and
-  // fetching through the native bridge fails because that bridge cannot serve the
-  // webview's asset protocol.
-  if (!/^https?:/i.test(raw)) {
-    try {
-      const bytes = await readNonNetworkSubtitleBytes(
-        raw,
-        SUBTITLE_PREPARATION_LIMITS.subtitleFileBytes,
-      );
-      return parseSubtitle(decodeSubtitleBytes(bytes));
-    } catch {
-      return null;
-    }
-  }
   try {
-    return await fetchAndParse(raw);
+    // Local subtitle files must be read as bytes. Converting them to an asset URL and
+    // fetching through the native bridge fails because that bridge cannot serve the
+    // webview's asset protocol.
+    if (!/^https?:/i.test(raw)) {
+      return decodeSubtitleBytes(
+        await readNonNetworkSubtitleBytes(raw, SUBTITLE_PREPARATION_LIMITS.subtitleFileBytes),
+      );
+    }
+    const response = await safeFetch(raw, { method: "GET" });
+    if (!response.ok) return null;
+    return decodeSubtitleBytes(new Uint8Array(await response.arrayBuffer()));
   } catch {
     return null;
   }

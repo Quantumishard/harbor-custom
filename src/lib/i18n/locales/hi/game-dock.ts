@@ -66,7 +66,7 @@ export default {
   "games.dock.empty": "आपके गेम, हमेशा पास",
   "games.dock.emptyNote": "इंस्टॉल किए गए, स्थानीय और सहेजे गए गेम यहाँ दिखते हैं।",
   "games.dock.tryFilters": "दूसरी खोज आज़माएँ या फ़िल्टर रीसेट करें।",
-  "games.badge.shown": "सूची में दिखाएँ",
+  "games.badge.shown": "स्थिति बैज",
   "games.badge.downloading": "डाउनलोड हो रहा है",
   "games.badge.paused": "अपडेट रुका हुआ",
   "games.badge.validating": "फ़ाइलें जाँची जा रही हैं",

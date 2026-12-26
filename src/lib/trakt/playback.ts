@@ -3,6 +3,7 @@ import { getSession } from "./session";
 import { isCwDismissed } from "@/lib/cw-dismiss";
 import { readResumeEntry, saveResumeMs } from "@/lib/resume";
 import type { LibraryItem } from "@/lib/stremio";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 import type { TraktIds } from "./types";
 
 type Node = { title?: string; year?: number | null; ids?: TraktIds };
@@ -69,7 +70,8 @@ function buildItem(
 
 function toLibraryItem(raw: RawPlayback): LibraryItem | null {
   const pct = Math.min(100, Math.max(0, raw.progress ?? 0));
-  if (pct <= 0 || pct > 99.9) return null;
+  // Completed items are completion and advancement evidence, filtered later for display; only a zero-progress hint is no checkpoint.
+  if (pct <= 0) return null;
   const when = raw.paused_at ?? new Date(0).toISOString();
 
   let item: LibraryItem | null = null;
@@ -132,9 +134,20 @@ function isValidTraktPlaybackItem(item: LibraryItem): boolean {
   if (item.upNext) return false;
   const offset = item.state.timeOffset ?? 0;
   const dur = item.state.duration ?? 0;
-  if (offset <= 0 || (item.state.flaggedWatched ?? 0) > 0) return false;
-  if (dur > 0 && offset / dur >= 0.9) return false;
-  return true;
+  const finishRatio = watchedThresholdForId(item._id, item.isAnime, 90) / 100;
+  // A finished series checkpoint stays in the offline cache so it can still advance after a restart; display hides it until resolved.
+  const seriesCheckpoint =
+    item.type === "series" && (item.state.season ?? 0) >= 1 && (item.state.episode ?? 0) >= 1;
+  const completed = dur > 0 ? offset / dur >= finishRatio : (item.state.flaggedWatched ?? 0) > 0;
+  if (completed && (seriesCheckpoint || item.type === "movie")) {
+    const lastWatched = Date.parse(item.state.lastWatched ?? "");
+    return (
+      Number.isFinite(lastWatched) && lastWatched > 0 && Date.now() - lastWatched <= 180 * 864e5
+    );
+  }
+  if (offset <= 0) return false;
+  if (dur > 0) return offset / dur < finishRatio;
+  return false;
 }
 
 export function readCachedTraktPlaybackItems(): LibraryItem[] {

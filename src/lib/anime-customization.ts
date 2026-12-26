@@ -4,6 +4,32 @@ export type AnimeRowCustomization = {
   renamed: Record<string, string>;
 };
 
+/** "Top Picks for You" opens the page inside the banner until it is moved away from the top. */
+export const ANIME_PICKS = "topPicks";
+export const ANIME_HERO = "section-hero";
+
+/** A layout saved before Top Picks could move has it where it always was: first. */
+export function withAnimePicks(custom: AnimeRowCustomization): AnimeRowCustomization {
+  if (custom.order.length === 0 || custom.order.includes(ANIME_PICKS)) return custom;
+  return { ...custom, order: [ANIME_PICKS, ...custom.order] };
+}
+
+export function animePicksLead(custom: AnimeRowCustomization): boolean {
+  return (
+    !custom.hidden.includes(ANIME_PICKS) &&
+    (custom.order.length === 0 || custom.order[0] === ANIME_PICKS)
+  );
+}
+
+/** Where Top Picks goes among rows already in this order. */
+export function animePicksIndex(custom: AnimeRowCustomization, groups: string[]): number {
+  const at = custom.order.indexOf(ANIME_PICKS);
+  return groups.filter((key) => {
+    const own = custom.order.indexOf(key);
+    return own >= 0 && own < at;
+  }).length;
+}
+
 export const EMPTY_ANIME_ROWS: AnimeRowCustomization = { order: [], hidden: [], renamed: {} };
 
 export function applyAnimeRowCustomization<T extends { key: string; name: string }>(

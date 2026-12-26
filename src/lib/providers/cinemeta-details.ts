@@ -281,13 +281,15 @@ function toDetail(m: CinemetaMeta, kind: "movie" | "tv", related: Meta[]): TmdbD
   };
 }
 
-const detailCache = new Map<string, { v: TmdbDetail | null; t: number }>();
+const detailCache = new Map<string, { v: TmdbDetail | null; until: number }>();
 const TTL = 30 * 60 * 1000;
+/** For an answer that did not come, or came without its similar titles. */
+const RETRY_AFTER = 60 * 1000;
 
 registerEvictable("cinemeta-details", (aggressive) => {
   if (aggressive) return detailCache.clear();
   const now = Date.now();
-  for (const [k, e] of detailCache) if (now - e.t > TTL) detailCache.delete(k);
+  for (const [k, e] of detailCache) if (now > e.until) detailCache.delete(k);
 });
 
 export async function cinemetaDetails(meta: Meta): Promise<TmdbDetail | null> {
@@ -303,28 +305,27 @@ export async function cinemetaDetails(meta: Meta): Promise<TmdbDetail | null> {
   if (!imdbId) return null;
   const cacheKey = `${meta.type}:${imdbId}`;
   const hit = detailCache.get(cacheKey);
-  if (hit && Date.now() - hit.t < TTL) return hit.v;
+  if (hit && Date.now() < hit.until) return hit.v;
+  const keep = (v: TmdbDetail | null, ttl: number) => {
+    detailCache.set(cacheKey, { v, until: Date.now() + ttl });
+    return v;
+  };
   const kind: "movie" | "tv" = meta.type === "series" ? "tv" : "movie";
   const typePath = kind === "tv" ? "series" : "movie";
   try {
     const res = await fetch(`${CINEMETA}/meta/${typePath}/${imdbId}.json`);
-    if (!res.ok) return null;
+    if (!res.ok) return keep(null, res.status === 404 ? TTL : RETRY_AFTER);
     const json = (await res.json()) as { meta?: CinemetaMeta };
     const m = json.meta;
-    if (!m) return null;
+    if (!m) return keep(null, TTL);
     const primaryGenre = (m.genre ?? m.genres ?? [])[0];
     const relatedFetcher = kind === "movie" ? topMovies : topSeries;
     const related = primaryGenre
-      ? await Promise.race([
-          relatedFetcher(primaryGenre).catch(() => [] as Meta[]),
-          new Promise<Meta[]>((resolve) => setTimeout(() => resolve([]), 1500)),
-        ])
+      ? await relatedFetcher(primaryGenre).catch(() => [] as Meta[])
       : [];
     const filtered = related.filter((r) => r.id !== imdbId).slice(0, 30);
-    const out = toDetail(m, kind, filtered);
-    detailCache.set(cacheKey, { v: out, t: Date.now() });
-    return out;
+    return keep(toDetail(m, kind, filtered), primaryGenre && !related.length ? RETRY_AFTER : TTL);
   } catch {
-    return null;
+    return keep(null, RETRY_AFTER);
   }
 }

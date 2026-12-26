@@ -12,6 +12,17 @@ import {
 import { createPortal } from "react-dom";
 import { MENU_FOCUS_INTENT } from "@/lib/menu-interaction";
 
+// A tap also sends hover and focus, and nothing ends them, so the tip would stay
+// over whatever the tap opened.
+let touched = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", (event) => (touched = event.pointerType === "touch"), {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("keydown", () => (touched = false), true);
+}
+
 export function HoverTooltip({
   label,
   sublabel,
@@ -75,7 +86,7 @@ export function HoverTooltip({
     });
   };
   const enter = () => {
-    if (disabled) return;
+    if (disabled || touched) return;
     cancel();
     setTracking(true);
     timer.current = window.setTimeout(() => {

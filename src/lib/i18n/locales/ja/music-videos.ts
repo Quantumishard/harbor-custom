@@ -15,5 +15,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.more": "その他のミュージックビデオ",
   "music.videos.playbackError":
     "この動画を読み込めませんでした。再試行するか、YouTubeで開いてください。",
+  "music.videos.rateLimited":
+    "YouTube が動画リクエストを制限しています。数分待ってから再試行してください。",
+  "music.videos.browserVerification":
+    "YouTube でブラウザー認証が必要です。後でもう一度試すか、YouTube で動画を開いてください。",
+  "music.videos.restricted":
+    "YouTube がリクエストを制限しているか、ブラウザー認証が必要です。後でもう一度試してください。",
+  "music.videos.expand": "ミニプレーヤーを拡大",
+  "music.videos.collapse": "ミニプレーヤーを縮小",
 };
 export default musicVideos;

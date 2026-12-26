@@ -1,5 +1,6 @@
 import { topEntries } from "@/lib/discover/affinity";
 import type { Affinity } from "@/lib/discover/types";
+import { t } from "@/lib/i18n";
 import { relax, type CatalogEntry, type ExpandedRow } from "./daily-rows-types";
 
 const personCache = new Map<number, string>();
@@ -34,7 +35,7 @@ export const PEOPLE_TEMPLATES: CatalogEntry[] = [
         };
         return {
           key: `person_director:${id}`,
-          title: name ? `More from ${name}` : "More from a Favorite Director",
+          title: name ? t("More from {name}", { name }) : "More from a Favorite Director",
           kicker: "A name you keep watching",
           mediaType: "movie",
           endpoint: "discover",
@@ -61,7 +62,7 @@ export const PEOPLE_TEMPLATES: CatalogEntry[] = [
           };
           return {
             key: `person_cast:${id}`,
-            title: name ? `Starring ${name}` : "Starring a Favorite",
+            title: name ? t("Starring {name}", { name }) : "Starring a Favorite",
             kicker: "An actor you keep watching",
             mediaType: "movie",
             endpoint: "discover",

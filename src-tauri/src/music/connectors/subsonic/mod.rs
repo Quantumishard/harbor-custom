@@ -174,6 +174,11 @@ impl Default for SubsonicConnector {
 
 #[async_trait]
 impl MusicConnector for SubsonicConnector {
+    #[cfg(all(target_os = "android", feature = "phone"))]
+    async fn restore_phone_session(&self, app: &tauri::AppHandle) {
+        let _ = self.client(app);
+    }
+
     fn id(&self) -> &str {
         CONNECTOR_ID
     }

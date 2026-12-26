@@ -1,5 +1,5 @@
 import { activeProfileId } from "@/lib/active-profile-id";
-import { getSession } from "./session";
+import { getSession, subscribeSession } from "./session";
 import { resolveForMeta } from "@/lib/tracker-resolve";
 import { currentActivitiesAll } from "./activities/gate";
 import { simklRequest } from "./client";
@@ -29,7 +29,7 @@ type RawAllItems = { movies?: RawEntry[]; shows?: RawEntry[]; anime?: RawEntry[]
 
 type HistoryAddResponse = {
   added?: { movies?: number; shows?: number; episodes?: number };
-  not_found?: { movies?: unknown[]; shows?: unknown[]; episodes?: unknown[] };
+  not_found?: { movies?: unknown[]; shows?: unknown[]; anime?: unknown[]; episodes?: unknown[] };
 };
 
 // Simkl deduplicates history: re-adding something already watched is a silent
@@ -40,12 +40,12 @@ type HistoryAddResponse = {
 // the user removed from their history.
 function historyWriteLanded(
   r: HistoryAddResponse | undefined,
-  bucket: "movies" | "shows",
+  bucket: "movies" | "shows" | "anime",
 ): boolean {
   if (!r) return false;
   if (r.not_found?.[bucket]?.length) return false;
   // A show-bucket write can also single out episodes that failed to resolve.
-  if (bucket === "shows" && r.not_found?.episodes?.length) return false;
+  if (bucket !== "movies" && r.not_found?.episodes?.length) return false;
   return true;
 }
 
@@ -59,22 +59,36 @@ function num(v: number | string | undefined): number | undefined {
 }
 
 const HISTORY_TTL_MS = 25000;
-let historyCache: { at: number; val: Promise<SimklHistoryItem[]> } | null = null;
-let historyMarker: string | null = null;
+type HistoryList = {
+  at: number;
+  marker: string | null;
+  val: Promise<SimklHistoryItem[]>;
+  failed?: boolean;
+};
+let historyCache: HistoryList | null = null;
 
 export function invalidateHistoryCache(): void {
   historyCache = null;
 }
 
+subscribeSession(invalidateHistoryCache);
+
 async function loadHistory(): Promise<SimklHistoryItem[]> {
   const all = await currentActivitiesAll();
-  if (historyCache) {
-    if (all !== null && all === historyMarker) return historyCache.val;
-    if (all === null && Date.now() - historyCache.at < HISTORY_TTL_MS) return historyCache.val;
+  const hit = historyCache;
+  if (hit) {
+    if (all !== null && !hit.failed && all === hit.marker) return hit.val;
+    if ((all === null || hit.failed) && Date.now() - hit.at < HISTORY_TTL_MS) return hit.val;
   }
-  const val = pullHistory();
-  historyCache = { at: Date.now(), val };
-  historyMarker = all;
+  const owner = getSession();
+  const val = pullHistory().catch((error) => {
+    // Kept as failed: the marker only says that nothing changed since, not that the list came.
+    next.failed = true;
+    if (hit && getSession() === owner) return hit.val;
+    throw error;
+  });
+  const next: HistoryList = { at: Date.now(), marker: all, val };
+  historyCache = next;
   return val;
 }
 
@@ -83,9 +97,9 @@ export async function fetchWatchedHistory(limit = 200): Promise<SimklHistoryItem
 }
 
 async function pullHistory(): Promise<SimklHistoryItem[]> {
-  const data = await simklRequest<RawAllItems>("/sync/all-items/all/completed?extended=full").catch(
-    () => ({}) as RawAllItems,
-  );
+  const data: RawAllItems =
+    (await simklRequest<RawAllItems | undefined>("/sync/all-items/all/completed?extended=full")) ??
+    {};
   const out: SimklHistoryItem[] = [];
   for (const e of data.movies ?? []) {
     const m = e.movie;
@@ -135,6 +149,7 @@ async function postHistory(target: SimklTarget): Promise<boolean> {
           shows: [
             {
               ids: target.show.ids,
+              use_tvdb_anime_seasons: true,
               seasons: [
                 {
                   number: target.season,
@@ -189,6 +204,7 @@ export async function markEpisodesWatched(
         shows: [
           {
             ids: show,
+            use_tvdb_anime_seasons: true,
             seasons: [
               {
                 number: season,
@@ -200,6 +216,46 @@ export async function markEpisodesWatched(
       },
     });
     return historyWriteLanded(result, "shows");
+  } catch {
+    return false;
+  }
+}
+
+/** Native anime ids take Simkl's anime envelope with entry-relative numbers and no season. */
+export async function markAnimeEpisodesWatched(
+  anime: SimklIds,
+  episodes: number[],
+): Promise<boolean> {
+  if (episodes.length === 0) return false;
+  const watchedAt = new Date().toISOString();
+  try {
+    invalidateHistoryCache();
+    const result = await simklRequest<HistoryAddResponse>("/sync/history", {
+      method: "POST",
+      body: {
+        anime: [
+          { ids: anime, episodes: episodes.map((n) => ({ number: n, watched_at: watchedAt })) },
+        ],
+      },
+    });
+    return historyWriteLanded(result, "anime");
+  } catch {
+    return false;
+  }
+}
+
+export async function unmarkAnimeEpisodesWatched(
+  anime: SimklIds,
+  episodes: number[],
+): Promise<boolean> {
+  if (episodes.length === 0) return false;
+  try {
+    invalidateHistoryCache();
+    await simklRequest("/sync/history/remove", {
+      method: "POST",
+      body: { anime: [{ ids: anime, episodes: episodes.map((n) => ({ number: n })) }] },
+    });
+    return true;
   } catch {
     return false;
   }
@@ -227,6 +283,7 @@ export async function unmarkEpisodesWatched(
         shows: [
           {
             ids: show,
+            use_tvdb_anime_seasons: true,
             seasons: [{ number: season, episodes: episodes.map((n) => ({ number: n })) }],
           },
         ],

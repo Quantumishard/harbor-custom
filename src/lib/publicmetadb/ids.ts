@@ -7,6 +7,7 @@ import {
 } from "@/lib/providers/anizip";
 import { anidbToMal, anilistToMal, kitsuToMal } from "@/lib/providers/anime-mapping";
 import { get } from "@/lib/providers/tmdb/tmdb-client";
+import { getTmdbKey } from "@/lib/settings/tmdb-key";
 import type { PmdbTarget } from "./types";
 
 export type EpisodeIdentity = {
@@ -55,18 +56,6 @@ function cacheSingleSeason(tmdbId: number, value: boolean): void {
   singleSeasonCache.set(tmdbId, value);
 }
 
-function getStoredTmdbKey(): string | undefined {
-  if (typeof localStorage === "undefined") return undefined;
-  try {
-    const raw = localStorage.getItem("harbor.settings");
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw);
-    return typeof parsed?.tmdbKey === "string" && parsed.tmdbKey ? parsed.tmdbKey : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function isTmdbSingleSeasonShowCached(tmdbId: number): boolean | undefined {
   return KNOWN_TMDB_SINGLE_SEASON_ANIME.has(tmdbId) ? true : singleSeasonCache.get(tmdbId);
 }
@@ -75,7 +64,7 @@ export async function isTmdbSingleSeasonShow(tmdbId: number, tmdbKey?: string): 
   if (KNOWN_TMDB_SINGLE_SEASON_ANIME.has(tmdbId)) return true;
   if (singleSeasonCache.has(tmdbId)) return singleSeasonCache.get(tmdbId)!;
 
-  const key = tmdbKey || getStoredTmdbKey();
+  const key = tmdbKey || getTmdbKey();
   if (!key) return false;
 
   try {

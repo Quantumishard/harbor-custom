@@ -41,4 +41,5 @@ test("the finish ratio covers resume ownership and playback end", () => {
   assert.equal(isPlaybackFinished(snap("playing", 2400), 2400), true);
   assert.equal(isPlaybackFinished(snap("ended", 2400), 2280), true);
   assert.equal(isPlaybackFinished(snap("ended", 0), 500), true);
+  assert.equal(isPlaybackFinished(snap("ended", 0), 150), false);
 });

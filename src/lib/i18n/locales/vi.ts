@@ -1,6 +1,28 @@
+import discoverWords from "./vi/discover-words";
+import playerWords from "./vi/player-words";
+import pickerWords from "./vi/picker-words";
+import sourceFailure from "./vi/source-failure";
+import interfaceFill from "./vi/interface-fill";
+import interfaceFill2 from "./vi/interface-fill-2";
+import accountSync from "./vi/account-sync";
+import letterboxd from "./vi/letterboxd";
+import profilePrivacy from "./vi/profile-privacy";
+import readerTools from "./vi/reader-tools";
 import seekSteps from "./vi/seek-steps";
+import searchShortcuts from "./vi/search-shortcuts";
+import torboxLibrary from "./vi/torbox-library";
+import noSources from "./vi/no-sources";
+import libraryDetails from "./vi/library-details";
+import episodeHeatmap from "./vi/episode-heatmap";
+import screensaver from "./vi/screensaver";
 import reviews from "./vi/reviews";
+import personWords from "./vi/person-words";
+import simklRemoval from "./vi/simkl-removal";
+import listRemoval from "./vi/list-removal";
 import playOrders from "./vi/play-orders";
+import pickerModern from "./vi/picker-modern";
+import androidConnect from "./vi/android-connect";
+import hdrAuto from "./vi/hdr-auto";
 import gameRomLibrary from "./vi/game-rom-library";
 import gameNotes from "./vi/game-notes";
 import gameLibraryRefinements from "./vi/game-library-refinements";
@@ -69,6 +91,7 @@ import gameCompanion from "./vi/game-companion";
 import gameWow from "./vi/game-wow";
 import gameSearch from "./vi/game-search";
 import mediaStart from "./vi/media-start";
+import christmas from "./vi/christmas";
 import spooktober from "./vi/spooktober";
 import listenTogether from "./vi/listen-together";
 import music from "./vi/music";
@@ -121,6 +144,7 @@ import plugins from "./vi/plugins";
 import brands from "./vi/brands";
 import bpSports from "./vi/bp-sports";
 import queueBasket from "./vi/queue-basket";
+import smartPicture from "./vi/smart-picture";
 import liveWeb from "./vi/live-web";
 
 import nytTv from "./vi/nyt-tv";
@@ -134,6 +158,12 @@ const vi: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "Phân loại độ tuổi và lưu ý về nội dung khi bắt đầu phát.",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "Trò chơi",
   "games.explore": "Khám phá",
@@ -148,7 +178,6 @@ const vi: Record<string, string> = {
   Translations: "Bản dịch",
   "Translating…": "Đang dịch…",
   "Showing {lang}": "Đang hiển thị {lang}",
-  "Show all": "Hiển thị tất cả",
   "games.download.speed.title": "Tốc độ tải xuống",
   "games.download.speed.note":
     "Dùng chung cho tải trực tiếp và torrent của hồ sơ này. Giới hạn riêng của một torrent có thể thấp hơn.",
@@ -294,7 +323,10 @@ const vi: Record<string, string> = {
   "games.cache.price": "Mở Steam để xem giá hiện tại.",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -414,8 +446,15 @@ const vi: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Đồng bộ Refract",
@@ -474,7 +513,23 @@ const vi: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract không thể xác nhận thay đổi danh sách muốn xem. Hãy thử lại.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default vi;
 import videoCast from "./vi/video-cast";
+import castStudio from "./vi/cast-studio";
+import externalAudio from "./vi/external-audio";
+import themeHarbor from "./vi/theme-harbor";
+import awardWords from "./vi/award-words";

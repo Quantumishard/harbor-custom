@@ -1,9 +1,9 @@
 import type { InstalledPlugin } from "@/lib/manga/plugins/types";
-import { getSecret } from "@/lib/secret-store";
+import { getSecret, PLUGIN_SECRET_PREFIX } from "@/lib/secret-store";
 import { composeHarborSource, composeProviderSource } from "./provider-compat/prelude";
 import type { InstalledStreamPlugin } from "./types";
 
-export const SECRET_PREFIX = "harbor.plugin.secret.v1";
+export const SECRET_PREFIX = PLUGIN_SECRET_PREFIX;
 
 export function settingsValuesFor(plugin: InstalledStreamPlugin): Record<string, string | boolean> {
   const out: Record<string, string | boolean> = { ...plugin.settingsValues };

@@ -2,6 +2,12 @@ import type { MusicTrack } from "./types";
 import { queueTrackKey } from "./queue-order";
 
 const manual = new Set<string>();
+export const snapshotManualQueue = () => [...manual];
+export function restoreManualQueue(keys: readonly string[], queue: MusicTrack[]): void {
+  manual.clear();
+  const allowed = new Set(queue.map(queueTrackKey));
+  for (const key of keys) if (allowed.has(key)) manual.add(key);
+}
 
 export function markManuallyQueued(track: MusicTrack): void {
   manual.add(queueTrackKey(track));

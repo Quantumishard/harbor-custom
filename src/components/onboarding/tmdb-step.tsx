@@ -1,11 +1,14 @@
 import { Check, ExternalLink, Key, Loader2, X } from "lucide-react";
-import { useState } from "react";
+import { useImperativeHandle, useRef, useState, type RefObject } from "react";
 import tmdbLogo from "@/assets/addon-logos/tmdb.png";
+import { activeProfileId } from "@/lib/active-profile-id";
 import { useT } from "@/lib/i18n";
+import { readSettingsFor } from "@/lib/layout-sync/store";
 import { useSettings } from "@/lib/settings";
 import { openUrl } from "@/lib/window";
+import { safeFetch } from "@/lib/safe-fetch";
 
-export function TmdbStep() {
+export function TmdbStep({ save }: { save: RefObject<(() => void) | null> }) {
   const { settings, update } = useSettings();
   const t = useT();
   const [draft, setDraft] = useState(settings.tmdbKey);
@@ -14,22 +17,44 @@ export function TmdbStep() {
   );
   const [pulseKey, setPulseKey] = useState(0);
 
+  const initial = useRef({ id: activeProfileId(), key: settings.tmdbKey });
+  // Only an explicit Continue or successful check may publish this draft.
+  useImperativeHandle(
+    save,
+    () => () => {
+      const { id, key } = initial.current;
+      if (
+        id !== activeProfileId() ||
+        (readSettingsFor(id)?.tmdbKey ?? "") !== key ||
+        draft.trim() === key
+      )
+        return;
+      initial.current.key = draft.trim();
+      update({ tmdbKey: draft.trim() });
+    },
+    [draft, update],
+  );
+
   const validate = async () => {
+    const commit = save.current;
     if (!draft.trim()) return;
     setStatus("checking");
     try {
-      const res = await fetch(
+      const res = await safeFetch(
         `https://api.themoviedb.org/3/configuration?api_key=${encodeURIComponent(draft.trim())}`,
       );
+      if (save.current !== commit) return;
       if (res.ok) {
         await new Promise((r) => setTimeout(r, 460));
-        update({ tmdbKey: draft.trim() });
+        if (save.current !== commit) return;
+        commit?.();
         setStatus("ok");
         setPulseKey((k) => k + 1);
       } else {
         setStatus("bad");
       }
     } catch {
+      if (save.current !== commit) return;
       setStatus("bad");
     }
   };
@@ -47,8 +72,9 @@ export function TmdbStep() {
         </h1>
         <p className="text-[15px] leading-relaxed text-ink-muted">
           {t(
-            "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.",
-          )}
+            "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).",
+          )}{" "}
+          {t("sync.tmdbNotice")}
         </p>
       </div>
       {/* A real anchor with target=_blank, not a button calling window.open.
@@ -91,7 +117,6 @@ export function TmdbStep() {
             onChange={(e) => {
               setDraft(e.target.value);
               setStatus("idle");
-              update({ tmdbKey: e.target.value.trim() });
             }}
             onKeyDown={(e) => e.key === "Enter" && validate()}
             placeholder={t("v3 API key")}

@@ -11,6 +11,7 @@ import {
 import { captureMembershipProfile, type MembershipProfile } from "@/lib/membership-operations";
 import { fetchWatchedHistory, type HistoryItem } from "@/lib/trakt/history";
 import { useTrakt } from "@/lib/trakt/provider";
+import { useStateOf } from "@/lib/use-state-of";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { useSessionState } from "@/lib/session-state";
@@ -21,6 +22,7 @@ import {
   Grid,
   groupByDate,
   GroupedGrid,
+  GroupName,
   RefreshButton,
   SortControl,
   sortedGroups,
@@ -37,10 +39,10 @@ export function HistoryTab() {
   const { authKey } = useAuth();
   const { settings } = useSettings();
   const { isConnected: traktConnected } = useTrakt();
-  const [stremio, setStremio] = useState<LibraryItem[]>([]);
+  const [stremio, setStremio] = useStateOf<LibraryItem[]>(authKey, []);
   const [trakt, setTrakt] = useState<HistoryItem[]>([]);
   const [traktStatus, setTraktStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [stremioLoading, setStremioLoading] = useState<boolean>(!!authKey);
+  const [stremioLoading, setStremioLoading] = useStateOf(authKey, !!authKey);
   const [clearTarget, setClearTarget] = useState<{
     id: string;
     name: string;
@@ -53,10 +55,7 @@ export function HistoryTab() {
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    if (!authKey) {
-      setStremio([]);
-      return;
-    }
+    if (!authKey) return;
     let cancelled = false;
     setStremioLoading(true);
     library(authKey)
@@ -393,9 +392,7 @@ function EpisodesGrid({
     <div className="flex flex-col gap-7">
       {groups.map((g) => (
         <div key={g.label} className="flex flex-col gap-3">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.24em] text-ink-subtle">
-            {t(g.label)} <span className="ms-1 text-ink-subtle/70">{g.items.length}</span>
-          </h3>
+          <GroupName label={t(g.label)} count={g.items.length} />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {g.items.map((it) => (
               <HistoryEpisodeCard key={it.key} entry={it} onRemove={onRemove} />

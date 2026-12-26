@@ -1,5 +1,7 @@
 import { ChevronRight, Loader2, ScanFace, X } from "lucide-react";
+import type { RefObject } from "react";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "../menu-keys";
 import { XrayRailCard, type XrayPerson } from "./xray-actor-card";
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
   onOpenPerson: (person: XrayPerson) => void;
   onViewAll: () => void;
   onClose: () => void;
+  returnTo: RefObject<HTMLElement | null>;
 };
 
 export function XrayRail({
@@ -26,6 +29,7 @@ export function XrayRail({
   onViewAll,
   onOpenPerson,
   onClose,
+  returnTo,
 }: Props) {
   const t = useT();
 
@@ -50,7 +54,12 @@ export function XrayRail({
             : null;
 
   return (
-    <div className="pointer-events-auto absolute left-0 top-24 z-40 max-h-[68%] w-[300px] animate-xray-rail-in motion-reduce:animate-none">
+    <div
+      data-back-layer
+      data-tv-focus-scope
+      className="pointer-events-auto absolute left-0 top-24 z-40 max-h-[68%] w-[300px] animate-xray-rail-in motion-reduce:animate-none"
+    >
+      <PlayerMenuKeys onClose={onClose} returnTo={returnTo} />
       <div className="relative flex max-h-[68vh] flex-col overflow-hidden pe-3">
         <div
           aria-hidden

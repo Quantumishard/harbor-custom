@@ -71,9 +71,6 @@ const appFill: Record<string, string> = {
   "Sync is unavailable right now.": "Hiện không thể đồng bộ.",
   "Couldn't line up these subtitles automatically.": "Không thể tự động căn chỉnh các phụ đề này.",
   "No episodes found.": "Không tìm thấy tập nào.",
-  "Remove from queue": "Xóa khỏi hàng chờ",
-  "Add to queue": "Thêm vào hàng chờ",
-  "In your queue": "Trong hàng chờ",
   "Exit this video?": "Thoát video này?",
   "You'll leave the player and open the full details page.":
     "Bạn sẽ rời trình phát và mở trang thông tin đầy đủ.",
@@ -217,7 +214,6 @@ const appFill: Record<string, string> = {
   "Choose 1 of 3": "Chọn 1 trong 3",
   "End voyage": "Kết thúc hải trình",
   "Show me 3 others": "Hiện 3 phim khác",
-  "Your queue": "Hàng đợi của bạn",
   "Voyage complete": "Hoàn tất hải trình",
   "You saw the whole run through.": "Bạn đã xem trọn cả hành trình.",
   "films, start to finish. Start another whenever you like.":
@@ -723,7 +719,6 @@ const appFill: Record<string, string> = {
     "Harbor đang đóng. Harbor Shipyard sẽ hoàn tất cài đặt rồi mở lại ứng dụng.",
   "Harbor Shipyard did not finish updating Harbor. Nothing was changed.":
     "Harbor Shipyard chưa hoàn tất cập nhật Harbor. Không có gì thay đổi.",
-  Dismiss: "Bỏ qua",
 };
 
 export default appFill;

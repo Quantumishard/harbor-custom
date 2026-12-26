@@ -1,7 +1,9 @@
-import { memo, useMemo } from "react";
+import { prepareSearchMosaic } from "./search/search-mosaic";
+import { memo, useMemo, useRef, useEffect } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { bpCardArt, bpViewportWidth } from "./bp-art";
 import { useBpDecorMotion } from "./bp-decor-motion";
+import { isTvBuild } from "@/lib/platform";
 
 const COLUMNS = 6;
 const PER_COLUMN = 4;
@@ -16,9 +18,11 @@ const MASK: Record<string, string> = {
 function BpMosaicBody({
   metas,
   posters: supplied,
+  composite = false,
   variant = "ambient",
 }: {
   metas?: Meta[];
+  composite?: boolean;
   posters?: readonly string[];
   variant?: "ambient" | "stage";
 }) {
@@ -27,7 +31,11 @@ function BpMosaicBody({
     const posters: readonly string[] =
       supplied ??
       ((metas ?? [])
-        .map((m) => bpCardArt(m.poster, (COL_VW * SCALE * bpViewportWidth()) / 100))
+        // The masked backdrop sits behind two washes. Size LG downloads
+        // to the column before magnification, leaving full detail on cards.
+        .map((m) =>
+          bpCardArt(m.poster, (COL_VW * (isTvBuild() ? 1 : SCALE) * bpViewportWidth()) / 100),
+        )
         .filter(Boolean) as string[]);
     if (posters.length < COLUMNS * 2) return [];
     const out: string[][] = [];
@@ -41,44 +49,60 @@ function BpMosaicBody({
     return out;
   }, [metas, supplied]);
 
+  const wall = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (wall.current && composite)
+      return prepareSearchMosaic(
+        wall.current,
+        drift,
+        columns
+          .flatMap((column) => column.slice(0, PER_COLUMN))
+          .map((src) => bpCardArt(src, 150) ?? src),
+      );
+  }, [composite, drift, columns]);
+
   if (columns.length === 0) return null;
 
   return (
     <div
       aria-hidden
+      ref={wall}
+      data-bp-mosaic
       className={`pointer-events-none absolute inset-0 overflow-hidden ${
         variant === "stage" ? "opacity-[0.32]" : "opacity-[0.13]"
       }`}
       style={{ maskImage: MASK[variant], WebkitMaskImage: MASK[variant] }}
     >
-      <div
-        className="absolute left-1/2 top-1/2 flex gap-[1.6vw]"
-        style={{ transform: `translate(-50%, -50%) rotate(-14deg) scale(${SCALE})` }}
-      >
-        {columns.map((col, ci) => (
-          <div
-            key={ci}
-            className="flex flex-col gap-[1.6vw]"
-            style={{
-              width: `${COL_VW}vw`,
-              animation: drift ? `bp-mosaic-drift ${74 + ci * 9}s linear infinite` : undefined,
-              animationDirection: ci % 2 === 0 ? "normal" : "reverse",
-            }}
-          >
-            {col.map((src, i) => (
-              <img
-                key={`${ci}-${i}`}
-                src={src}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="w-full rounded-md object-cover"
-                style={{ aspectRatio: "2 / 3" }}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      {!composite && (
+        <div
+          className="absolute left-1/2 top-1/2 flex gap-[1.6vw]"
+          style={{ transform: `translate(-50%, -50%) rotate(-14deg) scale(${SCALE})` }}
+        >
+          {columns.map((col, ci) => (
+            <div
+              key={ci}
+              className="flex flex-col gap-[1.6vw]"
+              style={{
+                width: `${COL_VW}vw`,
+                animation: drift ? `bp-mosaic-drift ${74 + ci * 9}s linear infinite` : undefined,
+                animationDirection: ci % 2 === 0 ? "normal" : "reverse",
+              }}
+            >
+              {col.map((src, i) => (
+                <img
+                  key={`${ci}-${i}`}
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full rounded-md object-cover"
+                  style={{ aspectRatio: "2 / 3" }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

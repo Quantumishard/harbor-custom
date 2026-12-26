@@ -104,7 +104,7 @@ function OwnedCardImpl({
           <span
             className={`absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-md ${
               isSelected
-                ? "bg-accent text-white"
+                ? "bg-accent text-on-accent"
                 : "bg-canvas/80 text-ink-subtle ring-1 ring-edge-soft"
             }`}
           >

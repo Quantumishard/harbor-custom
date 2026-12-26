@@ -1,5 +1,4 @@
 const together: Record<string, string> = {
-  Back: "Retour",
   "Decrease progress": "Diminuer la progression",
   "Hide streams": "Masquer les flux",
   "Increase progress": "Augmenter la progression",

@@ -106,7 +106,7 @@ export function RomConsoles({
                 aria-label={t("Scroll left")}
                 onClick={() => move(-1)}
               >
-                <NavChevron dir="left" size={28} />
+                <NavChevron physical dir="left" size={28} />
               </button>
             )}
             {edges.right && (
@@ -115,7 +115,7 @@ export function RomConsoles({
                 aria-label={t("Scroll right")}
                 onClick={() => move(1)}
               >
-                <NavChevron dir="right" size={28} />
+                <NavChevron physical dir="right" size={28} />
               </button>
             )}
           </>

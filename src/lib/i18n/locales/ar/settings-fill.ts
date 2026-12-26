@@ -24,8 +24,6 @@ const settingsFill: Record<string, string> = {
   "Harbor times out-of-sync subtitles to the audio for you, on any external subtitle. It works on the mpv player and leaves embedded tracks alone, since those are already in sync.":
     "يضبط Harbor توقيت الترجمات غير المتزامنة لتوافق الصوت نيابةً عنك، مع أي ترجمة خارجية. يعمل مع مشغّل mpv ويترك المسارات المُضمَّنة دون تغيير، لأنها متزامنة بالفعل.",
   "Auto-sync subtitles": "مزامنة الترجمات تلقائيًا",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "عندما تظهر الترجمة مبكرة أو متأخرة، يقيس Harbor الكلام ويصحّح التوقيت من تلقاء نفسه. مُعطَّل افتراضيًا.",
   "Let structural tiers auto-apply": "السماح بالتطبيق التلقائي للمستويات البنيوية",
   "Identity matches from content hashing and the community database always apply on their own. Timing worked out from the audio only offers a fix until it has earned trust. Turn this on to let those audio-derived fixes apply automatically too.":
     "تُطبَّق مطابقات الهوية الناتجة عن تجزئة المحتوى وقاعدة بيانات المجتمع دائمًا من تلقاء نفسها. أما التوقيت المُستنتَج من الصوت فيقترح إصلاحًا فقط إلى أن يكتسب الثقة. فعّل هذا الخيار لتُطبَّق تلك الإصلاحات المستمدة من الصوت تلقائيًا أيضًا.",
@@ -131,8 +129,6 @@ const settingsFill: Record<string, string> = {
     "فعّل المفتاح أعلاه وستظهر هنا عناوين جهاز التحكم عبر الهاتف وجهاز التحكم بقارئ المانجا.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "هل تواجه مشكلة في إصدار تجريبي؟ اختر إصدارًا أقدم أدناه وشغّل مثبّته فوق نسختك الحالية. تبقى مكتبتك وإعداداتك وتنزيلاتك جميعها كما هي.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "أثناء تفعيل التحديثات التجريبية، يعرض Harbor أحدث إصدار مجددًا عند فحصه التالي. عطّل التحديثات التجريبية أعلاه للبقاء على إصدار أقدم.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "تعمل تظليلات الصورة على محرّك mpv المضمّن في تطبيق Harbor لسطح المكتب. ولا تأثير لها في المتصفّح.",
   "Download the desktop app to use shaders.": "نزّل تطبيق سطح المكتب لاستخدام التظليلات.",
@@ -189,8 +185,8 @@ const settingsFill: Record<string, string> = {
   "Harbor's built-in OpenSubtitles search, on by default. If you install an OpenSubtitles addon, this steps aside automatically so your results are never duplicated.":
     "بحث OpenSubtitles المدمج في Harbor، مفعّل افتراضيًا. إذا ثبّتَ إضافة OpenSubtitles، يتنحّى هذا البحث تلقائيًا حتى لا تتكرّر نتائجك أبدًا.",
   Wyzie: "Wyzie",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "فهرس ترجمة سريع من المجتمع. معطّل افتراضيًا؛ فعّله للحصول على تغطية إضافية للإصدارات الأحدث أو المتخصّصة.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "ابحث في فهرس ترجمات مجتمع Wyzie. يتطلب مفتاح API.",
   "Subtitle addons": "إضافات الترجمة",
   SUBDL: "SUBDL",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
@@ -206,7 +202,6 @@ const settingsFill: Record<string, string> = {
   "The languages above all obey your preferred subtitle language order, which lives in the Languages page.":
     "تتبع جميع اللغات المذكورة أعلاه ترتيب لغات الترجمة المفضّل لديك، الموجود في صفحة اللغات.",
   "Open Languages": "فتح اللغات",
-  Quality: "الجودة",
   Maximum: "القصوى",
   "Resolution posters are decoded at. High is sized to your screen with headroom and looks identical to full res while using far less memory; Balanced saves the most; Maximum keeps original resolution.":
     "الدقة التي يُفكّ بها ترميز الملصقات. «عالية» تُضبط على مقاس شاشتك مع هامش وتبدو مطابقة للدقة الكاملة مع استهلاك ذاكرة أقل بكثير؛ «متوازنة» هي الأكثر توفيرًا؛ «القصوى» تحافظ على الدقة الأصلية.",
@@ -226,7 +221,6 @@ const settingsFill: Record<string, string> = {
   "Featured source": "مصدر المحتوى المميّز",
   "What fills the hero. Trending is a fresh top list from Harbor, refreshed through the day. Classic uses your own Home rows.":
     "ما يملأ الواجهة المميّزة. «الرائج» قائمة جديدة بأبرز العناوين من Harbor، تتجدّد على مدار اليوم. «الكلاسيكي» يستخدم صفوفك الخاصّة في الصفحة الرئيسية.",
-  Trakt: "Trakt",
   Classic: "الكلاسيكي",
   Screensaver: "شاشة التوقّف",
   "When Harbor sits idle in the foreground, it drifts through cinematic backdrops with a clock and what's trending. Any movement or key brings you back. Off by default.":
@@ -265,7 +259,6 @@ const settingsFill: Record<string, string> = {
   "Following addon order": "يتبع ترتيب الإضافات",
   "Use addon order": "استخدام ترتيب الإضافات",
   "Not installed": "غير مثبّتة",
-  "Remove from list": "إزالة من القائمة",
   "Priority applies once you have two or more stream addons.":
     "تُطبَّق الأولوية عندما تمتلك إضافتَي بث أو أكثر.",
   "{n} addons don't provide streams and aren't listed.": "{n} من الإضافات لا توفّر بثًا ولا تظهر هنا.",
@@ -452,7 +445,6 @@ const settingsFill: Record<string, string> = {
   "Scan with your phone to sign in without typing on the remote.":
     "امسح بهاتفك لتسجيل الدخول دون الكتابة بجهاز التحكم.",
   Screen: "الشاشة",
-  "Set up Live TV": "إعداد البث التلفزيوني المباشر",
   Setup: "الإعداد",
   "Setup QR code": "رمز QR للإعداد",
   "Signed in as {name}": "مسجّل الدخول باسم {name}",

@@ -16,8 +16,9 @@ import { BornToday } from "./people/born-today";
 import { PeopleSourceSwitch } from "./people/people-source-switch";
 import { PeopleFilterBar } from "./people/people-filter-bar";
 import { PeopleRankList } from "./people/people-rank-list";
-import { PeopleHero } from "./people/people-hero";
+import { PeopleHero, PeopleHeroSkeleton } from "./people/people-hero";
 import { PeopleJumpIndex, presentBands } from "./people/people-tier-band";
+import { useTabsPlace } from "./people/use-tabs-place";
 import { HowHarborRankWorks } from "./people/how-harbor-rank-works";
 
 type Country = {
@@ -62,7 +63,6 @@ export function PeopleView({ init }: { init: PeopleInit }) {
   const [sources, setSources] = useState<RankSource[] | null>(null);
   const [manifest, setManifest] = useState<RankManifest | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [solid, setSolid] = useState(false);
 
   const active = topKind === "people";
   useScrollMemory("people", scrollRef, active);
@@ -101,17 +101,7 @@ export function PeopleView({ init }: { init: PeopleInit }) {
     if (lastFilterKeyRef.current === key) return;
     lastFilterKeyRef.current = key;
     setExpandedId(null);
-    scrollRef.current?.scrollTo({ top: 0 });
   }, [source, dept, country, genre]);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const onScroll = () => setSolid(el.scrollTop > 4);
-    onScroll();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, []);
 
   const countryEntry = useMemo(
     () => (country ? countries.find((c) => c.iso === country) : undefined),
@@ -125,6 +115,18 @@ export function PeopleView({ init }: { init: PeopleInit }) {
     country: source === "harbor" ? serverCountry : null,
     nonce: reloadNonce,
   });
+  const { tabsRef, hold, whenScrolled } = useTabsPlace(scrollRef, {
+    list: `${source}\u0000${dept}\u0000${source === "harbor" ? serverCountry : ""}`,
+    people,
+    loading: status === "loading",
+  });
+  const choose =
+    <T,>(now: T, set: (next: T) => void) =>
+    (next: T) => {
+      if (next === now) return;
+      hold();
+      set(next);
+    };
 
   const filtered = useMemo<Person[]>(() => {
     const q = query.trim().toLowerCase();
@@ -150,6 +152,7 @@ export function PeopleView({ init }: { init: PeopleInit }) {
   const heroCandidate = filtered[0];
   const heroEligible = (status === "ready" || status === "offline") && query.trim() === "";
   const heroShown = heroEligible && !!heroCandidate && heroHasArt(heroCandidate, source);
+  const heroWaiting = status === "loading" && query.trim() === "";
 
   const topScore = useMemo(() => {
     if (source !== "harbor") return null;
@@ -166,7 +169,11 @@ export function PeopleView({ init }: { init: PeopleInit }) {
   }, [filtered, source, heroShown, heroCandidate]);
 
   return (
-    <main ref={scrollRef} className="absolute inset-0 z-40 overflow-y-auto bg-canvas">
+    <main
+      ref={scrollRef}
+      {...whenScrolled}
+      className="absolute inset-0 z-40 overflow-y-auto bg-canvas"
+    >
       <div className="relative isolate">
         {heroShown && heroCandidate ? (
           <>
@@ -180,6 +187,11 @@ export function PeopleView({ init }: { init: PeopleInit }) {
               onExplain={() => setExplainOpen(true)}
             />
           </>
+        ) : heroWaiting ? (
+          <>
+            <h1 className="sr-only">{t("Top People")}</h1>
+            <PeopleHeroSkeleton scored={source === "harbor"} />
+          </>
         ) : (
           <header className="flex flex-col justify-end px-12 pb-6 pt-28">
             <h1 className="font-display text-[76px] font-medium leading-[0.95] tracking-tight text-ink">
@@ -188,11 +200,11 @@ export function PeopleView({ init }: { init: PeopleInit }) {
           </header>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-3 px-12">
+        <div ref={tabsRef} className="flex flex-wrap items-start justify-between gap-3 px-12">
           <PeopleSourceSwitch
             source={source}
             sources={sources}
-            onSource={setSource}
+            onSource={choose(source, setSource)}
             onExplain={() => setExplainOpen(true)}
           />
           <PeopleJumpIndex bands={bands} scrollRef={scrollRef} />
@@ -202,53 +214,50 @@ export function PeopleView({ init }: { init: PeopleInit }) {
           <BornToday manifest={manifest} onOpenPerson={openPerson} />
         </div>
 
-        <div className="px-12 pb-6 pt-6">
-          <PeopleRankList
-            key={`${source}:${dept}:${country ?? "all"}:${genre ?? "all"}`}
-            status={status}
-            people={filtered}
-            source={source}
-            topScore={topScore}
-            heroId={heroShown && heroCandidate ? heroCandidate.id : null}
-            heroEligible={heroEligible}
-            expandedId={expandedId}
-            onToggleExpand={(id) => setExpandedId((cur) => (cur === id ? null : id))}
-            onOpenPerson={openPerson}
-            onOpenMeta={openMeta}
-            onClearFilters={() => {
-              setQuery("");
-              setCountry(null);
-              setGenre(null);
-            }}
-            onOpenSettings={() => openSettings("account")}
-            onRetry={() => setReloadNonce((n) => n + 1)}
-          />
-        </div>
-
-        <div className="sticky bottom-0 z-30 px-12 pb-4 pt-3">
-          <div
-            className={`rounded-2xl px-5 transition-colors duration-250 ease-out motion-reduce:transition-none ${
-              solid
-                ? "bg-canvas/95 shadow-[0_-8px_28px_-16px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft backdrop-blur"
-                : "bg-transparent"
-            }`}
-          >
-            <PeopleFilterBar
-              dept={dept}
-              onDept={setDept}
-              country={country}
-              onCountry={setCountry}
-              genre={genre}
-              onGenre={setGenre}
-              query={query}
-              onQuery={setQuery}
-              countries={countries}
-              resultCount={
-                query.trim() || genre || country
-                  ? { shown: filtered.length, total: people.length }
-                  : null
-              }
+        {/* A sticky line cannot leave its parent: this box keeps it off the picture and the tabs. */}
+        <div>
+          <div className="px-12 pb-6 pt-6">
+            <PeopleRankList
+              key={`${source}:${dept}:${country ?? "all"}:${genre ?? "all"}`}
+              status={status}
+              people={filtered}
+              source={source}
+              topScore={topScore}
+              heroId={heroShown && heroCandidate ? heroCandidate.id : null}
+              expandedId={expandedId}
+              onToggleExpand={(id) => setExpandedId((cur) => (cur === id ? null : id))}
+              onOpenPerson={openPerson}
+              onOpenMeta={openMeta}
+              onClearFilters={() => {
+                if (country || genre) hold();
+                setQuery("");
+                setCountry(null);
+                setGenre(null);
+              }}
+              onOpenSettings={() => openSettings("library", "providers", "Metadata providers")}
+              onRetry={() => setReloadNonce((n) => n + 1)}
             />
+          </div>
+
+          <div className="sticky bottom-0 z-30 px-12 pb-4 pt-3">
+            <div className="rounded-2xl bg-canvas/95 px-5 shadow-[0_-8px_28px_-16px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft backdrop-blur">
+              <PeopleFilterBar
+                dept={dept}
+                onDept={choose(dept, setDept)}
+                country={country}
+                onCountry={choose(country, setCountry)}
+                genre={genre}
+                onGenre={choose(genre, setGenre)}
+                query={query}
+                onQuery={setQuery}
+                countries={countries}
+                resultCount={
+                  query.trim() || genre || country
+                    ? { shown: filtered.length, total: people.length }
+                    : null
+                }
+              />
+            </div>
           </div>
         </div>
       </div>

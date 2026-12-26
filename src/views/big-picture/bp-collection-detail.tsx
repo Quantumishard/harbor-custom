@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { pushBigPicture } from "@/lib/big-picture";
+import { BpEmptyState } from "./bp-empty";
 import type { Meta } from "@/lib/cinemeta";
 import { bpBoxCss, bpBoxPx, bpCardArt, type BpArtBox } from "./bp-art";
 import { BpTile } from "./bp-tile";
@@ -25,12 +28,16 @@ export function BpCollectionDetail({
   onSelect: (m: Meta) => void;
 }) {
   const t = useBpT();
-  const detail = useBpCollectionDetail(collectionId, name);
+  const [revision, setRevision] = useState(0);
+  const detail = useBpCollectionDetail(collectionId, name, revision);
   const backdrop = detail.image ?? image ?? null;
   const empty = !detail.loading && detail.parts.length === 0;
 
   return (
     <BpCollectionShell
+      title={detail.name}
+      metas={detail.parts}
+      onSelect={onSelect}
       backdrop={backdrop}
       header={
         <>
@@ -86,7 +93,24 @@ export function BpCollectionDetail({
         </BpCollectionGrid>
       )}
       {detail.loading && detail.parts.length === 0 && <BpCollectionSkeleton />}
-      {empty && <BpCollectionEmpty text={t("No films found in this collection.")} />}
+      {detail.failure === "no-key" && (
+        <BpEmptyState
+          message={t("Add a TMDB key in Settings to browse collections.")}
+          action={t("Settings")}
+          icon="setup"
+          onAction={() => pushBigPicture({ kind: "settings", pane: "connect" })}
+        />
+      )}
+      {detail.failure === "failed" && (
+        <BpEmptyState
+          message={t("collections.feed.error")}
+          action={t("Try again")}
+          onAction={() => setRevision((r) => r + 1)}
+        />
+      )}
+      {empty && !detail.failure && (
+        <BpCollectionEmpty text={t("No films found in this collection.")} />
+      )}
     </BpCollectionShell>
   );
 }

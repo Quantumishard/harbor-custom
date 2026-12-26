@@ -27,7 +27,6 @@ const plugins: Record<string, string> = {
   "Nothing installed yet": "Belum ada yang terpasang",
   "Add a repository, then install the providers you want. They show up here.":
     "Tambahkan repositori, lalu pasang penyedia yang Anda inginkan. Mereka akan muncul di sini.",
-  "Add a repository": "Tambah repositori",
   "Movies and series": "Film dan serial",
   Script: "Skrip",
   Verified: "Terverifikasi",

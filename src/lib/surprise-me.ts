@@ -7,6 +7,7 @@ import {
   type RawSeries,
 } from "@/lib/providers/tmdb/tmdb-meta-mappers";
 import { shouldUseEnglishTitle } from "@/lib/providers/tmdb/tmdb-title-fallback";
+import { aiTranslateTitle } from "@/lib/metadata-ai-translation";
 import { loadStoredSettings } from "@/lib/settings/load";
 import type { Meta } from "@/lib/cinemeta";
 import { topMovies, topSeries } from "@/lib/cinemeta";
@@ -200,6 +201,13 @@ export async function surpriseMe(
         pick.media_type === "tv"
           ? seriesMeta(pick, englishName)
           : movieMeta(pick as RawMovie, englishName);
+      if (meta) {
+        const translated = await aiTranslateTitle(meta.name, {
+          language: effectiveTmdbLanguage(),
+          englishFallback: settings.translateTitles && !!englishName,
+        });
+        if (translated?.trim()) meta.name = translated.trim();
+      }
       if (meta?.id) pushRecent(meta.id);
       return meta;
     }

@@ -2,10 +2,12 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import {
   applyCalendarFilter,
   groupByDate,
@@ -18,20 +20,22 @@ import { CalendarConfigRail } from "./calendar/config/config-rail";
 import { buildActiveCount } from "./calendar/config/rail-sources";
 import { useCalendarData } from "./calendar/use-calendar-data";
 import { useAuth } from "@/lib/auth";
+import { useProfiles } from "@/lib/profiles";
 import { library, type LibraryItem } from "@/lib/stremio";
 import { useSettings } from "@/lib/settings";
 import { useTrakt } from "@/lib/trakt/provider";
+import { useStateOf } from "@/lib/use-state-of";
 import { useSimkl } from "@/lib/simkl/provider";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
-import { useT } from "@/lib/i18n";
+import { useT, useUiLanguage } from "@/lib/i18n";
 import { AuthModal } from "@/components/auth-modal";
 import { RemindersManagerButton } from "@/components/reminders-manager";
 import { clearUnseenReminders } from "@/lib/reminders";
 import { DayModal } from "./calendar/day-modal";
 import { EmptyState, ErrorState, NoKeyState, NotSignedInState } from "./calendar/empty-states";
 import { MonthGrid } from "./calendar/month-grid";
-import { SourceSwitcher } from "./calendar/source-switcher";
+import { availableCalendarSource, SourceSwitcher } from "./calendar/source-switcher";
 import { GameCalendarPanel } from "./calendar/game-release-calendar";
 import { NavChevron } from "@/components/nav-arrow";
 import {
@@ -41,7 +45,7 @@ import {
   calendarEpisodeHint,
   calendarToMeta,
   FILTERS,
-  MONTH_NAMES,
+  monthTitle,
   normalizeName,
 } from "./calendar/utils";
 
@@ -53,8 +57,10 @@ export function CalendarView({
   gamesAllowed?: boolean;
 }) {
   const t = useT();
+  const language = useUiLanguage();
   const { settings, update } = useSettings();
   const { authKey } = useAuth();
+  const { activeId } = useProfiles();
   const [showAuth, setShowAuth] = useState(false);
   const { openSettings, openMeta } = useView();
   const today = useMemo(() => new Date(), []);
@@ -65,7 +71,6 @@ export function CalendarView({
   const [animeDub, setAnimeDub] = useSessionState("calendar.animeDub", false);
   const scrollRef = useRef<HTMLDivElement>(null);
   useScrollMemory("calendar", scrollRef, active);
-  const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([]);
   const [dayModal, setDayModal] = useState<string | null>(null);
   const [configOpen, setConfigOpen] = useState(() => {
     try {
@@ -102,13 +107,18 @@ export function CalendarView({
     clearUnseenReminders();
   }, []);
 
-  const source =
-    settings.calendarSource === "games" && !gamesAllowed ? "library" : settings.calendarSource;
   const { isConnected: traktConnected } = useTrakt();
   const { isConnected: simklConnected } = useSimkl();
+  const source = availableCalendarSource(
+    settings.calendarSource,
+    gamesAllowed,
+    traktConnected,
+    simklConnected,
+  );
 
-  const { items, loading, error } = useCalendarData({
+  const { items, loading, error, progress } = useCalendarData({
     source,
+    profileId: activeId,
     authKey,
     traktConnected,
     simklConnected,
@@ -118,11 +128,9 @@ export function CalendarView({
     animeDub,
   });
 
+  const [libraryItems, setLibraryItems] = useStateOf<LibraryItem[]>(authKey, []);
   useEffect(() => {
-    if (!authKey || source !== "all") {
-      setLibraryItems([]);
-      return;
-    }
+    if (!authKey || source !== "all") return;
     let cancelled = false;
     library(authKey)
       .then((rows) => {
@@ -211,8 +219,8 @@ export function CalendarView({
     );
   } else if (source === "library" && !authKey) {
     body = <NotSignedInState onSignIn={() => setShowAuth(true)} />;
-  } else if (source === "all" && !settings.tmdbKey) {
-    body = <NoKeyState onSetup={() => openSettings("library")} />;
+  } else if ((source === "all" || source === "custom") && !settings.tmdbKey) {
+    body = <NoKeyState onSetup={() => openSettings("library", "providers")} />;
   } else if (error) {
     body = <ErrorState message={error} />;
   } else if (loading && filtered.length === 0) {
@@ -245,7 +253,7 @@ export function CalendarView({
       data-tv-chrome-offset
       className={`flex h-full flex-col overflow-hidden${source === "games" ? " calendar-games-view" : ""}`}
     >
-      <header className="shrink-0 border-b border-edge-soft px-12 pb-5 pt-24">
+      <header data-calendar-header className="shrink-0 border-b border-edge-soft px-12 pb-5 pt-24">
         <div className="flex items-end justify-between gap-6">
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.32em] text-ink-subtle">
@@ -255,16 +263,31 @@ export function CalendarView({
               {t("Calendar")}
             </h1>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div data-calendar-date-controls className="flex shrink-0 items-center gap-2">
+            {loading && source !== "games" && !error && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="me-1 flex h-10 items-center gap-2 rounded-full border border-edge-soft bg-elevated/30 px-4 text-[12.5px] font-semibold text-ink-muted"
+              >
+                <Loader2 size={14} strokeWidth={2.2} className="animate-spin text-accent" />
+                <span className="tabular-nums">
+                  {progress
+                    ? t("Checking {done} of {total} titles", {
+                        done: progress.done,
+                        total: progress.total,
+                      })
+                    : t("Loading releases…")}
+                </span>
+              </div>
+            )}
             <button
               onClick={goPrev}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-edge-soft text-ink-muted transition-colors hover:border-edge hover:text-ink"
               aria-label={t("Previous month")}
             >
               {source === "games" ? (
-                <span className="dir-icon">
-                  <NavChevron dir="left" size={16} />
-                </span>
+                <NavChevron dir="left" size={16} />
               ) : (
                 <ChevronLeft size={16} strokeWidth={2.2} className="dir-icon" />
               )}
@@ -275,9 +298,12 @@ export function CalendarView({
             >
               {t("Today")}
             </button>
-            <div className="flex h-10 min-w-[150px] items-center justify-center gap-2 rounded-full border border-edge-soft px-5 text-[14px] font-semibold text-ink">
+            <div
+              data-calendar-month
+              className="flex h-10 min-w-[150px] items-center justify-center gap-2 rounded-full border border-edge-soft px-5 text-[14px] font-semibold text-ink"
+            >
               <CalendarIcon size={14} strokeWidth={2} className="text-ink-subtle" />
-              {t(MONTH_NAMES[month])} {year}
+              {monthTitle(year, month, language)}
             </div>
             <button
               onClick={goNext}
@@ -285,9 +311,7 @@ export function CalendarView({
               aria-label={t("Next month")}
             >
               {source === "games" ? (
-                <span className="dir-icon">
-                  <NavChevron dir="right" size={16} />
-                </span>
+                <NavChevron dir="right" size={16} />
               ) : (
                 <ChevronRight size={16} strokeWidth={2.2} className="dir-icon" />
               )}
@@ -405,6 +429,7 @@ export function CalendarView({
                           ? "bg-ink text-canvas"
                           : "border border-edge-soft text-ink-muted hover:border-edge hover:text-ink"
                       }`}
+                      {...chosen(active)}
                     >
                       {t(f.label)}
                       <span
@@ -454,6 +479,7 @@ export function CalendarView({
                           ? "bg-ink text-canvas"
                           : "border border-edge-soft text-ink-muted hover:border-edge hover:text-ink"
                       }`}
+                      {...chosen(active)}
                     >
                       {t(f.label)}
                       <span

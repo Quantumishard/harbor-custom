@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef } from "react";
-import { BookOpen, Bookmark, BookmarkCheck, Check, Download, EyeOff, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  CheckCheck,
+  Download,
+  EyeOff,
+  Sparkles,
+} from "lucide-react";
 import { useSettings } from "./settings";
 import { emitListToast } from "@/components/lists/list-toast";
 import { useContextTarget } from "./context-menu";
 import { useProfiles } from "./profiles";
 import { useT } from "./i18n";
 import { mangaContextSource } from "./manga-context-actions";
+import { markMangaReadThrough, readThroughPlan } from "./manga/read-through";
 import { activeMangaSourceId, listMangaSources } from "./manga/sources";
 import { downloadChapter, mangaDownloadStatus } from "./manga-downloads";
 import type { MangaChapter, MangaSummary } from "./manga/types";
@@ -22,6 +32,7 @@ export function useMangaChapterContext<T extends HTMLElement>(
   chapter: MangaChapter,
   onRead?: () => void,
   extraActions?: () => ContextAction[],
+  readThroughChapters?: MangaChapter[],
 ) {
   const t = useT();
   const { settings } = useSettings();
@@ -30,8 +41,8 @@ export function useMangaChapterContext<T extends HTMLElement>(
     () => mangaContextSource(chapter.id, listMangaSources(), activeMangaSourceId()),
     [chapter.id],
   );
-  const latest = useRef({ manga, chapter, onRead, activeId });
-  latest.current = { manga, chapter, onRead, activeId };
+  const latest = useRef({ manga, chapter, onRead, activeId, readThroughChapters });
+  latest.current = { manga, chapter, onRead, activeId, readThroughChapters };
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -125,6 +136,35 @@ export function useMangaChapterContext<T extends HTMLElement>(
             },
           },
         );
+        const scope = latest.current.readThroughChapters;
+        const plan = scope && readThroughPlan(scope, latest.current.chapter);
+        if (plan && plan.ids.length > 1 && manga.title) {
+          actions.push({
+            id: `manga:read-through:${chapterId}`,
+            icon: <CheckCheck size={16} />,
+            label: t("Mark read up to here"),
+            run: () => {
+              if (
+                !valid() ||
+                !latest.current.readThroughChapters ||
+                !markMangaReadThrough(
+                  pid,
+                  { ...latest.current.manga, sourceId: source?.id ?? activeMangaSourceId() },
+                  latest.current.readThroughChapters,
+                  latest.current.chapter,
+                  (c) =>
+                    c.chapter == null
+                      ? c.title || t("Oneshot")
+                      : t("Chapter {n}", { n: c.chapter }),
+                )
+              ) {
+                throw new Error(
+                  t("Could not save the change. Check available storage and try again."),
+                );
+              }
+            },
+          });
+        }
         const status = mangaDownloadStatus(chapterId).status;
         const available =
           source &&
@@ -136,13 +176,19 @@ export function useMangaChapterContext<T extends HTMLElement>(
             icon: <Sparkles size={16} />,
             label: t("Upscale chapter"),
             run: async () => {
-              const { preUpscaleChapter } = await import("./manga/upscale/chapter");
-              await preUpscaleChapter(mangaId, chapterId, {
+              const { enqueueChapterUpscale } = await import("./manga/upscale/queue");
+              if (!valid()) throw new Error(t("This item is no longer available."));
+              enqueueChapterUpscale({
+                mangaId,
+                chapterId,
+                title: manga.title,
+                chapter: chapter.chapter,
                 quality: settings.mangaUpscaleQuality,
                 autoDownload: settings.mangaUpscaleAutoDownload,
                 sourceId: source?.id,
+                offlineOnly: status === "done",
               });
-              emitListToast(t("Chapter upscaled"));
+              emitListToast(t("Chapter added to upscaling queue"));
             },
           });
         }

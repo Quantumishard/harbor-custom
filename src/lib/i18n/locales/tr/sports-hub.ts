@@ -251,7 +251,6 @@ export default {
     "Bazı kaynaklar yanıt vermedi. Mevcut etkinlikler gösterilmeye devam ediyor.",
   "Some schedules are unavailable": "Bazı takvimler mevcut değil",
   "Sports navigation": "Spor gezinmesi",
-  Standings: "Puan durumu",
   "Start with what you love. You can explore everything else anytime.":
     "Sevdiklerinizle başlayın. Diğerlerini istediğiniz zaman keşfedebilirsiniz.",
   "Strong match": "Güçlü eşleşme",
@@ -307,7 +306,6 @@ export default {
   League: "Lig",
   Lineups: "Kadrolar",
   Match: "Maç",
-  Points: "Puan",
   Pos: "Sıra",
   Video: "Video",
   pts: "puan",
@@ -525,11 +523,8 @@ export default {
   "Official fight card": "Resmî dövüş kartı",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "Program, etkinliğin organizatörü tarafından yayımlanmıştır. Güncel eşleşmeler ve yayın ayrıntıları için resmî dövüş kartını ziyaret edin.",
-  "Team profile": "Takım profili",
   Overview: "Genel bakış",
   Roster: "Kadro",
-  Statistics: "İstatistikler",
-  Results: "Sonuçlar",
   Honors: "Kupalar ve ödüller",
   "Loading team details…": "Takım bilgileri yükleniyor…",
   "Team details could not be loaded.": "Takım bilgileri yüklenemedi.",

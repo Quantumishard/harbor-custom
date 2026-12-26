@@ -1,3 +1,5 @@
+import { durableSetItem } from "@/lib/durable-store";
+
 export type SaveFolders = { version: 1; source: string; vault: string };
 export type SaveSnapshot = {
   id: string;
@@ -100,7 +102,7 @@ export const readSaveFolders = (profile: string, game: string) =>
 export function writeSaveFolders(profile: string, game: string, folders: SaveFolders) {
   const value = JSON.stringify(parseSaveFolders(JSON.stringify(folders)));
   try {
-    localStorage.setItem(saveFoldersKey(profile, game), value);
+    durableSetItem(saveFoldersKey(profile, game), value);
   } catch {
     throw Error("save_config_write");
   }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { parseStream } from "../src/lib/streams/parser.ts";
+import { parseSound, parseStream } from "../src/lib/streams/parser.ts";
 import { applyTrust } from "../src/lib/streams/trust.ts";
 import { partitionByExactAnimeEpisode } from "../src/lib/streams/anime-identity-core.ts";
 import { applyStreamPriority } from "../src/lib/streams/priority-partition.ts";
@@ -41,7 +41,7 @@ function fixture(native = false, supplied = streams) {
     "./anitomy": { enhanceAnimeStreams: async () => {} },
     "./anime-identity-core": { partitionByExactAnimeEpisode },
     "./library": { fetchLibraryStreams: async () => [] },
-    "./parser": { parseStream },
+    "./parser": { parseSound, parseStream },
     "./trust": { applyTrust },
     "./scoring": scoring,
     "@tauri-apps/api/core": {
@@ -172,6 +172,30 @@ test("non-anime results do not acquire the anime episode restriction", async () 
   assert.equal(result.picker.all.length, 3);
   assert.deepEqual(result.rejected, []);
 });
+
+for (const native of [false, true]) {
+  test(`the sound of a source is read for anime only (${native ? "native" : "browser"})`, async () => {
+    const dual = streams.map((s) => ({ ...s, title: s.title!.replace("AAC", "Dual-Audio") }));
+    const anime = fixture(native, dual);
+    const read = await anime.run();
+    assert.equal(anime.partials.length, 1);
+    for (const output of [...anime.partials, read]) {
+      assert.deepEqual(
+        output.picker.all.map((s) => s.dubSub),
+        ["dual", "dual", "dual"],
+      );
+    }
+    const show = fixture(native, dual);
+    const result = await show.run({ isAnime: false, trust: { strict: false } });
+    assert.equal(show.partials.length, 1);
+    for (const output of [...show.partials, result]) {
+      assert.deepEqual(
+        output.picker.all.map((s) => s.dubSub),
+        [undefined, undefined, undefined],
+      );
+    }
+  });
+}
 
 for (const reverse of [false, true]) {
   test(`adding another addon preserves playback URLs (reverse=${reverse})`, async () => {

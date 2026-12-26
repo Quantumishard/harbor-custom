@@ -28,22 +28,13 @@ export default {
     "L’exportation de ce ROM hack vers la banque n’est pas encore prête : ses données Pokémon supplémentaires ne peuvent pas encore être conservées. Vous pouvez consulter et modifier cette sauvegarde.",
   "games.pokemon.error.pokemon_save_running":
     "Fermez ce jeu dans Harbor avant d’enregistrer vos modifications. Votre aperçu est conservé.",
-  "games.pokemon.title": "Votre aventure Pokémon",
-  "games.pokemon.intro":
-    "Trouvez votre prochaine route. Formez votre équipe. Gardez vos Pokémon avec vous.",
   "games.pokemon.browse": "Explorer ce jeu Pokémon",
   "games.pokemon.walkthrough": "Soluce",
-  "games.pokemon.walkthroughHint": "Chaque étape du voyage",
   "games.pokemon.dex": "Pokédex",
-  "games.pokemon.dexHint": "Découvrez votre prochain partenaire",
   "games.pokemon.encounters": "Rencontres",
-  "games.pokemon.encountersHint": "Sachez où chercher",
   "games.pokemon.maps": "Cartes",
   "games.pokemon.mapsHint": "Routes, grottes et villes",
   "games.pokemon.videos": "Vidéos",
-  "games.pokemon.videosHint": "Découvrez le jeu en action",
-  "games.pokemon.bank": "Banque Pokémon",
-  "games.pokemon.bankHint": "Votre équipe, d’un jeu à l’autre",
   "games.pokemon.levelRange": "Niv. {min}–{max}",
   "games.pokemon.level": "Niv. {level}",
   "games.pokemon.levelLabel": "Niveau",
@@ -91,8 +82,6 @@ export default {
     "Aucune vidéo trouvée. Essayez une route, un boss ou le nom d’un Pokémon.",
   "games.pokemon.sources":
     "Données Pokémon : PokeAPI · Soluces : Bulbapedia · Cartes : Bulbagarden Archives · Vidéos : YouTube. La couverture varie selon le jeu.",
-  "games.pokemon.bankIntro":
-    "Ouvrez une sauvegarde, modifiez votre équipe et vérifiez chaque changement avant d’enregistrer.",
   "games.pokemon.openSave": "Ouvrir une sauvegarde",
   "games.pokemon.importPokemon": "Importer un fichier Pokémon",
   "games.pokemon.engineMissing":

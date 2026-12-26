@@ -18,6 +18,7 @@ function runTrackEffect({ original, tracks, manual = false, remembered = false }
   const effects = [];
   const writes = [];
   const mocks = {
+    "./use-local-subtitle-autoload": { useLocalSubtitleAutoload: () => ({ current: null }) },
     react: {
       useMemo: (fn) => fn(),
       useRef: (current) => ({ current }),

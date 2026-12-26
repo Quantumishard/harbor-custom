@@ -253,7 +253,6 @@ export default {
     "Một số nguồn không phản hồi. Các sự kiện hiện có vẫn hiển thị.",
   "Some schedules are unavailable": "Một số lịch không khả dụng",
   "Sports navigation": "Điều hướng thể thao",
-  Standings: "Bảng xếp hạng",
   "Start with what you love. You can explore everything else anytime.":
     "Bắt đầu với điều bạn yêu thích. Khám phá phần còn lại bất cứ lúc nào.",
   "Strong match": "Khớp cao",
@@ -310,7 +309,6 @@ export default {
   League: "Giải đấu",
   Lineups: "Đội hình",
   Match: "Trận đấu",
-  Points: "Điểm",
   Pos: "Hạng",
   Video: "Video",
   pts: "điểm",
@@ -526,11 +524,8 @@ export default {
   "Official fight card": "Danh sách trận đấu chính thức",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "Lịch do đơn vị tổ chức sự kiện công bố. Xem danh sách trận đấu chính thức để biết các cặp đấu mới nhất và thông tin phát sóng.",
-  "Team profile": "Hồ sơ đội",
   Overview: "Tổng quan",
   Roster: "Đội hình",
-  Statistics: "Thống kê",
-  Results: "Kết quả",
   Honors: "Danh hiệu",
   "Loading team details…": "Đang tải thông tin đội…",
   "Team details could not be loaded.": "Không thể tải thông tin đội.",

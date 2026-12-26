@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { GameRequestPool } from "./request-pool";
+import type { ModrinthReply } from "@/lib/generated/games-modrinth-ipc";
 
 export const MOD_LOADERS = ["fabric", "forge", "neoforge", "quilt"] as const;
 export type ModLoader = (typeof MOD_LOADERS)[number];
@@ -110,7 +111,7 @@ export async function modRequest(params: Params, signal: AbortSignal): Promise<u
   return pool.run(async () => {
     let value: unknown;
     if (isTauri())
-      value = await invoke("games_modrinth", {
+      value = await invoke<ModrinthReply>("games_modrinth", {
         query: "",
         loader: "fabric",
         game: "",

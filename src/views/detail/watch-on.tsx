@@ -21,7 +21,7 @@ export function WatchOn({ providers }: { providers: WatchProvider[] }) {
           >
             <img
               src={p.logo}
-              alt={p.name}
+              alt=""
               loading="lazy"
               decoding="async"
               draggable={false}

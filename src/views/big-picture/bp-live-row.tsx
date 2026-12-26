@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChannelStatsVersion } from "@/lib/iptv/channel-stats";
 import { useFavorites } from "@/lib/iptv/favorites";
 import { useSettings } from "@/lib/settings";
-import { BP_LIVE_TRACK, BpGuideCell, BpGuideCellSkeleton } from "./bp-live-cell";
+import type { SceneRow } from "../home/scene-model";
+import { useBpT } from "./bp-i18n";
+import { subscribeBpTick } from "./bp-live-tick";
+import { BP_LIVE_TRACK, BpGuideCell, BpGuideCellSkeleton, guideSceneItem } from "./bp-live-cell";
 import { BpLiveHero } from "./bp-live-hero";
 import { BP_LIVE_MIN_CELLS, rankBpLive } from "./bp-live-rank";
 import { BpRowHeader, type BpRowLead } from "./bp-row-header";
@@ -11,12 +14,11 @@ import { useBpLive, useBpLiveArt, type NowItem } from "./use-bp-live";
 
 const HYDRATE_CAP = 16;
 
-export function BpLiveRow({ lead, autofocusFirst }: { lead: BpRowLead; autofocusFirst?: boolean }) {
+function useHomeGuide() {
   const live = useBpLive();
   const { settings } = useSettings();
   const favorites = useFavorites();
   const statsVersion = useChannelStatsVersion();
-  const sectionRef = useRef<HTMLElement | null>(null);
   const [hot, setHot] = useState<NowItem | null>(null);
 
   const favoriteIds = useMemo(() => new Set(favorites.items.keys()), [favorites.items]);
@@ -26,17 +28,21 @@ export function BpLiveRow({ lead, autofocusFirst }: { lead: BpRowLead; autofocus
   // one frame lets the arriving focus cancel it, and leaving the row entirely
   // is then the only path that reaches the clear.
   const blurRef = useRef(0);
+  const previewing = useRef(false);
   const onHot = useCallback((next: NowItem | null) => {
     if (blurRef.current) {
       cancelAnimationFrame(blurRef.current);
       blurRef.current = 0;
     }
     if (next) {
+      previewing.current = true;
       setHot(next);
       return;
     }
+    if (!previewing.current) return;
     blurRef.current = requestAnimationFrame(() => {
       blurRef.current = 0;
+      previewing.current = false;
       setHot(null);
     });
   }, []);
@@ -86,6 +92,46 @@ export function BpLiveRow({ lead, autofocusFirst }: { lead: BpRowLead; autofocus
 
   useEffect(() => () => publishBpBandArt("live", null), []);
 
+  return { live, cells, art, hot, onHot };
+}
+
+export function useGuideShelf() {
+  const t = useBpT();
+  const { live, cells, art, hot, onHot } = useHomeGuide();
+  const [now, setNow] = useState(Date.now);
+  const timed = cells.some((it) => it.current);
+  useEffect(() => {
+    if (timed) return subscribeBpTick(() => setNow(Date.now()));
+  }, [timed]);
+  const shelf: SceneRow | undefined =
+    live.hasPlaylists && cells.length
+      ? {
+          key: "live",
+          title: t("Guide"),
+          wide: true,
+          ranked: false,
+          trackClass: BP_LIVE_TRACK,
+          items: cells.map((item) =>
+            guideSceneItem(
+              {
+                item,
+                sourceId: live.activeId,
+                art: art.get(item.channel.id),
+                onHot,
+                onPlay: (it) => live.play(it.channel, it.current),
+              },
+              t,
+              now,
+            ),
+          ),
+        }
+      : undefined;
+  return { shelf, hot: shelf ? hot : null, onHot };
+}
+
+export function BpLiveRow({ lead, autofocusFirst }: { lead: BpRowLead; autofocusFirst?: boolean }) {
+  const { live, cells, art, hot, onHot } = useHomeGuide();
+  const sectionRef = useRef<HTMLElement | null>(null);
   if (!live.hasPlaylists) return null;
 
   // This branch used to carry the focusable label tile, which is what held the

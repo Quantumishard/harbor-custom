@@ -101,7 +101,7 @@ test("debrid failover bypasses prepared CDN links after a media-open error", () 
   );
   assert.match(
     resolve,
-    /if \(refreshAfterFailure\) invalidatePreparedDebridLink\(stream, d, hint\)/,
+    /if \(refreshAfterFailure\) invalidatePreparedDebridLink\(stream, d, hint, selection\)/,
   );
   assert.match(
     resolve,

@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "प्रोजेक्ट की फ़ाइलें",
-  "games.hub.videoUnavailable": "गेमप्ले वीडियो लोड नहीं हो सके।",
-  "games.hub.noVideos": "इन ROM हैक्स के लिए अभी कोई वीडियो सूचीबद्ध नहीं है।",
   "games.media.exploreNote": "आपके गेम की दुनिया से फ़िल्में और सीरीज़।",
   "games.hub.search": "ROM हैक खोजें…",
   "games.hub.allOriginals": "सभी मूल गेम",
@@ -16,9 +14,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "फ़ाइलों की जाँच हो रही है…",
   "games.hub.creatorNotes": "निर्माता के निर्देश",
   "games.hub.fromLibrary": "आपकी लाइब्रेरी में मूल गेम",
-  "games.hub.originalNote": "किसी गेम के हैक देखने के लिए उसे चुनें।",
-  "games.hub.resources": "ROM हैकिंग समुदाय",
-  "games.hub.toolkitNote": "अपने मूल गेम के लिए पैच डाउनलोड करें।",
   "games.hub.communityMade": "समुदाय की रचनाएँ",
   "games.hub.title": "ROM हैक्स",
   "games.hub.note": "नए रोमांच, नए रूप में क्लासिक गेम। हैक खोजें, सहेजें और अपनी पैच की हुई कॉपी Harbor में खेलें।",
@@ -26,7 +21,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "देखें कि समुदाय ने इस गेम से क्या बनाया है।",
   "games.hub.how": "ROM हैक कैसे खेलें",
   "games.hub.stepFind": "प्रोजेक्ट की वेबसाइट और ज़रूरी मूल गेम जानने के लिए हैक खोलें।",
-  "games.hub.stepPatch": "अपनी मूल ROM और BPS या IPS पैच चुनें। Harbor जाँच करके अलग कॉपी सहेजता है।",
   "games.hub.stepPlay":
     "कॉपी को लाइब्रेरी में जोड़ें। समर्थित सिस्टम Harbor में खेलें या अपना सेट किया एमुलेटर इस्तेमाल करें।",
   "games.hub.byOriginal": "मूल गेम के अनुसार हैक",

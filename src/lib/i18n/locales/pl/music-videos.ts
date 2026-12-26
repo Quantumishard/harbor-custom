@@ -15,5 +15,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.more": "Więcej teledysków",
   "music.videos.playbackError":
     "Nie udało się wczytać tego filmu. Spróbuj ponownie lub otwórz go w YouTube.",
+  "music.videos.rateLimited":
+    "YouTube ogranicza liczbę żądań wideo. Odczekaj kilka minut przed ponowną próbą.",
+  "music.videos.browserVerification":
+    "YouTube wymaga weryfikacji w przeglądarce. Spróbuj później lub otwórz film w YouTube.",
+  "music.videos.restricted":
+    "YouTube ogranicza liczbę żądań lub wymaga weryfikacji w przeglądarce. Spróbuj później.",
+  "music.videos.expand": "Rozwiń miniodtwarzacz",
+  "music.videos.collapse": "Zwiń miniodtwarzacz",
 };
 export default musicVideos;

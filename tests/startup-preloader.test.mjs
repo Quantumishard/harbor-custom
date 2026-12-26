@@ -7,7 +7,7 @@ test("view warmup starts one import per idle turn, recovers from failure and can
   const source = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   const hook = source.slice(
     source.indexOf("function useViewPreloader("),
-    source.indexOf("const KEEP_ALIVE_MS"),
+    source.indexOf("const IDLE_EVICT_MS"),
   );
   const imports = [...new Set(hook.match(/\bimport[A-Z]\w+/g))];
   const routes = [...new Set([...hook.matchAll(/(\w+)\.preload,/g)].map((match) => match[1]))];
@@ -19,7 +19,14 @@ test("view warmup starts one import per idle turn, recovers from failure and can
   const code = ts.transpileModule(hook, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  new Function("useRef", "useEffect", "window", ...names, `${code}\nuseViewPreloader("");`)(
+  const preload = new Function(
+    "useRef",
+    "useEffect",
+    "window",
+    "isTvBuild",
+    ...names,
+    `${code}\nreturn useViewPreloader;`,
+  )(
     (value) => ({ current: value }),
     (effect) => {
       cleanup = effect();
@@ -31,6 +38,7 @@ test("view warmup starts one import per idle turn, recovers from failure and can
       },
       cancelIdleCallback: (id) => idle.delete(id),
     },
+    () => false,
     ...names.map((name, i) => {
       const load = async () => {
         started.push(name);
@@ -39,6 +47,9 @@ test("view warmup starts one import per idle turn, recovers from failure and can
       return routes.includes(name) ? { preload: load } : load;
     }),
   );
+  preload("", true);
+  assert.equal(idle.size, 0, "Big Picture must not warm Standard routes on webOS");
+  preload("", false);
   const turn = async () => {
     const [id, callback] = idle.entries().next().value;
     idle.delete(id);
@@ -92,4 +103,61 @@ test("a failed idle import can be retried on a later preload", async () => {
   await assert.rejects(Route.preload(), /fixture/);
   assert.equal(await Route.preload(), View);
   assert.equal(imports, 2);
+});
+
+test("a retained visit starts only on demand and releases on timeout or loss of access", async () => {
+  const { JSDOM } = await import("jsdom");
+  const react = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { loadModule, readSource } = await import("../scripts/benchmark-discover.mjs");
+  const { window } = new JSDOM("<main></main>");
+  const host = window.document.querySelector("main");
+  const saved = Object.getOwnPropertyDescriptors(globalThis);
+  const mocks = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const timers = new Map();
+  const { useKeepAlive } = loadModule(
+    readSource("src/lib/use-keep-alive.ts"),
+    { react },
+    {
+      setTimeout(cb, ms) {
+        timers.set(cb, ms);
+        return cb;
+      },
+      clearTimeout(cb) {
+        timers.delete(cb);
+      },
+    },
+  );
+  function Visit({ active, allowed, timeout }) {
+    return useKeepAlive(active, allowed, false, timeout) ? "mounted" : null;
+  }
+  Object.assign(globalThis, mocks);
+  const root = createRoot(host);
+  const render = (active, allowed = true, timeout = 30000) =>
+    react.act(() => root.render(react.createElement(Visit, { active, allowed, timeout })));
+  try {
+    await render(false);
+    assert.equal(host.textContent, "");
+    await render(true);
+    await render(false);
+    assert.equal(host.textContent, "mounted");
+    assert.deepEqual([...timers.values()], [30000]);
+    await render(true);
+    assert.equal(timers.size, 0);
+    await render(false, false);
+    assert.equal(host.textContent, "");
+    await render(true);
+    await render(false, true, 1500);
+    assert.deepEqual([...timers.values()], [1500]);
+    const [expire] = timers.keys();
+    await react.act(() => expire());
+    assert.equal(host.textContent, "");
+  } finally {
+    await react.act(() => root.unmount());
+    window.close();
+    for (const name of Object.keys(mocks)) {
+      if (saved[name]) Object.defineProperty(globalThis, name, saved[name]);
+      else delete globalThis[name];
+    }
+  }
 });

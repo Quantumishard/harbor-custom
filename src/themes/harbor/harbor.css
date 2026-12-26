@@ -1,0 +1,332 @@
+/* Harbor theme: rows and posters. Keyed on the private card style, never in Big Picture.
+   Markup that differs (posters, chart and spotlight cards) is chosen by useHarborRows().
+   Row names change only in a shell that is not a kid shell and has no TV-style cards, and never
+   inside the kids page, which keeps its own look (it stays mounted while parked). */
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) {
+  --harbor-page-accent: var(--color-ink);
+  --harbor-loading-box: color-mix(in srgb, var(--color-raised) 94%, var(--color-ink));
+}
+
+/* Every page that marks itself carries its own accent (the Anime page's pink). */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-page="anime"] {
+  --harbor-page-accent: #e684ac;
+}
+
+/* Row names: large and close to their row. Row writes --row-title-scale on its heading. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-shell:not([data-kids="on"] *) {
+  row-gap: 16px;
+}
+
+/* One left edge: a row starts where the page's own headings do. The browser cuts a row at its box, so
+   the box reaches 9px past the cards on both sides instead of the cards standing 9px in. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-shell:not([data-kids="on"] *):not(.games-view *) {
+  padding-inline: 9px;
+  margin-inline: -9px;
+}
+
+/* Sections that stand in to line up with the rows. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .ps-\[9px\]:not(.harbor-row-shell):not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .christmas-advent:not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .christmas-music:not([data-kids="on"] *) {
+  padding-inline-start: 0;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .christmas-hero:not([data-kids="on"] *) {
+  padding-inline-start: 48px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-title:not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-picks-heading:not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-heading:not([data-kids="on"] *) {
+  --row-title-size: calc(26px * var(--row-title-scale, 1));
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* The picks heading and the headings callers draw themselves (inside a Row's title, or in a
+   row's loading and empty state) set their own size elsewhere: here they take Harbor's. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-picks-heading:not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-heading:not([data-kids="on"] *) {
+  font-size: var(--row-title-size);
+}
+
+/* Chart cards: the place as a large outlined number at the start side, behind the poster's
+   start edge. Sized to the card (a container), smaller for two and three digits. No mask. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) .harbor-chart-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.76;
+  letter-spacing: -0.06em;
+  color: #111114;
+  -webkit-text-stroke: 2px #ffffff5c;
+  font-size: 60cqw;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-chart-number[data-place-digits="2"] {
+  font-size: 38cqw;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-chart-number[data-place-digits="3"] {
+  font-size: 27cqw;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-chart-number[data-place-first] {
+  -webkit-text-stroke-color: var(--harbor-page-accent);
+}
+
+/* The way from an anime to its manga lies at the light end of the picture, outside the shade: it
+   brings its own ground. It comes and goes with the slides, so its line always has room for it. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-reading-line] {
+  min-height: 58px;
+}
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-reading] {
+  padding-block: 5px;
+  padding-inline: 5px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
+}
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-reading] .uppercase {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+/* The line over what a title has won is the smallest text on its picture, and lies at the light end. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(.harbor-awards-corner .uppercase, [data-harbor-award-line]) {
+  color: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* Three pages of Games open with a large picture, and the ways to the other pages lie on it in a grey
+   that cannot be read on a light one. They get a dark ground, like the search box beside them. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(.games-browser-home, .games-browser-roms, .games-console-page)
+  .games-navigation {
+  --color-ink-muted: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  width: fit-content;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
+}
+
+/* The count is drawn from nine slides on, "1 / 618" on most days: nobody needs to know that. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-slide-count] {
+  display: none;
+}
+
+/* Placeholders are drawn in a third to a half of the elevated grey. On this nearly black ground that
+   can hardly be seen, and a page that loads looks empty. A brighter grey makes such a box about as
+   bright as a card. A few are drawn in the full grey: the raised one is enough for them. A shimmer
+   that covers a picture while it loads keeps the grey of the box it lies in. Boxes that cannot be
+   told by such a class stand in an element marked with data-loading-boxes. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(
+    .animate-pulse,
+    .harbor-skel,
+    .harbor-shimmer:not(.absolute),
+    [data-row-skeleton-art],
+    [data-row-skeleton-caption],
+    [data-loading-boxes]
+  ) {
+  --color-elevated: var(--harbor-loading-box);
+}
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-loading-boxes] {
+  --color-raised: var(--harbor-loading-box);
+}
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(.animate-pulse, .harbor-skel, .animate-pulse *).bg-elevated,
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(.music-skeleton-fill, .music-events-loading) {
+  --color-elevated: var(--color-raised);
+}
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) .games-skeleton {
+  --color-surface: var(--color-raised);
+  --color-elevated: var(--color-raised);
+}
+
+/* A cell that has not mounted its card shows Row's placeholder at the cell's width. In a cell
+   wider than one column (the spotlight's three) a 2:3 box would be three columns wide and about
+   three times too tall; keep every placeholder poster-high. A one-column placeholder is exactly
+   this high already: the track's --row-poster-height is one cell's width times the shape's
+   ratio, the same ratio as the placeholder's own box. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-row-track
+  [data-row-skeleton-art]:not([data-row-skeleton-art="rank"]) {
+  aspect-ratio: auto;
+  height: var(--row-poster-height);
+}
+
+/* In a row of poster cards (Row marks its track) the placeholder is as tall as a Harbor poster
+   card, which keeps the room of a two-line title and one line of facts, so such a row does not
+   grow when its cards mount, apart from a line a card adds itself. Rows of people, manga, eBooks
+   and games have no Harbor caption and keep Row's own placeholder. The numbers are those of card-caption.ts, which the cards draw with (a test
+   compares them): the caption's 2 px margin, the title (13.5 px times the card title scale, line
+   height 1.35) and the facts line (6 px above it, 12 px text, line height 1.375); the 10 px
+   above the caption is the placeholder's own gap. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-track[data-row-poster-cards]
+  [data-row-skeleton-art="portrait"]
+  + [data-row-skeleton-caption]:not([data-kids="on"] *) {
+  height: calc(2px + 2 * 1.35 * 13.5px * var(--card-title-scale, 1) + 6px + 1.375 * 12px);
+}
+
+/* The number card: its poster is 66 % of the cell wide (the track's poster height times 0.66),
+   then 12 px, the same two-line title and the facts line. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-track
+  [data-row-skeleton-art="rank"]:not([data-kids="on"] *) {
+  aspect-ratio: auto;
+  height: calc(
+    var(--row-poster-height) * 0.66 + 12px + 2 * 1.35 * 13.5px * var(--card-title-scale, 1) + 6px +
+      1.375 * 12px
+  );
+}
+
+/* With "hide poster titles" on the number card is its poster alone. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-harbor-shell]:not([data-kids="on"]):not([data-row-cards="tv"])
+  .harbor-row-track
+  [data-row-skeleton-art="rank"][data-row-skeleton-bare]:not([data-kids="on"] *) {
+  height: calc(var(--row-poster-height) * 0.66);
+}
+
+/* The spotlight's cell takes the full height of its row (poster and caption), as in the
+   mock-up; the other cells keep the track's start alignment. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-row-track
+  > :has(> [data-harbor-spotlight]) {
+  align-self: stretch;
+}
+
+/* A switch that is off: an empty shape with a clear edge and a grey knob. On stays filled, so the
+   two differ without colour. By class because thirty files draw their own switch in the same few
+   ways; switches with a look of their own (games, the kids' switch, buttons with a tick) keep it. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [role="switch"][aria-checked="false"]:is(
+    .rounded-full:is(.bg-edge, .bg-raised, .bg-edge\/70, .w-12.bg-elevated),
+    .ebook-source-switch
+  ):not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [role="switch"][aria-checked="false"]
+  .rounded-full.transition-colors:is(
+    .bg-edge,
+    .bg-raised,
+    .w-12.bg-elevated,
+    .w-9.bg-ink\/20,
+    .bg-canvas\/70
+  ):not([data-kids="on"] *) {
+  background-color: transparent;
+  border-color: var(--color-ink-subtle);
+  box-shadow:
+    inset 0 0 0 2px var(--color-ink-subtle),
+    var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* These have a border already, a clear one, and the knob fills the room inside it. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [role="switch"][aria-checked="false"].rounded-full.border-2.bg-edge:not([data-kids="on"] *) {
+  box-shadow: var(--tw-ring-shadow, 0 0 #0000);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [role="switch"][aria-checked="false"]:is(
+    .rounded-full:is(.bg-edge, .bg-raised, .bg-edge\/70, .w-12.bg-elevated),
+    .ebook-source-switch
+  )
+  > :is(.rounded-full, .ebook-source-switch-knob):not([data-kids="on"] *),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [role="switch"][aria-checked="false"]
+  .rounded-full.transition-colors:is(
+    .bg-edge,
+    .bg-raised,
+    .w-12.bg-elevated,
+    .w-9.bg-ink\/20,
+    .bg-canvas\/70
+  )
+  > .rounded-full:not([data-kids="on"] *) {
+  background-color: var(--color-ink-muted);
+}
+
+/* Behind the top bar once the page is scrolled (Topbar turns the opacity): the page's own colour as
+   far as the bar's letters reach, then softly to nothing. No taller than the bar, because tabs that
+   stick to the top of a page start right below it. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) [data-harbor-topbar-fade] {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-canvas) 74%,
+    color-mix(in srgb, var(--color-canvas) 72%, transparent) 83%,
+    color-mix(in srgb, var(--color-canvas) 28%, transparent) 92%,
+    transparent
+  );
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+/* An episode without a picture: a quiet dark tile with its number instead of the coloured wash,
+   which Poster writes as an inline style. The number is sized to the tile. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-poster[data-missing-episode]:not([data-kids="on"] *) {
+  container-type: inline-size;
+  background: var(--color-raised) !important;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .harbor-poster[data-missing-episode]:not([data-kids="on"] *)::after {
+  content: attr(data-missing-episode);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 24cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-ink-subtle);
+}
+
+/* The large number says it already, so the small one in the corner goes. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  :is(.harbor-poster[data-missing-episode], div:has(> .harbor-poster[data-missing-episode]))
+  ~ .start-2.top-2.bg-canvas\/95:not([data-kids="on"] *) {
+  display: none;
+}
+
+/* Hidden spoilers blur the picture. Here there is none, and a blurred number is only a smudge. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  .blur-\[14px\]:has(> .harbor-poster[data-missing-episode]):not([data-kids="on"] *) {
+  filter: none;
+  scale: none;
+}

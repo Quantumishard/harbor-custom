@@ -1,19 +1,4 @@
 const profileFill: Record<string, string> = {
-  General: "一般",
-  Look: "外観",
-  optional: "任意",
-  "Your name and the details shown at the top of your profile.":
-    "プロフィール上部に表示される名前と詳細。",
-  "Your avatar, banner, and how the whole profile is styled.":
-    "アバター、バナー、プロフィール全体のスタイル。",
-  "Pick what appears on your profile, and the order it shows in.":
-    "プロフィールに表示する内容と表示順を選択してください。",
-  "Control who can see your friends, activity, and stats.":
-    "友達、アクティビティ、統計の公開範囲を管理します。",
-  "Show a Minecraft card on your profile. Leave the username blank to hide it.":
-    "プロフィールにMinecraftカードを表示します。非表示にするには、ユーザー名を空欄にしてください。",
-  "Show a Minecraft card with your username": "ユーザー名入りのMinecraftカードを表示",
-  "Showing {name}": "{name}を表示中",
   "Manage connection": "接続を管理",
   "Show your Simkl card": "Simklカードを表示",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
@@ -25,7 +10,6 @@ const profileFill: Record<string, string> = {
   "Link Simkl and everything you watch shows up right here.":
     "Simklを連携すると、視聴した作品がすべてここに表示されます。",
   "Could not reach Simkl.": "Simklに接続できませんでした。",
-  "Your rating": "あなたの評価",
   "Tap the heart on any movie, show, manga, or character to save it here.":
     "映画、番組、マンガ、キャラクターのハートをタップすると、ここに保存できます。",
   "Your rating {n}/10": "あなたの評価 {n}/10",
@@ -33,7 +17,6 @@ const profileFill: Record<string, string> = {
   "Tap a star to change, then save": "星をタップして変更し、保存",
   "Add a review": "レビューを追加",
   "Edit your review": "レビューを編集",
-  "Save changes": "変更を保存",
   "Ratings need a Harbor account": "評価にはHarborアカウントが必要です",
   "Your Harbor account is separate from your Stremio sign in. Create one free or sign in from Settings.":
     "HarborアカウントはStremioのサインインとは別です。無料で作成するか、「設定」からサインインしてください。",
@@ -42,7 +25,6 @@ const profileFill: Record<string, string> = {
   "Rate this": "評価する",
   "Write a review": "レビューを書く",
   "Edit review": "レビューを編集",
-  "Remove rating": "評価を削除",
   "Share your thoughts (optional)": "感想を書く（任意）",
   "Contains spoilers": "ネタバレを含む",
   "Save review": "レビューを保存",
@@ -60,10 +42,8 @@ const profileFill: Record<string, string> = {
     "Harborに接続できませんでした。接続を確認してください",
   "Harbor is having trouble, try again in a moment":
     "Harborで問題が発生しています。しばらくしてからもう一度お試しください",
-  Ratings: "評価",
   "Move or hide your cards": "カードを並べ替え・非表示",
   "Watch time": "視聴時間",
-  Showcase: "ショーケース",
   Lists: "リスト",
   "Hero stats": "プロフィール統計",
   "Choose which stats show in the row at the top of your profile":
@@ -78,19 +58,13 @@ const profileFill: Record<string, string> = {
   "{count} of {total} showing": "{total}件中{count}件を表示",
   "Rate movies, shows, anime, and manga to build your ratings":
     "映画、番組、アニメ、マンガを評価して、評価一覧を作りましょう",
-  avg: "平均",
-  rating: "評価",
-  ratings: "評価",
   "{name}'s ratings": "{name}の評価",
   "No ratings yet": "まだ評価はありません",
   "Show spoiler": "ネタバレを表示",
   "Add friends to see them here.": "友達を追加すると、ここに表示されます。",
   "No friends to show yet": "表示できる友達はまだいません",
   "Online now": "オンライン",
-  Offline: "オフライン",
   "Show {count} more": "さらに{count}件表示",
-  member: "メンバー",
-  members: "メンバー",
   Owner: "オーナー",
   "Remove {alias}": "{alias}を削除",
   "Could not join.": "参加できませんでした。",
@@ -101,14 +75,11 @@ const profileFill: Record<string, string> = {
   "Change group photo": "グループ写真を変更",
   "Add group photo": "グループ写真を追加",
   "This group could not be loaded.": "このグループを読み込めませんでした。",
-  Members: "メンバー",
   "Invite member": "メンバーを招待",
   "Delete this group for everyone?": "このグループを全員から削除しますか？",
-  Keep: "保持",
   "Delete group": "グループを削除",
   "Leave group": "グループを退出",
   "Join group": "グループに参加",
-  Groups: "グループ",
   "Loading groups": "グループを読み込み中",
   "Could not load your groups.": "グループを読み込めませんでした。",
   "Create a group to watch and share together.":
@@ -116,8 +87,6 @@ const profileFill: Record<string, string> = {
   "Could not add member.": "メンバーを追加できませんでした。",
   "Search by handle or name to add people to this group.":
     "ハンドル名または名前で検索して、このグループに追加できます。",
-  Member: "メンバー",
-  Added: "追加済み",
   "Unlike list": "リストのいいねを取り消す",
   "Like list": "リストにいいね",
   "Harbor list": "Harborリスト",
@@ -133,14 +102,12 @@ const profileFill: Record<string, string> = {
   "Create lists in your library to feature them here":
     "ライブラリでリストを作成すると、ここに表示できます",
   "{selected}/{max} selected": "{selected}/{max}件選択済み",
-  "Recent activity": "最近のアクティビティ",
   "This user has chosen to keep activity private":
     "このユーザーはアクティビティを非公開にしています",
   "No recent activity yet": "最近のアクティビティはまだありません",
   "Save to my lists": "マイリストに保存",
   "List full": "リストが上限に達しています",
   "Link and social": "リンクとSNS",
-  Embed: "埋め込む",
   "Copied for Discord": "Discord用にコピーしました",
   "Copy for Discord": "Discord用にコピー",
   "Shown badges": "表示するバッジ",
@@ -168,15 +135,10 @@ const profileFill: Record<string, string> = {
   "Searching...": "検索中...",
   "No one found by that name.": "その名前のユーザーは見つかりませんでした。",
   "Open {alias} profile": "{alias}のプロフィールを開く",
-  You: "あなた",
-  Requested: "リクエスト済み",
-  Badges: "バッジ",
   "No badges earned yet": "獲得したバッジはまだありません",
   "Sign in to leave a comment": "ログインしてコメントする",
   "Leave a comment. No links.": "コメントを入力してください。リンクは投稿できません。",
   "{count} left": "残り{count}文字",
-  Posting: "投稿中",
-  Post: "投稿",
   "Say something first": "まずコメントを入力してください",
   "Links are not allowed in comments": "コメントにリンクは使用できません",
   "That looks like spam, try rephrasing": "スパムの可能性があります。表現を変えてみてください",
@@ -195,12 +157,9 @@ const profileFill: Record<string, string> = {
   "Change photo": "写真を変更",
   "Add photo": "写真を追加",
   "Late-night sci-fi crew": "深夜のSF仲間",
-  Description: "説明",
   "What this group is about (optional)": "このグループについて（任意）",
-  Creating: "作成中",
   "Your links": "あなたのリンク",
   "No links added yet.": "リンクはまだ追加されていません。",
-  Socials: "ソーシャル",
   "Add your social links": "SNSリンクを追加",
   "Copy {label} handle": "{label}のユーザー名をコピー",
   "What's on your mind?": "今どうしてる？",
@@ -210,7 +169,6 @@ const profileFill: Record<string, string> = {
   "No status": "ステータスなし",
   "Add status": "ステータスを追加",
   "Open @{handle} profile": "@{handle}のプロフィールを開く",
-  Online: "オンライン",
   "Preview unavailable. Click to open profile.":
     "プレビューを表示できません。クリックしてプロフィールを開いてください。",
   "My lists": "マイリスト",
@@ -223,8 +181,6 @@ const profileFill: Record<string, string> = {
   "Add background": "背景を追加",
   "In a watch party": "ウォッチパーティーに参加中",
   "{count} aboard": "{count}人が参加中",
-  something: "何か",
-  Share: "共有",
   "Share profile": "プロフィールを共有",
   "Profile link": "プロフィールリンク",
   "{name} on Harbor": "Harborの{name}",
@@ -258,7 +214,6 @@ const profileFill: Record<string, string> = {
   Rated: "評価済み",
   "not in your library": "ライブラリに未登録",
   "1 friend in common": "共通のフレンド1人",
-  "{count} friends in common": "共通の友達{count}人",
   "Favourite games": "お気に入りのゲーム",
   "Favourite books": "お気に入りの本",
   "Favourite music": "お気に入りの音楽",
@@ -299,24 +254,16 @@ const profileFill: Record<string, string> = {
   "Check the spelling or try a shorter search.": "スペルを確認するか、検索語を短くしてください。",
   "Something went wrong on the way there.": "アクセス中に問題が発生しました。",
   "An API key is needed": "APIキーが必要です",
-  Favourites: "お気に入り",
   "Add favourite games": "お気に入りのゲームを追加",
   "Add favourite books": "お気に入りの本を追加",
   "Add favourite artists": "お気に入りのアーティストを追加",
-  Games: "ゲーム",
-  Books: "書籍",
   "Show your favourite games, books and music on your profile":
     "お気に入りのゲーム、本、音楽をプロフィールに表示",
-  "On Letterboxd": "Letterboxdで見る",
   "Open Letterboxd profile": "Letterboxdプロフィールを開く",
-  "Connect Letterboxd": "Letterboxdに接続",
   "No Letterboxd lists shared yet": "共有されているLetterboxdのリストはまだありません",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "Letterboxdを連携すると、そこに記録している映画やリストがここに表示されます。",
   "Show your Letterboxd card": "Letterboxdカードを表示",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "初期設定ではオフです。プロフィールを訪れた人に、Letterboxdの名前、リスト、映画の本数を表示します。接続自体は「設定」の「Letterboxd」で管理できます。",
-  Letterboxd: "Letterboxd",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "初期設定ではオフです。プロフィールにLetterboxdの名前、リスト、映画の本数を表示します。自分だけが見られます。接続自体は「設定」の「Letterboxd」で管理できます。",
 };
 
 export default profileFill;

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { newerCheckpoint, usableCheckpointPosition } from "../src/lib/music/session-checkpoint";
+import "./_indexeddb-stub.ts";
+import {
+  newerCheckpoint,
+  readCheckpointFromDb,
+  usableCheckpointPosition,
+  writeCheckpointToDb,
+} from "../src/lib/music/session-checkpoint";
 
 test("an unknown duration no longer throws the resume point away", () => {
   // The old guard was `position < duration - 2`, which for duration 0 meant position < -2,
@@ -43,4 +49,14 @@ test("a checkpoint with no timestamp still loses to one that has a newer stamp",
   const unstamped = { key: "a", position: 10 };
   const stamped = { key: "a", position: 90, savedAt: 5 };
   assert.equal(newerCheckpoint(unstamped, stamped), stamped);
+});
+
+test("everybody has a last song of their own", async () => {
+  writeCheckpointToDb({ key: "of the first" }, null);
+  writeCheckpointToDb({ key: "of Ben" }, "ben");
+  const keys = ["first", "ben", "carl"].map(async (name) => {
+    const held = await readCheckpointFromDb(name === "first" ? null : name);
+    return held?.key ?? null;
+  });
+  assert.deepEqual(await Promise.all(keys), ["of the first", "of Ben", null]);
 });

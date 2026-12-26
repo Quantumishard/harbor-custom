@@ -58,6 +58,7 @@ function fixture(initialNuvioActive = true, nuvioSignedIn = true) {
 
   const mocks: Record<string, unknown> = {
     react: {},
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "@/lib/simkl/playback": {
       fetchSimklPlaybackItems: async () => reply(await providers.simkl()),
       readCachedSimklPlaybackItems: () => simklCache,
@@ -163,6 +164,10 @@ function fixture(initialNuvioActive = true, nuvioSignedIn = true) {
   return {
     api,
     providers,
+    connected,
+    sessions,
+    listeners,
+    settle: _settle,
     setNuvioItems: (items: LibraryItem[]) => {
       nuvioItems = items;
     },
@@ -219,6 +224,199 @@ test("Nuvio native CW items preserve 'nuvio' identity and blend newer Trakt watc
     800,
     "Newer timeOffset from Trakt must blend into Nuvio card",
   );
+});
+
+test("a blended card takes its top-level flags from the winning checkpoint", async () => {
+  const h = fixture(true, true);
+  const nuvioNextUp: LibraryItem = {
+    ...makeItem("nuvio", "tt0903747", "Breaking Bad", 1, 2, "2026-10-22T10:00:00Z", 0, 0),
+    upNext: true,
+  };
+  const traktPaused = makeItem(
+    "trakt",
+    "tt0903747",
+    "Breaking Bad",
+    1,
+    3,
+    "2026-10-22T11:00:00Z",
+    700,
+  );
+  h.setNuvioItems([nuvioNextUp]);
+  h.providers.trakt = async () => [traktPaused];
+
+  await h.api.refreshExternalCw(true);
+
+  const [card] = h.api.listExternalCw();
+  assert.equal(card.external, "nuvio");
+  assert.equal(card.state?.episode, 3);
+  assert.equal(card.state?.timeOffset, 700);
+  assert.notEqual(card.upNext, true, "a paused winning checkpoint is not an up-next card");
+});
+
+test("a Simkl disk cache hydrates as soon as its session arrives after first paint", async () => {
+  const h = fixture(false, false);
+  h.connected.trakt = false;
+  h.connected.simkl = false;
+  const cached = makeItem("simkl", "tt-cache", "Cached", 1, 2, "2026-10-22T10:00:00Z");
+  h.setSimklCache([cached]);
+  h.api.setExternalCwSources({ trakt: false, simkl: true, nuvio: false });
+  assert.deepEqual(h.api.listExternalCw(), []);
+
+  let resolveRemote!: (items: LibraryItem[]) => void;
+  h.providers.simkl = () =>
+    new Promise<LibraryItem[]>((resolve) => {
+      resolveRemote = resolve;
+    });
+  h.connected.simkl = true;
+  h.sessions.simkl = { username: "acct", accessToken: "a" };
+  h.listeners.simkl();
+
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-cache"],
+    "the cached Simkl row is visible before the network request settles",
+  );
+  resolveRemote([makeItem("simkl", "tt-fresh", "Fresh", 1, 3, "2026-10-22T12:00:00Z")]);
+  await h.settle();
+  await h.settle();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-fresh"],
+  );
+});
+
+test("same-account Simkl session rotation keeps visible cards while refreshing", async () => {
+  const h = fixture(false, false);
+  h.connected.trakt = false;
+  h.connected.simkl = false;
+  h.api.setExternalCwSources({ trakt: false, simkl: true, nuvio: false });
+  h.connected.simkl = true;
+  h.sessions.simkl = { username: "acct", accessToken: "old" };
+  h.providers.simkl = async () => [makeItem("simkl", "tt-keep", "Keep", 1, 2)];
+  h.listeners.simkl();
+  await h.settle();
+  await h.settle();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-keep"],
+  );
+
+  h.sessions.simkl = { username: "acct", accessToken: "new" };
+  h.providers.simkl = async () => {
+    throw new Error("offline");
+  };
+  h.listeners.simkl();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-keep"],
+    "token rotation does not clear the same account's rows",
+  );
+  await h.settle();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-keep"],
+  );
+});
+
+test("disconnecting a tracker strips its blended checkpoint from Nuvio rows", async () => {
+  const h = fixture(true, true);
+  const nuvioItem = makeItem(
+    "nuvio",
+    "tt0903747",
+    "Breaking Bad",
+    1,
+    2,
+    "2026-10-22T10:00:00Z",
+    200,
+  );
+  const traktItem = makeItem(
+    "trakt",
+    "tt0903747",
+    "Breaking Bad",
+    1,
+    4,
+    "2026-10-22T11:00:00Z",
+    800,
+  );
+  h.setNuvioItems([nuvioItem]);
+  h.providers.simkl = async () => [];
+  h.providers.trakt = async () => [traktItem];
+  await h.api.refreshExternalCw(true);
+  assert.equal(h.api.listExternalCw()[0].state?.episode, 4);
+
+  h.connected.trakt = false;
+  h.sessions.trakt = null;
+  h.listeners.trakt();
+  const [restored] = h.api.listExternalCw();
+  assert.equal(restored.external, "nuvio");
+  assert.equal(restored.state?.episode, 2, "the disconnected tracker progress is gone");
+  assert.equal(restored.state?.timeOffset, 200);
+  await h.settle();
+  await h.settle();
+});
+
+test("disabling a tracker rebuilds blended Nuvio rows even if the Nuvio fetch fails", async () => {
+  const h = fixture(true, true);
+  const nuvioItem = makeItem(
+    "nuvio",
+    "tt0903747",
+    "Breaking Bad",
+    1,
+    2,
+    "2026-10-22T10:00:00Z",
+    200,
+  );
+  const traktItem = makeItem(
+    "trakt",
+    "tt0903747",
+    "Breaking Bad",
+    1,
+    4,
+    "2026-10-22T11:00:00Z",
+    800,
+  );
+  h.setNuvioItems([nuvioItem]);
+  h.providers.simkl = async () => [];
+  h.providers.trakt = async () => [traktItem];
+  await h.api.refreshExternalCw(true);
+  assert.equal(h.api.listExternalCw()[0].state?.episode, 4);
+
+  h.providers.nuvio = async () => {
+    throw new Error("offline");
+  };
+  h.api.setExternalCwSources({ trakt: false, simkl: true, nuvio: true });
+  const immediate = h.api.listExternalCw();
+  assert.equal(immediate[0].state?.episode, 2, "the disabled tracker state is stripped at once");
+  await h.settle();
+  await h.settle();
+  assert.equal(h.api.listExternalCw()[0].state?.episode, 2);
+});
+
+test("editing the PMDB username with the same API key keeps its CW rows", async () => {
+  const h = fixture(false, false);
+  h.connected.simkl = false;
+  h.connected.trakt = false;
+  h.connected.publicmetadb = false;
+  h.api.setExternalCwSources({ trakt: false, simkl: false, publicmetadb: true, nuvio: false });
+  await h.settle();
+  h.connected.publicmetadb = true;
+  h.sessions.publicmetadb = { apiKey: "pmdb-key", username: "A" } as never;
+  h.providers.publicmetadb = async () => [makeItem("publicmetadb", "tt-pmdb", "PMDB Show", 1, 2)];
+  h.listeners.publicmetadb();
+  await h.settle();
+  await h.settle();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-pmdb"],
+  );
+  h.sessions.publicmetadb = { apiKey: "pmdb-key", username: "B" } as never;
+  h.listeners.publicmetadb();
+  assert.deepEqual(
+    h.api.listExternalCw().map((item) => item._id),
+    ["tt-pmdb"],
+    "same API key keeps rows during a PMDB username edit",
+  );
+  await h.settle();
 });
 
 test("Nuvio progress push does not wipe Trakt and Simkl items from externalCw", async () => {
@@ -301,7 +499,7 @@ test("Toggling Trakt progress OFF immediately drops cards synchronously", () => 
   assert.equal(cw[0]._id, "tt0903747", "Nuvio card must be preserved");
 });
 
-test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-progress and next up", async () => {
+test("Simkl and Trakt in Nuvio mode keep finished series as advance inputs while excluding unstarted items", async () => {
   const h = fixture(true, true);
   // Stale unstarted Simkl show without upNext (timeOffset: 0, upNext: false)
   const unstartedSimkl = {
@@ -340,8 +538,26 @@ test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-p
     ...makeItem("nuvio", "tt004", "Nuvio Next Up", 1, 2, "2026-10-22T12:00:00Z", 0, 1000),
     upNext: true,
   };
+  // A finished movie is movie-completion evidence, not an episode advance input.
+  const finishedMovie: LibraryItem = {
+    ...makeItem("simkl", "tt006", "Finished Movie", 1, 1, "2026-10-22T12:00:00Z", 950, 1000),
+    type: "movie",
+    state: {
+      ...makeItem("simkl", "tt006", "Finished Movie", 1, 1, "2026-10-22T12:00:00Z", 950, 1000)
+        .state!,
+      season: undefined,
+      episode: undefined,
+      video_id: undefined,
+    },
+  };
 
-  h.providers.simkl = async () => [unstartedSimkl, finishedSimkl, inProgressSimkl, simklNextUp];
+  h.providers.simkl = async () => [
+    unstartedSimkl,
+    finishedSimkl,
+    inProgressSimkl,
+    simklNextUp,
+    finishedMovie,
+  ];
   h.setNuvioItems([nuvioNextUp]);
 
   h.api.setExternalCwSources({ trakt: false, simkl: true, nuvio: true });
@@ -353,5 +569,12 @@ test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-p
   assert.ok(ids.has("tt003"), "In-progress Simkl card must be present");
   assert.ok(ids.has("tt005"), "Simkl next up card must be present");
   assert.ok(!ids.has("tt001"), "Unstarted non-upNext Simkl item must NOT enter Continue Watching");
-  assert.ok(!ids.has("tt002"), "Finished Simkl item must NOT enter Continue Watching");
+  assert.ok(
+    ids.has("tt002"),
+    "A finished series checkpoint must stay in the pool so the advancer can resolve its successor",
+  );
+  assert.ok(
+    ids.has("tt006"),
+    "A finished movie stays in the source pool as completion evidence; display eligibility drops it",
+  );
 });

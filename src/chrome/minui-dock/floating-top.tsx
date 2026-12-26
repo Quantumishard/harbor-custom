@@ -1,3 +1,4 @@
+import { isAndroid } from "@/lib/platform";
 import { ArrowLeft, Monitor } from "lucide-react";
 import { useContextMenu } from "@/lib/context-menu";
 import { Search } from "@/components/icons/search-icon";
@@ -37,6 +38,7 @@ export function FloatingTop() {
 
   return (
     <div
+      data-over-page
       aria-hidden={chromeHidden}
       data-tauri-drag-region
       className={`fixed inset-x-0 top-0 z-[55] flex h-14 items-center gap-2 px-5 transition-opacity duration-300 ${chromeHidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
@@ -50,7 +52,7 @@ export function FloatingTop() {
         {customMark ? (
           <img src={customMark} alt="" draggable={false} className="h-8 w-8 object-contain" />
         ) : (
-          <HarborMark className="h-8 w-8" />
+          <HarborMark bootDock className="h-8 w-8" />
         )}
       </button>
       {showBack && (
@@ -86,7 +88,7 @@ export function FloatingTop() {
           onOpenSettings={() => setView("settings")}
           settingsActive={view === "settings"}
         />
-        {IS_TAURI && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
+        {IS_TAURI && !isAndroid() && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
           <div className="ms-1 flex items-center gap-1">
             <WinBtn onClick={minimize} label={t("chrome.minimize")}>
               <path d="M3 6.5h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

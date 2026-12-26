@@ -332,11 +332,13 @@ export function SeasonExplorer({
   activeKey,
   onSelect,
   background,
+  onSeasonPosters,
 }: {
   data: ReturnType<typeof useSeasonExplorerView>;
   activeKey: string;
   onSelect: (key: string) => void;
   background?: string;
+  onSeasonPosters?: (posters: Record<number, string> | undefined) => void;
 }) {
   const t = useT();
   const titleId = useId();
@@ -352,6 +354,16 @@ export function SeasonExplorer({
     () => pickerItems.filter((item) => item.seasonNumber != null && item.seasonNumber >= 0),
     [pickerItems],
   );
+  const resolvedPosters = useMemo(() => {
+    const out: Record<number, string> = {};
+    for (const item of items) {
+      const number = item.seasonNumber;
+      if (number == null || number < 0) continue;
+      const poster = artwork.get(number)?.poster || item.poster;
+      if (poster) out[number] = poster;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+  }, [items, artwork]);
   const cardMembership = useMemo(
     () => JSON.stringify(items.map((item) => [item.key, item.seasonNumber])),
     [items],
@@ -526,6 +538,9 @@ export function SeasonExplorer({
     [setVisibleSeasons],
   );
 
+  useEffect(() => {
+    onSeasonPosters?.(resolvedPosters);
+  }, [resolvedPosters, onSeasonPosters]);
   if (items.length === 0) return null;
   const posterFor = (item: PickerItem) =>
     item.seasonNumber == null ? undefined : artwork.get(item.seasonNumber)?.poster || item.poster;
@@ -547,7 +562,7 @@ export function SeasonExplorer({
             ref={dragScroll.ref}
             onScroll={syncEdges}
             {...dragScroll.handlers}
-            className="season-explorer-rail flex min-w-0 cursor-grab select-none items-start snap-x snap-proximity gap-4 overflow-x-auto px-1 pb-3 pt-1 active:cursor-grabbing"
+            className="season-explorer-rail flex min-w-0 cursor-grab select-none items-start snap-x snap-proximity scroll-px-1 -mx-1 gap-4 overflow-x-auto px-1 pb-3 pt-1 active:cursor-grabbing"
             role="group"
             aria-labelledby={titleId}
           >

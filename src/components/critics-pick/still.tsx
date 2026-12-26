@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { artAtWidth } from "@/lib/image-rung";
 import type { Meta } from "@/lib/cinemeta";
 import { useTitleContext } from "@/components/context-menu/use-title-context";
@@ -13,17 +14,19 @@ export function Still({
   alt: string;
   onClick?: () => void;
 }) {
+  const t = useT();
   const onContextMenu = useTitleContext(meta, src);
-  if (!src) return <div className="aspect-[16/9] rounded-md bg-elevated/45" />;
+  if (!src) return <div data-preview-still className="aspect-[16/9] rounded-md bg-elevated/45" />;
   if (!onClick) {
     return (
       <div
         onContextMenu={onContextMenu}
+        data-preview-still
         className="relative aspect-[16/9] overflow-hidden rounded-md border border-edge-soft"
       >
         <img
           src={artAtWidth(src, 200)}
-          alt={alt}
+          alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -35,12 +38,13 @@ export function Still({
       type="button"
       onClick={onClick}
       onContextMenu={onContextMenu}
-      aria-label={`Expand ${alt} image`}
+      aria-label={t("Expand {alt} image", { alt })}
+      data-preview-still
       className="group/still relative aspect-[16/9] overflow-hidden rounded-md border border-edge-soft transition-colors duration-200 hover:border-ink"
     >
       <img
         src={artAtWidth(src, 200)}
-        alt={alt}
+        alt=""
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover/still:scale-[1.04]"
       />

@@ -244,7 +244,7 @@ export function ModsHome({
               <div className="mods-feature-controls">
                 <button
                   className="games-icon-button"
-                  aria-label={t(paused ? "common.play" : "common.pause")}
+                  aria-label={t(paused ? "common.play" : "Pause")}
                   aria-pressed={paused}
                   onClick={() => setPaused((value) => !value)}
                 >

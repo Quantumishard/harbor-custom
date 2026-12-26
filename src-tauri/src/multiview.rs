@@ -525,6 +525,7 @@ fn spawn_mpv(
         .arg("--osd-level=0")
         .arg("--input-default-bindings=no")
         .arg("--input-media-keys=no")
+        .arg("--media-controls=no")
         .arg("--no-input-cursor")
         .arg("--cursor-autohide=no")
         .arg("--no-terminal")
@@ -922,10 +923,19 @@ pub(crate) fn shutdown(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::{
-        classify_ipc_event, consume_ipc_lines, MultiviewIpcEvent, IPC_QUEUE_CAPACITY,
+        classify_ipc_event, consume_ipc_lines, pipe_path, MultiviewIpcEvent, IPC_QUEUE_CAPACITY,
         MAX_IPC_BUFFER_BYTES,
     };
+    use crate::proc_guard::{helper_owner, HelperOwner};
     use std::time::Duration;
+
+    #[test]
+    fn pipe_path_names_this_process_as_its_owner() {
+        assert_eq!(
+            helper_owner(&format!("--input-ipc-server={}", pipe_path(3))),
+            Some(HelperOwner::Pid(std::process::id()))
+        );
+    }
 
     #[test]
     fn ipc_parser_handles_split_lines_and_keeps_partial_tail() {

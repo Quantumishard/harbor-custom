@@ -1,5 +1,11 @@
+import { selectManualSubtitle } from "@/lib/player/subtitle-selection";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Captions, Check, Gauge, Languages, LoaderCircle } from "lucide-react";
+import { ProcessorControls, ProcessorSetup } from "@/components/device-center";
+import { useDevices } from "@/lib/devices/network";
+import { classifySource, processorEligible } from "@/lib/player/html5/source";
+import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { pushBigPicture } from "@/lib/big-picture";
+import { Captions, Layers, Check, Gauge, Languages, LoaderCircle } from "lucide-react";
 import { AllAddonsIcon } from "@/components/icons/harbor-glyphs";
 import type { SubtitleMenuProps } from "@/components/player/subtitle-menu/types";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
@@ -14,9 +20,11 @@ import { useView, type PlayerSrc, type PlayEpisode } from "@/lib/view";
 import { MEDIA_SERVER_QUALITIES } from "@/lib/media-server/quality";
 import { switchMediaServerQuality } from "@/lib/media-server/playback";
 import type { MediaServerQuality } from "@/lib/media-server/types";
+import { BpNativePicture } from "@/views/big-picture/bp-native-picture";
 import { useBpT } from "@/views/big-picture/bp-i18n";
+import { mapErrorSourceKey } from "@/lib/player/html5/error-map";
+import { describeSourceError } from "./source-error-card";
 import { BpConnecting } from "@/views/big-picture/player/bp-connecting";
-import { pushBpBack } from "@/views/big-picture/bp-back";
 import { BpLeaveConfirm } from "@/views/big-picture/player/bp-leave-confirm";
 import { useBpPlayer } from "@/views/big-picture/player/bp-player-context";
 import { BpPlayerAudio, BpPlayerSources } from "@/views/big-picture/player/bp-player-sources";
@@ -31,6 +39,9 @@ import { SkipPillContainer } from "./skip-pill-container";
 const RESUME_PANEL = "resume";
 
 export type BpTenFootProps = {
+  ownsVisibility: boolean;
+  onExit: () => void;
+  onDevices: () => void;
   src: PlayerSrc;
   snap: PlayerSnapshot;
   engine: "html5" | "mpv";
@@ -39,8 +50,7 @@ export type BpTenFootProps = {
   rememberSubChoice: (t: SubChoiceInput | null | undefined) => void;
   metaImdbId: string | null;
   metaReleaseDate: string | null;
-  isLocalSrc: boolean;
-  sourceFailed: boolean;
+  failure?: { title: string; detail: string; back: string };
   loaderForceShow: boolean;
   engineStats: EngineStats | null;
   onCancelLoad: () => void;
@@ -86,8 +96,12 @@ function BpTenFoot(props: BpTenFootProps) {
 
   const onSubtitle = useCallback(
     (id: string | null) => {
-      bridgeRef.current?.setSubtitleTrack(id);
-      rememberSubChoice(snapRef.current.subtitleTracks.find((x) => x.id === id));
+      selectManualSubtitle(
+        bridgeRef.current,
+        snapRef.current.subtitleTracks,
+        id,
+        rememberSubChoice,
+      );
     },
     [bridgeRef, snapRef, rememberSubChoice],
   );
@@ -132,6 +146,7 @@ function BpTenFoot(props: BpTenFootProps) {
   const subtitleProps = useMemo<SubtitleMenuProps>(
     () => ({
       tracks: snap.subtitleTracks,
+      pictureSubtitlesOnly: snap.pictureSubtitlesOnly,
       selectedId: snap.subtitleTracks.find((x) => x.selected)?.id ?? null,
       delaySec: snap.subDelaySec,
       onSelect: onSubtitle,
@@ -145,6 +160,7 @@ function BpTenFoot(props: BpTenFootProps) {
     }),
     [
       snap.subtitleTracks,
+      snap.pictureSubtitlesOnly,
       snap.subDelaySec,
       onSubtitle,
       onSubDelay,
@@ -160,7 +176,12 @@ function BpTenFoot(props: BpTenFootProps) {
     <>
       {/* The resume fork blocks everything, so it takes the shell over rather
           than sitting beside panels the viewer could still drive behind it. */}
-      <BpPlayerShell src={src} forcePanel={resuming ? RESUME_PANEL : null}>
+      <BpPlayerShell
+        ownsVisibility={props.ownsVisibility}
+        onExit={props.onExit}
+        src={src}
+        forcePanel={resuming ? RESUME_PANEL : null}
+      >
         <BpPlayerSlot area="stage">
           <SkipPillContainer
             tenFoot
@@ -224,6 +245,49 @@ function BpTenFoot(props: BpTenFootProps) {
           </BpPlayerSlot>
         )}
 
+        {!resuming && (engine === "mpv" || snap.processor) && (
+          <BpPlayerSlot
+            area="panel"
+            id="processor"
+            label={t("Video processing")}
+            shellNav
+            icon={<Layers size={21} />}
+          >
+            <div
+              data-bp-dialog
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Video processing")}
+              className="flex h-full items-center justify-end px-[var(--bp-gutter)]"
+            >
+              <div className="flex max-h-[86vh] w-[min(48vw,860px)] flex-col gap-[clamp(14px,2vh,26px)] overflow-hidden rounded-[var(--bp-r-lg)] border border-[var(--bp-edge)] bg-[var(--bp-void)] p-[clamp(20px,2.2vw,44px)] text-ink shadow-2xl">
+                <h2 className="flex shrink-0 items-center gap-3 font-display text-[clamp(20px,2.9vh,38px)] font-semibold leading-tight">
+                  <Layers size={26} />
+                  {t("Video processing")}
+                </h2>
+                <div
+                  data-bp-scroll-y
+                  data-bp-center
+                  data-bp-processing
+                  className="flex min-h-0 flex-col gap-[clamp(9px,1.2vh,18px)] overflow-x-hidden overflow-y-auto [--bp-gutter:0px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {engine === "mpv" ? (
+                    <NativePicturePanel src={src} url={props.currentUrl} />
+                  ) : snap.processor ? (
+                    <ProcessorControls
+                      tv={{
+                        ...snap.processor,
+                        routeKey: `player:${metaId}:processor`,
+                        openDevices: props.onDevices,
+                      }}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </BpPlayerSlot>
+        )}
+
         {!resuming && !src.isLive && (
           <BpPlayerSlot
             area="panel"
@@ -267,7 +331,7 @@ function BpTenFoot(props: BpTenFootProps) {
         src={src}
         snap={snap}
         forceShow={props.loaderForceShow}
-        failed={props.sourceFailed && !props.isLocalSrc}
+        failure={props.failure}
         engineStats={props.engineStats}
         onCancel={props.onCancelLoad}
         onRetry={props.onLoaderRetry}
@@ -282,33 +346,48 @@ function BpTenFoot(props: BpTenFootProps) {
 // PlayerOverlayLayersProps is type-only and erases at compile time.
 export function BpTenFootLayer({ p }: { p: PlayerOverlayLayersProps }) {
   const { settings, update } = useSettings();
-  const closeRef = useRef<() => void>(() => {});
-  closeRef.current = () => {
-    if (p.src.sportsDocked === false && !p.drawMode) {
+  const t = useBpT();
+  const source = p.sourceError && !p.isLocalSrc ? describeSourceError(p.sourceError) : null;
+  const failure =
+    p.isLocalSrc && p.snap.errorCode != null
+      ? {
+          title: t("Couldn't open this file"),
+          detail: t(mapErrorSourceKey(p.snap.errorCode)),
+          back: t("Back to library"),
+        }
+      : source
+        ? { title: t(source.title), detail: t(source.detail), back: t("Choose another source") }
+        : undefined;
+  const requestExit = (devices = false) => {
+    if (!devices && p.src.sportsDocked === false && !p.drawMode) {
       p.onBack();
       return;
     }
     void requestPlayerClose({
       drawMode: p.drawMode,
       setDrawMode: (v) => p.setDrawMode(() => v),
-      closePlayer: p.closePlayer,
+      closePlayer: async () => {
+        await p.closePlayer();
+        if (devices) pushBigPicture({ kind: "devices" });
+      },
       playerEscExitsFullscreen: false,
-      playerConfirmLeave: settings.playerConfirmLeave,
+      playerConfirmLeave: settings.playerConfirmLeave && !p.sourceError,
       onRememberConfirmLeave: () => update({ playerConfirmLeave: false }),
     });
   };
 
-  useEffect(
-    () =>
-      pushBpBack(() => {
-        closeRef.current();
-        return true;
-      }),
-    [],
-  );
+  // The processor error dialog lives outside the player tree.
+  useEffect(() => {
+    const openDevices = () => requestExit(true);
+    window.addEventListener("harbor:player-devices", openDevices);
+    return () => window.removeEventListener("harbor:player-devices", openDevices);
+  });
 
   return (
     <BpTenFoot
+      ownsVisibility={p.bpOwnsVisibility}
+      onExit={() => requestExit()}
+      onDevices={() => requestExit(true)}
       src={p.src}
       snap={p.snap}
       engine={p.engine}
@@ -317,12 +396,11 @@ export function BpTenFootLayer({ p }: { p: PlayerOverlayLayersProps }) {
       rememberSubChoice={p.rememberSubChoice}
       metaImdbId={p.resolvedImdbId}
       metaReleaseDate={p.src.meta.releaseDate ?? null}
-      isLocalSrc={p.isLocalSrc}
-      sourceFailed={p.sourceFailed}
+      failure={failure}
       loaderForceShow={p.swappingEp || p.swapResolvingKey != null}
       engineStats={p.engineStats ?? null}
       onCancelLoad={p.cancelToPicker}
-      onLoaderRetry={p.onLoaderRetry}
+      onLoaderRetry={source ? p.retrySource : p.onLoaderRetry}
       onLoaderShowingChange={p.setLoaderShowing}
       currentUrl={p.liveUrl}
       currentInfoHash={p.currentInfoHash ?? null}
@@ -347,6 +425,20 @@ export function BpTenFootLayer({ p }: { p: PlayerOverlayLayersProps }) {
 
 // Panel bodies render inside BpPlayerProvider, so they read closePanel from the
 // shell rather than having it threaded down from the player.
+function NativePicturePanel({ src, url }: { src: PlayerSrc; url: string }) {
+  const { options } = useDevices();
+  // Android Auto falls back to local mpv when the selected computer is offline.
+  const standby =
+    options.process &&
+    processorEligible(url, classifySource({ url, isLive: isLivePlaybackSrc(src) }));
+  return (
+    <>
+      {standby && <ProcessorSetup native />}
+      <BpNativePicture index={standby ? 1 : 0} />
+    </>
+  );
+}
+
 function SubtitlesPanel(props: SubtitleMenuProps) {
   const { closePanel } = useBpPlayer();
   return <BpPlayerSubtitles {...props} onClose={closePanel} />;

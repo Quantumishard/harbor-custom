@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { getBigPictureState, routeKey } from "@/lib/big-picture";
 import type { Meta } from "@/lib/cinemeta";
-import { isAndroidTv } from "@/lib/platform";
+import { isTvDevice, isTvBuild } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import type { HomeRow } from "@/views/home/home-types";
-import { BpTile, type BpTileShape } from "./bp-tile";
-import { BpRowHeader, type BpRowLead } from "./bp-row-header";
+import { bpRowRestoreCount, readBpPosition } from "./bp-restore";
+import { useBpRowPages } from "./use-bp-row-pages";
+import { BpRowWindow } from "./bp-rail";
+import { BpTile, BpTileSlot, type BpTileShape } from "./bp-tile";
+import { BP_ROW_TRACK, BpRowHeader, type BpRowLead } from "./bp-row-header";
 import { bpTrackGliding } from "./bp-track-glide";
 import { prefetchBpHeroArt, prefetchBpRowNeighbours } from "./bp-art-prefetch";
 import { onBpCardVisible } from "./bp-card-visible";
@@ -67,17 +71,6 @@ export function bpRowShape(row: HomeRow, numerals: ReadonlySet<string>): BpTileS
   return numerals.has(row.key) && row.metas.length >= RANK_MAX ? "rank" : "poster";
 }
 
-function dedupe(existing: Meta[], incoming: Meta[]): Meta[] {
-  const seen = new Set(existing.map((m) => m.id));
-  const out: Meta[] = [];
-  for (const m of incoming) {
-    if (seen.has(m.id)) continue;
-    seen.add(m.id);
-    out.push(m);
-  }
-  return out;
-}
-
 export function BpRow({
   title,
   metas,
@@ -98,63 +91,40 @@ export function BpRow({
   lead?: BpRowLead;
 }) {
   const { settings } = useSettings();
+  const windowState = useContext(BpRowWindow);
+  const parked = windowState === "parked";
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [shown, setShown] = useState(CHUNK);
-  const [extra, setExtra] = useState<Meta[]>([]);
-  const pageRef = useRef(row?.page ?? 1);
-  const exhaustedRef = useRef(!row?.fetcher || !row?.hasMore);
-  const busyRef = useRef(false);
+  const rowKey = lead?.rowKey ?? row?.key ?? title;
   const ranked = shape === "rank";
-
-  useEffect(() => {
-    setExtra([]);
-    setShown(CHUNK);
-    pageRef.current = row?.page ?? 1;
-    exhaustedRef.current = !row?.fetcher || !row?.hasMore;
-  }, [row?.key]);
-
-  // The cap is here rather than at the caller so a ranked row cannot page past
-  // ten however it was fed, which is also why loadMore refuses below: reaching
-  // the end of a ranked row would otherwise fetch a page nothing can draw.
+  const source = useMemo(() => (row && !ranked ? [{ ...row, metas }] : []), [row, metas, ranked]);
+  const [paged] = useBpRowPages(source);
+  const loadMore = paged?.onEndReached;
   const all = useMemo(
-    () => (ranked ? metas.slice(0, RANK_MAX) : extra.length > 0 ? [...metas, ...extra] : metas),
-    [ranked, metas, extra],
+    () => (ranked ? metas.slice(0, RANK_MAX) : (paged?.metas ?? metas)),
+    [ranked, metas, paged],
   );
+  const saved = useMemo(() => {
+    const { stack } = getBigPictureState();
+    const route = stack[stack.length - 1];
+    const position = route && readBpPosition(routeKey(route));
+    return position?.rowKey === rowKey ? position : null;
+  }, [rowKey]);
+  const initial = useMemo(() => bpRowRestoreCount(saved, rowKey, all, CHUNK), [saved, rowKey, all]);
+  const [shown, setShown] = useState(initial);
+  useEffect(() => {
+    setShown(initial);
+  }, [initial, rowKey]);
 
   const shownRef = useRef(shown);
   shownRef.current = shown;
   const totalRef = useRef(all.length);
   totalRef.current = all.length;
 
-  const loadMore = useCallback(async () => {
-    const fetcher = row?.fetcher;
-    if (!fetcher || ranked || exhaustedRef.current || busyRef.current) return;
-    busyRef.current = true;
-    try {
-      const next = pageRef.current + 1;
-      const page = await fetcher(next);
-      pageRef.current = next;
-      if (page.length === 0) {
-        exhaustedRef.current = true;
-        return;
-      }
-      setExtra((prev) => {
-        const merged = dedupe([...metas, ...prev], page);
-        if (merged.length === 0) exhaustedRef.current = true;
-        return merged.length > 0 ? [...prev, ...merged] : prev;
-      });
-    } catch {
-      exhaustedRef.current = true;
-    } finally {
-      busyRef.current = false;
-    }
-  }, [row?.fetcher, row?.key, metas, ranked]);
-
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
-    const tv = isAndroidTv();
+    const tv = isTvDevice();
     const onScroll = () => {
       // A glide fires a scroll event per frame where a jump fired one per press,
       // and setShown adds a CHUNK on each, so one press would page in a hundred
@@ -170,7 +140,7 @@ export function BpRow({
       const near = tv ? (width >= 2 ? width * TV_NEAR_END : -1) : NEAR_END_PX;
       if (remaining > near) return;
       setShown((n) => (n >= totalRef.current ? n : n + CHUNK));
-      if (shownRef.current >= totalRef.current - CHUNK) void loadMore();
+      if (shownRef.current >= totalRef.current - CHUNK) void loadMore?.();
     };
     track.addEventListener("scroll", onScroll, { passive: true });
     return () => track.removeEventListener("scroll", onScroll);
@@ -192,20 +162,35 @@ export function BpRow({
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track) return;
+    if (!track || parked) return;
+    const windowed = !!track.closest("[data-bp-windowed]");
     let timer = 0;
     const onFocus = (e: FocusEvent) => {
       const cell = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-bp-focusable]");
       if (!cell) return;
-      const cells = [...track.querySelectorAll<HTMLElement>("[data-bp-focusable]")];
-      const index = cells.indexOf(cell);
-      if (index < 0) return;
+      // Chromium can round a glide to its final pixel before the last frame.
+      // When that happens there is no final scroll event to grow the row.
+      if (!ranked && (shownRef.current < totalRef.current || loadMore)) {
+        const index = Array.prototype.indexOf.call(cell.parentElement?.children ?? [], cell);
+        if (index >= 0) {
+          const ahead = index + (windowed ? 8 : 4);
+          if (ahead >= shownRef.current) {
+            const next = shownRef.current + CHUNK;
+            setShown((n) => Math.max(n, next));
+          }
+          if (ahead >= totalRef.current) void loadMore?.();
+        }
+      }
       window.clearTimeout(timer);
       const tick = () => {
+        if (!track.contains(document.activeElement)) return;
         if (bpRingMoving()) {
           timer = window.setTimeout(tick, 90);
           return;
         }
+        const cells = [...track.querySelectorAll<HTMLElement>("[data-bp-focusable]")];
+        const index = cells.indexOf(cell);
+        if (index < 0) return;
         prefetchBpRowNeighbours(all, index, settings.tmdbKey, settings.heroFullQuality);
       };
       timer = window.setTimeout(tick, 90);
@@ -215,7 +200,7 @@ export function BpRow({
       window.clearTimeout(timer);
       track.removeEventListener("focusin", onFocus);
     };
-  }, [all, settings.tmdbKey, settings.heroFullQuality]);
+  }, [all, loadMore, parked, ranked, settings.tmdbKey, settings.heroFullQuality]);
 
   if (all.length === 0) return null;
 
@@ -225,32 +210,43 @@ export function BpRow({
   // finds no track to glide, no scroll event fires, and onScroll never adds a
   // CHUNK. Move the header inside the track and every trip to the end of a row
   // mounts ten more tiles nobody asked to see.
+  const strip = !!windowState && !ranked && isTvBuild();
+  const tiles = all
+    .slice(0, shown)
+    .map((m, i) =>
+      parked ? (
+        <BpTileSlot key={i} shape={shape} />
+      ) : (
+        <BpTile
+          key={`${m.id}-${i}`}
+          eager={windowState === "ready" && i < CHUNK}
+          meta={m}
+          shape={shape}
+          rank={ranked ? i + 1 : undefined}
+          onSelect={onSelect}
+          autofocus={autofocusFirst && i === 0}
+          corner={cornerOf?.(m)}
+        />
+      ),
+    );
   return (
     <section
       ref={sectionRef}
       data-bp-row
-      data-bp-row-key={lead?.rowKey ?? row?.key ?? title}
+      data-bp-row-key={rowKey}
       data-bp-row-tab={lead?.tab}
       aria-label={lead ? title : undefined}
       className="relative"
     >
       <BpRowHeader title={title} lead={lead} />
-      <div
-        ref={trackRef}
-        data-bp-scroll-x
-        className="flex gap-[var(--bp-track-gap)] overflow-x-auto px-[var(--bp-gutter)] pt-[clamp(12px,1.5vh,24px)] pb-[60px] -mb-[38px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {all.slice(0, shown).map((m, i) => (
-          <BpTile
-            key={`${m.id}-${i}`}
-            meta={m}
-            shape={shape}
-            rank={ranked ? i + 1 : undefined}
-            onSelect={onSelect}
-            autofocus={autofocusFirst && i === 0}
-            corner={cornerOf?.(m)}
-          />
-        ))}
+      <div ref={trackRef} data-bp-scroll-x data-bp-linear className={BP_ROW_TRACK}>
+        {strip ? (
+          <div data-bp-strip className="flex shrink-0" style={{ gap: "inherit" }}>
+            {tiles}
+          </div>
+        ) : (
+          tiles
+        )}
       </div>
     </section>
   );

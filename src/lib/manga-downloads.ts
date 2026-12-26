@@ -1,7 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { durableRemoveItem, durableSetItem } from "@/lib/durable-store";
 import { chapterPages } from "@/lib/manga/api";
 import { isSuwayomiServerUrl } from "@/lib/manga/sources/suwayomi/auth-registry";
 import { pageHeadersFor } from "./manga/plugins/adapter";
+import { getDownloadUpscalePolicy } from "./manga/upscale/download-policy";
+import type { EnhancedPage } from "./manga/upscale/export-page";
+import {
+  downloadIdentity,
+  retryPage,
+  validateRaster,
+  pageDigest,
+  pageSourceKey,
+} from "./manga/download-integrity";
 
 export type MangaDownloadStatus = "idle" | "downloading" | "paused" | "done" | "error";
 
@@ -33,7 +43,10 @@ export type MangaDownloadInfo = {
   chapter?: string | null;
 };
 
+type PageFingerprint = { source: string; digest: string };
+
 type MangaDownloadMetaRec = {
+  pageFingerprints?: (PageFingerprint | null)[];
   mangaId: string;
   title?: string;
   cover?: string;
@@ -76,8 +89,31 @@ const META_KEY = "harbor.manga.downloads.meta.v1";
 const DIR_KEY = "harbor.manga.downloads.dir.v1";
 const PROG_KEY = "harbor.manga.downloads.prog.v1";
 const runtime = new Map<string, MangaDownloadRec>();
+const IDLE_DOWNLOAD: MangaDownloadRec = { status: "idle", done: 0, total: 0, files: [] };
+// A grid asks about dozens of chapters in one render. Share the storage
+// read only for that turn, without indexing every browsed chapter forever.
+let statusSnapshot:
+  | {
+      files: ReturnType<typeof readManifest>;
+      partial: ReturnType<typeof readProg>;
+    }
+  | undefined;
+
+function clearStatusSnapshot() {
+  statusSnapshot = undefined;
+}
 const batchRuntime = new Map<string, MangaDownloadBatchRec>();
 const listeners = new Set<(changed?: string) => void>();
+const individualPageListeners = new Set<() => void>();
+export function notifyIndividualPageDownloads(): void {
+  for (const listener of individualPageListeners) listener();
+}
+export function subscribeIndividualPageDownloads(listener: () => void): () => void {
+  individualPageListeners.add(listener);
+  return () => {
+    individualPageListeners.delete(listener);
+  };
+}
 
 type BatchControl = {
   paused: boolean;
@@ -95,6 +131,7 @@ type ChapterGate = {
 
 const chapterControllers = new Map<string, AbortController>();
 const chapterGates = new Map<string, ChapterGate>();
+const chapterJobs = new Map<string, Promise<boolean>>();
 
 function chapterGate(chapterId: string): ChapterGate {
   let gate = chapterGates.get(chapterId);
@@ -117,6 +154,12 @@ function waitForResume(chapterId: string, batchControl?: BatchControl): Promise<
       reject(new DOMException("aborted", "AbortError"));
     };
     const proceed = () => {
+      // One pause can be released while the other remains active.
+      if (batchControl?.paused || gate.paused) {
+        if (batchControl?.paused) batchWaiters?.add(proceed);
+        if (gate.paused) gate.waiters.add(proceed);
+        return;
+      }
       cleanup();
       resolve();
     };
@@ -157,7 +200,8 @@ function readManifest(): Record<string, string[]> {
 
 function writeManifest(m: Record<string, string[]>): boolean {
   try {
-    localStorage.setItem(MANIFEST_KEY, JSON.stringify(m));
+    durableSetItem(MANIFEST_KEY, JSON.stringify(m));
+    clearStatusSnapshot();
     return true;
   } catch {
     return false;
@@ -174,7 +218,7 @@ function readMeta(): Record<string, MangaDownloadMetaRec> {
 
 function writeMeta(m: Record<string, MangaDownloadMetaRec>): boolean {
   try {
-    localStorage.setItem(META_KEY, JSON.stringify(m));
+    durableSetItem(META_KEY, JSON.stringify(m));
     return true;
   } catch {
     return false;
@@ -216,6 +260,7 @@ function readProg(): Record<string, MangaDownloadProg> {
 function writeProg(p: Record<string, MangaDownloadProg>): void {
   try {
     localStorage.setItem(PROG_KEY, JSON.stringify(p));
+    clearStatusSnapshot();
   } catch {
     throw new Error("Manga download progress could not be saved");
   }
@@ -276,7 +321,7 @@ export async function importMangaDownloadsFromDisk(): Promise<number> {
       if (!chapter.isDirectory) continue;
       const chapterId = reverseSafeId(chapter.name);
       if (!chapterId) continue;
-      if (readManifest()[chapterId]) continue;
+      if (readManifest()[chapterId] || readProg()[chapterId]) continue;
       const chapterPath = await join(mangaPath, chapter.name);
       const pages = await readDir(chapterPath).catch(() => []);
       const pageNames = pages
@@ -338,8 +383,8 @@ export function getMangaDownloadDir(): string {
 
 export function setMangaDownloadDir(dir: string): void {
   try {
-    if (dir) localStorage.setItem(DIR_KEY, dir);
-    else localStorage.removeItem(DIR_KEY);
+    if (dir) durableSetItem(DIR_KEY, dir);
+    else durableRemoveItem(DIR_KEY);
   } catch {
     return;
   }
@@ -365,7 +410,9 @@ export function listMangaDownloadGroups(): MangaDownloadGroup[] {
   const manifest = readManifest();
   const meta = readMeta();
   const groups = new Map<string, MangaDownloadGroup>();
+  const partial = readProg();
   for (const [chapterId, files] of Object.entries(manifest)) {
+    if (partial[chapterId]) continue;
     if (!Array.isArray(files) || files.length === 0) continue;
     if (typeof files[0] !== "string") continue;
     const m = meta[chapterId];
@@ -408,6 +455,8 @@ export function listMangaDownloadGroups(): MangaDownloadGroup[] {
 }
 
 export function listActiveMangaDownloadGroups(): MangaDownloadGroup[] {
+  // Include persisted interrupted downloads even before a retry has been started.
+  for (const chapterId of Object.keys(readProg())) recOf(chapterId);
   const groups = new Map<string, MangaDownloadGroup>();
   for (const [chapterId, rec] of runtime) {
     if (rec.status !== "downloading" && rec.status !== "paused" && rec.status !== "error") continue;
@@ -454,18 +503,17 @@ export function hydrateDownloadProgress(): void {
   if (hydrationStarted) return;
   hydrationStarted = true;
   const prog = readProg();
-  let resumed = 0;
-  for (const [chapterId, p] of Object.entries(prog)) {
-    if (readManifest()[chapterId] == null) continue;
-    runtime.set(chapterId, { status: "idle", done: 0, total: 0, files: [] });
-    void downloadChapter(p.mangaId, chapterId, {
-      title: p.title,
-      cover: p.cover,
-      chapter: p.chapter ?? null,
-    });
-    resumed += 1;
-  }
-  if (resumed) notify();
+  void (async () => {
+    for (const [chapterId, p] of Object.entries(prog)) {
+      if (readManifest()[chapterId] == null || !readProg()[chapterId]) continue;
+      await downloadChapter(p.mangaId, chapterId, {
+        title: p.title,
+        cover: p.cover,
+        chapter: p.chapter ?? null,
+      });
+    }
+  })();
+  notify();
 }
 
 function mergeDownloadGroups(): MangaDownloadGroup[] {
@@ -501,7 +549,7 @@ export function useMangaDownloadGroups(): MangaDownloadGroup[] {
 }
 
 export function useMangaDownloadsCount(): number {
-  const compute = () => Object.keys(readManifest()).length;
+  const compute = () => Object.keys(readManifest()).filter((id) => !readProg()[id]).length;
   const [count, setCount] = useState(compute);
   useEffect(() => subscribeMangaDownloads(() => setCount(compute())), []);
   return count;
@@ -510,10 +558,21 @@ export function useMangaDownloadsCount(): number {
 function recOf(chapterId: string): MangaDownloadRec {
   const existing = runtime.get(chapterId);
   if (existing) return existing;
-  const files = readManifest()[chapterId];
-  const rec: MangaDownloadRec = files?.length
-    ? { status: "done", done: files.length, total: files.length, files }
-    : { status: "idle", done: 0, total: 0, files: [] };
+  if (!statusSnapshot) {
+    statusSnapshot = { files: readManifest(), partial: readProg() };
+    queueMicrotask(clearStatusSnapshot);
+  }
+  const files = statusSnapshot.files[chapterId];
+  const partial = statusSnapshot.partial[chapterId];
+  if (!partial && !files?.length) return IDLE_DOWNLOAD;
+  const rec: MangaDownloadRec = partial
+    ? {
+        ...partial,
+        status: "error",
+        done: Math.min(partial.done, files?.length ?? 0),
+        files: files ?? [],
+      }
+    : { status: "done", done: files.length, total: files.length, files };
   runtime.set(chapterId, rec);
   return rec;
 }
@@ -591,27 +650,62 @@ export function resumeChapterDownload(chapterId: string): void {
 
 export async function downloadedPages(chapterId: string): Promise<string[] | null> {
   const files = readManifest()[chapterId];
-  if (!files?.length) return null;
+  if (!files?.length || readProg()[chapterId]) return null;
   const { convertFileSrc } = await import("@tauri-apps/api/core");
-  const { exists } = await import("@tauri-apps/plugin-fs");
-  const present: boolean[] = await Promise.all(
-    files.map((f) =>
-      exists(f).catch(() => {
-        return false;
-      }),
-    ),
-  );
-  // Any missing file means the download was deleted; drop the stale manifest
-  // entry (and cached status) and fall back to the network sources instead of
-  // returning a shifted, partial page list.
+  const { readFile } = await import("@tauri-apps/plugin-fs");
+  const meta = readMeta()[chapterId];
+  const present: boolean[] = Array(files.length).fill(false);
+  // Overlap native file reads and hashing with a small, bounded worker pool.
+  // Legacy images can require expensive full decoding: keep those serialized.
+  const concurrency = meta?.pageFingerprints?.length === files.length ? 3 : 1;
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++;
+      const bytes = await readFile(files[i]).catch(() => null);
+      const fingerprint = meta?.pageFingerprints?.[i];
+      present[i] = Boolean(
+        bytes &&
+        (fingerprint
+          ? (await pageDigest(bytes)) === fingerprint.digest
+          : await validateRaster(bytes)),
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
+  // Keep the manifest so a repair can reuse every surviving page without
+  // exposing a shifted or incomplete list to the reader.
   if (!present.every(Boolean)) {
-    await mutateManifest((m) => {
-      delete m[chapterId];
+    // Do not resurrect a chapter deleted or changed during validation.
+    if (
+      chapterJobs.has(chapterId) ||
+      JSON.stringify(readManifest()[chapterId]) !== JSON.stringify(files)
+    )
+      return null;
+    await mutateProg((p) => {
+      p[chapterId] = {
+        mangaId: meta?.mangaId ?? chapterId,
+        title: meta?.title,
+        cover: meta?.cover,
+        chapter: meta?.chapter,
+        total: files.length,
+        done: present.filter(Boolean).length,
+        at: Date.now(),
+      };
     });
     runtime.delete(chapterId);
     notify(chapterId);
+    // Keep offline failures repairable; when online, repair in the background.
+    if (meta?.mangaId && (typeof navigator === "undefined" || navigator.onLine))
+      void downloadChapter(meta.mangaId, chapterId, meta);
     return null;
   }
+  if (
+    chapterJobs.has(chapterId) ||
+    readProg()[chapterId] ||
+    JSON.stringify(readManifest()[chapterId]) !== JSON.stringify(files)
+  )
+    return null;
   return files.map((f) => convertFileSrc(f));
 }
 
@@ -644,22 +738,65 @@ const IMG_HEADERS = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
 };
 
-async function downloadChapterWithControl(
+function downloadChapterWithControl(
   mangaId: string,
   chapterId: string,
   info?: MangaDownloadInfo,
   batchControl?: BatchControl,
 ): Promise<boolean> {
-  let controller = chapterControllers.get(chapterId);
-  if (!controller) {
-    controller = new AbortController();
-    chapterControllers.set(chapterId, controller);
-  }
+  const running = chapterJobs.get(chapterId);
+  if (running) return running;
+  if (recOf(chapterId).status === "done") return Promise.resolve(true);
+  const controller = new AbortController();
+  chapterControllers.set(chapterId, controller);
+  const job = runChapterDownload(mangaId, chapterId, info, batchControl, controller)
+    .finally(() => {
+      if (chapterJobs.get(chapterId) === job) chapterJobs.delete(chapterId);
+      if (chapterControllers.get(chapterId) === controller) {
+        chapterControllers.delete(chapterId);
+        chapterGates.delete(chapterId);
+      }
+    })
+    .then(async (ok) => {
+      const policy = getDownloadUpscalePolicy();
+      if (ok && policy.enabled) {
+        // Durably enqueue without awaiting inference or changing download success.
+        await import("./manga/upscale/queue")
+          .then(({ enqueueChapterUpscale }) => {
+            if (recOf(chapterId).status === "done")
+              enqueueChapterUpscale({
+                mangaId,
+                chapterId,
+                title: info?.title,
+                chapter: info?.chapter,
+                quality: policy.quality,
+                autoDownload: policy.autoDownload,
+                offlineOnly: true,
+              });
+          })
+          .catch((error) =>
+            console.warn("[manga-download] could not queue pre-upscale", chapterId, error),
+          );
+      }
+      return ok;
+    });
+  chapterJobs.set(chapterId, job);
+  return job;
+}
 
-  const cur = recOf(chapterId);
-  if (cur.status === "downloading" || cur.status === "paused" || cur.status === "done") {
-    return cur.status === "done";
-  }
+async function runChapterDownload(
+  mangaId: string,
+  chapterId: string,
+  info: MangaDownloadInfo | undefined,
+  batchControl: BatchControl | undefined,
+  controller: AbortController,
+): Promise<boolean> {
+  const priorFiles = readManifest()[chapterId] ?? [];
+  const priorProgress = readProg()[chapterId];
+  const priorFingerprints = readMeta()[chapterId]?.pageFingerprints ?? [];
+  const checkCancelled = () => {
+    if (controller.signal.aborted) throw new DOMException("aborted", "AbortError");
+  };
 
   const setRec = (patch: Partial<MangaDownloadRec>) => {
     runtime.set(chapterId, { ...recOf(chapterId), ...patch });
@@ -677,13 +814,14 @@ async function downloadChapterWithControl(
   try {
     setRec({
       status: batchControl?.paused ? "paused" : "downloading",
-      done: 0,
-      total: 0,
-      files: [],
+      done: priorFiles.length,
+      total: priorProgress?.total ?? 0,
+      files: priorFiles,
       ...groupInfo,
     });
     await waitForResume(chapterId, batchControl);
-    const urls = await chapterPages(chapterId);
+    const urls = await chapterPages(chapterId, Boolean(priorFiles.length));
+    checkCancelled();
     if (!urls.length || urls.some((url) => !/^https?:\/\//i.test(url))) {
       setRec({ status: "error", ...groupInfo });
       return false;
@@ -691,45 +829,61 @@ async function downloadChapterWithControl(
     setRec({ total: urls.length, ...groupInfo });
 
     const { join } = await import("@tauri-apps/api/path");
-    const { mkdir, writeFile } = await import("@tauri-apps/plugin-fs");
+    const { mkdir, writeFile, readFile } = await import("@tauri-apps/plugin-fs");
     const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
 
     const base = getMangaDownloadDir() || (await defaultMangaDownloadDir());
-    const dir = await join(
-      base,
-      mangaDirName(info?.title, mangaId),
-      chapterDirName(info, chapterId),
-    );
+    const manifest = readManifest();
+    const parent = (file: string) => file.replace(/[\\/][^\\/]*$/, "");
+    const priorDir = priorFiles.length ? parent(priorFiles[0]) : null;
+    const shared =
+      priorDir &&
+      Object.entries(manifest).some(
+        ([id, files]) =>
+          id !== chapterId && Array.isArray(files) && files.some((f) => parent(f) === priorDir),
+      );
+    const canReuse = !!priorDir && !shared && priorFiles.every((f) => parent(f) === priorDir);
+    const dir = canReuse
+      ? priorDir!
+      : await join(
+          base,
+          mangaDirName(info?.title, mangaId),
+          chapterDirName(info, chapterId) + "_" + (await downloadIdentity(chapterId)),
+        );
     await mkdir(dir, { recursive: true });
+    checkCancelled();
 
-    const fetchBytes = async (url: string): Promise<Uint8Array> => {
-      const signal = controller!.signal;
+    const fetchBytes = async (url: string): Promise<{ bytes: Uint8Array; ext: string }> => {
+      const signal = controller.signal;
+      const decode = async (r: Response) => {
+        if (!r.ok) throw new Error(`Page fetch failed (${r.status})`);
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        const ext = await validateRaster(bytes);
+        if (!ext) throw new Error("Invalid manga image");
+        return { bytes, ext };
+      };
       if (signal.aborted) throw new DOMException("aborted", "AbortError");
       try {
         const r = await tauriFetch(url, {
           headers: { ...IMG_HEADERS, ...pageHeadersFor(url) },
           signal,
         });
-        if (r.ok) return new Uint8Array(await r.arrayBuffer());
+        if (r.ok) return await decode(r);
       } catch (e) {
         if ((e as Error).name === "AbortError") throw e;
         /* direct fetch blocked (e.g. local Suwayomi server) - fall back to the in-app proxy */
       }
       const r = await fetch(`/manga-img?u=${encodeURIComponent(url)}`, { signal });
-      if (!r.ok) throw new Error(`page fetch failed: ${r.status}`);
-      return new Uint8Array(await r.arrayBuffer());
+      return decode(r);
     };
 
-    const existing = new Set(readManifest()[chapterId] ?? []);
-    const paths: string[] = [];
-    for (let i = 0; i < urls.length; i++) {
-      paths.push(await join(dir, `${String(i + 1).padStart(4, "0")}.${extOf(urls[i])}`));
-    }
-
-    // Register the chapter before fetching so a restart mid-download keeps it
-    // visible and lets a later run resume (skip pages already written).
+    // Keep the old partial manifest until the progress marker is durable.
+    // A crash before recording a new page cannot make a partial chapter readable.
+    await mutateProg((p) => {
+      p[chapterId] = { ...groupInfo, total: urls.length, done: 0, at: Date.now() };
+    });
     await mutateManifest((m) => {
-      m[chapterId] = [];
+      m[chapterId] = canReuse ? priorFiles : [];
     });
     await mutateMeta((m) => {
       m[chapterId] = {
@@ -738,34 +892,77 @@ async function downloadChapterWithControl(
         cover: info?.cover,
         chapter: info?.chapter ?? null,
         at: Date.now(),
-      };
-    });
-    await mutateProg((p) => {
-      p[chapterId] = {
-        mangaId,
-        title: info?.title,
-        cover: info?.cover,
-        chapter: info?.chapter ?? null,
-        total: urls.length,
-        done: 0,
-        at: Date.now(),
+        pageFingerprints: canReuse ? priorFingerprints : [],
       };
     });
 
     const files: string[] = [];
     for (let i = 0; i < urls.length; i++) {
       await waitForResume(chapterId, batchControl);
-      if (!existing.has(paths[i])) {
-        const bytes = await fetchBytes(urls[i]);
-        if (controller.signal.aborted) throw new DOMException("aborted", "AbortError");
-        await waitForResume(chapterId, batchControl);
-        await writeFile(paths[i], bytes);
+      checkCancelled();
+      const stem = String(i + 1).padStart(4, "0");
+      const previous = canReuse ? priorFiles[i] : undefined;
+      const source = await pageSourceKey(urls[i]);
+      const previousFingerprint = priorFingerprints[i];
+      let fingerprint: PageFingerprint | undefined;
+      let path: string | undefined;
+      if (
+        previous &&
+        previous
+          .split(/[\\/]/)
+          .at(-1)
+          ?.startsWith(stem + ".")
+      ) {
+        const bytes = await readFile(previous).catch(() => null);
+        // A valid image from a different source revision is not the requested page.
+        if (
+          bytes &&
+          previousFingerprint?.source === source &&
+          (await pageDigest(bytes)) === previousFingerprint.digest
+        ) {
+          path = previous;
+          fingerprint = previousFingerprint;
+        }
       }
-      if (controller.signal.aborted) throw new DOMException("aborted", "AbortError");
-      files.push(paths[i]);
-      await mutateManifest((m) => {
-        m[chapterId] = [...files];
+      if (!path) {
+        const result = await retryPage(
+          () => fetchBytes(urls[i]),
+          controller.signal,
+          () => waitForResume(chapterId, batchControl),
+        );
+        await waitForResume(chapterId, batchControl);
+        checkCancelled();
+        path =
+          previous && previous.split(/[\\/]/).at(-1)?.toLowerCase() === `${stem}.${result.ext}`
+            ? previous
+            : await join(dir, `${stem}.${result.ext}`);
+        await writeFile(path, result.bytes);
+        fingerprint = { source, digest: await pageDigest(result.bytes) };
+      }
+      checkCancelled();
+      files.push(path);
+      await mutateMeta((m) => {
+        const rec = m[chapterId];
+        if (!rec || !fingerprint) return;
+        const fingerprints = [...(rec.pageFingerprints ?? [])];
+        fingerprints[i] = fingerprint;
+        m[chapterId] = { ...rec, pageFingerprints: fingerprints };
       });
+      // Keep untouched suffix paths so a failed repair never forgets good later pages.
+      await mutateManifest((m) => {
+        m[chapterId] = [...files, ...(canReuse ? priorFiles.slice(files.length) : [])];
+      });
+      if (
+        previous &&
+        previous !== path &&
+        !Object.values(readManifest()).some(
+          (list) => Array.isArray(list) && list.includes(previous),
+        )
+      ) {
+        // The new image and manifest are durable; remove only the superseded, unreferenced file.
+        const { remove } = await import("@tauri-apps/plugin-fs");
+        await remove(previous).catch(() => {});
+      }
       await mutateProg((p) => {
         if (p[chapterId]) p[chapterId] = { ...p[chapterId], done: i + 1 };
       });
@@ -775,13 +972,17 @@ async function downloadChapterWithControl(
     await mutateManifest((m) => {
       m[chapterId] = files;
     });
+    await mutateMeta((m) => {
+      if (m[chapterId]?.pageFingerprints)
+        m[chapterId].pageFingerprints = m[chapterId].pageFingerprints!.slice(0, files.length);
+    });
     await mutateProg((p) => {
       delete p[chapterId];
     });
     setRec({ status: "done", files, ...groupInfo });
     return true;
   } catch (e) {
-    if ((e as Error).name === "AbortError") return false;
+    if (controller.signal.aborted || (e as Error).name === "AbortError") return false;
     console.error("[manga-download] chapter failed", chapterId, e);
     setRec({ status: "error", ...groupInfo });
     return false;
@@ -813,56 +1014,69 @@ export async function downloadMangaPage(
   pageIndex: number,
   headers?: Record<string, string>,
   chapterId?: string,
+  enhanced?: EnhancedPage,
+  keepUpscaledOnly = getDownloadUpscalePolicy().keepUpscaledOnly !== false,
 ): Promise<string | null> {
-  if (!/^https?:/i.test(pageUrl)) return null;
+  const localSrc = chapterId ? readManifest()[chapterId]?.[pageIndex] : undefined;
+  if (!enhanced && !localSrc && !/^https?:/i.test(pageUrl)) return null;
   try {
     const { join } = await import("@tauri-apps/api/path");
     const { mkdir, writeFile } = await import("@tauri-apps/plugin-fs");
 
-    let bytes: Uint8Array | null = null;
-    let ext: string | undefined;
-    const localSrc = chapterId ? readManifest()[chapterId]?.[pageIndex] : undefined;
-    if (localSrc) {
-      const { readFile } = await import("@tauri-apps/plugin-fs");
-      bytes = await readFile(localSrc).catch(() => null);
-      if (bytes) ext = extOf(localSrc);
-    }
-    if (!bytes) {
-      const fetchHeaders = { ...IMG_HEADERS, ...headers };
-      try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const resp = (await invoke("harbor_fetch", {
-          args: {
-            url: pageUrl,
-            method: "GET",
-            headers: fetchHeaders,
-            responseType: "base64",
-            timeoutMs: 30000,
-            allowLocalNetwork: isSuwayomiServerUrl(pageUrl),
-          },
-        })) as {
-          status: number;
-          ok: boolean;
-          body: string;
-          ContentType?: string;
-          headers?: Record<string, string>;
-        };
-        if (resp.ok && typeof resp.body === "string" && resp.body) {
-          const bin = atob(resp.body.trim());
-          bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        }
-      } catch {
-        /* harbor_fetch unavailable - fall through to proxy */
+    const readOriginal = async (): Promise<Uint8Array> => {
+      let bytes: Uint8Array | null = null;
+      if (!bytes && localSrc) {
+        const { readFile } = await import("@tauri-apps/plugin-fs");
+        bytes = await readFile(localSrc).catch(() => null);
       }
-    }
+      if (!bytes) {
+        if (!/^https?:/i.test(pageUrl)) throw new Error("Original page is no longer available");
+        const fetchHeaders = { ...IMG_HEADERS, ...headers };
+        try {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const resp = (await invoke("harbor_fetch", {
+            args: {
+              url: pageUrl,
+              method: "GET",
+              headers: fetchHeaders,
+              responseType: "base64",
+              timeoutMs: 30000,
+              allowLocalNetwork: isSuwayomiServerUrl(pageUrl),
+            },
+          })) as {
+            status: number;
+            ok: boolean;
+            body: string;
+            ContentType?: string;
+            headers?: Record<string, string>;
+          };
+          if (resp.ok && typeof resp.body === "string" && resp.body) {
+            const bin = atob(resp.body.trim());
+            bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          }
+        } catch {
+          /* harbor_fetch unavailable - fall through to proxy */
+        }
+      }
 
-    if (!bytes) {
-      const r = await fetch(`/manga-img?u=${encodeURIComponent(pageUrl)}`);
-      if (!r.ok) throw new Error(`page fetch failed: ${r.status}`);
-      bytes = new Uint8Array(await r.arrayBuffer());
-    }
+      if (!bytes) {
+        const r = await fetch(`/manga-img?u=${encodeURIComponent(pageUrl)}`);
+        if (!r.ok) throw new Error(`page fetch failed: ${r.status}`);
+        bytes = new Uint8Array(await r.arrayBuffer());
+      }
 
+      return bytes;
+    };
+    const keepOnly = keepUpscaledOnly;
+    const originalBytes = enhanced && !keepOnly ? await readOriginal() : undefined;
+    const bytes = enhanced
+      ? new Uint8Array(await enhanced.blob.arrayBuffer())
+      : await readOriginal();
+    let ext: string | undefined;
+    const validated = await validateRaster(bytes);
+    if (!validated) throw new Error("Invalid manga image");
+    ext = validated;
     const base = getMangaDownloadDir() || (await defaultMangaDownloadDir());
     const mangaDir = mangaDirName(mangaTitle, mangaId);
     const dir = await join(base, mangaDir, "Individual Pages");
@@ -870,9 +1084,48 @@ export async function downloadMangaPage(
     const chapterLabel = safeName(
       chapterNumber != null && chapterNumber !== "" ? String(chapterNumber) : "unknown",
     );
-    const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}.${ext ?? extOf(pageUrl)}`;
+    const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}${enhanced ? `_${enhanced.quality === "best" ? "Best" : "Fast"}` : ""}.${ext ?? extOf(pageUrl)}`;
     const path = await join(dir, fileName);
     await writeFile(path, bytes);
+    if (enhanced && originalBytes) {
+      const originalExt = await validateRaster(originalBytes);
+      if (!originalExt) throw Error("Invalid original manga image");
+      await writeFile(
+        await join(dir, `Chapter ${chapterLabel}_Page ${pageIndex + 1}.${originalExt}`),
+        originalBytes,
+      );
+    } else if (enhanced && keepOnly) {
+      // Only remove an older original if its bytes match the source of this export.
+      // A failed source fetch or unrelated filename collision must preserve it.
+      try {
+        const { readDir } = await import("@tauri-apps/plugin-fs");
+        const { parseIndividualPageName, realEntry } = await import("./manga/individual-pages");
+        const { individualPageStem, removeReplacedOriginal } =
+          await import("./manga/individual-page-retention");
+        const matches = (await readDir(dir)).filter(
+          (e) =>
+            e.isFile &&
+            realEntry(e) &&
+            parseIndividualPageName(e.name)?.quality === "original" &&
+            individualPageStem(e.name) === individualPageStem(fileName),
+        );
+        if (matches.length) {
+          const digest = await pageDigest(await readOriginal());
+          for (const entry of matches)
+            await removeReplacedOriginal({
+              root: base,
+              mangaFolder: mangaDir,
+              originalName: entry.name,
+              enhancedName: fileName,
+              expectedDigest: digest,
+              valid: () => getDownloadUpscalePolicy().keepUpscaledOnly !== false,
+            });
+        }
+      } catch {
+        /* enhanced export succeeded; keep any uncertain original */
+      }
+    }
+    notifyIndividualPageDownloads();
     return path;
   } catch (e) {
     console.error("[manga-download] page failed", pageUrl, e);
@@ -931,35 +1184,54 @@ async function removeChapterDir(firstFile: string): Promise<void> {
 }
 
 export function cancelMangaDownload(chapterId: string): void {
-  const rec = recOf(chapterId);
-  const firstFile = rec.files[0];
-  chapterControllers.get(chapterId)?.abort();
-  chapterControllers.delete(chapterId);
-  const gate = chapterGates.get(chapterId);
-  if (gate) {
-    gate.paused = false;
-    for (const resolve of gate.waiters) resolve();
-    gate.waiters.clear();
-  }
   deleteMangaDownload(chapterId);
-  if (firstFile) void removeChapterDir(firstFile);
 }
 
 export function deleteMangaDownload(chapterId: string): void {
-  const manifest = readManifest();
-  const files = manifest[chapterId];
-  delete manifest[chapterId];
-  writeManifest(manifest);
-  const meta = readMeta();
-  delete meta[chapterId];
-  writeMeta(meta);
-  void mutateProg((p) => {
-    delete p[chapterId];
-  });
-  chapterControllers.delete(chapterId);
-  runtime.set(chapterId, { status: "idle", done: 0, total: 0, files: [] });
-  notify(chapterId);
-  if (files?.length) void removeChapterDir(files[0]);
+  const active = chapterJobs.get(chapterId);
+  chapterControllers.get(chapterId)?.abort();
+  void import("./manga/upscale/queue")
+    .then(({ chapterUpscaleQueue: q }) => {
+      for (const job of q.snapshot().jobs)
+        if (
+          !job.individualPage &&
+          job.chapterId === chapterId &&
+          job.offlineOnly &&
+          job.status !== "done"
+        )
+          q.remove(job.id);
+    })
+    .catch(() => {});
+  const cleanup = async () => {
+    if (active) await active.catch(() => false);
+    const files = readManifest()[chapterId] ?? recOf(chapterId).files;
+    await mutateManifest((m) => {
+      delete m[chapterId];
+    });
+    await mutateMeta((m) => {
+      delete m[chapterId];
+    });
+    await mutateProg((p) => {
+      delete p[chapterId];
+    });
+    const first = files[0];
+    if (first) {
+      const dir = first.replace(/[\\/][^\\/]*$/, "");
+      const stillReferenced = Object.values(readManifest()).some((list) =>
+        list.some((f) => f.replace(/[\\/][^\\/]*$/, "") === dir),
+      );
+      if (!stillReferenced) await removeChapterDir(first);
+    }
+    runtime.delete(chapterId);
+    notify(chapterId);
+  };
+  const job = cleanup()
+    .then(() => false)
+    .catch(() => false)
+    .finally(() => {
+      if (chapterJobs.get(chapterId) === job) chapterJobs.delete(chapterId);
+    });
+  chapterJobs.set(chapterId, job);
 }
 
 export function useMangaDownload(chapterId: string): MangaDownloadRec {
@@ -996,23 +1268,13 @@ export function mangaDownloadGroupStatus(chapterIds: string[]): MangaDownloadRec
       best = rec;
     }
   }
-  return best ?? { status: "idle", done: 0, total: 0, files: [] };
+  return best ?? IDLE_DOWNLOAD;
 }
 
 export function useMangaDownloadGroup(chapterIds: string[]): MangaDownloadRec {
-  const idsRef = useRef(chapterIds);
-  idsRef.current = chapterIds;
-  const [rec, setRec] = useState<MangaDownloadRec>(() => mangaDownloadGroupStatus(chapterIds));
-  useEffect(() => {
-    const sync = (changed?: string) => {
-      if (!changed || idsRef.current.includes(changed)) {
-        setRec(mangaDownloadGroupStatus(idsRef.current));
-      }
-    };
-    sync();
-    return subscribeMangaDownloads(sync);
-  }, []);
-  return rec;
+  // A recycled chapter button can change groups without a download event.
+  const snapshot = () => mangaDownloadGroupStatus(chapterIds);
+  return useSyncExternalStore(subscribeMangaDownloads, snapshot, snapshot);
 }
 
 export function useMangaDownloadBatch(mangaId: string): MangaDownloadBatchRec {

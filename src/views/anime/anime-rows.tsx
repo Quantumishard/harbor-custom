@@ -3,8 +3,8 @@ import type { Meta } from "@/lib/cinemeta";
 import {
   GENRE,
   jikanAiringNow,
-  jikanByEra,
-  jikanByGenre,
+  jikanEraCatalog,
+  jikanGenreCatalog,
   jikanTopAiring,
   jikanTopAnime,
   jikanTopMovies,
@@ -14,13 +14,16 @@ import {
   jikanUpcoming,
 } from "@/lib/providers/jikan";
 import { useSettings } from "@/lib/settings";
+import { usesBuiltInStyles } from "@/lib/theme";
+import { isTvBuild } from "@/lib/platform";
+import { SkeletonStrip } from "@/components/skeleton-strip";
 
 export type RowPool = "general" | "era" | "genre";
 
 export type Spec = {
   key: string;
   title: string;
-  fetcher: (page: number) => Promise<Meta[]>;
+  fetcher: ((page: number) => Promise<Meta[]>) & { peek?: (page: number) => Meta[] | null };
   rank?: boolean;
   pool?: RowPool;
 };
@@ -38,73 +41,73 @@ export const SPECS: Spec[] = [
     key: "era-2020s",
     title: "2020s Hits",
     pool: "era",
-    fetcher: (p) => jikanByEra("2020-01-01", "2029-12-31", p),
+    fetcher: jikanEraCatalog("2020-01-01", "2029-12-31"),
   },
   {
     key: "era-2010s",
     title: "2010s Classics",
     pool: "era",
-    fetcher: (p) => jikanByEra("2010-01-01", "2019-12-31", p),
+    fetcher: jikanEraCatalog("2010-01-01", "2019-12-31"),
   },
   {
     key: "era-2000s",
     title: "2000s Era",
     pool: "era",
-    fetcher: (p) => jikanByEra("2000-01-01", "2009-12-31", p),
+    fetcher: jikanEraCatalog("2000-01-01", "2009-12-31"),
   },
   {
     key: "era-1990s",
     title: "Foundation Years (90s)",
     pool: "era",
-    fetcher: (p) => jikanByEra("1990-01-01", "1999-12-31", p),
+    fetcher: jikanEraCatalog("1990-01-01", "1999-12-31"),
   },
   {
     key: "genre-action",
     title: "Action & Adventure",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Action, p),
+    fetcher: jikanGenreCatalog(GENRE.Action),
   },
   {
     key: "genre-romance",
     title: "Romance",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Romance, p),
+    fetcher: jikanGenreCatalog(GENRE.Romance),
   },
   {
     key: "genre-slice",
     title: "Slice of Life",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.SliceOfLife, p),
+    fetcher: jikanGenreCatalog(GENRE.SliceOfLife),
   },
   {
     key: "genre-mecha",
     title: "Mecha",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Mecha, p),
+    fetcher: jikanGenreCatalog(GENRE.Mecha),
   },
   {
     key: "genre-fantasy",
     title: "Fantasy",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Fantasy, p),
+    fetcher: jikanGenreCatalog(GENRE.Fantasy),
   },
   {
     key: "genre-scifi",
     title: "Sci-Fi",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.SciFi, p),
+    fetcher: jikanGenreCatalog(GENRE.SciFi),
   },
   {
     key: "genre-psych",
     title: "Psychological",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Psychological, p),
+    fetcher: jikanGenreCatalog(GENRE.Psychological),
   },
   {
     key: "genre-horror",
     title: "Horror & Supernatural",
     pool: "genre",
-    fetcher: (p) => jikanByGenre(GENRE.Horror, p),
+    fetcher: jikanGenreCatalog(GENRE.Horror),
   },
 ];
 
@@ -146,23 +149,35 @@ export function RowSkeleton({
   const { settings } = useSettings();
   const landscape = shape === "landscape";
   const w = landscape ? 260 : Math.round(144 * settings.posterScale);
+  const radius = landscape ? 14 : settings.posterRadius;
+  const count = landscape ? 8 : 14;
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between px-1">
         <h2 className="font-display text-[26px] font-medium text-ink/85">{title}</h2>
       </div>
       <div className="flex gap-5 overflow-hidden px-1">
-        {Array.from({ length: landscape ? 8 : 14 }).map((_, i) => (
-          <div
-            key={i}
-            className="harbor-skel flex-shrink-0 bg-elevated/50"
-            style={{
-              width: w,
-              aspectRatio: landscape ? "16 / 9" : "2 / 3",
-              borderRadius: landscape ? 14 : settings.posterRadius,
-            }}
+        {isTvBuild() && usesBuiltInStyles(settings) ? (
+          <SkeletonStrip
+            width={w}
+            height={w * (landscape ? 9 / 16 : 3 / 2)}
+            radius={radius}
+            count={count}
+            className="flex-1 bg-elevated/50"
           />
-        ))}
+        ) : (
+          Array.from({ length: count }).map((_, i) => (
+            <div
+              key={i}
+              className="harbor-skel flex-shrink-0 bg-elevated/50"
+              style={{
+                width: w,
+                aspectRatio: landscape ? "16 / 9" : "2 / 3",
+                borderRadius: radius,
+              }}
+            />
+          ))
+        )}
       </div>
     </div>
   );

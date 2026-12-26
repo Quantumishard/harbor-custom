@@ -29,7 +29,7 @@ export function EsportsMatchView({
   onClose,
   onWatch,
   portalTarget,
-  page = false,
+  page,
   shellBackAvailable = false,
 }: {
   match: EsportsMatch;
@@ -37,7 +37,8 @@ export function EsportsMatchView({
   onWatch: (stream: EsportsStream) => void;
   onTeam?: (id: number) => void;
   portalTarget?: Element;
-  page?: boolean;
+  /** The name of the page this is, under which it keeps its place. Without one it is a window. */
+  page?: string;
   shellBackAvailable?: boolean;
 }) {
   const t = useT();
@@ -46,7 +47,7 @@ export function EsportsMatchView({
   const close = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLElement>(null);
-  useScrollMemory(`sports-event:${match.game}:${match.id}`, scroll, page);
+  useScrollMemory(page ?? "", scroll, page !== undefined);
   const trigger = useRef(document.activeElement as HTMLElement | null);
   const def = ESPORTS_GAMES.find((game) => game.id === match.game)!;
   const game = esportsSportsGame(match);
@@ -288,7 +289,7 @@ export function EsportsMatchView({
       labelledBy={id}
       width={1050}
       portalTarget={portalTarget}
-      backdropClassName={portalTarget ? "broadcast-match-details" : undefined}
+      backdropClassName={portalTarget ? "broadcast-match-details bg-black/50" : undefined}
     >
       {content}
     </ModalShell>

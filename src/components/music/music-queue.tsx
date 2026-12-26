@@ -1,3 +1,7 @@
+import { MusicAutoplayPreview } from "./music-autoplay-preview";
+import { MusicQueueSessionActions } from "./music-queue-snapshots";
+import { ListenAlongUpNext } from "./listen-along-up-next";
+import { useListenTogether } from "@/lib/listen-together/provider";
 import { getMusicSourceCandidates, musicPlaybackSource } from "@/lib/music/sources";
 import { replaceQueueTrack, selectableSources } from "@/lib/music/queue-source";
 import { MusicTrackLabels } from "./music-track-labels";
@@ -20,7 +24,13 @@ import { MusicTrackPlaybackMark } from "./music-now-playing-mark";
 import { MusicServiceLogo } from "./music-service-logo";
 import "./music-queue.css";
 import { useT } from "@/lib/i18n";
-import { playMusic, setMusicQueue, toggleMusicPlayback, useMusicPlayer } from "@/lib/music/player";
+import {
+  editMusicQueue,
+  playQueuedMusic,
+  setMusicQueue,
+  toggleMusicPlayback,
+  useMusicPlayer,
+} from "@/lib/music/player";
 import { musicPriorityNext, setMusicPriorityNext, useMusicTransport } from "@/lib/music/transport";
 import type { MusicSourceCandidate, MusicTrack } from "@/lib/music/types";
 
@@ -262,13 +272,16 @@ function QueueTrack({
 
 export function MusicQueue({
   open,
+  lyricsMode,
   onClose,
   onArtist,
 }: {
   open: boolean;
+  lyricsMode?: "karaoke" | "compact" | null;
   onClose: () => void;
   onArtist?: (track: MusicTrack) => void;
 }) {
+  const { followingQueue, guestQueue } = useListenTogether();
   const t = useT();
   const player = useMusicPlayer();
   const { shuffle } = useMusicTransport();
@@ -290,7 +303,9 @@ export function MusicQueue({
         !target?.isConnected ||
         target.closest("[data-music-queue]") ||
         target.closest("[data-music-queue-action]") ||
-        target.closest("[data-music-dock]")
+        target.closest("[data-music-dock]") ||
+        target.closest('[role="dialog"][aria-modal="true"]') ||
+        target.closest("[data-dropdown-menu]")
       )
         return;
       close();
@@ -325,7 +340,7 @@ export function MusicQueue({
     const [track] = next.splice(from, 1);
     if (!track) return;
     next.splice(to, 0, track);
-    setMusicQueue(next);
+    editMusicQueue(next);
   };
   const beginDrag = (event: ReactPointerEvent<HTMLElement>, from: number) => {
     if (event.button !== 0 || from < firstUpcoming) return;
@@ -365,10 +380,10 @@ export function MusicQueue({
     const currentIndex = playingAt >= 0 ? playingAt - Number(index < playingAt) : -1;
     setMusicPriorityNext(track);
     next.splice(currentIndex + 1, 0, track);
-    setMusicQueue(next);
+    editMusicQueue(next);
   };
   const remove = (index: number) => {
-    setMusicQueue(queue.filter((_, at) => at !== index));
+    editMusicQueue(queue.filter((_, at) => at !== index));
     heading.current?.focus({ preventScroll: true });
   };
   const row = (track: MusicTrack, index: number, current = false) => (
@@ -386,7 +401,7 @@ export function MusicQueue({
       onPlay={
         current
           ? toggleMusicPlayback
-          : () => void playMusic(track, queue.length ? queue : [track]).catch(() => {})
+          : () => void playQueuedMusic(track, queue.length ? queue : [track]).catch(() => {})
       }
       onArtist={() => {
         onClose();
@@ -395,7 +410,7 @@ export function MusicQueue({
       onMove={(direction) => move(index, index + direction)}
       onNext={() => playNext(index)}
       onRemove={() => remove(index)}
-      onSource={(candidate) => setMusicQueue(replaceQueueTrack(queue, index, candidate.track))}
+      onSource={(candidate) => editMusicQueue(replaceQueueTrack(queue, index, candidate.track))}
       canUp={index > firstUpcoming}
       canDown={index >= firstUpcoming && index < queue.length - 1}
     />
@@ -405,6 +420,7 @@ export function MusicQueue({
     <div
       ref={panel}
       data-music-queue
+      data-lyrics-mode={lyricsMode ?? undefined}
       role="dialog"
       aria-labelledby="music-queue-title"
       className="music-queue-panel"
@@ -414,7 +430,15 @@ export function MusicQueue({
           <h2 ref={heading} tabIndex={-1} id="music-queue-title">
             {t("music.transport.queue")}
           </h2>
-          <p>{t("music.queue.count", { count: upcoming.length })}</p>
+          <p>
+            {t("music.queue.count", {
+              count: followingQueue
+                ? (guestQueue?.entries.filter(
+                    (entry) => entry.entryId !== guestQueue.currentEntryId,
+                  ).length ?? 0)
+                : upcoming.length,
+            })}
+          </p>
         </div>
         <button
           type="button"
@@ -425,47 +449,55 @@ export function MusicQueue({
           <X size={20} aria-hidden />
         </button>
       </header>
+      {!followingQueue && <MusicQueueSessionActions />}
       <div className="music-queue-scroll">
-        {player.current && (
-          <section className="music-queue-current">
-            <h3>{t("music.queue.nowPlaying")}</h3>
-            <ol>{row(player.current, playingAt, true)}</ol>
-          </section>
-        )}
-        <section className="music-queue-upcoming">
-          <div className="music-queue-section-head">
-            <h3>{t("music.row.upNext")}</h3>
-            <button
-              type="button"
-              disabled={!upcoming.length}
-              onClick={() => {
-                setMusicPriorityNext(null);
-                setMusicQueue(playingAt >= 0 ? queue.slice(0, playingAt + 1) : []);
-              }}
-            >
-              {t("music.transport.clearQueue")}
-            </button>
-          </div>
-          {shuffle && !musicPriorityNext() && (
-            <p className="music-queue-note">{t("music.queue.shuffleNote")}</p>
-          )}
-          {upcoming.length ? (
-            <>
-              <p className="music-queue-note">{t("music.queue.dragHint")}</p>
-              <ol>{upcoming.map((track, at) => row(track, firstUpcoming + at))}</ol>
-            </>
-          ) : (
-            <p className="music-queue-empty">{t("music.queue.empty")}</p>
-          )}
-        </section>
-        {history.length > 0 && (
-          <details className="music-queue-history">
-            <summary>
-              {t("music.queue.previous")}
-              <span>{history.length}</span>
-            </summary>
-            <ol>{history.map((track, index) => row(track, index))}</ol>
-          </details>
+        {followingQueue ? (
+          <ListenAlongUpNext />
+        ) : (
+          <>
+            {player.current && (
+              <section className="music-queue-current">
+                <h3>{t("music.queue.nowPlaying")}</h3>
+                <ol>{row(player.current, playingAt, true)}</ol>
+              </section>
+            )}
+            <section className="music-queue-upcoming">
+              <div className="music-queue-section-head">
+                <h3>{t("music.row.upNext")}</h3>
+                <button
+                  type="button"
+                  disabled={!upcoming.length && !player.current}
+                  onClick={() => {
+                    setMusicPriorityNext(null);
+                    setMusicQueue(playingAt >= 0 ? queue.slice(0, playingAt + 1) : []);
+                  }}
+                >
+                  {t("music.transport.clearQueue")}
+                </button>
+              </div>
+              {shuffle && !musicPriorityNext() && (
+                <p className="music-queue-note">{t("music.queue.shuffleNote")}</p>
+              )}
+              {upcoming.length ? (
+                <>
+                  <p className="music-queue-note">{t("music.queue.dragHint")}</p>
+                  <ol>{upcoming.map((track, at) => row(track, firstUpcoming + at))}</ol>
+                </>
+              ) : (
+                <p className="music-queue-empty">{t("music.queue.empty")}</p>
+              )}
+            </section>
+            <MusicAutoplayPreview />
+            {history.length > 0 && (
+              <details className="music-queue-history">
+                <summary>
+                  {t("music.queue.previous")}
+                  <span>{history.length}</span>
+                </summary>
+                <ol>{history.map((track, index) => row(track, index))}</ol>
+              </details>
+            )}
+          </>
         )}
       </div>
     </div>,

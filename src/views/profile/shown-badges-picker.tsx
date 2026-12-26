@@ -1,3 +1,4 @@
+import { BadgeImage } from "@/components/badge-image";
 import { createPortal } from "react-dom";
 import { Award, Check, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -52,16 +53,10 @@ function BadgeOption({
         </span>
       )}
       <div className="flex h-14 w-14 items-center justify-center">
-        {badge.iconUrl ? (
-          <img
-            src={badge.iconUrl}
-            alt=""
-            draggable={false}
-            className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
-          />
-        ) : (
-          <Award size={28} className="text-ink-muted" />
-        )}
+        <BadgeImage
+          src={badge.iconUrl}
+          className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
+        />
       </div>
       <span className="line-clamp-2 text-[11px] leading-tight text-ink-muted">{badge.name}</span>
     </button>

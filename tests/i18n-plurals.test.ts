@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pluralForm } from "../src/lib/i18n/translate.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { LANGUAGES } from "../src/lib/i18n/languages.ts";
+import { setUiLanguage } from "../src/lib/i18n/store.ts";
+import { pluralForm, t } from "../src/lib/i18n/translate.ts";
 import arQueue from "../src/lib/i18n/locales/ar/queue-basket.ts";
 import plQueue from "../src/lib/i18n/locales/pl/queue-basket.ts";
 import ruQueue from "../src/lib/i18n/locales/ru/queue-basket.ts";
@@ -66,9 +69,22 @@ test("plural-invariant languages always use the base form", () => {
   }
 });
 
-test("English keeps its source-string lookup path", () => {
-  assert.equal(pluralForm("en", 1), null);
-  assert.equal(pluralForm("en", 5), null);
+test("English has a form for exactly one and otherwise keeps its source string", () => {
+  setUiLanguage("en");
+  assert.equal(t("{n} seasons", { n: 1 }), "1 season");
+  assert.equal(t("{n} seasons", { n: 3 }), "3 seasons");
+  assert.equal(t("{n} seasons", { n: 0 }), "0 seasons");
+});
+
+test("no translation shows the marker that names its plural form", () => {
+  const root = new URL("../src/lib/i18n/locales/", import.meta.url);
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
+    if (!file.endsWith(".ts")) continue;
+    const leaked = readFileSync(new URL(file.replaceAll("\\", "/"), root), "utf8").match(
+      /: *"[^"\n]*#(?:one|few|many|other)",/g,
+    );
+    assert.equal(leaked, null, `${file}: ${leaked?.[0]}`);
+  }
 });
 
 test("queue item counts provide the plural variants selected by complex locales", () => {
@@ -145,4 +161,16 @@ test("the ru catalog ships variants and they actually differ", async () => {
     .find((base) => ru[`${base}#one`] && ru[`${base}#few`] && ru[`${base}#one`] !== ru[base]);
   assert.ok(sample, "no key has a distinct one/few/many set");
   assert.notEqual(ru[`${sample}#one`], ru[sample], "one and many should differ");
+});
+
+test("the number of sources is never shown with the mark of its plural form", async () => {
+  const marked: string[] = [];
+  for (const { code } of LANGUAGES) {
+    const { default: catalog } = await import(`../src/lib/i18n/locales/${code}.ts`);
+    for (const [key, value] of Object.entries<string>(catalog)) {
+      const counted = /^\{n\} sources?$/.test(key.replace(VARIANT_SUFFIX, ""));
+      if (counted && VARIANT_SUFFIX.test(value)) marked.push(`${code}: ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(marked, []);
 });

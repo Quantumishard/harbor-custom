@@ -40,6 +40,9 @@ const musicNowPlaying: Record<string, string> = {
   "music.dock.part.quality": "Lencana kualitas",
   "music.dock.part.source": "Sumber",
   "music.dock.part.time": "Waktu",
+  "Full-page lyrics": "Lirik halaman penuh",
+  "Follow lyrics": "Ikuti lirik",
+  "Compact lyrics": "Lirik ringkas",
   "music.dock.part.queue": "Antrean mendengarkan",
   "music.dock.part.like": "Suka",
 

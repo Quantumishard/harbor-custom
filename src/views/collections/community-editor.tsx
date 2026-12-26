@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -49,6 +50,7 @@ import {
 import {
   fileToCollectionBackground,
   fileToCollectionCover,
+  isSavedCopy,
   publishCollections,
   removeCollectionBackground,
   removeCollectionCover,
@@ -435,6 +437,7 @@ export function CommunityCollectionEditor({
             onUpload={async (file) => {
               const local = await fileToCollectionCover(file);
               setCollectionCover(id, local);
+              if (isSavedCopy(collection)) return;
               await publishCollections();
               try {
                 const { url } = await uploadCollectionCover(id, file);
@@ -462,6 +465,7 @@ export function CommunityCollectionEditor({
             onUpload={async (file) => {
               const local = await fileToCollectionBackground(file);
               setCollectionBackground(id, local);
+              if (isSavedCopy(collection)) return;
               await publishCollections();
               try {
                 const { url } = await uploadCollectionBackground(id, file);
@@ -602,8 +606,8 @@ export function CommunityCollectionEditor({
                 }`}
               >
                 <span
-                  className={`h-4 w-4 rounded-full bg-white transition-transform ${
-                    collection.numbered ? "translate-x-4" : ""
+                  className={`h-4 w-4 rounded-full ${collection.numbered ? "bg-on-accent" : "bg-white"} transition-transform ${
+                    collection.numbered ? "translate-x-4 rtl:-translate-x-4" : ""
                   }`}
                 />
               </span>
@@ -655,6 +659,7 @@ export function CommunityCollectionEditor({
                           ? "border-transparent bg-ink text-canvas"
                           : "border-edge-soft bg-elevated/40 text-ink-muted hover:border-edge hover:text-ink"
                       }`}
+                      {...chosen(on)}
                     >
                       {f.id !== "all" && (
                         <span className={`h-1.5 w-1.5 rounded-full ${TYPE_DOT[f.id]}`} />
@@ -688,6 +693,7 @@ export function CommunityCollectionEditor({
                       <div className="relative transition-transform duration-200 ease-out group-hover/hit:-translate-y-0.5">
                         <ResultPoster
                           id={hit.id}
+                          type={hit.type}
                           poster={hit.poster}
                           className={`ring-2 transition-all duration-200 ${inSet ? "ring-accent" : "ring-transparent group-hover/hit:ring-edge"}`}
                         />
@@ -698,7 +704,7 @@ export function CommunityCollectionEditor({
                         <span
                           className={`absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
                             inSet
-                              ? "bg-accent text-white"
+                              ? "bg-accent text-on-accent"
                               : "bg-black/45 text-white/80 group-hover/hit:bg-black/65"
                           }`}
                         >
@@ -758,7 +764,7 @@ export function CommunityCollectionEditor({
                     className="group/item flex cursor-grab touch-none select-none flex-col gap-1.5 active:cursor-grabbing"
                   >
                     <div className="relative">
-                      <ResultPoster id={item.id} poster={item.poster} />
+                      <ResultPoster id={item.id} type={item.type} poster={item.poster} />
                       {collection.numbered ? (
                         <span className="pointer-events-none absolute start-1.5 top-1.5 flex min-w-[1.4rem] items-center justify-center rounded-full bg-black/70 px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums text-white backdrop-blur-md">
                           {i + 1}

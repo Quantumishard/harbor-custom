@@ -101,7 +101,7 @@ export function AwardView({
   }, [awardType, settings.tmdbKey]);
 
   const loadMore = useCallback(() => {
-    if (loadingMore || loadingFilms || filmsDone || !settings.tmdbKey) return;
+    if (loadingMore || loadingFilms || filmsDone) return;
     setLoadingMore(true);
     targetRef.current += PAGE;
     loadAwardFilms(settings.tmdbKey, awardType, targetRef.current)
@@ -146,10 +146,6 @@ export function AwardView({
 
         {mode === "list" ? (
           <AwardList awardType={awardType} tint={tint} />
-        ) : !hasKey ? (
-          <p className="rounded-2xl border border-edge-soft bg-elevated/30 p-6 text-[14px] leading-relaxed text-ink-muted">
-            {t("Add a TMDB key in Settings to unlock posters and the artists behind this award.")}
-          </p>
         ) : (
           <div className="flex flex-col gap-16">
             <FilmGrid
@@ -164,24 +160,35 @@ export function AwardView({
               scrollRoot={scrollRef}
               tint={tint}
             />
-            <PeopleRail
-              title={t("Celebrated actors")}
-              people={people.actors}
-              loading={loadingPeople}
-              tint={tint}
-            />
-            <PeopleRail
-              title={t("Acclaimed directors")}
-              people={people.directors}
-              loading={loadingPeople}
-              tint={tint}
-            />
-            <PeopleRail
-              title={t("Honored writers")}
-              people={people.writers}
-              loading={loadingPeople}
-              tint={tint}
-            />
+            {hasKey ? (
+              <>
+                <PeopleRail
+                  title={t("Celebrated actors")}
+                  people={people.actors}
+                  scrollKey={`award:${awardType}:actors`}
+                  loading={loadingPeople}
+                  tint={tint}
+                />
+                <PeopleRail
+                  title={t("Acclaimed directors")}
+                  people={people.directors}
+                  scrollKey={`award:${awardType}:directors`}
+                  loading={loadingPeople}
+                  tint={tint}
+                />
+                <PeopleRail
+                  title={t("Honored writers")}
+                  people={people.writers}
+                  scrollKey={`award:${awardType}:writers`}
+                  loading={loadingPeople}
+                  tint={tint}
+                />
+              </>
+            ) : (
+              <p className="rounded-2xl border border-edge-soft bg-elevated/30 p-6 text-[14px] leading-relaxed text-ink-muted">
+                {t("Add a TMDB key in Settings to see the artists behind this award.")}
+              </p>
+            )}
             {isEmpty && (
               <p className="rounded-2xl border border-edge-soft bg-elevated/30 p-6 text-[14px] leading-relaxed text-ink-muted">
                 {t("No winners are catalogued for this award yet.")}

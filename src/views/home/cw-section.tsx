@@ -21,26 +21,28 @@ type Props = {
   signedIn: boolean;
   isNuvio?: boolean;
   items: LibraryItem[];
+  animeIdsVersion: number;
   watchedSet?: Set<string>;
   onDismiss: ContinueDismiss;
+  onDismissAll: () => void;
   onCopyCw?: () => Promise<boolean>;
   loading?: boolean;
-  onDismissAll: () => void;
 };
 
 export function CWSection({
   signedIn,
   isNuvio,
   items: rawItems,
+  animeIdsVersion,
   watchedSet,
   onDismiss,
-  onCopyCw,
   onDismissAll,
+  onCopyCw,
   loading,
 }: Props) {
   const { settings } = useSettings();
   const repairEnabled = settings.animeIdentityEnabled && settings.animeIdentityRepairEnabled;
-  const items = useIdentityCardGrouping(rawItems, repairEnabled);
+  const items = useIdentityCardGrouping(rawItems, repairEnabled, animeIdsVersion);
   const t = useT();
   const queueResumeItem = useQueueResumeItem();
   const showQueueCard = queueResumeItem !== null;
@@ -115,6 +117,14 @@ export function CWSection({
     </button>
   );
 
+  const authModal = showAuth ? (
+    isNuvio ? (
+      <NuvioAuthModal onClose={() => setShowAuth(false)} onSuccess={activateNuvioAccountProvider} />
+    ) : (
+      <AuthModal onClose={() => setShowAuth(false)} />
+    )
+  ) : null;
+
   const headerActions = (
     <div className="flex items-center gap-2">
       {signInButton}
@@ -129,105 +139,87 @@ export function CWSection({
     </div>
   );
 
-  const authModal = showAuth ? (
-    isNuvio ? (
-      <NuvioAuthModal onClose={() => setShowAuth(false)} onSuccess={activateNuvioAccountProvider} />
-    ) : (
-      <AuthModal onClose={() => setShowAuth(false)} />
-    )
-  ) : null;
-
-  if (loading && items.length === 0) {
-    return (
-      <div className="flex flex-col gap-4 animate-in fade-in duration-200">
-        <h3 className="text-[17px] font-medium tracking-tight text-ink">{heading}</h3>
-        <div className="flex gap-4 overflow-hidden py-1">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="flex w-[260px] shrink-0 flex-col gap-2.5 animate-pulse">
-              <div className="aspect-[16/9] w-full rounded-xl bg-elevated/40" />
-              <div className="h-4 w-3/4 rounded bg-elevated/30" />
-              <div className="h-3 w-1/2 rounded bg-elevated/20" />
-            </div>
-          ))}
+  const pending = loading && items.length === 0;
+  const placeholder = pending ? (
+    <div className="flex gap-4 overflow-hidden py-1">
+      {Array.from({ length: 4 }).map((_, idx) => (
+        <div key={idx} className="flex w-[260px] shrink-0 flex-col gap-2.5 animate-pulse">
+          <div className="aspect-[16/9] w-full rounded-xl bg-elevated/40" />
+          <div className="h-4 w-3/4 rounded bg-elevated/30" />
+          <div className="h-3 w-1/2 rounded bg-elevated/20" />
         </div>
-      </div>
-    );
-  }
-
-  if (items.length > 0 || showQueueCard) {
-    return (
-      <div className="transition-opacity duration-300">
-        <Row
-          key="home:cw"
-          title={heading}
-          min={260}
-          shape="landscape"
-          scrollKey="home:cw"
-          scrollAnchorKey={headKey}
-          headerRight={headerActions}
-          className={showQueueCard ? "home-cw-with-queue" : undefined}
-        >
-          {[
-            ...(showQueueCard ? [<QueueContinueCard key="continue-queue" />] : []),
-            ...items.map((item) => (
-              <ContinueCard
-                key={item._id}
-                item={item}
-                watched={watchedSet ? isLibraryItemWatched(item, watchedSet) : false}
-                onDismiss={onDismiss}
-              />
-            )),
-          ]}
-        </Row>
-        {authModal}
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[17px] font-medium tracking-tight text-ink">{heading}</h3>
-        {signInButton}
-      </div>
-      <div className="flex items-center justify-center rounded-2xl border border-dashed border-edge px-6 py-14 text-center">
-        {signedIn ? (
+      ))}
+    </div>
+  ) : items.length || showQueueCard ? null : (
+    <div className="flex items-center justify-center rounded-2xl border border-dashed border-edge px-6 py-14 text-center">
+      {signedIn ? (
+        <p className="text-[15.5px] leading-relaxed text-ink-muted">
+          {t("Nothing in progress yet. Press Play on something.")}
+        </p>
+      ) : isNuvio ? (
+        <div className="flex flex-col items-center gap-3">
           <p className="text-[15.5px] leading-relaxed text-ink-muted">
-            {t("Nothing in progress yet. Press Play on something.")}
+            {t("Sign in to your Nuvio account to sync continue watching and watch history.")}
           </p>
-        ) : isNuvio ? (
-          <div className="flex flex-col items-center gap-3">
-            <p className="text-[15.5px] leading-relaxed text-ink-muted">
-              {t("Sign in to your Nuvio account to sync continue watching and watch history.")}
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowAuth(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover"
-            >
-              <img src={nuvioLogo} alt="Nuvio" className="h-4 w-4 object-contain rounded-sm" />
-              <span>{t("Sign in to Nuvio")}</span>
-            </button>
-          </div>
-        ) : (
-          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[15.5px] leading-relaxed text-ink-muted">
-            <span>{t("Sign in to")}</span>
-            <button
-              type="button"
-              onClick={() => setShowAuth(true)}
-              className="rounded-md transition-opacity hover:opacity-80"
-              aria-label={t("profile.signIn")}
-            >
-              <img
-                src={stremioWordmark}
-                alt="Stremio"
-                className="relative top-0.5 h-7 w-auto select-none grayscale invert"
-                draggable={false}
-              />
-            </button>
-            <span>{t("to bring in your library.")}</span>
-          </p>
-        )}
-      </div>
+          <button
+            type="button"
+            onClick={() => setShowAuth(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent shadow-sm transition hover:bg-accent-hover"
+          >
+            <img src={nuvioLogo} alt="Nuvio" className="h-4 w-4 object-contain rounded-sm" />
+            <span>{t("Sign in to Nuvio")}</span>
+          </button>
+        </div>
+      ) : (
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[15.5px] leading-relaxed text-ink-muted">
+          <span>{t("Sign in to")}</span>
+          <button
+            type="button"
+            onClick={() => setShowAuth(true)}
+            className="rounded-md transition-opacity hover:opacity-80"
+            aria-label={t("profile.signIn")}
+          >
+            <img
+              src={stremioWordmark}
+              alt="Stremio"
+              className="relative top-0.5 h-7 w-auto select-none grayscale invert"
+              draggable={false}
+            />
+          </button>
+          <span>{t("to bring in your library.")}</span>
+        </p>
+      )}
+    </div>
+  );
+  return (
+    <div className="transition-opacity duration-300">
+      <Row
+        key="home:cw"
+        title={heading}
+        min={260}
+        shape="landscape"
+        webOsEagerColumns={5}
+        scrollKey={placeholder ? undefined : "home:cw"}
+        scrollAnchorKey={headKey}
+        headerRight={pending ? null : headerActions}
+        placeholder={placeholder}
+        className={!pending && showQueueCard ? "home-cw-with-queue" : undefined}
+      >
+        {pending
+          ? null
+          : [
+              ...(showQueueCard ? [<QueueContinueCard key="continue-queue" />] : []),
+              ...items.map((item) => (
+                <ContinueCard
+                  key={item._id}
+                  item={item}
+                  animeRevision={animeIdsVersion}
+                  watched={watchedSet ? isLibraryItemWatched(item, watchedSet) : false}
+                  onDismiss={onDismiss}
+                />
+              )),
+            ]}
+      </Row>
       {authModal}
     </div>
   );

@@ -377,8 +377,8 @@ const catalog04: Record<string, string> = {
     "Wyświetlaj dzisiejsze popularne filmy, seriale i anime z Simkl.",
   "Display upcoming episodes from your watching and plan-to-watch lists.":
     "Wyświetlaj nadchodzące odcinki z list „Oglądam” i „Planuję obejrzeć”.",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "Wyświetlaj na profilu Discorda informacje o oglądanym materiale wraz z plakatem i paskiem postępu na żywo. Aplikacja komputerowa Discord musi być uruchomiona.",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "Wyświetlaj na profilu Discorda informacje o oglądanym materiale wraz z plakatem i paskiem postępu na żywo. Wymaga otwartej aplikacji Discord na tym komputerze lub połączonego konta Discord.",
   "Display your Watching, Plan to Watch, Up Next, and Trending rows on the home screen.":
     "Wyświetlaj na ekranie głównym wiersze „Oglądam”, „Planuję obejrzeć”, „Następne” i „Popularne”.",
   "Displays the resolution, HDR format and audio (e.g. 4K · Dolby Vision · TrueHD 7.1) under the movie or episode title while playing. Off by default.":
@@ -605,7 +605,6 @@ const catalog04: Record<string, string> = {
   "Edit profile": "Edytuj profil",
   "Edit reminder": "Edytuj przypomnienie",
   "Edit review": "Edytuj recenzję",
-  "Edit row": "Edytuj wiersz",
   "Edit rule": "Edytuj regułę",
   "Edit the HTML and CSS by hand": "Edytuj HTML i CSS ręcznie",
   "Edit theme": "Edytuj motyw",
@@ -650,7 +649,6 @@ const catalog04: Record<string, string> = {
     "Pusto. Powyższe regulatory wystarczą do niemal wszystkich zastosowań.",
   Enable: "Włącz",
   "Enable Anime4K": "Włącz Anime4K",
-  "Enable Letterboxd integration": "Włącz integrację z Letterboxd",
   "Enable Roku Network Access": "Włącz dostęp sieciowy Roku",
   "Enable SVP": "Włącz SVP",
   "Enable TV navigation above to use focus navigation in the player.":

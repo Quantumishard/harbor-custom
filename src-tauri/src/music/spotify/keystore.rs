@@ -42,25 +42,14 @@ pub fn read(app: &AppHandle, key: &str) -> Option<String> {
 }
 
 pub fn write(app: &AppHandle, key: &str, value: Option<&str>) -> Result<(), String> {
-    let stored = crate::settings_store::secrets_read(app.clone())?.unwrap_or_default();
-    let mut document = serde_json::from_str::<Value>(&stored)
-        .unwrap_or_else(|_| Value::Object(serde_json::Map::new()));
-    if !document.is_object() {
-        document = Value::Object(serde_json::Map::new());
-    }
-    let entries = document
-        .as_object_mut()
-        .ok_or_else(|| "Harbor secrets are not a JSON object".to_string())?;
-    match value {
+    crate::settings_store::change_secrets(app, |entries| match value {
         Some(value) => {
             entries.insert(key.to_string(), Value::String(value.to_string()));
         }
         None => {
             entries.remove(key);
         }
-    }
-    let encoded = serde_json::to_string(&document).map_err(|error| error.to_string())?;
-    crate::settings_store::secrets_write(app.clone(), encoded)
+    })
 }
 
 pub fn load(app: &AppHandle, cache_dir: &Path) -> Option<Credentials> {

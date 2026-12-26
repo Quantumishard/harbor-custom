@@ -144,7 +144,9 @@ test("only observed same-origin tour links and genuine Shopify markers enable fo
   assert.equal(products[0].url, "https://shop.example.com/products/shirt");
 });
 
-test("loader caps requests, caches results and never probes a guessed tour/feed", async () => {
+test("loader caps requests, caches results and never probes a guessed tour/feed", async (t) => {
+  // Past events are dropped, so the clock stays before the fixture's show.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01") });
   const calls: string[] = [];
   const api = fixture(async (url) => {
     calls.push(url);

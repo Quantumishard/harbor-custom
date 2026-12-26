@@ -1,0 +1,188 @@
+.christmas-music {
+  /* Rows indent their heading by 9px (harbor-row-shell); this section lines up with them. */
+  padding-inline-start: 9px;
+}
+.christmas-music-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 18px;
+}
+.christmas-music-heading p {
+  color: var(--color-ink-subtle);
+  font-size: 13px;
+}
+.christmas-music-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.christmas-mix {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--color-edge-soft);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+.christmas-mix:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  border-color: var(--color-ink-muted);
+  background: var(--color-elevated);
+}
+.christmas-mix:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.christmas-mix-covers {
+  display: grid;
+  flex: none;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  width: 112px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-elevated);
+}
+/* A cover that cannot be loaded leaves its quarter empty; the others stay where they are. */
+.christmas-mix-covers img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.christmas-mix-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.christmas-mix-title {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.christmas-mix-description {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.christmas-mix-facts {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.christmas-playlist {
+  --christmas-playlist-gutter: clamp(24px, 4vw, 72px);
+  position: absolute;
+  inset: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 96px var(--christmas-playlist-gutter) 56px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.christmas-playlist-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(24px, 4vw, 64px);
+  padding: 16px 0 44px;
+}
+.christmas-playlist-intro {
+  min-width: 0;
+}
+.christmas-playlist-eyebrow {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.christmas-playlist h1 {
+  margin: 14px 0 16px;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(40px, 5vw, 68px);
+  font-weight: 600;
+  line-height: 1.08;
+  overflow-wrap: break-word;
+}
+.christmas-playlist h1:focus {
+  outline: none;
+}
+.christmas-playlist-description {
+  max-width: 44ch;
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.christmas-playlist-facts {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 18px 0 24px;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.christmas-playlist-hero .christmas-mix-covers {
+  width: clamp(180px, 22vw, 280px);
+  border-radius: 14px;
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+}
+.christmas-playlist-tracks {
+  border-top: 1px solid var(--color-edge-soft);
+  padding-top: 26px;
+}
+.christmas-playlist-tracks h2 {
+  margin-bottom: 20px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.christmas-playlist-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.christmas-playlist-rows > li {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .christmas-music-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .christmas-playlist-hero > .christmas-mix-covers {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-mix {
+    transition: none;
+  }
+  .christmas-mix:is(:hover, :focus-visible) {
+    transform: none;
+  }
+}

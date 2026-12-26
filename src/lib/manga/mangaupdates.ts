@@ -68,6 +68,7 @@ type RawSeries = {
 type SearchHit = { record?: RawSeries; hit_title?: string };
 
 const gate = mangaThrottle(350);
+const pendingInfo = new Map<string, Promise<MangaUpdatesInfo | null>>();
 
 function norm(s: string): string {
   return s
@@ -165,17 +166,49 @@ async function searchSeries(title: string): Promise<SearchHit[]> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ search: title, perpage: 6 }),
+      signal: AbortSignal.timeout(8000),
     }),
   );
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error("MangaUpdates search is unavailable");
   const j = (await res.json()) as { results?: SearchHit[] };
   return j.results ?? [];
 }
 
 async function getSeries(id: number): Promise<RawSeries | null> {
-  const res = await gate(() => safeFetch(`${BASE}/series/${id}`));
-  if (!res.ok) return null;
+  const res = await gate(() =>
+    safeFetch(`${BASE}/series/${id}`, { signal: AbortSignal.timeout(8000) }),
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("MangaUpdates details are unavailable");
   return (await res.json()) as RawSeries;
+}
+
+function exactName(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function pickExactMatch(hits: SearchHit[], query: string): number | null {
+  const name = exactName(query);
+  if (!name) return null;
+  const ids = new Set(
+    hits
+      .filter(
+        (hit) =>
+          !/novel/i.test(hit.record?.type ?? "") &&
+          [
+            hit.hit_title,
+            hit.record?.title,
+            ...(hit.record?.associated ?? []).map((a) => a.title),
+          ].some((title) => title && exactName(title) === name),
+      )
+      .map((hit) => hit.record?.series_id)
+      .filter((id): id is number => !!id),
+  );
+  return ids.size === 1 ? [...ids][0] : null;
 }
 
 function pickMatch(hits: SearchHit[], query: string): number | null {
@@ -206,25 +239,77 @@ function pickMatch(hits: SearchHit[], query: string): number | null {
   return null;
 }
 
-export async function mangaUpdatesFor(title?: string): Promise<MangaUpdatesInfo | null> {
+async function loadMangaUpdatesFor(
+  title?: string,
+  options: { exact?: boolean } = {},
+): Promise<MangaUpdatesInfo | null> {
   if (!title) return null;
-  const key = norm(title);
+  const key = options.exact ? "exact:" + exactName(title) : norm(title);
   if (!key) return null;
 
   const cache = readCache();
   const hit = cache[key];
-  if (hit && Date.now() - hit.t < TTL_MS) return hit.info;
+  if (hit && Date.now() - hit.t < (options.exact && !hit.info ? 15 * 60_000 : TTL_MS))
+    return hit.info;
 
   try {
     const hits = await searchSeries(title);
-    const id = pickMatch(hits, title);
+    const id = options.exact ? pickExactMatch(hits, title) : pickMatch(hits, title);
     const raw = id ? await getSeries(id) : null;
-    const info = raw ? toInfo(raw) : null;
-    writeCache({ ...cache, [key]: { t: Date.now(), info } });
+    let info = raw ? toInfo(raw) : null;
+    if (
+      options.exact &&
+      info &&
+      (/novel/i.test(info.type ?? "") ||
+        ![info.title, ...info.altTitles].some((name) => exactName(name) === exactName(title)))
+    )
+      info = null;
+    writeCache({
+      ...readCache(),
+      [key]: { t: Date.now(), info },
+      ...(info ? { ["id:" + info.seriesId]: { t: Date.now(), info } } : {}),
+    });
     return info;
   } catch {
     return null;
   }
+}
+
+async function loadMangaUpdatesById(id: number): Promise<MangaUpdatesInfo | null> {
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const key = "id:" + id;
+  const cache = readCache();
+  const hit = cache[key];
+  if (hit && Date.now() - hit.t < TTL_MS) return hit.info;
+  try {
+    const raw = await getSeries(id);
+    const info = raw?.series_id === id ? toInfo(raw) : null;
+    if (info) writeCache({ ...readCache(), [key]: { t: Date.now(), info } });
+    return info;
+  } catch {
+    return null;
+  }
+}
+
+function sharedInfo(key: string, load: () => Promise<MangaUpdatesInfo | null>) {
+  const hit = pendingInfo.get(key);
+  if (hit) return hit;
+  const task = load().finally(() => pendingInfo.delete(key));
+  pendingInfo.set(key, task);
+  return task;
+}
+
+export function mangaUpdatesFor(
+  title?: string,
+  options: { exact?: boolean } = {},
+): Promise<MangaUpdatesInfo | null> {
+  return sharedInfo(JSON.stringify([title, options.exact]), () =>
+    loadMangaUpdatesFor(title, options),
+  );
+}
+
+export function mangaUpdatesById(id: number): Promise<MangaUpdatesInfo | null> {
+  return sharedInfo("id:" + id, () => loadMangaUpdatesById(id));
 }
 
 export async function mangaUpdatesTop(limit = 30): Promise<MangaUpdatesInfo[]> {

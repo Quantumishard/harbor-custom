@@ -25,7 +25,7 @@ import { stripArrowKeys } from "../shared";
 const OVERLAY_LABEL = "text-[13px] font-extrabold uppercase leading-[17px] tracking-[0.72px]";
 const OVERLAY_TITLE = "text-[16.5px] font-medium leading-[24px] tracking-[-0.1px] text-white";
 const SEG_BTN =
-  "flex h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[15px] font-medium transition-colors";
+  "flex min-h-11 grow items-center justify-center rounded-[8px] px-3 [overflow-wrap:anywhere] text-[15px] font-medium transition-colors";
 
 type Props = {
   config: PlayerChromeConfig;
@@ -85,11 +85,14 @@ export function FloatingInspector({
   const peers = visibleInSlot(config, control.slot);
   const indexInSlot = peers.findIndex((c) => c.id === selectedId);
   const limit = slotLimit(control.slot);
-  const crowded = peers.length >= limit;
+  const crowded = !config.phoneLayout && peers.length >= limit;
   const states = controlStates(selectedId);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-6 z-30 flex flex-col items-center gap-2 px-6">
+    <div
+      data-layout-inspector=""
+      className="pointer-events-none absolute inset-x-0 top-6 z-30 flex flex-col items-center gap-2 px-6"
+    >
       <div className="pointer-events-auto flex max-w-full flex-wrap items-stretch gap-1 rounded-md border border-white/12 bg-black/85 p-2 harbor-float backdrop-blur-2xl">
         <div className="flex shrink-0 flex-col items-start justify-center px-3 py-1">
           <span className={`${OVERLAY_LABEL} text-white/60`}>{t(meta.group)}</span>
@@ -148,7 +151,7 @@ export function FloatingInspector({
                 onKeyDown={stripArrowKeys(stateRefs, (i) =>
                   onSetPreviewState(selectedId, states[i]),
                 )}
-                className="flex items-center gap-0.5 rounded-md bg-white/8 p-0.5"
+                className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-md bg-white/8 p-0.5"
               >
                 {states.map((s, i) => {
                   const active = (previewStates[selectedId] ?? states[0]) === s;
@@ -363,7 +366,10 @@ function PanelInspector({
     else onSetCorner(panelId, PANEL_CORNERS[i]);
   };
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-6 z-40 flex flex-col items-center gap-2 px-6">
+    <div
+      data-layout-inspector=""
+      className="pointer-events-none absolute inset-x-0 top-6 z-40 flex flex-col items-center gap-2 px-6"
+    >
       <div className="pointer-events-auto flex max-w-full flex-wrap items-stretch gap-1 rounded-md border border-white/12 bg-black/85 p-2 harbor-float backdrop-blur-2xl">
         <div className="flex shrink-0 flex-col items-start justify-center px-3 py-1">
           <span className={`${OVERLAY_LABEL} text-white/60`}>{eyebrow}</span>
@@ -474,7 +480,7 @@ function VariantPicker({
   return (
     <div
       onKeyDown={stripArrowKeys(btnRefs, (i) => onChange(VARIANT_OPTIONS[i].value))}
-      className="flex items-center gap-0.5 rounded-md bg-white/8 p-0.5"
+      className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-md bg-white/8 p-0.5"
     >
       {VARIANT_OPTIONS.map((opt, i) => {
         const active = value === opt.value;

@@ -1,3 +1,4 @@
+import { yieldToBrowser } from "@/lib/yield-to-browser";
 import type { Meta } from "@/lib/cinemeta";
 import { score, topEntries } from "@/lib/discover/affinity";
 import { profileFromMeta } from "@/lib/discover/profile";
@@ -125,22 +126,22 @@ export function finishedFranchises(libItems: LibraryItem[]): {
 export function buildExclusion(input: {
   heroMetas: Meta[];
   continueWatching: LibraryItem[];
-  libItems: LibraryItem[];
-}): { skip: (m: Meta) => boolean } {
+  finished: ReadonlySet<string>;
+}) {
   const blockedFranchises = new Set<string>(recentlyShown());
   for (const m of input.heroMetas) blockedFranchises.add(animeFranchiseKey(m.name));
   for (const i of input.continueWatching) blockedFranchises.add(animeFranchiseKey(i.name));
-  for (const fk of finishedFranchises(input.libItems).franchises) blockedFranchises.add(fk);
+  for (const fk of input.finished) blockedFranchises.add(fk);
   const watched = recentlyPlayed();
   const voted = new Set<string>([...getDownvotedIds(), ...getUpvotedIds()]);
   const hideAdult = adultContentHidden();
   return {
-    skip: (m: Meta) =>
-      (hideAdult && isAdultAnime(m)) ||
-      blockedFranchises.has(animeFranchiseKey(m.name)) ||
+    skip: (m: Meta, franchise: string) =>
+      blockedFranchises.has(franchise) ||
       watched.ids.has(m.id) ||
+      voted.has(m.id) ||
       watched.titles.has(watchTitleKey(m.name)) ||
-      voted.has(m.id),
+      (hideAdult && isAdultAnime(m)),
   };
 }
 
@@ -152,16 +153,39 @@ function rotationNoise(franchiseKey: string, seed: number): number {
   return mulberry32(mixSeed(seed, hashStr(franchiseKey)))();
 }
 
+// Cached providers can all finish in one microtask turn. Keep the original
+// order (alternating genre lists and sequential fallback pages) across
+// yields so a franchise keeps the same representative and total score.
+export async function visitPickLists(
+  groups: [PickSource, Meta[][]][],
+  add: (meta: Meta, source: PickSource, index: number, count: number) => void,
+  cancelled: () => boolean,
+  budget: number,
+) {
+  let until = budget === Infinity ? Infinity : performance.now() + budget;
+  for (const [source, lists] of groups) {
+    const len = Math.max(0, ...lists.map((list) => list.length));
+    for (let i = 0; i < len; i++) {
+      for (const list of lists) if (list[i]) add(list[i], source, i, list.length);
+      if (budget !== Infinity && performance.now() >= until) {
+        await yieldToBrowser();
+        if (cancelled()) return;
+        until = performance.now() + budget;
+      }
+    }
+  }
+}
+
 export function scorePick(m: Meta, source: PickSource, recsIndex = 0, recsLen = 0): number {
+  const { affinity } = getStore();
   let base = SOURCE_BASE[source];
   if (source === "rec" && recsLen > 0) base += Math.max(0, recsLen - recsIndex) * 0.5;
   if (source === "genre") {
-    const { affinity } = getStore();
-    const weights = (m.genres ?? []).map((g) => affinity.genres[g] ?? 0);
-    const top = weights.length > 0 ? Math.max(0, ...weights) : 0;
+    let top = 0;
+    if (m.genres) for (const g of m.genres) top = Math.max(top, affinity.genres[g] ?? 0);
     base += Math.min(20, top);
   }
-  return base + score(profileFromMeta(m), getStore().affinity);
+  return base + score(profileFromMeta(m), affinity);
 }
 
 export type PickEntry = { meta: Meta; score: number };

@@ -1,3 +1,6 @@
+import { isTvBuild } from "@/lib/platform";
+import { observeSegmentThumb } from "./segment-thumb";
+import { DesktopBadge, isAndroidSettings } from "./desktop-only";
 import { AlertTriangle, Check, ChevronDown, ExternalLink, Eye, Key, Lock } from "./icons";
 import {
   createContext,
@@ -43,6 +46,7 @@ export type SectionId =
   | "theme"
   | "badges"
   | "awardIcons"
+  | "dmNotifications"
   | "webhooks"
   | "bug"
   | "support"
@@ -57,7 +61,7 @@ export type SectionId =
   | "advanced";
 
 export const SettingsActiveContext = createContext<{
-  setActive: (s: SectionId, anchor?: string) => void;
+  setActive: (s: SectionId, anchor?: string, tab?: string) => void;
   openPage: (s: SectionId, tab?: string) => void;
 } | null>(null);
 
@@ -525,6 +529,7 @@ export function KeyField({
 }
 
 export function ToggleRow({
+  desktopOnly,
   label,
   sub,
   value,
@@ -537,6 +542,7 @@ export function ToggleRow({
   badge,
   warn,
 }: {
+  desktopOnly?: boolean;
   label: string;
   sub?: React.ReactNode;
   value: boolean;
@@ -549,7 +555,8 @@ export function ToggleRow({
   badge?: React.ReactNode;
   warn?: string;
 }) {
-  const locked = !!lockReason;
+  const desktop = !!desktopOnly && isAndroidSettings();
+  const locked = desktop || !!lockReason;
   const effective = value && !locked;
   const subText: React.ReactNode = lockReason ?? note ?? sub;
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -557,7 +564,7 @@ export function ToggleRow({
   const hoverTimer = useRef<number | null>(null);
   useRegisterRowTitle(label);
   const openPreview = () => {
-    if (!preview) return;
+    if (desktop || !preview) return;
     if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setHover(true), 200);
   };
@@ -580,6 +587,7 @@ export function ToggleRow({
       onMouseLeave={closePreview}
       onFocus={openPreview}
       onBlur={closePreview}
+      data-tv-skip={desktop || undefined}
       disabled={locked}
       data-settings-row
       data-interactive=""
@@ -611,9 +619,10 @@ export function ToggleRow({
       >
         <RowTitle>
           <span className="min-w-0">{label}</span>
-          {badge}
+          {desktop && <DesktopBadge />}
+          {!desktop && badge}
           {newId && <NewBadge id={newId} />}
-          {locked && !leading && (
+          {locked && !desktop && !leading && (
             <Lock size={14} strokeWidth={2.4} className="shrink-0 text-ink-subtle" />
           )}
         </RowTitle>
@@ -650,9 +659,11 @@ export function Segmented<T extends string>({
   onChange,
   label,
   sub,
+  elevated = false,
 }: {
   value: T;
-  options: ReadonlyArray<{ value: T; label: string }>;
+  options: ReadonlyArray<{ value: T; label: string; icon?: React.ReactNode; badge?: number }>;
+  elevated?: boolean;
   onChange: (v: T) => void;
   label?: string;
   sub?: string;
@@ -666,73 +677,32 @@ export function Segmented<T extends string>({
   const activeIndex = options.findIndex((o) => o.value === value);
 
   useLayoutEffect(() => {
-    const thumb = thumbRef.current;
-    const to = btnRefs.current[activeIndex];
-    if (!thumb || !to) return;
-    const place = (el: HTMLButtonElement) => {
-      thumb.style.left = `${el.offsetLeft}px`;
-      thumb.style.top = `${el.offsetTop}px`;
-      thumb.style.width = `${el.offsetWidth}px`;
-      thumb.style.height = `${el.offsetHeight}px`;
-      thumb.style.opacity = "1";
-    };
-    const from = prevIndex.current >= 0 ? btnRefs.current[prevIndex.current] : null;
-    prevIndex.current = activeIndex;
-    place(to);
-    if (!from || from === to) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (from.offsetTop === to.offsetTop) {
-      const edge = Math.min(from.offsetLeft, to.offsetLeft);
-      const far = Math.max(from.offsetLeft + from.offsetWidth, to.offsetLeft + to.offsetWidth);
-      thumb.animate(
-        [
-          { left: `${from.offsetLeft}px`, width: `${from.offsetWidth}px` },
-          { left: `${edge}px`, width: `${far - edge}px`, offset: 0.5 },
-          { left: `${to.offsetLeft}px`, width: `${to.offsetWidth}px` },
-        ],
-        { duration: 420, easing: "ease-in-out" },
-      );
-    } else {
-      thumb.animate(
-        [
-          {
-            left: `${from.offsetLeft}px`,
-            top: `${from.offsetTop}px`,
-            width: `${from.offsetWidth}px`,
-          },
-          { left: `${to.offsetLeft}px`, top: `${to.offsetTop}px`, width: `${to.offsetWidth}px` },
-        ],
-        { duration: 320, easing: "ease-in-out" },
-      );
-    }
-  }, [activeIndex, options.length, language]);
-
-  useEffect(() => {
     const wrap = wrapRef.current;
-    if (!wrap || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      const thumb = thumbRef.current;
-      const el = btnRefs.current[activeIndex];
-      if (!thumb || !el) return;
-      thumb.style.left = `${el.offsetLeft}px`;
-      thumb.style.top = `${el.offsetTop}px`;
-      thumb.style.width = `${el.offsetWidth}px`;
-      thumb.style.height = `${el.offsetHeight}px`;
+    const thumb = thumbRef.current;
+    if (!wrap || !thumb || !btnRefs.current[activeIndex]) return;
+    const previous = prevIndex.current;
+    prevIndex.current = activeIndex;
+    return observeSegmentThumb({
+      wrap,
+      thumb,
+      buttons: btnRefs.current,
+      active: activeIndex,
+      previous,
+      afterLayout: isTvBuild(),
     });
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, [activeIndex]);
+  }, [activeIndex, options.length, language]);
 
   const control = (
     <div
+      data-css-tabs=""
       ref={wrapRef}
       onKeyDown={stripArrowKeys(btnRefs, (i) => onChange(options[i].value))}
-      className="relative flex w-fit flex-wrap gap-0.5 rounded-[10px] bg-canvas p-1"
+      className={`relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-md p-1 ${elevated ? "bg-elevated ring-1 ring-edge-soft/60 @max-xl:w-full" : "bg-canvas"}`}
     >
       <span
         ref={thumbRef}
         aria-hidden
-        className="pointer-events-none absolute rounded-[6px] bg-ink opacity-0"
+        className="pointer-events-none absolute rounded-sm bg-ink opacity-0"
       />
       {options.map((o, i) => (
         <button
@@ -743,11 +713,17 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 flex h-11 items-center rounded-[6px] px-4 text-[15px] font-semibold tracking-[0.01em] transition-colors duration-200 ${
+          className={`relative z-10 flex min-h-11 min-w-0 grow items-center justify-center gap-1.5 rounded-sm px-4 py-1 @max-xl:px-2 [overflow-wrap:anywhere] text-[15px] font-semibold tracking-[0.01em] transition-colors duration-200 ${
             value === o.value ? "text-canvas" : "text-ink-subtle hover:text-ink"
           }`}
         >
+          {o.icon && <span className="inline-flex shrink-0">{o.icon}</span>}
           {t(o.label)}
+          {o.badge != null && o.badge > 0 && (
+            <span className="grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-accent px-1.5 text-[13px] font-bold tabular-nums text-canvas">
+              {o.badge > 99 ? "99+" : o.badge}
+            </span>
+          )}
         </button>
       ))}
     </div>

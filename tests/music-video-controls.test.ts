@@ -95,6 +95,27 @@ test("the overlay resolves the line the master clock is actually on", () => {
   assert.deepEqual(musicVideoLyricLine(lines, 999), { index: 3, text: "trailing space" });
 });
 
+test("captions replace the original with the visible translation at the same timestamp", () => {
+  const { musicVideoLyricLine } = load();
+  const translated = ["Translation one", "Translation two", "Not a sung line", null];
+  assert.deepEqual(musicVideoLyricLine(lines, 10.98, translated), {
+    index: 0,
+    text: "Translation one",
+  });
+  assert.deepEqual(musicVideoLyricLine(lines, 14.9, translated), {
+    index: 1,
+    text: "Translation two",
+  });
+  assert.equal(musicVideoLyricLine(lines, 16, translated), null);
+  assert.deepEqual(musicVideoLyricLine(lines, 20, translated), {
+    index: 3,
+    text: "trailing space",
+  });
+  assert.deepEqual(musicVideoLyricLine(lines, 10.98, ["   "]), musicVideoLyricLine(lines, 10.98));
+  assert.deepEqual(musicVideoLyricLine(lines, 10.98, null), musicVideoLyricLine(lines, 10.98));
+  assert.equal(musicVideoLyricLine(lines, 0, translated), null);
+});
+
 test("a blank line shows nothing rather than an empty scrim, and no lyrics means no overlay", () => {
   const { musicVideoLyricLine } = load();
   assert.equal(musicVideoLyricLine(lines, 16), null);
@@ -106,10 +127,10 @@ test("a blank line shows nothing rather than an empty scrim, and no lyrics means
 test("the overlay is keyed per line so the opacity transition restarts, and is hidden unless lyrics are on", () => {
   assert.match(
     controlsSource,
-    /lyricsState === "on" \? musicVideoLyricLine\(lyrics, currentTime\) : null/,
+    /lyricsState === "on"\s*\?\s* musicVideoLyricLine\(lyrics, currentTime, translatedLyrics\)\s*:\s*null/,
   );
   assert.match(controlsSource, /\{line &&\s*\(?\s*<div className="music-video-subtitle"/);
-  assert.match(controlsSource, /<span key=\{line\.index\}>/);
+  assert.match(controlsSource, /<span key=\{line\.index\} dir="auto">/);
 });
 
 test("the subtitle never eats a click meant for the picture and never shifts layout", () => {

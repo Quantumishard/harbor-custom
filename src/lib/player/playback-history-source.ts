@@ -5,6 +5,7 @@ import type { PlayerSrc } from "../view";
 import type { PlaybackSubtitleChoice } from "./subtitle-choice";
 import type { PlaybackEntry } from "../playback-history";
 import { isLocalUrl } from "./local-url";
+import type { FileIdentity, SelectionContext } from "../streams/selection";
 
 const MAX_URL_ENCODING_DEPTH = 8;
 
@@ -48,6 +49,75 @@ function fields<T extends object, K extends keyof T>(value: T, keys: readonly K[
 }
 
 export { fields as persistablePlaybackFields };
+
+const SELECTION_MEDIA_KINDS = new Set(["movie", "series"]);
+const SELECTION_SCOPES = new Set(["title", "file", "episode"]);
+const SELECTION_PROVENANCES = new Set(["manual", "verified", "addon-index", "pack", "fallback"]);
+const DEBRID_SLUGS = new Set(["rd", "tb", "ad", "pm", "dl"]);
+
+function persistableIndex(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+function persistablePositiveInteger(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * Validate a persisted file identity instead of trusting the stored shape:
+ * enums, integer indices and sizes are narrowed, URL-like strings are dropped,
+ * and an identity without a usable hash is not identity at all.
+ */
+function persistableFileIdentity(value: FileIdentity): FileIdentity | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const infoHash = typeof value.infoHash === "string" ? safeString(value.infoHash) : undefined;
+  if (!infoHash) return undefined;
+  const identity: FileIdentity = { infoHash };
+  const provider = value.provider;
+  if (typeof provider === "string" && DEBRID_SLUGS.has(provider)) identity.provider = provider;
+  const providerFileId =
+    typeof value.providerFileId === "string" ? safeString(value.providerFileId) : undefined;
+  if (providerFileId) identity.providerFileId = providerFileId;
+  const torrentPath =
+    typeof value.torrentPath === "string" ? safeString(value.torrentPath) : undefined;
+  if (torrentPath) identity.torrentPath = torrentPath;
+  const name = typeof value.name === "string" ? safeString(value.name) : undefined;
+  if (name) identity.name = name;
+  const fileIdx = persistableIndex(value.fileIdx);
+  if (fileIdx != null) identity.fileIdx = fileIdx;
+  const sizeBytes = persistablePositiveInteger(value.sizeBytes);
+  if (sizeBytes != null) identity.sizeBytes = sizeBytes;
+  return identity;
+}
+
+/** Selection intent survives a restore, with validated enums and coordinates. */
+function persistableSelection(value: SelectionContext): SelectionContext | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { mediaKind, scope, provenance } = value;
+  if (
+    !SELECTION_MEDIA_KINDS.has(mediaKind) ||
+    !SELECTION_SCOPES.has(scope) ||
+    !SELECTION_PROVENANCES.has(provenance)
+  )
+    return undefined;
+  const selection: SelectionContext = { mediaKind, scope, provenance };
+  const expected = value.expected;
+  if (expected && typeof expected === "object") {
+    const season = persistableIndex(expected.season);
+    const episode = persistableIndex(expected.episode);
+    if (season != null && episode != null) {
+      const coordinates: NonNullable<SelectionContext["expected"]> = { season, episode };
+      const episodeEnd = persistableIndex(expected.episodeEnd ?? undefined);
+      if (episodeEnd != null && episodeEnd >= episode) coordinates.episodeEnd = episodeEnd;
+      selection.expected = coordinates;
+    }
+  }
+  if (value.file) {
+    const file = persistableFileIdentity(value.file);
+    if (file) selection.file = file;
+  }
+  return selection;
+}
 
 export function playbackTransportFingerprint(value: string | undefined): string | undefined {
   return value ? bytesToHex(sha256(new TextEncoder().encode(value))) : undefined;
@@ -154,6 +224,12 @@ export function playbackUrlFingerprint(
 export function persistablePlaybackSource(src: PlayerSrc): Omit<PlayerSrc, "continuation"> {
   const origin = persistableAddonOrigin(src.meta.addonOrigin);
   const privateIdentity = persistablePlaybackIdentity(src.meta.id);
+  const streamSelection = src.streamRef?.selection
+    ? persistableSelection(src.streamRef.selection)
+    : undefined;
+  const streamFileIdentity = src.streamRef?.fileIdentity
+    ? persistableFileIdentity(src.streamRef.fileIdentity)
+    : undefined;
   const badge = src.meta.providerBadge
     ? fields(src.meta.providerBadge, ["name", "tint"])
     : undefined;
@@ -261,6 +337,7 @@ export function persistablePlaybackSource(src: PlayerSrc): Omit<PlayerSrc, "cont
           streamRef: {
             ...fields(src.streamRef, [
               "resolvedFilename",
+              "filenameBuilt",
               "infoHash",
               "fileIdx",
               "addonId",
@@ -274,9 +351,13 @@ export function persistablePlaybackSource(src: PlayerSrc): Omit<PlayerSrc, "cont
               "source",
               "audioLanguages",
               "size",
+              "videoHash",
+              "videoSize",
               "bingeGroup",
               "cachedSlugs",
             ]),
+            ...(streamSelection ? { selection: streamSelection } : {}),
+            ...(streamFileIdentity ? { fileIdentity: streamFileIdentity } : {}),
             ...(src.streamRef.addonId
               ? { addonId: persistablePlaybackIdentity(src.streamRef.addonId) }
               : {}),

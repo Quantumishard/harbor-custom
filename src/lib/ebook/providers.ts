@@ -1,3 +1,4 @@
+import { adultContentHidden } from "@/lib/addons-store/adult-filter";
 import { loadEBookExtensions, installedEBookPlugins, subscribeEBookExtensions } from "./extensions";
 import {
   dedupeEBooks,
@@ -20,7 +21,12 @@ import {
   gutendexSearch,
   type GutendexBook,
 } from "./gutendex";
-import { listEBookSources, type EBookHtmlSourceConfig, type EBookSource } from "./sources";
+import {
+  listEBookSources,
+  subscribeEBookSources,
+  type EBookHtmlSourceConfig,
+  type EBookSource,
+} from "./sources";
 import gutenbergLogo from "@/assets/gutenberg.png";
 import { safeFetch, safeFetchBytes } from "@/lib/safe-fetch";
 import {
@@ -39,6 +45,8 @@ import {
 } from "./chapter-locations";
 import { migrateEBookChapterLocations, savedEBookChapters } from "./reader-state";
 import { pdfBookInfo, pdfPageContent, pdfPageCount } from "./pdf";
+import { applyLocalEBookDetails } from "./local-details";
+import { createAsyncIndexCache, withSearchDeadline } from "./search-performance";
 
 export type EBookChapter = {
   id: string;
@@ -72,7 +80,8 @@ type Provider = {
   name: string;
   iconUrl?: string;
   popular(offset: number, tagId?: string): Promise<EBook[]>;
-  search(query: string, offset: number, tagId?: string): Promise<EBook[]>;
+  search(query: string, offset: number, tagId?: string, signal?: AbortSignal): Promise<EBook[]>;
+  enrich?(items: EBook[]): Promise<EBook[]>;
   detail(id: string): Promise<EBook | null>;
   chapters(id: string): Promise<EBookChapter[]>;
   content(id: string): Promise<EBookChapterContent>;
@@ -82,7 +91,8 @@ type Provider = {
 const workers = new Map<string, PluginWorker>();
 const htmlPages = new Map<string, Map<string, Map<number, number>>>();
 const details = new Map<string, Promise<EBook | null>>();
-const localBooks = new Map<string, Map<string, { title: string; paths: string[] }>>();
+const localBooks = createAsyncIndexCache<string, Map<string, { title: string; paths: string[] }>>();
+subscribeEBookSources(() => localBooks.invalidate());
 const localEpubs = new Map<string, Promise<EpubBook>>();
 const LOCAL_EPUB_CACHE_LIMIT = 6;
 const chapterContentPending = new Map<string, Promise<EBookChapterContent>>();
@@ -343,39 +353,79 @@ const LOCAL_SCAN_MAX_DIRS = 4000;
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, undefined, { numeric: true });
 
+// The first walk is bounded and parallel; later searches reuse a shared index.
+const LOCAL_SCAN_CONCURRENCY = 8;
+
 async function scanLocalBooks(
   source: EBookSource,
 ): Promise<Map<string, { title: string; paths: string[] }>> {
   const { readDir } = await import("@tauri-apps/plugin-fs");
   const books = new Map<string, { title: string; paths: string[] }>();
+  const queue = [{ dir: source.location, name: "", depth: 0 }];
   let visited = 0;
-
-  const walk = async (dir: string, name: string, depth: number) => {
-    if (depth > LOCAL_SCAN_MAX_DEPTH || visited >= LOCAL_SCAN_MAX_DIRS) return;
-    visited += 1;
-    const entries = (await readDir(dir).catch(() => [])).sort(byName);
-    const files = entries.filter((item) => item.isFile && /\.(?:epub|pdf)$/i.test(item.name));
-    if (!name)
-      // A book folder is one entry however many volumes it holds, but loose files at the
-      // top of the library are each their own book.
-      for (const file of files) {
-        const path = await localJoin(dir, file.name);
-        books.set(path, { title: localTitle(file.name), paths: [path] });
-      }
-    else if (files.length)
-      books.set(dir, {
-        title: localTitle(name),
-        paths: await Promise.all(files.map((file) => localJoin(dir, file.name))),
-      });
-    for (const item of entries) {
-      if (!item.isDirectory) continue;
-      await walk(await localJoin(dir, item.name), item.name, depth + 1);
+  while (queue.length && visited < LOCAL_SCAN_MAX_DIRS) {
+    const batch = queue.splice(0, Math.min(LOCAL_SCAN_CONCURRENCY, LOCAL_SCAN_MAX_DIRS - visited));
+    visited += batch.length;
+    const results = await Promise.all(
+      batch.map(async ({ dir, name, depth }) => {
+        if (depth > LOCAL_SCAN_MAX_DEPTH)
+          return {
+            found: [] as [string, { title: string; paths: string[] }][],
+            children: [] as typeof queue,
+          };
+        const entries = (await readDir(dir).catch(() => [])).sort(byName);
+        const files = entries.filter((item) => item.isFile && /\.(?:epub|pdf)$/i.test(item.name));
+        const found: [string, { title: string; paths: string[] }][] = !name
+          ? await Promise.all(
+              files.map(async (file) => {
+                const path = await localJoin(dir, file.name);
+                return [path, { title: localTitle(file.name), paths: [path] }] as [
+                  string,
+                  { title: string; paths: string[] },
+                ];
+              }),
+            )
+          : files.length
+            ? [
+                [
+                  dir,
+                  {
+                    title: localTitle(name),
+                    paths: await Promise.all(files.map((file) => localJoin(dir, file.name))),
+                  },
+                ],
+              ]
+            : [];
+        const children =
+          depth < LOCAL_SCAN_MAX_DEPTH
+            ? await Promise.all(
+                entries
+                  .filter((item) => item.isDirectory)
+                  .map(async (item) => ({
+                    dir: await localJoin(dir, item.name),
+                    name: item.name,
+                    depth: depth + 1,
+                  })),
+              )
+            : [];
+        return { found, children };
+      }),
+    );
+    for (const result of results) {
+      for (const [id, book] of result.found) books.set(id, book);
+      queue.push(...result.children);
     }
-  };
-
-  await walk(source.location, "", 0);
-  localBooks.set(source.id, books);
+  }
   return books;
+}
+
+function indexedLocalBooks(source: EBookSource) {
+  return localBooks.read(source.id, () => scanLocalBooks(source));
+}
+
+/** A user-requested refresh makes rescanning explicit, rather than repeating it for every keystroke. */
+export function refreshLocalEBookIndexes(providerId?: string): void {
+  localBooks.invalidate(!providerId || providerId === "all" ? undefined : providerId);
 }
 
 const gutendexEpubs = new Map<string, Promise<EpubBook>>();
@@ -416,8 +466,8 @@ function gutendexProvider(source: EBookSource, background = false): Provider {
     return { book, epub: await gutendexPackage(id, book.epubUrl) };
   };
   provider.popular = async (offset) => (await gutendexPopular(offset, background)).map(summary);
-  provider.search = async (query, offset) =>
-    (await gutendexSearch(query, offset, background)).map(summary);
+  provider.search = async (query, offset, _tagId, signal) =>
+    (await gutendexSearch(query, offset, background, signal)).map(summary);
   provider.detail = async (id) => {
     const book = await gutendexDetail(id, background);
     if (!book) return null;
@@ -447,40 +497,60 @@ function gutendexProvider(source: EBookSource, background = false): Provider {
 function localProvider(source: EBookSource): Provider {
   const provider = { id: source.id, name: source.name, iconUrl: source.iconUrl } as Provider;
   const find = async (id: string) =>
-    localBooks.get(source.id)?.get(id) ?? (await scanLocalBooks(source)).get(id);
-  const summary = (id: string, book: { title: string; paths: string[] }): EBook => ({
-    id: routeId(provider.id, id),
-    source: "source",
-    providerId: provider.id,
-    sourceItemId: id,
-    providerName: provider.name,
-    title: book.title,
-    authors: [],
-    description: "",
-    genres: [],
-    volumes: book.paths.length > 1 ? book.paths.length : undefined,
-  });
-  const list = async (query: string, offset: number) => {
-    const books = [...(await scanLocalBooks(source))].filter(([, book]) =>
-      book.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-    );
-    return Promise.all(
-      books.slice(offset, offset + 24).map(async ([id, book]) => {
-        const item = summary(id, book);
-        const firstEpub = book.paths.find((path) => !isPdfPath(path));
-        if (!firstEpub) return item;
+    localBooks.peek(source.id)?.get(id) ?? (await indexedLocalBooks(source)).get(id);
+  const summary = (id: string, book: { title: string; paths: string[] }): EBook =>
+    applyLocalEBookDetails({
+      id: routeId(provider.id, id),
+      source: "source",
+      providerId: provider.id,
+      sourceItemId: id,
+      providerName: provider.name,
+      title: book.title,
+      authors: [],
+      description: "",
+      genres: [],
+      volumes: book.paths.length > 1 ? book.paths.length : undefined,
+    });
+  // EPUB cover extraction reads and parses the archive. Keep it out of the
+  // interactive title-search critical path and enrich the visible page later.
+  const withLocalCovers = async (items: EBook[]): Promise<EBook[]> => {
+    const index = await indexedLocalBooks(source);
+    const enriched = [...items];
+    let next = 0;
+    const worker = async () => {
+      while (next < items.length) {
+        const position = next++;
+        const item = items[position];
+        const book = index.get(item.sourceItemId ?? "");
+        const firstEpub = book?.paths.find((path) => !isPdfPath(path));
+        if (!firstEpub) continue;
         const epub = await localPackage(firstEpub).catch(() => null);
-        if (!epub?.cover) return item;
-        return {
+        if (!epub?.cover) continue;
+        enriched[position] = applyLocalEBookDetails({
           ...item,
           cover: epub.cover,
           internalCover: epub.cover,
-        };
-      }),
-    );
+        });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(3, items.length) }, () => worker()));
+    return enriched;
   };
-  provider.popular = (offset) => list("", offset);
+  const list = async (query: string, offset: number, includeCovers = false) => {
+    const needle = query.toLocaleLowerCase();
+    const books = [...(await indexedLocalBooks(source))].filter(([id, book]) => {
+      const item = summary(id, book);
+      return (
+        item.title.toLocaleLowerCase().includes(needle) ||
+        item.authors.some((author) => author.toLocaleLowerCase().includes(needle))
+      );
+    });
+    const page = books.slice(offset, offset + 24).map(([id, book]) => summary(id, book));
+    return includeCovers ? withLocalCovers(page) : page;
+  };
+  provider.popular = (offset) => list("", offset, true);
   provider.search = (query, offset) => list(query, offset);
+  provider.enrich = withLocalCovers;
   provider.detail = async (id) => {
     const book = await find(id);
     if (!book) return null;
@@ -496,7 +566,7 @@ function localProvider(source: EBookSource): Provider {
           failure = error;
         }
       }
-      return {
+      return applyLocalEBookDetails({
         ...summary(id, book),
         title: book.paths.length > 1 ? book.title : pdf?.title || book.title,
         authors: pdf?.authors ?? [],
@@ -505,10 +575,10 @@ function localProvider(source: EBookSource): Provider {
         year: pdf?.year,
         genres: [],
         chapters: book.paths.length === 1 ? pdf?.pages : undefined,
-      };
+      });
     }
     const epub = await localPackage(firstEpub);
-    return {
+    return applyLocalEBookDetails({
       ...summary(id, book),
       title: book.paths.length > 1 ? book.title : epub.title || book.title,
       authors: epub.authors,
@@ -517,7 +587,7 @@ function localProvider(source: EBookSource): Provider {
       year: epub.year,
       genres: epub.subjects,
       chapters: book.paths.length === 1 ? epub.chapters.length : undefined,
-    };
+    });
   };
   provider.chapters = async (id) => {
     const book = await find(id);
@@ -624,8 +694,8 @@ function pluginProvider(plugin: InstalledPlugin, background = false): Provider {
     worker = new PluginWorker(plugin, { httpPolicy: { background } });
     workers.set(workerKey, worker);
   }
-  const call = (method: string, args: unknown[], timeout = 25_000) =>
-    worker!.call(method, args, timeout);
+  const call = (method: string, args: unknown[], timeout = 25_000, signal?: AbortSignal) =>
+    worker!.call(method, args, timeout, signal);
   const provider = {
     id,
     name: plugin.name,
@@ -650,8 +720,8 @@ function pluginProvider(plugin: InstalledPlugin, background = false): Provider {
     call("popular", [offset, await supportedTag(tagId)]).then((items) =>
       pluginList(provider, items),
     );
-  provider.search = async (query, offset, tagId) =>
-    call("search", [query, offset, await supportedTag(tagId)]).then((items) =>
+  provider.search = async (query, offset, tagId, signal) =>
+    call("search", [query, offset, await supportedTag(tagId)], 25_000, signal).then((items) =>
       pluginList(provider, items),
     );
   provider.detail = (itemId) =>
@@ -694,16 +764,16 @@ function htmlProvider(
       if (value?.trim()) return value.replace(/\s+/g, " ").trim();
     }
   };
-  const documentAt = async (path: string): Promise<Document> => {
-    const init = config.headers ? { headers: config.headers } : undefined;
+  const documentAt = async (path: string, signal?: AbortSignal): Promise<Document> => {
+    const init = config.headers || signal ? { headers: config.headers, signal } : undefined;
     const response = background
       ? await safeFetchBytes(target(path), init, 20_000, 8 * 1024 * 1024)
       : await safeFetch(target(path), init);
     if (!response.ok) throw new Error(`${source.name} HTTP ${response.status}`);
     return new DOMParser().parseFromString(await response.text(), "text/html");
   };
-  const list = async (path: string): Promise<EBook[]> => {
-    const document = await documentAt(path);
+  const list = async (path: string, signal?: AbortSignal): Promise<EBook[]> => {
+    const document = await documentAt(path, signal);
     return Array.from(document.querySelectorAll(config.list.item)).flatMap((element) => {
       const itemId = pick(element, config.list.link);
       if (!itemId) return [];
@@ -724,21 +794,22 @@ function htmlProvider(
       ];
     });
   };
-  const page = async (key: string, path: string, offset: number) => {
+  const page = async (key: string, path: string, offset: number, signal?: AbortSignal) => {
     const offsets = pages.get(key) ?? new Map([[0, 1]]);
     pages.set(key, offsets);
     const number = offsets.get(offset);
     if (!number) return [];
-    const items = await list(path.replaceAll("{page}", String(number)));
+    const items = await list(path.replaceAll("{page}", String(number)), signal);
     if (items.length) offsets.set(offset + items.length, number + 1);
     return items;
   };
   provider.popular = (offset) => page("popular", config.popularPath, offset);
-  provider.search = (query, offset) =>
+  provider.search = (query, offset, _tagId, signal) =>
     page(
       `search:${query}`,
       config.searchPath.replaceAll("{query}", encodeURIComponent(query)),
       offset,
+      signal,
     );
   provider.detail = async (itemId) => {
     const document = await documentAt(itemId);
@@ -796,6 +867,7 @@ function htmlProvider(
 
 async function providers(background = false): Promise<Provider[]> {
   await (extensionsReady ??= loadEBookExtensions());
+  const hideAdult = adultContentHidden();
   return [
     ...listEBookSources()
       .filter((source) => source.kind === "local")
@@ -810,7 +882,7 @@ async function providers(background = false): Promise<Provider[]> {
       .filter((source) => source.kind === "gutendex")
       .map((source) => gutendexProvider(source, background)),
     ...installedEBookPlugins()
-      .filter((plugin) => plugin.enabled)
+      .filter((plugin) => plugin.enabled && !(hideAdult && plugin.nsfw))
       .map((plugin) => pluginProvider(plugin, background)),
   ];
 }
@@ -836,6 +908,8 @@ export type EBookPage = {
 export type EBookLoadEvents = {
   onSource?: (items: EBook[]) => void;
   onMetadata?: (items: EBook[]) => void;
+  /** A source failed, so what it has is missing from the page. */
+  onUnanswered?: () => void;
 };
 
 async function sourceDetail(route: string, background = false): Promise<EBook | null> {
@@ -907,12 +981,30 @@ export async function loadSourceEBookCatalogPage(
     }),
   );
   return {
-    items: dedupeEBooks(pages.flatMap((page) => page.items)),
+    items: dedupeEBooks(pages.flatMap((page) => page.items)).map(applyLocalEBookDetails),
     cursor: Object.fromEntries(
       pages.map(({ provider, offset, items }) => [provider.id, offset + items.length]),
     ),
     hasMore: pages.some((page) => page.items.length > 0),
   };
+}
+
+// Network search must not keep the grid waiting indefinitely for a slow API.
+// Local scans are shared instead of timeboxed so the first index can finish.
+const REMOTE_SEARCH_TIMEOUT_MS = 9_000;
+function timedProviderSearch(
+  provider: Provider,
+  query: string,
+  offset: number,
+  tagId?: string,
+  signal?: AbortSignal,
+): Promise<EBook[]> {
+  if (provider.id.startsWith("local:")) return provider.search(query, offset, tagId, signal);
+  return withSearchDeadline(
+    (deadlineSignal) => provider.search(query, offset, tagId, deadlineSignal),
+    REMOTE_SEARCH_TIMEOUT_MS,
+    signal,
+  );
 }
 
 export async function searchSourceEBookCatalog(
@@ -922,9 +1014,14 @@ export async function searchSourceEBookCatalog(
 ): Promise<EBook[]> {
   const list = selectedProviders(await providers(options.background), providerId);
   const pages = await Promise.all(
-    list.map((provider) => provider.search(query, 0).catch(() => [])),
+    list.map(async (provider) => {
+      const items = await timedProviderSearch(provider, query, 0).catch(() => []);
+      // Catalog/award lookups may need a local EPUB's cover; only the
+      // interactive search page defers that work until after displaying titles.
+      return provider.enrich ? provider.enrich(items).catch(() => items) : items;
+    }),
   );
-  return dedupeEBooks(mergeEBookMetadata(pages.flat(), []));
+  return dedupeEBooks(mergeEBookMetadata(pages.flat(), [])).map(applyLocalEBookDetails);
 }
 
 export async function loadSourceEBookPage(
@@ -933,7 +1030,7 @@ export async function loadSourceEBookPage(
   cursor: EBookCursor = {},
   events?: EBookLoadEvents,
   tagId?: string,
-  options: { background?: boolean } = {},
+  options: { background?: boolean; signal?: AbortSignal } = {},
 ): Promise<EBookPage> {
   const available = await providers(options.background);
   const list = selectedProviders(available, providerId);
@@ -941,17 +1038,36 @@ export async function loadSourceEBookPage(
     list.map(async (provider) => {
       const offset = cursor[provider.id] ?? 0;
       const items = await (
-        query ? provider.search(query, offset, tagId) : provider.popular(offset, tagId)
-      ).catch(() => []);
+        query
+          ? timedProviderSearch(provider, query, offset, tagId, options.signal)
+          : provider.popular(offset, tagId)
+      ).catch(() => {
+        events?.onUnanswered?.();
+        return [];
+      });
       events?.onSource?.(mergeEBookMetadata(items, []));
-      return { provider, offset, items, enriched: withMetadata(items, events?.onMetadata) };
+      const enriched = query
+        ? provider.enrich
+          ? provider.enrich(items).then((covers) => {
+              events?.onMetadata?.(covers);
+              return covers;
+            })
+          : Promise.resolve(items)
+        : provider.enrich
+          ? Promise.resolve(items)
+          : withMetadata(items, events?.onMetadata);
+      return { provider, offset, items, enriched };
     }),
   );
-  const sourceItems = dedupeEBooks(pages.flatMap((page) => page.items));
+  const sourceItems = dedupeEBooks(pages.flatMap((page) => page.items)).map(applyLocalEBookDetails);
   return {
     items: sourceItems,
     enriched: Promise.all(pages.map((page) => page.enriched)).then(async (selectedGroups) => {
       const selected = selectedGroups.flat();
+      // Interactive search needs only the providers' own matching results.
+      // Cross-source companion discovery and remote metadata are expensive and
+      // belong to background browse/detail enrichment, not every keystroke.
+      if (query) return dedupeEBooks(selected).map(applyLocalEBookDetails);
       let selectedEntries = selected.flatMap((item) => item.books ?? [item]);
       const authorKeys = (item: EBook) =>
         item.authors
@@ -1020,7 +1136,7 @@ export async function loadSourceEBookPage(
       const matchingCompanions = companions
         .flatMap((item) => item.books ?? [item])
         .filter((candidate) => selectedEntries.some((item) => eBooksMatch(item, candidate)));
-      return dedupeEBooks([...selectedEntries, ...matchingCompanions]);
+      return dedupeEBooks([...selectedEntries, ...matchingCompanions]).map(applyLocalEBookDetails);
     }),
     cursor: Object.fromEntries(
       pages.map(({ provider, offset, items }) => [provider.id, offset + items.length]),
@@ -1040,11 +1156,17 @@ export async function searchSourceEBooks(
   query: string,
   providerId?: string,
   offset = 0,
+  events?: EBookLoadEvents,
 ): Promise<EBook[]> {
   const cursor = Object.fromEntries(
     selectedProviders(await providers(), providerId).map((provider) => [provider.id, offset]),
   );
-  return (await loadSourceEBookPage(query, providerId, cursor)).enriched;
+  return (await loadSourceEBookPage(query, providerId, cursor, events)).enriched;
+}
+
+export function invalidateSourceEBookDetail(route: string): void {
+  details.delete(route);
+  details.delete(`background:${route}`);
 }
 
 export async function sourceEBookDetail(
@@ -1052,7 +1174,7 @@ export async function sourceEBookDetail(
   options: { background?: boolean } = {},
 ): Promise<EBook | null> {
   const detail = await sourceDetail(route, options.background);
-  return detail ? (await withMetadata([detail]))[0] : null;
+  return detail ? applyLocalEBookDetails((await withMetadata([detail]))[0] ?? detail) : null;
 }
 
 export async function sourceEBookChapters(route: string): Promise<EBookChapter[]> {

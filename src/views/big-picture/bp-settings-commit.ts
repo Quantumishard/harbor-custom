@@ -1,10 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { downloadAnime4k } from "@/lib/anime4k";
+import { downloadShader } from "@/lib/shaders";
+import { anime4kChain, type Anime4kMode, type Anime4kTier } from "@/lib/player/anime4k-modes";
 import { setUiLanguage, type UiLanguage } from "@/lib/i18n";
 import { useSettings, type StreamingService } from "@/lib/settings";
 import { declineSportsConsent, resetSportsConsent } from "@/lib/sports/consent";
 import type { Settings } from "@/lib/settings/types";
 import { SFX } from "@/lib/sfx";
-import { bpOverscan, setBpOverscan } from "./bp-safe-area";
+import { getThemeById } from "@/lib/theme";
+import { nextBackgroundImage } from "@/lib/theme-background";
+import { bpOverscan, setBpOverscan, subscribeBpOverscan } from "./bp-safe-area";
 
 type Commit = (controlId: string, value: string) => void;
 
@@ -19,20 +24,15 @@ export type BpSettingsWriter = {
 
 export function useBpSettingsWriter(): BpSettingsWriter {
   const { settings, update, toggleStreaming } = useSettings();
-  const [overscan, setOverscanState] = useState(() => bpOverscan());
+  const overscan = useSyncExternalStore(subscribeBpOverscan, bpOverscan, bpOverscan);
 
   const commit = useCallback<Commit>(
     (id, value) => {
       const on = value === "on";
       if (id === "overscan") {
         const next = Number(value);
-        // Both, on purpose: the module holds it for this session and the
-        // setting is what survives a restart. bp-shell reads the module once
-        // on first render, so nothing re-reads storage mid-session.
         setBpOverscan(next);
-        setOverscanState(next);
         update({ bigPictureOverscan: next });
-        document.documentElement.style.setProperty("--bp-overscan", String(next));
         return;
       }
       if (id === "quality") {
@@ -93,6 +93,18 @@ export function useBpSettingsWriter(): BpSettingsWriter {
         update({ instantPlay: on });
         return;
       }
+      if (id === "theme") {
+        const { theme } = settings;
+        const backgroundImage = nextBackgroundImage(
+          theme.backgroundImage,
+          getThemeById(theme.preset),
+          getThemeById(value),
+        );
+        update({
+          theme: { ...theme, preset: value as Settings["theme"]["preset"], backgroundImage },
+        });
+        return;
+      }
       if (id === "homeMode") {
         update({ homeMode: value as Settings["homeMode"] });
         return;
@@ -101,8 +113,29 @@ export function useBpSettingsWriter(): BpSettingsWriter {
         update({ hideWatchedInCatalogs: on });
         return;
       }
+      if (id === "christmas") {
+        update({ christmasBanner: on ? "small" : "disabled" });
+        return;
+      }
       if (id === "service") {
         toggleStreaming(value as StreamingService);
+        return;
+      }
+      if (id === "screensaver") {
+        update({ screensaver: on });
+        return;
+      }
+      if (id === "screensaverStyle") {
+        if (value === "dark" || value === "custom" || value === "ambient")
+          update({ screensaverStyle: value });
+        return;
+      }
+      if (id === "saverClock") {
+        update(
+          settings.screensaverStyle === "dark"
+            ? { screensaverDarkClock: on }
+            : { screensaverCustomClock: on },
+        );
         return;
       }
       if (id === "sound") {
@@ -122,7 +155,13 @@ export function useBpSettingsWriter(): BpSettingsWriter {
       }
       if (id === "autoStart") update({ bigPictureAutoStart: on });
     },
-    [settings.preferredSubLangs, toggleStreaming, update],
+    [
+      settings.preferredSubLangs,
+      settings.theme,
+      settings.screensaverStyle,
+      toggleStreaming,
+      update,
+    ],
   );
 
   const auditionSound = useCallback((value: string) => {
@@ -131,4 +170,65 @@ export function useBpSettingsWriter(): BpSettingsWriter {
   }, []);
 
   return { settings, overscan, commit, auditionSound };
+}
+
+export function useBpShaders() {
+  const { settings, update } = useSettings();
+  const [downloads, setDownloads] = useState<Record<string, "busy" | "failed" | undefined>>({});
+  const pending = useRef(new Set<string>());
+  const latest = useRef(settings);
+  latest.current = settings;
+  useEffect(() => {
+    const active = pending.current;
+    return () => active.clear();
+  }, []);
+
+  function anime(
+    mode = latest.current.playerAnime4kMode as Anime4kMode,
+    tier = latest.current.playerAnime4kTier as Anime4kTier,
+    folder = latest.current.playerAnime4kFolder,
+  ) {
+    update({
+      playerAnime4k: true,
+      playerAnime4kOverride: "auto",
+      playerAnime4kMode: mode,
+      playerAnime4kTier: tier,
+      playerAnime4kFolder: folder,
+      playerAnime4kShaders: anime4kChain(folder, mode, tier),
+    });
+  }
+
+  function shader(id: string, patch: Partial<Settings["playerShaders"][string]>) {
+    const shaders = latest.current.playerShaders;
+    const previous = shaders[id] ?? { enabled: false };
+    const playerShaders = { ...shaders, [id]: { ...previous, ...patch } };
+    // Two downloads can finish before React renders either update.
+    latest.current = { ...latest.current, playerShaders };
+    update({ playerShaders });
+  }
+
+  async function toggle(id: string, enabled: boolean) {
+    const pack = id === "anime4k";
+    const dir = pack ? settings.playerAnime4kFolder : settings.playerShaders[id]?.dir;
+    if (pending.current.has(id)) return;
+    if (!enabled || dir) {
+      if (!pack) shader(id, { enabled });
+      else if (enabled) anime();
+      else update({ playerAnime4k: false });
+      return;
+    }
+    pending.current.add(id);
+    setDownloads((state) => ({ ...state, [id]: "busy" }));
+    try {
+      const folder = await (pack ? downloadAnime4k() : downloadShader(id));
+      if (!pending.current.delete(id)) return;
+      if (pack) anime(undefined, undefined, folder);
+      else shader(id, { enabled: true, dir: folder });
+      setDownloads((state) => ({ ...state, [id]: undefined }));
+    } catch {
+      if (pending.current.delete(id)) setDownloads((state) => ({ ...state, [id]: "failed" }));
+    }
+  }
+
+  return { anime, shader, toggle, downloads };
 }

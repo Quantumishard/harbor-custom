@@ -13,9 +13,6 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
-[dir="rtl"] .games-library-news .games-page-controls svg[viewBox="0 0 320 512"] {
-  scale: -1 1;
-}
 .games-library-news-toggle {
   display: flex;
   align-items: center;

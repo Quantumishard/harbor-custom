@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "제작자 페이지",
   "games.modHub.filesPending": "프로젝트 파일을 불러오는 중…",
   "games.modHub.picked": "MTS 추천",
+  "common.refresh": "새로 고침",
 };

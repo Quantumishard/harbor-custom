@@ -5,5 +5,6 @@ const musicBillboard: Record<string, string> = {
     "このチャートはここでは利用できません。再試行するかBillboardを開いてください。",
   "music.billboard.match": "カタログに完全一致がありません。チャートの出典を開いてください。",
   "music.billboard.source": "チャートの出典を開く",
+  "music.billboard.rank": "Billboard Hot 100 第{rank}位",
 };
 export default musicBillboard;

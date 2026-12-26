@@ -49,7 +49,7 @@ test("only the explicit kill switch disables torrents", () => {
 
 test("resolve reaches the engine before it falls through to an addon url", () => {
   const forceBlock = resolve.indexOf("if (forceP2p && stream.infoHash");
-  const urlBlock = resolve.indexOf('if (stream.url && stream.url !== "#")');
+  const urlBlock = resolve.indexOf('if (stream.url && stream.url !== "#"');
   assert.ok(forceBlock >= 0, "forceP2p branch missing from resolve.ts");
   assert.ok(urlBlock >= 0, "direct url branch missing from resolve.ts");
   assert.ok(forceBlock < urlBlock, "forceP2p must be checked before the direct url");

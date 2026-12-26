@@ -28,21 +28,13 @@ export default {
     "La exportación al banco de este ROM hack aún no está lista: todavía no se pueden conservar sus datos Pokémon adicionales. Puedes seguir consultando y editando esta partida.",
   "games.pokemon.error.pokemon_save_running":
     "Cierra este juego en Harbor antes de guardar los cambios. Tu vista previa se conserva.",
-  "games.pokemon.title": "Tu aventura Pokémon",
-  "games.pokemon.intro": "Encuentra tu próxima ruta. Forma tu equipo. Lleva tus Pokémon contigo.",
   "games.pokemon.browse": "Explora este juego Pokémon",
   "games.pokemon.walkthrough": "Guía paso a paso",
-  "games.pokemon.walkthroughHint": "Cada etapa del viaje",
   "games.pokemon.dex": "Pokédex",
-  "games.pokemon.dexHint": "Conoce a tu próximo compañero",
   "games.pokemon.encounters": "Encuentros",
-  "games.pokemon.encountersHint": "Descubre dónde buscar",
   "games.pokemon.maps": "Mapas",
   "games.pokemon.mapsHint": "Rutas, cuevas y ciudades",
   "games.pokemon.videos": "Vídeos",
-  "games.pokemon.videosHint": "Míralo en acción",
-  "games.pokemon.bank": "Banco Pokémon",
-  "games.pokemon.bankHint": "Tu equipo entre juegos",
   "games.pokemon.levelRange": "Nv. {min}–{max}",
   "games.pokemon.level": "Nv. {level}",
   "games.pokemon.levelLabel": "Nivel",
@@ -90,8 +82,6 @@ export default {
     "No se encontraron vídeos. Prueba con una ruta, un jefe o el nombre de un Pokémon.",
   "games.pokemon.sources":
     "Datos Pokémon: PokeAPI · Guías: Bulbapedia · Mapas: Bulbagarden Archives · Vídeos: YouTube. La cobertura varía según el juego.",
-  "games.pokemon.bankIntro":
-    "Abre una partida, trabaja con tu equipo y revisa cada cambio antes de guardar.",
   "games.pokemon.openSave": "Abrir partida guardada",
   "games.pokemon.importPokemon": "Importar archivo Pokémon",
   "games.pokemon.engineMissing":

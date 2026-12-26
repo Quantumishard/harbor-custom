@@ -16,7 +16,6 @@ const esportsArena: Record<string, string> = {
   "Choose the current broadcast on the organizer’s channel.":
     "Wybierz bieżącą transmisję na kanale organizatora.",
   "Clear date filter": "Wyczyść filtr daty",
-  Close: "Zamknij",
   "Courier kills": "Zabici kurierzy",
   "Current roster": "Obecny skład",
   Deaths: "Śmierci",
@@ -111,7 +110,6 @@ const esportsArena: Record<string, string> = {
   "Recorded team match": "Zarejestrowany mecz drużyny",
   "Reported roster": "Zgłoszony skład",
   Results: "Wyniki",
-  Retry: "Spróbuj ponownie",
   "Runes collected": "Zebrane runy",
   "Sample matches": "Mecze w próbie",
   "Sentry wards placed": "Postawione Sentry Wardy",
@@ -140,7 +138,6 @@ const esportsArena: Record<string, string> = {
   "Tracked account history": "Zarejestrowana historia konta",
   "Tracked account match": "Zarejestrowany mecz konta",
   "Try another team, tournament or date.": "Spróbuj innej drużyny, turnieju lub daty.",
-  Upcoming: "Nadchodzące",
   Updated: "Zaktualizowano",
   "View player history": "Pokaż historię graczy",
   W: "W",
@@ -148,9 +145,7 @@ const esportsArena: Record<string, string> = {
   "Watch broadcast": "Oglądaj transmisję",
   "Watch on the official channel": "Oglądaj na oficjalnym kanale",
   "Watch the action": "Śledź rozgrywkę",
-  Win: "Wygrana",
   "Win rate": "Odsetek wygranych",
-  Wins: "Wygrane",
   "Wins and appearances below are recorded with this team.":
     "Poniższe wygrane i występy zostały zarejestrowane z tą drużyną.",
   "Completed matches from the last 48 hours.": "Mecze zakończone w ciągu ostatnich 48 godzin.",

@@ -197,6 +197,8 @@ export function GameFranchiseWorlds({
         ? Promise.resolve(displayed.page)
         : loadGameFranchise(world!.id, offset, signal),
   });
+  // Nothing came and nothing is on its way: the message below stands alone, without loading boxes.
+  const lost = !world && (prepareFailed || (worlds.failed && !worlds.loaded));
   const memberGames = members.loaded ? members.games : (displayed?.page.games ?? []);
   return (
     <section
@@ -228,49 +230,51 @@ export function GameFranchiseWorlds({
           </button>
         )}
       </div>
-      <Row
-        className="games-world-picker games-content-rail"
-        min={160}
-        shape="landscape"
-        arrowsAlways
-        scrollKey="games:worlds"
-        onEndReached={() => {
-          if (!worlds.busy && !worlds.failed && worlds.nextOffset !== null)
-            void worlds.more(worlds.games.length + 10);
-        }}
-      >
-        {[
-          ...choices.map((item) => (
-            <button
-              className="games-world-choice"
-              key={item.id}
-              aria-pressed={target?.id === item.id}
-              aria-label={item.name}
-              onClick={() => setSelected(item.id)}
-            >
-              <GameArt className="games-world-picker-art" src={item.hero} />
-              <WorldMark name={item.name} />
-            </button>
-          )),
-          ...(!worlds.loaded
-            ? Array.from({ length: 5 }, (_, i) => <WorldPickerSkeleton key={`skeleton:${i}`} />)
-            : []),
-          ...(worlds.loaded && worlds.nextOffset !== null && !worlds.failed
-            ? [
-                <WorldContinuation
-                  key="more"
-                  active={active && visible}
-                  busy={worlds.busy}
-                  failed={worlds.failed}
-                  cursor={worlds.nextOffset}
-                  more={() => {
-                    void worlds.more(worlds.games.length + 10);
-                  }}
-                />,
-              ]
-            : []),
-        ]}
-      </Row>
+      {(worlds.loaded || !lost) && (
+        <Row
+          className="games-world-picker games-content-rail"
+          min={160}
+          shape="landscape"
+          arrowsAlways
+          scrollKey="games:worlds"
+          onEndReached={() => {
+            if (!worlds.busy && !worlds.failed && worlds.nextOffset !== null)
+              return worlds.more(worlds.games.length + 10);
+          }}
+        >
+          {[
+            ...choices.map((item) => (
+              <button
+                className="games-world-choice"
+                key={item.id}
+                aria-pressed={target?.id === item.id}
+                aria-label={item.name}
+                onClick={() => setSelected(item.id)}
+              >
+                <GameArt className="games-world-picker-art" src={item.hero} />
+                <WorldMark name={item.name} />
+              </button>
+            )),
+            ...(!worlds.loaded
+              ? Array.from({ length: 5 }, (_, i) => <WorldPickerSkeleton key={`skeleton:${i}`} />)
+              : []),
+            ...(worlds.loaded && worlds.nextOffset !== null && !worlds.failed
+              ? [
+                  <WorldContinuation
+                    key="more"
+                    active={active && visible}
+                    busy={worlds.busy}
+                    failed={worlds.failed}
+                    cursor={worlds.nextOffset}
+                    more={() => {
+                      void worlds.more(worlds.games.length + 10);
+                    }}
+                  />,
+                ]
+              : []),
+          ]}
+        </Row>
+      )}
       {world ? (
         <div className="games-world-stage" aria-busy={target?.id !== world.id}>
           {displayed?.previous && (
@@ -308,59 +312,63 @@ export function GameFranchiseWorlds({
           )}
         </div>
       ) : (
-        <div className="games-world-stage games-world-stage-placeholder">
-          <div className="games-world-copy" aria-hidden="true">
-            <i />
-            <b />
-            <i />
+        !lost && (
+          <div className="games-world-stage games-world-stage-placeholder">
+            <div className="games-world-copy" aria-hidden="true">
+              <i />
+              <b />
+              <i />
+            </div>
           </div>
-        </div>
+        )
       )}
-      <Row
-        className="games-world-members games-content-rail"
-        key={members.key}
-        min={144}
-        shape="portrait"
-        arrowsAlways
-        scrollKey={`games:world:${members.key}`}
-        onEndReached={() => {
-          if (!members.busy && !members.failed && members.nextOffset !== null)
-            void members.more(members.games.length + 12);
-        }}
-      >
-        {memberGames.map((game) => (
-          <div className="games-save-card" key={game.id}>
-            <button className="games-world-member" data-game={game.id} onClick={() => open(game)}>
-              <GameAvailabilityCover
-                game={game}
-                src={game.portrait ?? game.capsule}
-                fallback={game.capsule}
+      {!lost && (
+        <Row
+          className="games-world-members games-content-rail"
+          key={members.key}
+          min={144}
+          shape="portrait"
+          arrowsAlways
+          scrollKey={`games:world:${members.key}`}
+          onEndReached={() => {
+            if (!members.busy && !members.failed && members.nextOffset !== null)
+              return members.more(members.games.length + 12);
+          }}
+        >
+          {memberGames.map((game) => (
+            <div className="games-save-card" key={game.id}>
+              <button className="games-world-member" data-game={game.id} onClick={() => open(game)}>
+                <GameAvailabilityCover
+                  game={game}
+                  src={game.portrait ?? game.capsule}
+                  fallback={game.capsule}
+                />
+                <strong>{game.name}</strong>
+                <span>
+                  {game.release && <time>{new Date(game.release * 1000).getUTCFullYear()}</time>}
+                  {[5, 8, 9, 11].includes(game.gameType ?? -1) && (
+                    <span>{t("games.discovery.gameType." + game.gameType)}</span>
+                  )}
+                </span>
+                <small>
+                  {game.platforms.slice(0, 2).join(" · ")}
+                  {game.platforms.length > 2 ? " +" + (game.platforms.length - 2) : ""}
+                </small>
+              </button>
+              <GamePosterSave game={game} />
+              <GameCatalogRating
+                score={game.rating}
+                count={game.ratingCount}
+                open={() => open(game)}
               />
-              <strong>{game.name}</strong>
-              <span>
-                {game.release && <time>{new Date(game.release * 1000).getUTCFullYear()}</time>}
-                {[5, 8, 9, 11].includes(game.gameType ?? -1) && (
-                  <span>{t("games.discovery.gameType." + game.gameType)}</span>
-                )}
-              </span>
-              <small>
-                {game.platforms.slice(0, 2).join(" · ")}
-                {game.platforms.length > 2 ? " +" + (game.platforms.length - 2) : ""}
-              </small>
-            </button>
-            <GamePosterSave game={game} />
-            <GameCatalogRating
-              score={game.rating}
-              count={game.ratingCount}
-              open={() => open(game)}
-            />
-          </div>
-        ))}
-        {!memberGames.length &&
-          !members.loaded &&
-          !members.failed &&
-          Array.from({ length: 6 }, (_, i) => <WorldMemberSkeleton key={i} />)}
-      </Row>
+            </div>
+          ))}
+          {!memberGames.length &&
+            !members.loaded &&
+            !members.failed &&
+            Array.from({ length: 6 }, (_, i) => <WorldMemberSkeleton key={i} />)}
+        </Row>
+      )}
       {(worlds.failed || members.failed || prepareFailed) && (
         <div className="games-inline-status" role="alert">
           <span>{t("games.atlas.error")}</span>

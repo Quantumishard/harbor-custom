@@ -1,7 +1,7 @@
+import { filterSpecRows } from "@/views/anime/catalog-items";
 import { usePinnedCatalogRows } from "@/views/home/hooks/use-pinned-rows";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAnilist } from "@/lib/anilist/provider";
-import { awardFranchiseKey } from "@/lib/anime-awards";
 import { applyAnimeRowCustomization } from "@/lib/anime-customization";
 import type { AnimeFilterOpts } from "@/lib/anime-filter";
 import type { Meta } from "@/lib/cinemeta";
@@ -19,7 +19,6 @@ import { useBpT } from "./bp-i18n";
 import {
   buildBpAnimeGroups,
   dedupeAnimeAddonRows,
-  filterSpecRows,
   mergeAwardWinners,
   type BpAnimeRow,
 } from "./bp-anime-groups";
@@ -39,14 +38,13 @@ export type BpAnimeData = {
   cwRow: BpAnimeRow | null;
   heroSlide: Meta | null;
   slides: Meta[];
-  heroTrending: Record<string, string>;
   topPicks: Meta[];
   cwItems: LibraryItem[];
   loading: boolean;
   failed: boolean;
 };
 
-export function useBpAnime(): BpAnimeData {
+export function useBpAnime(dormant: boolean): BpAnimeData {
   const t = useBpT();
   const { settings } = useSettings();
   const specs = useBpAnimeSpecs();
@@ -57,7 +55,10 @@ export function useBpAnime(): BpAnimeData {
   const anilistRails = useAnilistAnimeRailsState();
   const anilistTrending = useAnilistTrending();
   const anilistTop = useAnilistTop();
-  const awardEntries = useCrunchyrollAwardMetas(true);
+  // Bundled winners have no artwork and may only fill gaps once all
+  // providers have answered. Avoid resolving the whole index on first paint.
+  const allSpecsReady = specs.readyCount === SPECS.length;
+  const awardEntries = useCrunchyrollAwardMetas(allSpecsReady);
   const collections = useCollectionRowsForPage("anime");
   const pinnedRows = usePinnedCatalogRows("anime");
 
@@ -81,7 +82,7 @@ export function useBpAnime(): BpAnimeData {
     [settings.animeExcludeOrigins, settings.animeHideWatchedPicks, watched.isAnimeWatched],
   );
 
-  const hero = useBpAnimeHero(specs.rowsByKey, filterOpts);
+  const hero = useBpAnimeHero(specs.rowsByKey, filterOpts, dormant, anilistTrending);
   const topPicks = useBpAnimeTopPicks({
     libItems: cwBase.libItems,
     continueWatching: cwBase.raw,
@@ -95,6 +96,7 @@ export function useBpAnime(): BpAnimeData {
   // this effect its own trigger, and every extra pass rewalked the whole
   // AniList watched map over a longer id list.
   useEffect(() => {
+    if (!anilist.isConnected) return;
     const acc = lateRef.current;
     const before = acc.size;
     for (const m of topPicks) acc.add(m.id);
@@ -103,9 +105,9 @@ export function useBpAnime(): BpAnimeData {
     for (const m of hero.hosted ?? []) acc.add(m.id);
     if (acc.size === before) return;
     setLateIds([...acc]);
-  }, [topPicks, hero.metas, hero.anilistTrending, hero.hosted]);
+  }, [anilist.isConnected, topPicks, hero.metas, hero.anilistTrending, hero.hosted]);
 
-  const cwItems = useCwAdvance(
+  const advanced = useCwAdvance(
     cwBase.raw,
     settings.tmdbKey,
     settings.cwAdvanceNext,
@@ -120,6 +122,18 @@ export function useBpAnime(): BpAnimeData {
     settings.episodeHiding,
     settings.animeCwEnd,
   );
+
+  // Advancement reads current progress and returns a freshly sorted array.
+  // Reuse the committed list only when every entry and its order still match.
+  const previous = useRef(advanced);
+  const cwItems =
+    advanced.length === previous.current.length &&
+    advanced.every((item, index) => item === previous.current[index])
+      ? previous.current
+      : advanced;
+  useEffect(() => {
+    previous.current = cwItems;
+  }, [cwItems]);
 
   const specRows = useMemo(
     () => filterSpecRows(specs.rowsByKey, topPicks),
@@ -141,27 +155,10 @@ export function useBpAnime(): BpAnimeData {
     }
   }, [specs.rowsByKey, specRows, specs.loadMore]);
 
-  // A winner resolved from the bundled id map carries an id and no art, and
-  // mergeAwardWinners reads `resolved.get(fk) ?? m`, so the entry always beats
-  // the row meta. Two things follow. It may not shadow an fk a row already
-  // covers, or it blanks a card that had a poster and sends it off to hydrate
-  // art it did not need. And it may not join before every row has reported, or
-  // the award row paints ahead of the rows that supply most of its posters.
-  const awards = useMemo(() => {
-    const covered = new Set<string>();
-    let ready = 0;
-    for (const spec of SPECS) {
-      const r = specs.rowsByKey[spec.key];
-      if (!r?.ready) continue;
-      ready += 1;
-      for (const m of r.metas) covered.add(awardFranchiseKey(m.name));
-    }
-    const settled = ready === SPECS.length;
-    const entries = awardEntries.filter(
-      (e) => e.meta.poster || (settled && !covered.has(awardFranchiseKey(e.meta.name))),
-    );
-    return mergeAwardWinners(specs.rowsByKey, entries);
-  }, [specs.rowsByKey, awardEntries]);
+  const awards = useMemo(
+    () => mergeAwardWinners(specs.rowsByKey, awardEntries, allSpecsReady),
+    [specs.rowsByKey, awardEntries, allSpecsReady],
+  );
 
   const addonRows = useMemo(
     () => dedupeAnimeAddonRows(cwBase.addonRows, settings.hideContent.adult),
@@ -257,15 +254,17 @@ export function useBpAnime(): BpAnimeData {
   const loading = !settled;
   const failed = settled && !hasContent && specs.itemCount === 0;
 
-  return {
-    rows,
-    cwRow,
-    heroSlide,
-    slides: hero.slides,
-    heroTrending: hero.trending,
-    topPicks,
-    cwItems,
-    loading,
-    failed,
-  };
+  return useMemo(
+    () => ({
+      rows,
+      cwRow,
+      heroSlide,
+      slides: hero.slides,
+      topPicks,
+      cwItems,
+      loading,
+      failed,
+    }),
+    [rows, cwRow, heroSlide, hero.slides, topPicks, cwItems, loading, failed],
+  );
 }

@@ -63,7 +63,7 @@ export default {
   "games.dock.empty": "游戏触手可及",
   "games.dock.emptyNote": "已安装、本地和已保存的游戏会显示在这里。",
   "games.dock.tryFilters": "尝试其他搜索词或重置筛选条件。",
-  "games.badge.shown": "在列表中显示",
+  "games.badge.shown": "状态徽章",
   "games.badge.downloading": "下载中",
   "games.badge.paused": "更新已暂停",
   "games.badge.validating": "正在校验文件",

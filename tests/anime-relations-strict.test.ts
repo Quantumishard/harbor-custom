@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are outside the browser tsconfig.
 import test from "node:test";
 import ts from "typescript";
+import * as htmlText from "../src/lib/html-text.ts";
 
 function load(request: (id: number) => Promise<unknown>) {
   const source = readFileSync(new URL("../src/lib/anilist/relations.ts", import.meta.url), "utf8");
@@ -15,6 +16,7 @@ function load(request: (id: number) => Promise<unknown>) {
   new Function("require", "exports", code)((id: string) => {
     if (id === "./client")
       return { anilistRequest: (_q: string, vars: { id: number }) => request(vars.id) };
+    if (id === "@/lib/html-text") return htmlText;
     if (id === "@/lib/providers/anime-mapping") return { kitsuToAnilist: async () => null };
     assert.fail(`Unexpected import: ${id}`);
   }, exports);

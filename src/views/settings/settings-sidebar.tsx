@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PairedNavigation, pairedPage } from "./paired-navigation";
 import { HarborMark } from "@/components/icons/harbor-mark";
 import uploadGlyph from "@/assets/nav-icons/download.svg?raw";
 import { resizeAvatar } from "./account/avatar-utils";
-import { pushAvatarToEcosystem } from "@/lib/account/avatar-sync";
-import { updateNuvioProfile } from "@/lib/nuvio/nuvio-profiles";
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 import { ProfileAvatar, SubtitleText } from "@/chrome/account-menu/account-menu-parts";
 import { useAuth } from "@/lib/auth";
 import { currentAuthor, subscribeAuthor } from "@/lib/theme-auth";
 import { useT } from "@/lib/i18n";
 import { useProfiles } from "@/lib/profiles";
+import { MobileSettingsAccount, MobileSettingsSocial } from "./mobile-settings-account";
 import { useSettings } from "@/lib/settings";
 import { TOP_GROUPS } from "./groups";
 import { SECTION_ICONS } from "./section-icons";
 import { SetIcon } from "./set-icon";
 import { tabsFor, type TabEntry } from "./tab-registry";
-import { useNavSearch } from "./nav";
+import { isMobilePhoneLayout } from "@/lib/platform";
+import { phoneSectionAvailable, useNavSearch } from "./nav";
 import { settingsAnchor, type SectionId } from "./shared";
 
 function Glyph({ name, size }: { name: string; size: number }) {
@@ -80,6 +82,7 @@ const BAND_LABELS: Record<string, string> = {
   CONTENT: "Sources & library",
   "LOOK & FEEL": "Appearance",
   DEVICES: "Controls & devices",
+  NOTIFICATIONS: "Notifications",
   SYSTEM: "System",
   HELP: "Help & about",
   PLUGINS: "Plugins",
@@ -93,6 +96,7 @@ const BAND_ICONS: Record<string, string> = {
   CONTENT: "Library",
   "LOOK & FEEL": "Palette",
   DEVICES: "InputDevices",
+  NOTIFICATIONS: "Bell",
   SYSTEM: "SlidersHorizontal",
   HELP: "HelpAbout",
   PLUGINS: "Puzzle",
@@ -128,24 +132,15 @@ function RailAccount() {
   const { activeProfile, updateProfile } = useProfiles();
   const [author, setAuthor] = useState(currentAuthor);
   useEffect(() => subscribeAuthor(() => setAuthor(currentAuthor())), []);
-  const { settings, update } = useSettings();
+  const { settings } = useSettings();
   const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
-  const harborAvatar =
-    isNuvio || settings.harborAvatar?.startsWith("/kids/avatars/") ? null : settings.harborAvatar;
   const onPickAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     try {
       const dataUrl = await resizeAvatar(file, 320);
-      void pushAvatarToEcosystem(dataUrl);
-      if (isNuvio) {
-        const slot = activeProfile ? parseInt(activeProfile.id.replace(/\D/g, ""), 10) || 1 : 1;
-        void updateNuvioProfile(slot, { avatarUrl: dataUrl });
-      } else {
-        update({ harborAvatar: dataUrl });
-        if (activeProfile) updateProfile(activeProfile.id, { avatar: dataUrl });
-      }
+      if (activeProfile) updateProfile(activeProfile.id, { avatar: dataUrl });
     } catch (err) {
       console.warn("[avatar] resize failed", err);
     }
@@ -165,12 +160,7 @@ function RailAccount() {
         aria-label={t("Change your picture")}
         className="hset-rail-me-avatar"
       >
-        <ProfileAvatar
-          profile={activeProfile}
-          user={isNuvio ? null : user}
-          fallbackAvatar={isNuvio ? null : harborAvatar}
-          size="lg"
-        />
+        <ProfileAvatar profile={activeProfile} user={isNuvio ? null : user} size="lg" />
         <span
           aria-hidden
           className="hset-rail-me-swap"
@@ -212,6 +202,7 @@ function SectionRow({
       type="button"
       onClick={() => onPick(id, tab?.id)}
       aria-current={on ? "page" : undefined}
+      data-tv-initial-focus={on ? "" : undefined}
       className={`hset-rail-row ${on ? "is-on" : ""}`}
     >
       <span className="hset-rail-chip">
@@ -229,20 +220,37 @@ function SectionRow({
         )}
       </span>
       <span className="hset-rail-label">{label}</span>
+      <ChevronRight size={16} aria-hidden className="mobile-settings-chevron dir-icon" />
     </button>
   );
+}
+
+/** Scrolls only the list itself, and only when the row is not in sight already. */
+function bringIntoList(list: HTMLElement, row: HTMLElement) {
+  const box = list.getBoundingClientRect();
+  const at = row.getBoundingClientRect();
+  if (at.top >= box.top && at.bottom <= box.bottom) return;
+  // A row cut by the edge was probably just pressed: it moves only as far as it must.
+  if (at.top > box.top && at.top < box.bottom) list.scrollTop += at.bottom - box.bottom;
+  else if (at.bottom > box.top && at.bottom < box.bottom) list.scrollTop += at.top - box.top;
+  else list.scrollTop += at.top + at.height / 2 - (box.top + box.height / 2);
 }
 
 export function SettingsSidebar({
   active,
   activeTab,
+  shown = true,
   meta,
+  mobile = false,
   query = "",
   onSelect,
   onJump,
 }: {
   active: SectionId;
   activeTab: string | null;
+  /** False while the menu is out of sight; its place is looked up when it comes back. */
+  shown?: boolean;
+  mobile?: boolean;
   meta: Record<SectionId, { label: string; sub: string }>;
   query?: string;
   onSelect: (section: SectionId, tab?: string) => void;
@@ -250,6 +258,7 @@ export function SettingsSidebar({
 }) {
   const t = useT();
   const { settings } = useSettings();
+  const paired = useContext(PairedNavigation);
   const native = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
   const trimmed = query.trim().toLowerCase();
   const { matches, optionMatches } = useNavSearch(trimmed);
@@ -260,7 +269,7 @@ export function SettingsSidebar({
     setOpenBands((current) =>
       current.has(activeBand) ? current : new Set([...current, activeBand]),
     );
-  }, [activeBand, active, searching]);
+  }, [activeBand, active, searching, shown]);
   const toggleBand = (band: string) =>
     setOpenBands((current) => {
       const next = new Set(current);
@@ -268,6 +277,20 @@ export function SettingsSidebar({
       else next.add(band);
       return next;
     });
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const showPlace = useRef(false);
+  useLayoutEffect(() => {
+    showPlace.current = shown && !searching;
+  }, [active, activeTab, shown, searching]);
+  // The group of the page may open one step later, so the wish waits until the row is drawn.
+  // Groups that are opened or closed by hand find no wish and move nothing.
+  useLayoutEffect(() => {
+    const row = listRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!showPlace.current || !listRef.current || !row?.getBoundingClientRect().height) return;
+    showPlace.current = false;
+    bringIntoList(listRef.current, row);
+  }, [active, activeTab, shown, searching, openBands]);
 
   if (searching) {
     const sections = matches ?? [];
@@ -281,7 +304,7 @@ export function SettingsSidebar({
         className="hset-rail"
         aria-label={t("Settings")}
       >
-        <RailAccount />
+        {!paired && !mobile && <RailAccount />}
         <div className="hset-rail-nav" key="search">
           <div className="hset-rail-band hset-rail-results">
             {empty && <p className="hset-rail-empty">{t("No settings match that.")}</p>}
@@ -343,11 +366,25 @@ export function SettingsSidebar({
       className="hset-rail"
       aria-label={t("Settings")}
     >
-      <RailAccount />
-      <div className="hset-rail-nav" key="browse">
-        {bands().map((band) => {
+      {paired ? null : mobile ? (
+        <MobileSettingsAccount onOpenAccount={() => onSelect("account", "harbor")} />
+      ) : (
+        <RailAccount />
+      )}
+      <div ref={listRef} className="hset-rail-nav" key="browse">
+        {bands().map((group) => {
+          const band = paired
+            ? { ...group, sections: group.sections.filter((id) => pairedPage(id)) }
+            : isMobilePhoneLayout()
+              ? {
+                  ...group,
+                  sections: group.sections.filter((id) => phoneSectionAvailable(id)),
+                }
+              : group;
+          if (!band.sections.length) return null;
+          const expanded = mobile || openBands.has(band.section);
           const flat = flatPage(band);
-          if (flat) {
+          if (flat && !mobile && !paired) {
             const on = flat === active;
             return (
               <div key={band.section} className="hset-rail-band" data-open={on || undefined}>
@@ -355,6 +392,7 @@ export function SettingsSidebar({
                   type="button"
                   className={`hset-rail-category is-flat ${on ? "is-on" : ""}`}
                   aria-current={on ? "page" : undefined}
+                  data-tv-initial-focus={on ? "" : undefined}
                   onClick={() => onSelect(flat)}
                 >
                   <span className="hset-category-icon" aria-hidden>
@@ -371,70 +409,84 @@ export function SettingsSidebar({
             <div
               key={band.section}
               className="hset-rail-band"
-              data-open={openBands.has(band.section) || undefined}
+              data-open={!mobile && expanded ? "" : undefined}
             >
-              <button
-                type="button"
-                id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
-                className="hset-rail-category"
-                aria-expanded={openBands.has(band.section)}
-                aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
-                onClick={() => toggleBand(band.section)}
-              >
-                <span className="hset-category-icon" aria-hidden>
-                  <Glyph name={BAND_ICONS[band.section]} size={20} />
-                </span>
-                <span className="hset-category-name">
+              {mobile ? (
+                <h2
+                  className="hset-rail-band-title"
+                  id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
+                >
                   {t(BAND_LABELS[band.section] ?? band.section)}
-                </span>
-                <span className="hset-category-caret" aria-hidden />
-              </button>
+                </h2>
+              ) : (
+                <button
+                  type="button"
+                  id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
+                  className="hset-rail-category"
+                  aria-expanded={expanded}
+                  aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
+                  onClick={() => toggleBand(band.section)}
+                >
+                  <span className="hset-category-icon" aria-hidden>
+                    <Glyph name={BAND_ICONS[band.section]} size={20} />
+                  </span>
+                  <span className="hset-category-name">
+                    {t(BAND_LABELS[band.section] ?? band.section)}
+                  </span>
+                  <span className="hset-category-caret" aria-hidden />
+                </button>
+              )}
               <div
                 id={`hset-category-${band.section.replaceAll(" ", "-")}`}
                 role="group"
                 aria-labelledby={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
                 className="hset-category-pages"
-                hidden={!openBands.has(band.section)}
+                hidden={!expanded}
               >
-                {band.sections.map((id) => {
-                  const tabs =
-                    (!native && (id === "mpv" || id === "shaders" || id === "plugins")) ||
-                    (id === "relay" && !settings.togetherRelayUrl)
-                      ? []
-                      : tabsFor(id).filter((tab) => {
-                          if (id === "account") {
-                            return (
-                              tab.id !==
-                              (settings.accountProvider === "nuvio" ? "stremio" : "nuvio")
-                            );
-                          }
-                          return native || id !== "theme" || tab.id !== "window";
-                        });
-                  return (
-                    <div key={id} className="hset-rail-page-group">
-                      {tabs.length > 0 ? (
-                        tabs.map((tab) => (
+                {expanded &&
+                  band.sections.map((id) => {
+                    const tabs = paired
+                      ? tabsFor(id).filter((tab) => pairedPage(id, tab.id))
+                      : (!native && (id === "shaders" || id === "plugins")) ||
+                          (id === "relay" && !settings.togetherRelayUrl)
+                        ? []
+                        : tabsFor(id).filter((tab) => {
+                            if (!native && id === "mpv") return pairedPage(id, tab.id);
+                            if (isMobilePhoneLayout() && !phoneSectionAvailable(id, tab.id))
+                              return false;
+                            if (id === "account") {
+                              return settings.accountProvider === "nuvio"
+                                ? tab.id !== "stremio" && tab.id !== "sync"
+                                : tab.id !== "nuvio";
+                            }
+                            return native || id !== "theme" || tab.id !== "window";
+                          });
+                    return (
+                      <div key={id} className="hset-rail-page-group">
+                        {tabs.length > 0 ? (
+                          tabs.map((tab) => (
+                            <SectionRow
+                              key={tab.id}
+                              id={id}
+                              tab={tab}
+                              label={t(PAGE_LABELS[id + "." + tab.id] ?? tab.label)}
+                              on={!mobile && id === active && (activeTab ?? tabs[0].id) === tab.id}
+                              onPick={onSelect}
+                            />
+                          ))
+                        ) : (
                           <SectionRow
-                            key={tab.id}
                             id={id}
-                            tab={tab}
-                            label={t(PAGE_LABELS[id + "." + tab.id] ?? tab.label)}
-                            on={id === active && (activeTab ?? tabs[0].id) === tab.id}
+                            label={t(meta[id].label)}
+                            on={!mobile && id === active}
                             onPick={onSelect}
                           />
-                        ))
-                      ) : (
-                        <SectionRow
-                          id={id}
-                          label={t(meta[id].label)}
-                          on={id === active}
-                          onPick={onSelect}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
+              {!paired && mobile && band.section === "SETUP" && <MobileSettingsSocial />}
             </div>
           );
         })}

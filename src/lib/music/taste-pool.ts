@@ -2,6 +2,7 @@ import { listMusicPlaylists } from "./library";
 import { loadSpotifyLibraryPage } from "./spotify-library";
 import { readLocalJson, writeLocalJson } from "./local-store";
 import type { MusicPlaylist, MusicTrack } from "./types";
+import { musicLibraryName } from "./whose-library";
 
 const STORE = "taste-pool";
 const PAGES = 4;
@@ -11,11 +12,13 @@ export type TastePool = { tracks: MusicTrack[]; playlists: MusicPlaylist[] };
 
 type Saved = { at: number; tracks: MusicTrack[] };
 
-let held: TastePool = { tracks: [], playlists: [] };
-let loading: Promise<TastePool> | null = null;
+const NOTHING: TastePool = { tracks: [], playlists: [] };
+
+/** What music is chosen by. The playlists in it are those of one library. */
+let taste: { whose: string | null; held: TastePool; loading: Promise<TastePool> } | null = null;
 
 export function cachedTastePool(): TastePool {
-  return held;
+  return taste?.whose === musicLibraryName() ? taste.held : NOTHING;
 }
 
 async function spotifyLiked(): Promise<MusicTrack[]> {
@@ -32,14 +35,19 @@ async function spotifyLiked(): Promise<MusicTrack[]> {
 }
 
 export function loadTastePool(): Promise<TastePool> {
-  loading ??= (async () => {
-    const saved = await readLocalJson<Saved>(STORE);
-    const playlists = await listMusicPlaylists().catch(() => [] as MusicPlaylist[]);
-    const fresh = saved && Date.now() - saved.at < REFRESH_MS;
-    const tracks = fresh ? saved.tracks : await spotifyLiked();
-    if (!fresh && tracks.length) writeLocalJson(STORE, { at: Date.now(), tracks });
-    held = { tracks: tracks.length ? tracks : (saved?.tracks ?? []), playlists };
-    return held;
-  })();
-  return loading;
+  const whose = musicLibraryName();
+  if (taste?.whose === whose) return taste.loading;
+  const now = { whose, held: NOTHING, loading: read() };
+  taste = now;
+  void now.loading.then((found) => (now.held = found)).catch(() => {});
+  return now.loading;
+}
+
+async function read(): Promise<TastePool> {
+  const saved = await readLocalJson<Saved>(STORE);
+  const playlists = await listMusicPlaylists().catch(() => [] as MusicPlaylist[]);
+  const fresh = saved && Date.now() - saved.at < REFRESH_MS;
+  const tracks = fresh ? saved.tracks : await spotifyLiked();
+  if (!fresh && tracks.length) writeLocalJson(STORE, { at: Date.now(), tracks });
+  return { tracks: tracks.length ? tracks : (saved?.tracks ?? []), playlists };
 }

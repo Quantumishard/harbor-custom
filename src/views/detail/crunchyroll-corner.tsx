@@ -55,21 +55,19 @@ export function CrunchyrollAwardsCorner({
           className={`h-10 shrink-0 ${
             top.source === "animation_kobe"
               ? `w-10 ${customLogo ? "" : "brightness-0 invert"}`
-              : "w-auto max-w-[120px]"
+              : "w-auto min-w-10 max-w-[120px]"
           }`}
           draggable={false}
         />
         <div className="flex flex-col gap-1">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/55">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/90">
             {topSource.name} · {t("Winner")}
           </span>
-          <div className="flex flex-col gap-0.5 text-[13px] font-medium leading-snug text-ink/75">
+          <div className="flex flex-col gap-0.5 text-[13px] font-medium leading-snug text-ink/90">
             {lines.map((l, i) => (
               <span key={i}>{l}</span>
             ))}
-            {overflow > 0 && (
-              <span className="text-[12px] text-ink-subtle">{t("+{n} more", { n: overflow })}</span>
-            )}
+            {overflow > 0 && <span className="text-[12px]">{t("+{n} more", { n: overflow })}</span>}
           </div>
         </div>
       </div>

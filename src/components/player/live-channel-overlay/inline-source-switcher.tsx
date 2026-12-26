@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { IptvPlaylistSource } from "@/lib/iptv/types";
 import { useT } from "@/lib/i18n";
+import { watchEscape, watchMenuDismiss } from "@/lib/player/overlay-dismiss";
 
 export function InlineSourceSwitcher({
   sources,
@@ -18,17 +19,12 @@ export function InlineSourceSwitcher({
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
+    const close = () => setOpen(false);
+    const stopEscape = watchEscape(close);
+    const stopOutside = watchMenuDismiss(wrapRef, close);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
+      stopEscape();
+      stopOutside();
     };
   }, [open]);
 
@@ -50,7 +46,10 @@ export function InlineSourceSwitcher({
         />
       </button>
       {open && (
-        <div className="absolute start-0 top-[calc(100%+8px)] z-[100] w-[300px] overflow-hidden rounded-2xl border border-edge-soft bg-elevated shadow-[0_18px_50px_-15px_rgba(0,0,0,0.6)]">
+        <div
+          data-back-layer
+          className="absolute start-0 top-[calc(100%+8px)] z-[100] w-[300px] overflow-hidden rounded-2xl border border-edge-soft bg-elevated shadow-[0_18px_50px_-15px_rgba(0,0,0,0.6)]"
+        >
           <div className="border-b border-edge-soft/55 px-3.5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
             {t("Browse provider")}
           </div>

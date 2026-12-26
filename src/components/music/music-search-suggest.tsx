@@ -147,6 +147,7 @@ export function MusicSearchSuggest({
   onPick: (item: MusicCatalogItem) => void;
   onHover: (index: number) => void;
 }) {
+  const t = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
@@ -164,7 +165,7 @@ export function MusicSearchSuggest({
       ref={listRef}
       data-music-search-panel
       role="listbox"
-      aria-label="search suggestions"
+      aria-label={t("search suggestions")}
       className="harbor-float animate-menu-in max-h-[min(560px,60vh)] overflow-y-auto overscroll-contain rounded-md bg-elevated p-1 ring-1 ring-edge-soft"
     >
       {groups.map((group) => (
@@ -187,7 +188,7 @@ export function MusicSearchSuggest({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => onHover(i)}
                 onClick={() => onPick(item)}
-                className={`flex h-[62px] w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 ease-out ${
+                className={`flex h-[62px] w-full items-center gap-3 rounded-sm px-3 text-start transition-colors duration-150 ease-out ${
                   i === activeIndex ? "bg-raised" : ""
                 }`}
               >

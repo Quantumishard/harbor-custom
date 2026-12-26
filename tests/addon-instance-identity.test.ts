@@ -19,6 +19,8 @@ const storage = new Map<string, string>();
   },
 };
 
+(globalThis as any).window = new EventTarget();
+
 const manifest = {
   id: "com.test.torrentio",
   name: "Torrentio",

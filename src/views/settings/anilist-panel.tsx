@@ -2,6 +2,7 @@ import { TrackerConnect } from "./tracker-connect";
 import { LogOut } from "./icons";
 import { useState } from "react";
 import { AnilistConnectModal } from "@/components/anilist/anilist-connect-modal";
+import { useServiceAvatar } from "@/lib/account/service-avatar";
 import { useAnilist } from "@/lib/anilist/provider";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -14,6 +15,7 @@ import { SyncIndicatorSetting } from "./sync-indicator-setting";
 export function AnilistPanel() {
   const t = useT();
   const { isConnected, userName, disconnect, session, avatar } = useAnilist();
+  const { worn, wear } = useServiceAvatar("anilist", userName, avatar);
   const { settings, update } = useSettings();
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
@@ -73,12 +75,14 @@ export function AnilistPanel() {
               }
               newId="anilist:count-rewatches"
             />
-            <ToggleRow
-              label={t("Use my AniList avatar as my Harbor avatar")}
-              sub={t("Show your AniList profile picture as your Harbor avatar.")}
-              value={settings.useAnilistAvatar}
-              onChange={(v) => update({ useAnilistAvatar: v })}
-            />
+            {avatar && (
+              <ToggleRow
+                label={t("Use my AniList avatar as my Harbor avatar")}
+                sub={t("Show your AniList profile picture as your Harbor avatar.")}
+                value={worn}
+                onChange={wear}
+              />
+            )}
           </SettingGroup>
 
           <SettingGroup label={t("Comments")}>

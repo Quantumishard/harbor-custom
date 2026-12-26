@@ -383,7 +383,7 @@ export function EBookWheelMenu({
                     {detailBook.cover ? (
                       <img
                         src={detailBook.cover}
-                        alt={detailBook.title}
+                        alt=""
                         onContextMenu={(event) =>
                           open(event, {
                             kind: "content",

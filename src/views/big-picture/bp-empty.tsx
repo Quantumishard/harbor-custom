@@ -22,13 +22,14 @@ export function BpEmptyState({
   const Glyph = icon === "setup" ? SlidersHorizontal : RotateCw;
   return (
     <div className="flex min-h-[40vh] flex-1 flex-col items-center justify-center gap-[clamp(14px,1.8vh,26px)] px-[var(--bp-gutter)]">
-      <p className="max-w-[46ch] text-center text-[clamp(13.5px,1.95vh,22px)] font-medium text-ink-subtle">
+      <p className="max-w-[46ch] text-center text-[clamp(13.5px,1.95vh,22px)] font-medium text-ink-muted [overflow-wrap:anywhere]">
         {message}
       </p>
       {action && onAction && (
         <button
           type="button"
           data-bp-focusable
+          data-bp-autofocus="true"
           // Deliberately not data-bp-chip. That rule fills with --bp-touch on
           // focus, which is the language for the small filter pills. This is the
           // one action on an otherwise empty page, so it reads as Play does: a

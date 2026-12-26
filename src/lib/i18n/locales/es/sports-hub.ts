@@ -258,7 +258,6 @@ export default {
     "Algunas fuentes no respondieron. Los eventos disponibles siguen visibles.",
   "Some schedules are unavailable": "Algunos calendarios no están disponibles",
   "Sports navigation": "Navegación de deportes",
-  Standings: "Clasificación",
   "Start with what you love. You can explore everything else anytime.":
     "Empieza por lo que te gusta. Puedes explorar el resto cuando quieras.",
   "Strong match": "Coincidencia clara",
@@ -315,7 +314,6 @@ export default {
   League: "Liga",
   Lineups: "Alineaciones",
   Match: "Partido",
-  Points: "Puntos",
   Pos: "Pos.",
   Video: "Vídeo",
   pts: "pts",
@@ -539,11 +537,8 @@ export default {
   "Official fight card": "Cartelera oficial",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "Calendario publicado por el promotor del evento. Consulta la cartelera oficial para conocer los últimos combates anunciados y los detalles de emisión.",
-  "Team profile": "Perfil del equipo",
   Overview: "Resumen",
   Roster: "Plantilla",
-  Statistics: "Estadísticas",
-  Results: "Resultados",
   Honors: "Palmarés",
   "Loading team details…": "Cargando datos del equipo…",
   "Team details could not be loaded.": "No se pudieron cargar los datos del equipo.",

@@ -21,7 +21,6 @@ const pickerModal = read("../src/components/profile-picker/picker-modal.tsx");
 const externalCw = read("../src/lib/feed/external-cw.ts");
 
 test("watchedProviderWrites connects Nuvio cloud sync for both movies and series", () => {
-  assert.match(mediaProviderActions, /if \(isNuvioSignedIn\(\)\)/);
   assert.match(mediaProviderActions, /pushWatchedItemToNuvio\(slot, items\)/);
   assert.match(mediaProviderActions, /deleteWatchProgressFromNuvio\(slot, cid\)/);
   assert.match(
@@ -33,7 +32,6 @@ test("watchedProviderWrites connects Nuvio cloud sync for both movies and series
 });
 
 test("mark-watched functions sync to Nuvio for movies and shows", () => {
-  assert.match(markWatched, /if \(isNuvioSignedIn\(\)\)/);
   assert.match(
     markWatched,
     /pushWatchedItemToNuvio\(slot, \[\s*\{\s*contentId: primaryId,\s*contentType: "movie"/,

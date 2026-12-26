@@ -1,8 +1,10 @@
+import { isAndroidTvBuild } from "@/lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { discoverCastDevices } from "@/lib/cast";
 import { getPlaybackPosition, subscribePlaybackClock } from "@/lib/player/playback-clock";
+import { receiveDevice, releaseDevice } from "@/lib/devices/network";
 import { useSettings } from "@/lib/settings";
 import { useAuth } from "@/lib/auth";
 import { library, libraryMetaType, type LibraryItem } from "@/lib/stremio";
@@ -11,6 +13,8 @@ import { fetchWatchlist } from "@/lib/trakt/watchlist";
 import { fetchWatchedHistory, type HistoryItem } from "@/lib/trakt/history";
 import { traktItemToMeta } from "@/lib/trakt/to-meta";
 import type { TraktItem } from "@/lib/trakt/types";
+import { useStateOf } from "@/lib/use-state-of";
+import { useWhoIsThere } from "@/lib/who-is-there";
 import { readLocalEntries, subscribeWatchlist, type LocalEntry } from "@/lib/watchlist";
 import { localEntryToMeta, useLocalLibrary } from "@/lib/local-library";
 import {
@@ -39,14 +43,28 @@ import {
 import {
   buildRemoteMangaState,
   dispatchMangaCommand,
+  releaseMangaDevice,
+  resetMangaDevices,
   isMangaCommand,
   subscribeRemoteManga,
 } from "./manga-session";
+import { buildRemoteMusicState, dispatchMusicCommand } from "./music-session";
+import { isChapterScopedCommand } from "./manga-devices";
 import { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
 import { installTextEntryListeners } from "./text-entry";
+import { remoteCommandFailure } from "./library-commands";
+import { remoteFrameAllowed } from "./remote-auth";
 import {
-  REMOTE_PROTO,
+  hostHello,
+  hostPairing,
+  isTrustFrame,
+  playOnRouter,
+  releaseChallenge,
+  sendToRemoteClient,
+} from "./play-on-route";
+import {
   parseClientMessage,
+  type RemoteCommand,
   type RemoteLibrary,
   type RemoteLibraryItem,
   type RemoteServerMessage,
@@ -59,10 +77,26 @@ function broadcast(msg: RemoteServerMessage) {
   void invoke("remote_ws_broadcast", { payload: JSON.stringify(msg) }).catch(() => {});
 }
 
+// Acks go to the requesting socket only; queueMeta is acked here and applied by PlayOnReceiver.
+async function routeTrustFrame(msg: unknown, clientId: number, authed: boolean): Promise<void> {
+  try {
+    const dispatch = await playOnRouter().route(msg, clientId, authed);
+    if (dispatch?.action !== "playMeta") return;
+    // Close a remote opened here first, or it would send this title on to its own device.
+    window.dispatchEvent(new CustomEvent("harbor:paired-remote", { detail: "" }));
+    await dispatchRemoteCommand(dispatch as unknown as RemoteCommand);
+    pushSnapshot();
+  } catch (err) {
+    sendToRemoteClient(clientId, remoteCommandFailure(err));
+  }
+}
+
 function pushSnapshot(force = false) {
+  const manga = buildRemoteMangaState();
   const snapshot = {
     ...buildRemoteSnapshot(getPlaybackPosition()),
-    manga: buildRemoteMangaState(),
+    manga,
+    music: manga ? buildRemoteMusicState() : null,
   };
   if (!force) {
     const { updatedAt: _ignored, ...rest } = snapshot;
@@ -189,12 +223,9 @@ function mergeHistory(stremio: LibraryItem[], trakt: HistoryItem[]): RemoteLibra
 
 function useStremioLibrary(enabled: boolean): LibraryItem[] {
   const { authKey } = useAuth();
-  const [items, setItems] = useState<LibraryItem[]>([]);
+  const [items, setItems] = useStateOf<LibraryItem[]>(enabled ? authKey : null, []);
   useEffect(() => {
-    if (!enabled || !authKey) {
-      setItems([]);
-      return;
-    }
+    if (!enabled || !authKey) return;
     let alive = true;
     library(authKey)
       .then((r) => {
@@ -311,7 +342,8 @@ function useRemoteMediaServers(
   tmdbKey: string,
   localeKey: string,
 ): RemoteLibraryItem[] {
-  const [items, setItems] = useState<RemoteLibraryItem[]>([]);
+  const person = useWhoIsThere();
+  const [items, setItems] = useStateOf<RemoteLibraryItem[]>(person, []);
   useEffect(() => {
     if (!enabled) {
       setItems([]);
@@ -366,7 +398,7 @@ function useRemoteMediaServers(
       unsubConnections();
       unsubSync();
     };
-  }, [enabled, tmdbKey, localeKey]);
+  }, [enabled, person, tmdbKey, localeKey, setItems]);
   return items;
 }
 
@@ -412,7 +444,7 @@ function useHostLibrary(
  */
 export function RemoteHostMount() {
   const { settings } = useSettings();
-  const enabled = settings.serveWebUi || settings.remoteControlEnabled;
+  const enabled = settings.remoteControlEnabled;
   const localeKey = `${settings.tmdbLanguage}:${settings.tmdbImageLangs.join(",")}:${settings.translateTitles}:${settings.translateDescriptions}`;
   const hostLibrary = useHostLibrary(
     enabled,
@@ -461,6 +493,11 @@ export function RemoteHostMount() {
 
   useEffect(() => {
     if (!isTauri) return;
+    if (isAndroidTvBuild()) {
+      setRemoteHostName("Harbor TV");
+      if (enabled) pushSnapshot();
+      return;
+    }
     void invoke<{ name: string }>("harbor_lan_identity")
       .then((id) => {
         setRemoteHostName(id.name);
@@ -474,17 +511,36 @@ export function RemoteHostMount() {
 
     let cancelled = false;
     const unsubs: Array<() => void> = [];
+    const scopedClients = new Set<number>();
 
-    void listen<{ clientId: number; raw: string }>("remote://cmd", (e) => {
+    void listen<{ clientId: number; raw: string; authed?: boolean }>("remote://cmd", (e) => {
       const raw = e.payload?.raw;
       if (!raw) return;
-      const msg = parseClientMessage(raw);
-      if (!msg) {
-        broadcast({ t: "error", message: "invalid message" });
+      const clientId = e.payload.clientId;
+      if (raw.startsWith('{"t":"device",')) {
+        try {
+          receiveDevice(clientId, raw, (data) =>
+            sendToRemoteClient(clientId, { t: "ack", ok: true, id: "device", device: 1, ...data }),
+          );
+        } catch {
+          /* Ignore malformed peer frames. */
+        }
         return;
       }
+      const msg = parseClientMessage(raw);
+      if (!msg) {
+        sendToRemoteClient(clientId, { t: "error", message: "invalid message" });
+        return;
+      }
+      const authed = e.payload.authed === true;
+      if (isTrustFrame(msg)) {
+        void routeTrustFrame(msg, clientId, authed);
+        return;
+      }
+      if (!remoteFrameAllowed(msg, authed)) return;
       if (msg.t === "hello") {
-        broadcast({ t: "hello", proto: REMOTE_PROTO, server: "harbor-remote" });
+        if (authed && msg.mangaScope === 1) scopedClients.add(clientId);
+        sendToRemoteClient(clientId, hostHello(clientId));
         pushSnapshot(true);
         return;
       }
@@ -504,19 +560,45 @@ export function RemoteHostMount() {
               return;
             }
             if (msg.command.action === "ping") {
-              broadcast({ t: "pong", at: Date.now() });
+              sendToRemoteClient(clientId, { t: "pong", at: Date.now() });
               return;
             }
             if (isMangaCommand(msg.command.action)) {
-              await dispatchMangaCommand(msg.command);
+              if (isChapterScopedCommand(msg.command) && typeof msg.command.scope !== "string") {
+                if (scopedClients.has(clientId)) {
+                  sendToRemoteClient(clientId, {
+                    t: "error",
+                    code: "remote-update-required",
+                    message: "Refresh the Harbor remote page to update the reader controls.",
+                  });
+                } else {
+                  // The old bundle understands only the pairing alert. Stop its
+                  // snapshots so they cannot immediately dismiss that alert.
+                  await invoke("remote_ws_require_update", { clientId });
+                  releaseMangaDevice(clientId);
+                }
+                return;
+              }
+              await dispatchMangaCommand(msg.command, clientId);
+              return;
+            }
+            if (msg.command.action.startsWith("music")) {
+              if (buildRemoteMangaState()) await dispatchMusicCommand(msg.command);
+              pushSnapshot();
               return;
             }
             await dispatchRemoteCommand(msg.command);
+            if (msg.command.action === "libraryAction" && msg.id)
+              sendToRemoteClient(clientId, { t: "ack", id: msg.id, ok: true });
             // nav/setText: focusin/out + 400ms tick cover textEntry; skip churn.
             if (!SKIP_SNAPSHOT.has(msg.command.action)) pushSnapshot();
           } catch (err) {
-            const message = err instanceof Error ? err.message : "remote command failed";
-            broadcast({ t: "error", message });
+            if (msg.command?.action === "libraryAction" && msg.id) {
+              sendToRemoteClient(clientId, { t: "ack", id: msg.id, ok: false });
+              pushSnapshot();
+              return;
+            }
+            sendToRemoteClient(clientId, remoteCommandFailure(err));
             pushSnapshot();
           }
         })();
@@ -526,10 +608,18 @@ export function RemoteHostMount() {
       else unsubs.push(u);
     });
 
-    void listen<{ action: string }>("remote://client", (e) => {
+    void listen<{ action: string; clientId?: number }>("remote://client", (e) => {
       if (e.payload?.action === "join") {
-        broadcast({ t: "hello", proto: REMOTE_PROTO, server: "harbor-remote" });
+        if (typeof e.payload.clientId === "number")
+          sendToRemoteClient(e.payload.clientId, hostHello(e.payload.clientId));
         pushSnapshot(true);
+      }
+      if (e.payload?.action === "leave" && typeof e.payload.clientId === "number") {
+        scopedClients.delete(e.payload.clientId);
+        releaseDevice(e.payload.clientId);
+        hostPairing().release(e.payload.clientId);
+        releaseChallenge(e.payload.clientId);
+        releaseMangaDevice(e.payload.clientId);
       }
     }).then((u) => {
       if (cancelled) u();
@@ -585,6 +675,7 @@ export function RemoteHostMount() {
     return () => {
       cancelled = true;
       window.clearInterval(timerRef.current);
+      resetMangaDevices();
       for (const u of unsubs) u();
     };
   }, [enabled]);

@@ -1,0 +1,132 @@
+/* Rules for TV builds, where a remote moves focus and the graphics chip is weak. */
+
+/* Before the gradient stack settles, the outgoing image is still at
+   z-index 1 inside the envelope. Keep the feather above it here too. */
+html[data-harbor-tv] [data-bp-envelope] > [data-css-gradient] {
+  z-index: 2;
+}
+
+html[data-harbor-tv] [data-bp-ambient]:not([data-bp-gradient-layers]) [data-bp-envelope]::after {
+  content: "";
+  z-index: 2;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--bp-page), transparent 38%);
+}
+
+/* Compiled button utilities also outrank the runtime Big Picture focus rules. */
+html[data-harbor-tv] [data-bp-root] [data-bp-chip][data-bp-focus="true"],
+html[data-harbor-tv] [data-bp-root] [data-bp-key][data-bp-focus="true"] {
+  background: var(--color-ink) !important;
+  color: var(--color-canvas) !important;
+  border-color: transparent !important;
+  opacity: 1 !important;
+}
+
+/* The envelope sits over a solid page colour. Paint the same feather
+   over the art instead of compositing a full-height alpha mask per frame. */
+html[data-harbor-tv] [data-bp-envelope] {
+  /* Preserve the mask's stacking context. The fading image has z-index 1
+     and would otherwise paint above the combined gradient canvas. */
+  z-index: 0;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* The feather canvas is a quarter of the panel's size, so its first column can
+   miss a pixel of the art. Start the art inside the solid part of the feather. */
+html[data-harbor-tv] [data-bp-envelope] > [data-bp-xfade] {
+  left: 4px;
+}
+
+/* Chromium 87 collapses skipped rows above the ring, changing offsetTop
+   during the rail transition. Home already limits which rows are mounted. */
+html[data-harbor-tv] [data-bp-root] [data-bp-rail-row] [data-bp-row] {
+  content-visibility: visible;
+}
+
+/* Native scrolling keeps the rail moving when a new shelf commits.
+   Reserve room to align the last row with the top of the viewport. */
+html[data-harbor-tv] [data-bp-viewport] {
+  overflow-y: auto !important;
+  overflow-anchor: none;
+}
+
+html[data-harbor-tv] [data-bp-viewport]::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-harbor-tv] [data-bp-viewport] > [data-bp-scroll-y] {
+  padding-bottom: 100vh;
+  will-change: auto !important;
+  transition: none !important;
+}
+
+/* The D-pad drives horizontal position. Background shelves don't need
+   individual scrolling layers while the viewport moves vertically. */
+html[data-harbor-tv] [data-bp-detail-scroll] {
+  /* Scrolling detail text must not draw underneath the fixed tab labels. */
+  top: var(--bp-bar-h);
+  height: calc(100% - var(--bp-bar-h)) !important;
+  padding-top: calc(var(--bp-page-top) - var(--bp-bar-h)) !important;
+  overflow-anchor: none;
+  will-change: scroll-position;
+}
+
+html[data-harbor-tv] [data-bp-detail-scroll] [data-bp-rail-row] {
+  contain: layout style;
+}
+
+html[data-harbor-tv] [data-bp-detail-scroll] [data-bp-scroll-x],
+html[data-harbor-tv] [data-bp-viewport] [data-bp-scroll-x] {
+  overflow-x: hidden !important;
+}
+
+html[data-harbor-tv] [data-bp-viewport] [data-bp-rail-row] {
+  contain: layout style paint;
+}
+
+/* Keep the rail slide, tile lift and artwork fades. Animating the nested
+   labels, overlays and controls at the same time stalls row changes on LG. */
+html[data-harbor-tv] [data-bp-scroll-y] > [data-bp-rail-row] :not([data-bp-tile]):not(img) {
+  transition: none !important;
+}
+
+html[data-harbor-tv]
+  [data-bp-viewport]
+  [data-bp-linear]
+  [data-bp-tile]:not([data-bp-focus="true"])
+  > span.pointer-events-none.opacity-0 {
+  display: none !important;
+}
+
+html[data-harbor-tv] [data-bp-root] [data-bp-service="apple"],
+html[data-harbor-tv] [data-bp-root] [data-bp-service="starz"] {
+  background-color: #303036 !important;
+}
+
+/* Blink 87 shrink-wraps an empty absolute button to zero width despite
+   the two insets. Match Search's -inset-6 on both sides. */
+html[data-harbor-tv] [data-search-overlay] > .harbor-search-backdrop {
+  width: calc(100% + var(--spacing) * 12);
+}
+
+/* Chromium 87 draws rectangular outlines even on rounded cards. Shadows
+   follow the actual radius, including custom theme and circular artwork. */
+html[data-harbor-tv]:not([data-input-modality="pointer"])
+  .harbor-row-track
+  button[data-tv-focused="true"],
+html[data-harbor-tv] [data-tv-search-nav-focused="true"],
+html[data-harbor-tv] [data-tv-search-editing-focused="true"] {
+  outline: none !important;
+  box-shadow:
+    0 0 0 2px var(--color-canvas),
+    0 0 0 5px var(--color-accent),
+    0 10px 22px -6px rgba(0, 0, 0, 0.7) !important;
+}
+
+html[data-harbor-tv]:not([data-player-chrome-visible])
+  [data-hide-video-cursor]
+  [data-player-click-stage] {
+  cursor: none;
+}

@@ -12,7 +12,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { normalizeLang } from "@/lib/subtitles/language";
 import { fetchSubtitlesIntoPlayer, streamHintsOf } from "@/lib/subtitles/fetch-into-player";
-import { subtitleStreamDescriptor } from "@/lib/subtitles/provider-label";
+import { subtitleStreamDescriptor, subtitleStreamFilename } from "@/lib/subtitles/provider-label";
+import { subtitleFileQuery } from "@/lib/subtitles/file-hints";
 import { publishSubtitleSearch } from "@/components/player/subtitle-menu/subtitle-search-store";
 import { publishSubtitleContext } from "@/components/player/subtitle-menu/subtitle-context-store";
 import { readPlayerPrefs } from "@/lib/player-prefs";
@@ -45,6 +46,10 @@ import type { PlayerSrc } from "@/lib/view";
 import type { Settings } from "@/lib/settings";
 import { canStartSubtitleAutoload, subtitleSearchImdbId } from "@/lib/subtitles/autoload";
 import {
+  localSubtitleTakesPrecedence,
+  matchesLocalPath,
+} from "@/lib/subtitles/local-subtitle-autoload";
+import {
   SubtitleAutoloadRunCoordinator,
   subtitleAutoloadLateSelectionAllowed,
   subtitleAutoloadSelectionLeaseValid,
@@ -66,15 +71,19 @@ import {
   subtitleStreamKey,
 } from "@/lib/subtitles/subtitle-memory";
 
+import { useLocalSubtitleAutoload } from "./use-local-subtitle-autoload";
+
 export function useTrackAutoload(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
+  bridgeReady: boolean;
+  bridgeKey: string | number;
   src: PlayerSrc;
   snap: PlayerSnapshot;
   engine: "html5" | "mpv";
   settings: Settings;
   authKey: string | null;
 }) {
-  const { bridgeRef, src, snap, engine, settings, authKey } = params;
+  const { bridgeRef, bridgeReady, bridgeKey, src, snap, engine, settings, authKey } = params;
   const playbackActor = capturePlaybackActor();
   const actorKey = JSON.stringify(playbackActor);
   const sourceKey = playbackSourceKey(src);
@@ -279,9 +288,24 @@ export function useTrackAutoload(params: {
     return () => publishSubtitleSearch(null);
   }, [refreshReady, refreshing, initialSearches, lastAdded, generated, src]);
 
+  // What the search stage learned about the playing URL, so a new src object for it keeps both.
+  const movieHashRef = useRef<{
+    url: string;
+    result: Promise<{ videoHash?: string; videoSize?: number }>;
+    value?: { videoHash?: string; videoSize?: number };
+  } | null>(null);
+  const searchCoordsRef = useRef<{
+    url: string;
+    searchSeason?: number;
+    searchEpisode?: number;
+  } | null>(null);
+
   useEffect(() => {
     if (!resolutionSettled) return;
     const searchImdbId = subtitleSearchImdbId(resolvedImdbId, resolvedImdbVerified);
+    const hashed = movieHashRef.current?.url === src.url ? movieHashRef.current.value : null;
+    const file = subtitleFileQuery(src.streamRef, hashed);
+    const coords = searchCoordsRef.current?.url === src.url ? searchCoordsRef.current : null;
     publishSubtitleContext({
       candidateIds: buildStreamIds(
         src.meta.id,
@@ -290,7 +314,11 @@ export function useTrackAutoload(params: {
         src.meta.behaviorHints?.defaultVideoId ?? null,
       ),
       stremioId: src.meta.id ?? null,
-      filename: subtitleStreamDescriptor(src.streamRef) ?? null,
+      filename: subtitleStreamFilename(src) ?? null,
+      release: subtitleStreamDescriptor(src.streamRef) ?? null,
+      videoHash: file.videoHash ?? null,
+      videoSize: file.videoSize ?? null,
+      ...(coords ? { searchSeason: coords.searchSeason, searchEpisode: coords.searchEpisode } : {}),
     });
     return () => publishSubtitleContext(null);
   }, [resolutionSettled, resolvedImdbId, resolvedImdbVerified, src]);
@@ -301,6 +329,20 @@ export function useTrackAutoload(params: {
   const autoSubIdRef = useRef<string | null>(null);
   const autoSubSourceRef = useRef<string | null>(null);
   const autoAudioIdRef = useRef<string | null>(null);
+  const localSubRef = useLocalSubtitleAutoload({
+    actorKey,
+    bridgeKey,
+    bridgeReady,
+    bridgeRef,
+    hasRememberedSubtitle:
+      rememberedSession?.subtitle != null &&
+      (src.continuation != null ||
+        rememberedSession.subtitle.external === true ||
+        rememberedSession.subtitle.off === true),
+    settings,
+    snap,
+    src,
+  });
   useEffect(() => {
     autoSubRunRef.current.invalidate();
     autoSubLoadKeyRef.current = null;
@@ -382,13 +424,20 @@ export function useTrackAutoload(params: {
         : imdbEpAligned
           ? (src.episode?.imdbEpisode ?? src.episode?.episode)
           : src.episode?.episode;
-      publishSubtitleContext({
-        candidateIds,
-        stremioId: src.meta.id ?? null,
-        filename: subtitleStreamDescriptor(src.streamRef) ?? null,
-        searchSeason,
-        searchEpisode,
-      });
+      const streamFile = subtitleFileQuery(src.streamRef);
+      const publishContext = (file: { videoHash?: string; videoSize?: number }) =>
+        publishSubtitleContext({
+          candidateIds,
+          stremioId: src.meta.id ?? null,
+          filename: subtitleStreamFilename(src) ?? null,
+          release: subtitleStreamDescriptor(src.streamRef) ?? null,
+          videoHash: file.videoHash ?? null,
+          videoSize: file.videoSize ?? null,
+          searchSeason,
+          searchEpisode,
+        });
+      searchCoordsRef.current = { url: src.url, searchSeason, searchEpisode };
+      publishContext(streamFile);
       console.info("[subs/autoload] starting unified stage", {
         imdbId: searchImdbId,
         candidateIds,
@@ -398,10 +447,24 @@ export function useTrackAutoload(params: {
         langs,
       });
       const movieHashStageKey = `${key}|moviehash`;
+      // Every provider gets the source's own hash in the first search, so hashing that file again finds nothing new.
       const shouldResolveMovieHash =
-        canResolveVideoHash(src) && !autoSubStagesRef.current.has(movieHashStageKey);
+        !declaresVideoHash(src) &&
+        canResolveVideoHash(src) &&
+        !autoSubStagesRef.current.has(movieHashStageKey);
       if (shouldResolveMovieHash) autoSubStagesRef.current.add(movieHashStageKey);
-      const movieHashPromise = shouldResolveMovieHash ? resolveVideoHash(src) : null;
+      const movieHashPromise = shouldResolveMovieHash
+        ? resolveVideoHash(src, HASH_TIMEOUT_MS)
+        : null;
+      if (movieHashPromise) {
+        movieHashRef.current = { url: src.url, result: movieHashPromise };
+        // Published at once, so a panel opened while the first search still runs already sends it.
+        void movieHashPromise.then((file) => {
+          if (!file.videoHash || !isActive()) return;
+          if (movieHashRef.current?.url === src.url) movieHashRef.current.value = file;
+          publishContext(file);
+        });
+      }
       const b = bridgeRef.current;
       if (!b || !isActive()) {
         console.warn("[subs/autoload] no bridge ready, skipping");
@@ -417,6 +480,7 @@ export function useTrackAutoload(params: {
         candidateIds,
         season: searchSeason,
         episode: searchEpisode,
+        ...streamFile,
         durationSec: snapRef.current.durationSec,
         getAudioMap: () => {
           const index = snapRef.current.audioTracks.findIndex((track) => track.selected);
@@ -427,15 +491,18 @@ export function useTrackAutoload(params: {
         revision: subtitleSelectionStateRef.current.revision,
         selectedId: subtitleSelectionStateRef.current.selectedId,
       };
-      const shouldAutoSelectForStage = (lateHash: boolean) => {
+      const shouldAutoSelectForStage = (lateHash: boolean, language?: string) => {
         if (bridgeRef.current?.canAutoSelectSubtitle?.() === false) return false;
         const state = subtitleSelectionStateRef.current;
         const currentTrack = snapRef.current.subtitleTracks.find((track) => track.selected) ?? null;
         const currentSelected = currentTrack?.id ?? null;
         const autoSource = autoSubSourceRef.current;
+        const local = localSubRef.current;
+        const localSelected = local != null && matchesLocalPath(currentTrack, local.path);
         const currentSelectionIsAutomatic =
           currentSelected != null &&
-          (currentSelected === autoSubIdRef.current ||
+          (localSelected ||
+            currentSelected === autoSubIdRef.current ||
             (autoSource != null &&
               (currentTrack?.originalUrl === autoSource || currentTrack?.url === autoSource)));
         const selectionLeaseValid = subtitleAutoloadSelectionLeaseValid({
@@ -456,6 +523,16 @@ export function useTrackAutoload(params: {
         const selectionLangs = prefs?.subLang
           ? [prefs.subLang, ...langs.filter((lang) => lang !== prefs.subLang)]
           : langs;
+        const keepLocal =
+          local != null &&
+          (local.pending || localSelected) &&
+          localSubtitleTakesPrecedence(
+            local.language,
+            { lang: language, external: true },
+            selectionLangs,
+            settings.preferEmbeddedSubs,
+            prefs?.subLang,
+          );
         // The embedded-source preference must gate downloaded candidates too, or a
         // prepared external track would replace the embedded track Harbor selected
         // from the same preferences moments earlier.
@@ -466,6 +543,7 @@ export function useTrackAutoload(params: {
         );
         return (
           isActive() &&
+          !keepLocal &&
           !keepEmbedded &&
           !src.subtitlePreselect &&
           !rememberedSession?.subtitle &&
@@ -480,19 +558,25 @@ export function useTrackAutoload(params: {
           selectionLeaseValid
         );
       };
-      const shouldAutoSelect = () => shouldAutoSelectForStage(false);
-      const shouldAutoSelectLateHash = () => shouldAutoSelectForStage(true);
+      const shouldAutoSelect = (language?: string) => shouldAutoSelectForStage(false, language);
+      const shouldAutoSelectLateHash = (language?: string) =>
+        shouldAutoSelectForStage(true, language);
       refetchRef.current = async () => {
         const bridge = bridgeRef.current;
         if (!bridge || !isActive()) return 0;
-        const movieHash = await resolveVideoHash(src);
+        const staged = movieHashRef.current?.url === src.url ? movieHashRef.current.result : null;
+        const known = staged ? await raceTimeout(staged, REFRESH_HASH_TIMEOUT_MS) : {};
+        const movieHash =
+          known == null || known.videoHash || declaresVideoHash(src)
+            ? known
+            : await resolveVideoHash(src, REFRESH_HASH_TIMEOUT_MS);
         if (!isActive()) return 0;
         const skipUrls = new Set(
           (snapRef.current.subtitleTracks ?? []).map((t) => t.url ?? "").filter(Boolean),
         );
         const r = await fetchSubtitlesIntoPlayer({
           ...base,
-          ...movieHash,
+          ...subtitleFileQuery(src.streamRef, movieHash),
           bridge,
           deep: true,
           skipUrls,
@@ -505,6 +589,8 @@ export function useTrackAutoload(params: {
       };
       setRefreshReady(true);
       setInitialSearches((count) => count + 1);
+      const loadedUrls = new Set<string>();
+      const passedOverUrls = new Set<string>();
       try {
         const res = await fetchSubtitlesIntoPlayer({
           ...base,
@@ -512,6 +598,8 @@ export function useTrackAutoload(params: {
           shouldAutoSelect,
           isActive,
         });
+        for (const url of res.addedUrls) loadedUrls.add(url);
+        for (const url of res.foundUrls) if (!loadedUrls.has(url)) passedOverUrls.add(url);
         if (isActive() && res.selected) autoSubSourceRef.current = res.selected.url;
         if (isActive()) setGenerated(res.generated);
         console.info(`[subs/autoload] unified stage found ${res.found}, added ${res.added} tracks`);
@@ -522,9 +610,7 @@ export function useTrackAutoload(params: {
         }
       }
 
-      // MovieHash improves exact-file matching, but remote range reads can be slow. Never
-      // make the normal progressive search wait for it. Once ready, query only the built-in
-      // hash-aware providers and merge any new exact matches into the existing track list.
+      // Remote hashing is slow, so the first search never waits for it; once ready, the hash stage adds exact matches to the list.
       if (movieHashPromise) {
         void movieHashPromise
           .then(async ({ videoHash, videoSize }) => {
@@ -532,11 +618,12 @@ export function useTrackAutoload(params: {
             console.info("[subs/autoload] moviehash ready", { videoSize });
             const bridge = bridgeRef.current;
             if (!bridge) return;
-            const skipUrls = new Set(
-              (snapRef.current.subtitleTracks ?? [])
-                .map((track) => track.url ?? "")
+            const skipUrls = new Set([
+              ...loadedUrls,
+              ...(snapRef.current.subtitleTracks ?? [])
+                .map((track) => track.originalUrl ?? track.url ?? "")
                 .filter(Boolean),
-            );
+            ]);
             setInitialSearches((count) => count + 1);
             try {
               const result = await fetchSubtitlesIntoPlayer({
@@ -545,13 +632,16 @@ export function useTrackAutoload(params: {
                 videoHash,
                 videoSize,
                 providers: {
-                  opensubtitles: false,
+                  opensubtitles: enabled.opensubtitles !== false,
                   wyzie: false,
-                  addons: false,
-                  extras: true,
+                  addons: true,
+                  extras: "hash-only",
                 },
+                // The first search already sent addons and OpenSubtitles the plain request.
+                plainAddonFallback: false,
                 shouldAutoSelect: shouldAutoSelectLateHash,
                 skipUrls,
+                passedOverUrls,
                 isActive,
               });
               if (isActive() && result.selected) {
@@ -643,6 +733,17 @@ export function useTrackAutoload(params: {
   const subRestoreTimerRef = useRef<{ id: number; dueAt: number } | null>(null);
   const [subRestoreTick, setSubRestoreTick] = useState(0);
   const embeddedRestoreRef = useRef<string | null>(null);
+  // A reload of the same address starts with the file's own tracks again. Measured against the
+  // choice made before it, those would count as picked by the viewer.
+  const tracksReloading =
+    snap.status === "loading" && !snap.audioTracks.length && !snap.subtitleTracks.length;
+  useEffect(() => {
+    if (!tracksReloading) return;
+    autoSubIdRef.current = null;
+    autoAudioIdRef.current = null;
+    autoTrackKeyRef.current = null;
+    embeddedRestoreRef.current = null;
+  }, [tracksReloading]);
   useEffect(() => {
     subRestoreWaitRef.current = null;
     subRestoreLogRef.current = null;
@@ -692,12 +793,37 @@ export function useTrackAutoload(params: {
 
     // Let native preload apply embedded selections; fall back to track restoration after the first frame.
     if (!snap.firstFrameReady) return;
+    const scheduleRestoreCheck = (delayMs: number) => {
+      const dueAt = Date.now() + Math.max(0, delayMs);
+      const current = subRestoreTimerRef.current;
+      if (current != null && current.dueAt <= dueAt) return;
+      if (current != null) window.clearTimeout(current.id);
+      const id = window.setTimeout(
+        () => {
+          subRestoreTimerRef.current = null;
+          setSubRestoreTick((tick) => tick + 1);
+        },
+        Math.max(0, delayMs),
+      );
+      subRestoreTimerRef.current = { id, dueAt };
+    };
+
     if (rememberedSession?.subtitle?.external && !remembered.source) {
       const track = selectPlaybackSubtitle(snap.subtitleTracks, rememberedSession.subtitle);
       if (track) {
         if (!track.selected) bridge.setSubtitleTrack(track.id, "restore");
         autoSubIdRef.current = track.id;
-      } else if (snap.firstFrameReady && subRestoreLogRef.current !== "unavailable-subtitle") {
+        subRestoreWaitRef.current = null;
+        return;
+      }
+      // Its download starts with the first frame, so it is lost only once that had its time.
+      const waitKey = `${src.url}|unavailable-subtitle`;
+      if (subRestoreWaitRef.current?.key !== waitKey)
+        subRestoreWaitRef.current = { key: waitKey, startedAt: Date.now() };
+      const waited = Date.now() - subRestoreWaitRef.current.startedAt;
+      if (waited <= 12_000) {
+        scheduleRestoreCheck(12_000 - waited + 1);
+      } else if (subRestoreLogRef.current !== "unavailable-subtitle") {
         subRestoreLogRef.current = "unavailable-subtitle";
         emitListToast(t("The saved subtitle could not be restored. Choose a subtitle."), "error");
       }
@@ -714,20 +840,6 @@ export function useTrackAutoload(params: {
         remembered.release ?? "",
         source,
       ].join("|");
-      const scheduleRestoreCheck = (delayMs: number) => {
-        const dueAt = Date.now() + Math.max(0, delayMs);
-        const current = subRestoreTimerRef.current;
-        if (current != null && current.dueAt <= dueAt) return;
-        if (current != null) window.clearTimeout(current.id);
-        const id = window.setTimeout(
-          () => {
-            subRestoreTimerRef.current = null;
-            setSubRestoreTick((tick) => tick + 1);
-          },
-          Math.max(0, delayMs),
-        );
-        subRestoreTimerRef.current = { id, dueAt };
-      };
       const norm = (v?: string | null) => normalizeLang(v ?? "");
       const bySubId = () =>
         remembered.subId && !rememberedSubtitleIsLocal(remembered)
@@ -887,6 +999,7 @@ export function useTrackAutoload(params: {
       return;
     }
 
+    if (snap.discoveringCaptions) return;
     if (snap.subtitleTracks.length === 0 && !snap.firstFrameReady) return;
     if (embeddedRestoreRef.current === src.url) return;
     const want = rememberedSession?.subtitle
@@ -919,7 +1032,7 @@ export function useTrackAutoload(params: {
     snap.firstFrameReady,
     bridgeRef,
     subRestoreTick,
-    snap.firstFrameReady,
+    snap.discoveringCaptions,
     settings.subsourceApiKey,
     settings.subdlApiKey,
     rememberedSession,
@@ -930,7 +1043,9 @@ export function useTrackAutoload(params: {
     bridgeRef.current?.setAudioDevice?.(settings.audioDevice);
   }, [engine, settings.audioDevice, bridgeRef]);
   useEffect(() => {
-    const subIdSig = subtitleAutoSelectionSignature(snap.subtitleTracks);
+    const subIdSig =
+      subtitleAutoSelectionSignature(snap.subtitleTracks) +
+      (snap.discoveringCaptions ? "|pending" : "");
     const audioIdSig = JSON.stringify(
       snap.audioTracks.map((track) => [playbackAudioChoice(track), track.label, track.default]),
     );
@@ -996,6 +1111,7 @@ export function useTrackAutoload(params: {
       // Native preload already selected embedded tracks. Keep late external
       // choices and fallback selection off the first-frame critical path.
       snap.firstFrameReady &&
+      !(settings.preferEmbeddedSubs && snap.discoveringCaptions) &&
       bridgeRef.current?.canAutoSelectSubtitle?.() !== false &&
       (settings.englishSubsForForeignOriginal ||
         !rememberedSubAppliesToStream(
@@ -1010,10 +1126,19 @@ export function useTrackAutoload(params: {
       subLangs.length > 0
     ) {
       const current = snap.subtitleTracks.find((t) => t.selected) ?? null;
+
+      const local = localSubRef.current;
+      const localSelected = local != null && matchesLocalPath(current, local.path);
       const userPicked =
-        current != null && autoSubIdRef.current != null && current.id !== autoSubIdRef.current;
+        current != null &&
+        !localSelected &&
+        autoSubIdRef.current != null &&
+        current.id !== autoSubIdRef.current;
       const lockedToAuto =
-        current != null && autoSubIdRef.current != null && !settings.subtitleAutoUpgrade;
+        current != null &&
+        !localSelected &&
+        autoSubIdRef.current != null &&
+        !settings.subtitleAutoUpgrade;
       if (!userPicked && !lockedToAuto) {
         const want = pickAutomaticSubtitle(
           snap.subtitleTracks,
@@ -1025,7 +1150,17 @@ export function useTrackAutoload(params: {
           allow,
           subtitlePolicy === "english",
         );
-        if (want) {
+        const keepLocal =
+          local != null &&
+          (local.pending || localSelected) &&
+          localSubtitleTakesPrecedence(
+            local.language,
+            want,
+            subLangs,
+            settings.preferEmbeddedSubs,
+            prefs?.subLang,
+          );
+        if (want && !keepLocal) {
           if (want.id !== current?.id) bridgeRef.current?.setSubtitleTrack(want.id, "automatic");
           autoSubIdRef.current = want.id;
         } else if (subtitlePolicy === "english" && current) {
@@ -1051,6 +1186,7 @@ export function useTrackAutoload(params: {
     snap.subtitleTracks,
     snap.rate,
     snap.firstFrameReady,
+    snap.discoveringCaptions,
     settings,
     rememberedAudio,
     rememberedSession,
@@ -1211,12 +1347,22 @@ function canResolveVideoHash(src: PlayerSrc): boolean {
   return !!src.url && !src.url.startsWith("blob:") && !isLoopback(src.url);
 }
 
+function declaresVideoHash(src: PlayerSrc): boolean {
+  return !!src.streamRef?.videoHash && !!src.streamRef.videoSize;
+}
+
+/** The hash stage waits for the first search anyway, so a slow server gets this long. */
+const HASH_TIMEOUT_MS = 8_000;
+/** Someone pressed refresh and is waiting. */
+const REFRESH_HASH_TIMEOUT_MS = 1_800;
+
 function raceTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
 
 async function resolveVideoHash(
   src: PlayerSrc,
+  timeoutMs: number,
 ): Promise<{ videoHash?: string; videoSize?: number }> {
   if (!canResolveVideoHash(src)) return {};
   try {
@@ -1224,9 +1370,10 @@ async function resolveVideoHash(
       invoke<{ hash: string; size: number }>("compute_moviehash", {
         url: src.url,
         headers: src.headers,
-        size: src.streamRef?.size ?? undefined,
+        // Only the played file's exact size may seed the hash; a torrent's whole-pack size would not.
+        size: src.streamRef?.videoSize ?? undefined,
       }),
-      1800,
+      timeoutMs,
     );
     if (mh?.hash) return { videoHash: mh.hash, videoSize: mh.size };
   } catch {

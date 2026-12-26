@@ -118,6 +118,12 @@ function harness() {
       "@/lib/providers/anizip": az,
       "@/lib/providers/kitsu": kitsu,
       "./kitsu-mapping": native,
+      "@/lib/safe-fetch": {
+        safeFetch: async () => {
+          calls.push(["arm"]);
+          return { ok: true, json: async () => ({ kitsu: arm }) };
+        },
+      },
       "@/lib/streams/anime-identity-core": {},
       "@/lib/anime-identity-db": {},
       "./mapping-store": {
@@ -131,13 +137,7 @@ function harness() {
         },
       },
     },
-    {
-      localStorage: { getItem: () => null },
-      fetch: async () => {
-        calls.push(["arm"]);
-        return { ok: true, json: async () => ({ kitsu: arm }) };
-      },
-    },
+    { localStorage: { getItem: () => null } },
   );
   const videos = Array.from({ length: 12 }, (_, i) => ({
     id: `kitsu:50990:${i + 1}`,

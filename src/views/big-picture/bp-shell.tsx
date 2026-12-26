@@ -1,23 +1,34 @@
+import type { PlaybackContinuation } from "@/lib/playback-history";
+import type { RemotePlayback } from "@/lib/remote/protocol";
 import {
+  Fragment,
   Suspense,
+  memo,
+  useDeferredValue,
   useCallback,
   useEffect,
+  useInsertionEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react";
 import { createPortal } from "react-dom";
 import type { Meta } from "@/lib/cinemeta";
+import { useKeepAlive } from "@/lib/use-keep-alive";
 import { useT } from "@/lib/i18n";
 import { isAnimeRow } from "@/views/anime";
 import type { HomeRow } from "@/views/home/home-types";
 import { SFX } from "@/lib/sfx";
 import { useView, type PlayEpisode } from "@/lib/view";
 import { useActiveKid } from "@/lib/profiles";
-import { isAndroidTv } from "@/lib/platform";
+import { isTvDevice, isWebOsTv, isTvBuild } from "@/lib/platform";
 import {
   exitBigPicture,
+  getBigPictureState,
+  subscribeBigPicture,
   goBigPictureTab,
   popBigPicture,
   pushBigPicture,
@@ -25,21 +36,28 @@ import {
   useBigPicture,
 } from "@/lib/big-picture";
 import { ensureBigPictureTokens } from "./bp-tokens";
-import { bpOverscan } from "./bp-safe-area";
+import { bpOverscan, subscribeBpOverscan } from "./bp-safe-area";
 import { useBpFocusRoot } from "./use-bp-focus";
+import { releaseBpFocusCache } from "./bp-focus-core";
 import { BpAmbient } from "./bp-ambient";
+import { BpConfirmAction } from "./bp-confirm-action";
 import { BpExitConfirm } from "./bp-exit-confirm";
 import { BpPhoneTyping } from "./bp-phone-typing";
 import { BpTopBar, bpTabKinds, useBpTabGate } from "./bp-top-bar";
 import { BpHintBar, type BpAction } from "./bp-hint-bar";
+import { BpResume } from "./bp-resume";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { sceneHomeEnabled } from "../home/scene-home";
 import { BpHome } from "./bp-home";
 import {
   BpAddon,
   BpAnime,
+  BpChristmas,
   BpCollection,
   BpCollectionDetail,
   BpCollections,
   BpDetail,
+  BpDevices,
   BpDiscover,
   BpLibrary,
   BpLive,
@@ -66,7 +84,13 @@ import { bpBootSplashDismiss } from "./bp-boot-splash";
 import { bpIntroPoolSave } from "./bp-intro-pool";
 import { BpOnboarding, useBpOnboardingGate } from "./bp-onboarding";
 import { BP_ONBOARD_STEP_VIEWS } from "./onboarding";
-import { bigPictureChromeState, bpActiveTab, bpTvShell, cycleTab } from "./bp-logic";
+import {
+  bigPictureChromeState,
+  bpActiveTab,
+  bpTvShell,
+  cycleTab,
+  playbackCoversBigPicture,
+} from "./bp-logic";
 import { BpWhoIsWatching } from "./bp-who-is-watching";
 import { useBpWhoLayer } from "./bp-who-is-watching-layer";
 import { useBpProfileReset } from "./use-bp-profile-reset";
@@ -88,6 +112,7 @@ import { BpControllerToast } from "./bp-controller-toast";
 
 const HINTS: Record<string, BpAction[]> = {
   home: ["select", "exit", "quick", "tabs"],
+  christmas: ["select", "back", "tabs"],
   anime: ["select", "back", "quick", "tabs"],
   shows: ["select", "back", "tabs"],
   movies: ["select", "back", "tabs"],
@@ -105,6 +130,7 @@ const HINTS: Record<string, BpAction[]> = {
   service: ["select", "back", "tabs"],
   addon: ["select", "back"],
   settings: ["select", "back", "tabs"],
+  devices: ["select", "back"],
 };
 
 const SOURCES_HINTS: BpAction[] = ["select", "back"];
@@ -122,30 +148,137 @@ type BpSourcesTarget = {
   resume: boolean;
   auto: boolean;
   applyPreference: boolean;
+  remote?: RemotePlayback;
+  attempt?: number;
+  queueItemId?: string;
+  continuation?: PlaybackContinuation;
+  intent?: "play" | "download";
+  startPositionMs?: number;
+  revision: number | string;
 };
 
 export function BigPictureShell() {
+  const state = useBigPicture();
+  // The external navigation store commits synchronously. Allow the TV
+  // to yield between components while preparing a new page. Entering
+  // and exiting Big Picture must still update the window immediately.
+  const deferred = useDeferredValue(sceneHomeEnabled() && state.active ? state : null);
+  return <BigPictureContent state={state.active && deferred ? deferred : state} />;
+}
+
+const BigPictureContent = memo(BigPictureBody);
+
+type TabOrder = ReturnType<typeof bpTabKinds>;
+
+function selectedTab(tabs: TabOrder) {
+  return bpActiveTab(
+    getBigPictureState().stack.map((route) => route.kind),
+    tabs,
+  );
+}
+
+// The body can yield while a catalog mounts. The tab strip and repeated
+// shoulder presses must follow the requested destination immediately.
+const CurrentTopBar = memo(function CurrentTopBar({
+  tabs,
+  onMore,
+}: {
+  tabs: TabOrder;
+  onMore: () => void;
+}) {
+  const snapshot = useCallback(() => selectedTab(tabs), [tabs]);
+  const active = useSyncExternalStore(subscribeBigPicture, snapshot, snapshot);
+  return <BpTopBar active={active} onMore={onMore} />;
+});
+
+// Retain only the provider state across a quick tab round trip. BpResume
+// scopes the lifetime to one profile, and hiding Anime drops it immediately.
+const AnimeRoute = memo(function AnimeRoute({
+  onStack,
+  visible,
+  retain,
+  onSelect,
+  pageClass,
+  Page,
+}: {
+  onStack: boolean;
+  visible: boolean;
+  retain: boolean;
+  onSelect: (meta: Meta) => void;
+  pageClass: string;
+  Page: "main" | "div";
+}) {
+  const alive = useKeepAlive(onStack, onStack || retain, false, 30_000);
+  return useMemo(
+    () =>
+      alive ? (
+        <Suspense fallback={visible ? <BpRouteFallback /> : null}>
+          <BpAnime
+            onSelect={onSelect}
+            dormant={!onStack}
+            render={visible ? (body) => <Page className={pageClass}>{body}</Page> : undefined}
+          />
+        </Suspense>
+      ) : null,
+    [alive, visible, onStack, Page, pageClass, onSelect],
+  );
+});
+
+function BigPictureBody({ state }: { state: ReturnType<typeof useBigPicture> }) {
   const t = useT();
-  const { active, stack } = useBigPicture();
-  const { picker, player } = useView();
+  const { active, stack } = state;
+  const { picker, player, exitPlayback, stackKinds } = useView();
+  const playbackOpen = playbackCoversBigPicture({ player: !!player, picker, stackKinds });
+  const ownPicker = playbackOpen ? null : picker;
   const route = stack[stack.length - 1] ?? { kind: "home" as const };
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const restoreRef = useRef<HTMLElement | null>(null);
   const kid = useActiveKid();
   const chrome = bigPictureChromeState({
     active,
     kidProfileActive: kid !== null,
-    playbackOpen: Boolean(picker || player),
+    playbackOpen,
   });
   const playing = chrome.hidden;
   const [quickOpen, setQuickOpen] = useState(false);
+  const [sceneBackdrop, setSceneBackdrop] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const [sources, setSources] = useState<BpSourcesTarget | null>(null);
+  const [opened, setSources] = useState<BpSourcesTarget | null>(null);
+  const sources = useMemo<BpSourcesTarget | null>(
+    () =>
+      ownPicker
+        ? {
+            meta: ownPicker.meta,
+            episode: ownPicker.episode,
+            resume: Boolean(ownPicker.resume),
+            auto: Boolean(ownPicker.autoPlay),
+            applyPreference: false,
+            remote: ownPicker.remote,
+            attempt: ownPicker.attempt,
+            queueItemId: ownPicker.queueItemId,
+            continuation: ownPicker.continuation,
+            intent: ownPicker.intent,
+            startPositionMs: ownPicker.startPositionMs,
+            revision: `picker-${ownPicker.pickerRevision}`,
+          }
+        : opened,
+    [ownPicker, opened],
+  );
+  const closeSources = useCallback(() => {
+    setSources(null);
+    if (ownPicker) exitPlayback();
+  }, [ownPicker, exitPlayback]);
+  // One list at a time: the one this playback came from would be left under it.
+  useEffect(() => {
+    if (ownPicker) setSources(null);
+  }, [ownPicker]);
   const who = useBpWhoLayer();
   const tabGate = useBpTabGate();
   const tabOrder = useMemo(() => bpTabKinds(tabGate), [tabGate]);
-  const { rows, loading } = useBpCatalog();
+  // Keep one catalog subscription across tabs. A fresh one returns only
+  // base shelves first, then replaces them once extra rows resolve.
+  const catalog = useBpCatalog();
+  const { rows, loading } = catalog;
   const mosaicPool = useMemo(() => rows.flatMap((r) => r.metas).slice(0, 90), [rows]);
   // Pass 2 for the addons row, done here because the shell already holds rows.
   // Every meta carries the addon that returned it, so the row's mosaics are free
@@ -184,7 +317,8 @@ export function BigPictureShell() {
     }
     return out;
   }, [rows]);
-  const intro = useBpIntro(active, !loading && rows.length > 0);
+  // webOS plays the poster wall during bundle loading.
+  const intro = useBpIntro(active && !isWebOsTv(), !loading && rows.length > 0);
   const introUp = intro !== "done";
   useEffect(() => {
     bpIntroPoolSave(introPool.map((m) => m.poster).filter((p): p is string => !!p));
@@ -202,7 +336,7 @@ export function BigPictureShell() {
     if (introUp) return;
     bpBootSplashDismiss(true);
     ensureBundledAwards();
-    bpWarmRoutes();
+    bpWarmRoutes(isTvBuild());
   }, [introUp]);
   // Setup waits for the splash. Two full-screen takeovers at z-60 at once would
   // leave the focus scope on whichever mounted last with nothing behind it.
@@ -217,11 +351,15 @@ export function BigPictureShell() {
     if (active && kid && !bpTvShell()) exitBigPicture();
   }, [active, kid]);
 
+  // CSS probes in child layout effects must see the real palette on first mount.
+  useInsertionEffect(() => {
+    if (active) ensureBigPictureTokens();
+  }, [active]);
+
   useEffect(() => {
     if (!active) return;
     SFX.boot();
-    ensureBigPictureTokens();
-    restoreRef.current = document.activeElement as HTMLElement | null;
+    const restore = document.activeElement as HTMLElement | null;
     // Released, never restored to what was captured on the way in. The desktop
     // onboarding modal locks the body too and unlocks itself the moment Big
     // Picture opens, so a captured "hidden" outlives its owner and leaves the
@@ -236,7 +374,8 @@ export function BigPictureShell() {
       forceBpMeta(null);
       resetBpViewState();
       clearBpPositions();
-      restoreRef.current?.focus?.();
+      releaseBpFocusCache();
+      if (restore?.isConnected) restore.focus?.();
     };
   }, [active]);
 
@@ -268,30 +407,30 @@ export function BigPictureShell() {
       return true;
     }
     if (sources) {
-      setSources(null);
+      closeSources();
       return true;
     }
     if (popBigPicture()) return true;
-    // At the true root the two platforms want opposite things. On a television
-    // Big Picture IS the app and Back at the root belongs to the launcher, so
-    // decline and let MainActivity finish the activity. In the window there is
-    // something behind Big Picture to go back to, which is what the confirm asks.
-    if (isAndroidTv()) return false;
+    // Only the standalone shell has no Standard interface behind it.
+    if (bpTvShell()) return false;
     setConfirmExit(true);
     return true;
-  }, [quickOpen, confirmExit, phoneOpen, sources, who]);
+  }, [quickOpen, confirmExit, phoneOpen, sources, closeSources, who]);
 
   // Registered once, read through a ref. Re-registering on every dep change
   // would move this to the end of the handler list, and runBpBack walks from the
   // end, so the shell would start swallowing Back before any open dialog saw it.
+  // A layout effect for the same reason: children run their effects first, so
+  // first-run setup, which mounts with the shell, would end up below it.
   const fallbackRef = useRef(fallback);
   fallbackRef.current = fallback;
-  useEffect(() => pushBpBack(() => fallbackRef.current()), []);
+  useLayoutEffect(() => pushBpBack(() => fallbackRef.current()), []);
 
   const onBack = useCallback(() => {
     runBpBack();
   }, []);
 
+  const openQuick = useCallback(() => setQuickOpen(true), []);
   // Stays wired while setup is up and declines inside instead. Passing
   // undefined here also drops the shell's preventDefault on Tab, and Tab out of
   // an aria-modal setup layer walks native tab order into the route behind it.
@@ -312,18 +451,9 @@ export function BigPictureShell() {
 
   useBpProfileReset();
 
-  const activeTab = useMemo(
-    () =>
-      bpActiveTab(
-        stack.map((r) => r.kind),
-        tabOrder,
-      ),
-    [stack, tabOrder],
-  );
-
   const onTab = useCallback(
-    (delta: number) => goBigPictureTab(cycleTab(tabOrder, activeTab, delta)),
-    [activeTab, tabOrder],
+    (delta: number) => goBigPictureTab(cycleTab(tabOrder, selectedTab(tabOrder), delta)),
+    [tabOrder],
   );
 
   // ":who" first, and the suffix is load-bearing rather than cosmetic: routeKey feeds
@@ -348,8 +478,11 @@ export function BigPictureShell() {
     rootRef,
     onBack,
     onOptions,
-    // PageUp and PageDown would otherwise change the route behind the chooser.
-    onTab: who.open || quickOpen || sources || onboarding.open ? undefined : onTab,
+    // PageUp and PageDown would otherwise change the route behind the open layer.
+    onTab:
+      who.open || quickOpen || sources || onboarding.open || confirmExit || phoneOpen
+        ? undefined
+        : onTab,
     enabled: chrome.navigationEnabled && !introUp,
     routeKey: `${routeKey(route)}${layer}`,
   });
@@ -366,8 +499,17 @@ export function BigPictureShell() {
       resume: boolean,
       auto: boolean,
       applyPreference: boolean,
+      remote?: RemotePlayback,
     ) => {
-      setSources({ meta, episode, resume, auto, applyPreference });
+      setSources((prev) => ({
+        meta,
+        episode,
+        resume,
+        auto,
+        applyPreference,
+        remote,
+        revision: Number(prev?.revision ?? 0) + 1,
+      }));
     },
     [],
   );
@@ -382,14 +524,39 @@ export function BigPictureShell() {
     setSources(null);
   }, [routeId]);
 
+  const overscan = useSyncExternalStore(subscribeBpOverscan, bpOverscan, bpOverscan);
   const rootStyle = useMemo<CSSProperties | undefined>(() => {
-    const o = bpOverscan();
-    const vars = o > 0 ? ({ "--bp-overscan": String(o) } as CSSProperties) : undefined;
+    const vars =
+      overscan > 0 ? ({ "--bp-overscan": String(overscan) } as CSSProperties) : undefined;
     if (!playing) return vars;
     return { ...vars, visibility: "hidden", pointerEvents: "none" };
-  }, [playing]);
+  }, [playing, overscan]);
 
   if (!chrome.mounted) return null;
+
+  // On webOS replacing a direct child also restyles the whole tab bar.
+  // Keep stable siblings at the root, but remount the animated page and
+  // reset its local state on each route, just like the other platforms.
+  const scene = sceneHomeEnabled();
+  const PageHost = scene ? "main" : Fragment;
+  const Page = scene ? "div" : "main";
+  const AmbientHost = scene ? "div" : Fragment;
+  // The page is keyed, so the outgoing page is gone
+  // in the same frame and a bare opacity ramp leaves a moment of empty
+  // ambient before the new one materialises: every tab change produced
+  // the identical undirected dissolve. bp-enter adds a 1.035 settle so
+  // the page ARRIVES instead of appearing, and it is affordable because
+  // BpAmbient sits outside the page and the backdrop is already correct
+  // across the boundary, so only the content has to move.
+  //
+  // Any replacement keyframe must still end exactly on the element's
+  // own base style. bp-tokens sets animation-fill-mode: backwards on
+  // this element precisely because "both" left Blink's
+  // HasCurrentOpacityAnimation set and held the surface promoted for
+  // the rest of the session. bp-enter's `to` is transform: none, which
+  // satisfies that; a keyframe ending anywhere else reintroduces it.
+  const pageClass =
+    "absolute inset-0 [animation:bp-enter_var(--bp-dur)_var(--bp-ease)_backwards] motion-reduce:[animation:none]";
 
   return (
     <>
@@ -400,115 +567,139 @@ export function BigPictureShell() {
           /* Static for the life of the tree, never toggled. Every rule that
              reads it is in BP_TOKENS and the trap is recorded there: a value
              that changes on this root invalidates style for the whole subtree
-             and measured 104.8ms median on a Stick 4K Max. isAndroidTv rather
+             and measured 104.8ms median on a Stick 4K Max. isTvDevice rather
              than isAndroid, and rather than bpTvShell, because it is the gate
              the other two performance decisions in this directory already use
              (bp-decor-motion, bp-ambient-layers) and only that WebView was
              measured. */
-          data-bp-tv={isAndroidTv() ? "" : undefined}
+          data-bp-tv={isTvDevice() ? "" : undefined}
           role="application"
           aria-label={t("Big Picture")}
           aria-hidden={playing || undefined}
-          className="fixed inset-0 z-[900] overflow-hidden bg-[var(--bp-void)] text-ink [animation:bp-enter_var(--bp-dur-slow)_var(--bp-ease)_both] motion-reduce:[animation:none]"
+          className="fixed inset-0 z-[900] overflow-hidden bg-[var(--bp-void)] text-ink [animation:bp-enter_var(--bp-dur-slow)_var(--bp-ease)_backwards] motion-reduce:[animation:none]"
           style={rootStyle}
         >
-          {/* The guide is a dense grid read at ten feet. Artwork behind it competes
+          <AmbientHost>
+            {/* The guide is a dense grid read at ten feet. Artwork behind it competes
               with every cell and there is nowhere for it to sit that is not under
               text, so Live TV gets the flat canvas and no ambient at all. */}
-          {route.kind !== "search" &&
-            route.kind !== "live" &&
-            route.kind !== "sports" &&
-            route.kind !== "sports-event" && (
-              <BpAmbient pool={mosaicPool} still={route.kind === "anime"} />
-            )}
-          <BpTopBar active={activeTab} />
-          <main
-            key={routeId}
-            // bp-enter, not bp-fade. main is keyed, so the outgoing page is gone
-            // in the same frame and a bare opacity ramp leaves a moment of empty
-            // ambient before the new one materialises: every tab change produced
-            // the identical undirected dissolve. bp-enter adds a 1.035 settle so
-            // the page ARRIVES instead of appearing, and it is affordable because
-            // BpAmbient sits outside main and the backdrop is already correct
-            // across the boundary, so only the content has to move.
-            //
-            // Any replacement keyframe must still end exactly on the element's
-            // own base style. bp-tokens sets animation-fill-mode: backwards on
-            // this element precisely because "both" left Blink's
-            // HasCurrentOpacityAnimation set and held the surface promoted for
-            // the rest of the session. bp-enter's `to` is transform: none, which
-            // satisfies that; a keyframe ending anywhere else reintroduces it.
-            className="absolute inset-0 [animation:bp-enter_var(--bp-dur)_var(--bp-ease)_both] motion-reduce:[animation:none]"
+            {!(
+              (route.kind === "home" || route.kind === "movies" || route.kind === "shows") &&
+              sceneBackdrop
+            ) &&
+              !(scene && route.kind === "discover") &&
+              route.kind !== "search" &&
+              route.kind !== "christmas" &&
+              route.kind !== "live" &&
+              route.kind !== "sports" &&
+              route.kind !== "sports-event" && (
+                <BpAmbient route={route} pool={mosaicPool} still={route.kind === "anime"} />
+              )}
+          </AmbientHost>
+          <CurrentTopBar tabs={tabOrder} onMore={openQuick} />
+          <BpResume
+            key={activeProfileId()}
+            tab={route.kind === "home" || route.kind === "shows" ? route.kind : ""}
           >
-            <Suspense fallback={<BpRouteFallback />}>
-              {route.kind === "home" && <BpHome onSelect={openDetail} />}
-              {route.kind === "anime" && <BpAnime onSelect={openDetail} />}
-              {route.kind === "shows" && <BpShows onSelect={openDetail} />}
-              {route.kind === "movies" && <BpMovies onSelect={openDetail} />}
-              {route.kind === "live" && <BpLive />}
-              {route.kind === "sports" && <BpSports />}
-              {route.kind === "sports-event" && <BpSportsEvent game={route.game} />}
-              {route.kind === "discover" && <BpDiscover onSelect={openDetail} />}
-              {route.kind === "search" && <BpSearch onSelect={openDetail} />}
-              {route.kind === "library" && <BpLibrary onSelect={openDetail} />}
-              {route.kind === "detail" && (
-                <BpDetail metaId={route.metaId} onSelect={openDetail} onSources={openSources} />
+            <PageHost {...(scene ? { className: "absolute inset-0" } : {})}>
+              <AnimeRoute
+                onStack={stack.some((entry) => entry.kind === "anime")}
+                visible={route.kind === "anime"}
+                retain={scene && tabOrder.includes("anime")}
+                onSelect={openDetail}
+                pageClass={pageClass}
+                Page={Page}
+              />
+              {route.kind !== "anime" && (
+                <Page key={routeId} className={pageClass}>
+                  <Suspense fallback={<BpRouteFallback />}>
+                    {route.kind === "home" && <BpHome catalog={catalog} onSelect={openDetail} />}
+                    {route.kind === "christmas" && <BpChristmas onSelect={openDetail} />}
+                    {route.kind === "shows" && (
+                      <BpShows onSelect={openDetail} onSceneBackdrop={setSceneBackdrop} />
+                    )}
+                    {route.kind === "movies" && (
+                      <BpMovies onSelect={openDetail} onSceneBackdrop={setSceneBackdrop} />
+                    )}
+                    {route.kind === "live" && <BpLive />}
+                    {route.kind === "sports" && <BpSports />}
+                    {route.kind === "sports-event" && <BpSportsEvent game={route.game} />}
+                    {route.kind === "discover" && <BpDiscover onSelect={openDetail} />}
+                    {route.kind === "search" && <BpSearch rows={rows} onSelect={openDetail} />}
+                    {route.kind === "library" && <BpLibrary onSelect={openDetail} />}
+                    {route.kind === "detail" && (
+                      <BpDetail
+                        metaId={route.metaId}
+                        pageActive={!playing}
+                        onSelect={openDetail}
+                        onSources={openSources}
+                      />
+                    )}
+                    {route.kind === "person" && (
+                      <BpPerson personId={route.personId} name={route.name} onSelect={openDetail} />
+                    )}
+                    {route.kind === "collection" && (
+                      <BpCollection
+                        collectionId={route.collectionId}
+                        name={route.name}
+                        image={route.image}
+                        onSelect={openDetail}
+                      />
+                    )}
+                    {route.kind === "collections" && (
+                      <BpCollections
+                        onOpen={(c) =>
+                          pushBigPicture({
+                            kind: "tmdb-collection",
+                            collectionId: c.collectionId,
+                            name: c.name,
+                            image: c.image,
+                          })
+                        }
+                      />
+                    )}
+                    {route.kind === "tmdb-collection" && (
+                      <BpCollectionDetail
+                        collectionId={route.collectionId}
+                        name={route.name}
+                        image={route.image}
+                        onSelect={openDetail}
+                      />
+                    )}
+                    {route.kind === "service" && (
+                      <BpService service={route.service} onSelect={openDetail} />
+                    )}
+                    {route.kind === "addon" && (
+                      <BpAddon
+                        name={route.name}
+                        base={route.base}
+                        logo={route.logo}
+                        onSelect={openDetail}
+                      />
+                    )}
+                    {route.kind === "settings" && <BpSettings opened={route.pane} />}
+                    {route.kind === "devices" && <BpDevices />}
+                  </Suspense>
+                </Page>
               )}
-              {route.kind === "person" && (
-                <BpPerson personId={route.personId} name={route.name} onSelect={openDetail} />
-              )}
-              {route.kind === "collection" && (
-                <BpCollection
-                  collectionId={route.collectionId}
-                  name={route.name}
-                  image={route.image}
-                  onSelect={openDetail}
-                />
-              )}
-              {route.kind === "collections" && (
-                <BpCollections
-                  onOpen={(c) =>
-                    pushBigPicture({
-                      kind: "tmdb-collection",
-                      collectionId: c.collectionId,
-                      name: c.name,
-                      image: c.image,
-                    })
-                  }
-                />
-              )}
-              {route.kind === "tmdb-collection" && (
-                <BpCollectionDetail
-                  collectionId={route.collectionId}
-                  name={route.name}
-                  image={route.image}
-                  onSelect={openDetail}
-                />
-              )}
-              {route.kind === "service" && (
-                <BpService service={route.service} onSelect={openDetail} />
-              )}
-              {route.kind === "addon" && (
-                <BpAddon
-                  name={route.name}
-                  base={route.base}
-                  logo={route.logo}
-                  onSelect={openDetail}
-                />
-              )}
-              {route.kind === "settings" && <BpSettings />}
-            </Suspense>
-          </main>
+            </PageHost>
+          </BpResume>
           {sources && (
             <Suspense fallback={<BpRouteFallback />}>
               <BpStreams
-                key={`${sources.meta.id}:${sources.episode?.videoId ?? ""}`}
+                key={sources.revision}
                 meta={sources.meta}
                 episode={sources.episode}
+                remote={sources.remote}
                 resume={sources.resume}
                 autoPlay={sources.auto}
                 applyPreference={sources.applyPreference}
-                onClose={() => setSources(null)}
+                attempt={sources.attempt}
+                queueItemId={sources.queueItemId}
+                continuation={sources.continuation}
+                intent={sources.intent}
+                startPositionMs={sources.startPositionMs}
+                onClose={closeSources}
               />
             </Suspense>
           )}
@@ -534,6 +725,7 @@ export function BigPictureShell() {
               onCancel={() => setConfirmExit(false)}
             />
           )}
+          <BpConfirmAction />
           <BpHintBar
             actions={
               onboarding.open

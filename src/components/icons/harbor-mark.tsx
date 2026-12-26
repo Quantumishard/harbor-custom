@@ -1,6 +1,13 @@
-export function HarborMark({ className }: { className?: string }) {
+/** `bootDock` marks the chrome's own logo as the place the launch animation docks into. */
+export function HarborMark({ className, bootDock }: { className?: string; bootDock?: boolean }) {
   return (
-    <svg viewBox="0 0 700 642.88" fill="currentColor" aria-hidden className={className}>
+    <svg
+      viewBox="0 0 700 642.88"
+      fill="currentColor"
+      aria-hidden
+      className={className}
+      data-boot-dock={bootDock ? "mark" : undefined}
+    >
       <g transform="matrix(0.13333333,0,0,-0.13333333,0,642.88)">
         <path d="m 72.0781,1534.27 c 0,0 1127.5819,922.03 1526.9319,2636.89 0,0 463.95,-1274.4 17.61,-2625.15 L 72.0781,1534.27" />
         <path

@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "İçerik üreticisinin sayfası",
   "games.modHub.filesPending": "Proje dosyaları yükleniyor…",
   "games.modHub.picked": "MTS seçimi",
+  "common.refresh": "Yenile",
 };

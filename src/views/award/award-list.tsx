@@ -1,6 +1,7 @@
 import { ArrowUpRight, X } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
-import { useEffect, useMemo, useState } from "react";
+import { memo, startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AWARD_CATALOG } from "@/lib/awards-catalog";
 import { readAwardHistory, type CategoryHistory } from "@/lib/awards-history";
 import { tmdbCompanyIdByName, tmdbPersonIdByName } from "@/lib/providers/tmdb";
@@ -8,6 +9,11 @@ import type { AwardType } from "@/lib/providers/wikidata";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
 import { useT } from "@/lib/i18n";
+import { safeFetch } from "@/lib/safe-fetch";
+
+// A ceremony lists hundreds of winners: show a screenful at once and add the rest in steps
+// that never hold up a click.
+const ROWS_PER_STEP = 40;
 
 export function AwardList({ awardType, tint }: { awardType: AwardType; tint: string }) {
   const t = useT();
@@ -18,10 +24,13 @@ export function AwardList({ awardType, tint }: { awardType: AwardType; tint: str
   );
   const [decade, setDecade] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const search = useDeferredValue(query);
+  const [shown, setShown] = useState(ROWS_PER_STEP);
 
   useEffect(() => {
     setDecade(null);
     setQuery("");
+    setShown(ROWS_PER_STEP);
   }, [awardType]);
 
   const decades = useMemo(() => {
@@ -31,7 +40,7 @@ export function AwardList({ awardType, tint }: { awardType: AwardType; tint: str
   }, [history]);
 
   const filteredHistory = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = search.trim().toLowerCase();
     return history
       .map((group) => ({
         ...group,
@@ -47,7 +56,17 @@ export function AwardList({ awardType, tint }: { awardType: AwardType; tint: str
         }),
       }))
       .filter((g) => g.entries.length > 0);
-  }, [history, decade, query]);
+  }, [history, decade, search]);
+
+  const total = filteredHistory.reduce((sum, group) => sum + group.entries.length, 0);
+  useEffect(() => {
+    if (shown >= total) return;
+    const next = setTimeout(
+      () => startTransition(() => setShown((count) => count + ROWS_PER_STEP)),
+      16,
+    );
+    return () => clearTimeout(next);
+  }, [shown, total]);
 
   const filtered = decade !== null || query.trim().length > 0;
   const noResults = filtered && filteredHistory.length === 0;
@@ -88,9 +107,19 @@ export function AwardList({ awardType, tint }: { awardType: AwardType; tint: str
         </p>
       )}
 
-      {filteredHistory.map((group) => (
-        <CategorySection key={group.category.key} group={group} tint={tint} />
-      ))}
+      {filteredHistory.map((group, i) => {
+        const before = filteredHistory
+          .slice(0, i)
+          .reduce((sum, earlier) => sum + earlier.entries.length, 0);
+        return before < shown ? (
+          <CategorySection
+            key={group.category.key}
+            group={group}
+            tint={tint}
+            limit={shown - before}
+          />
+        ) : null;
+      })}
     </div>
   );
 }
@@ -173,13 +202,22 @@ function DecadePill({
         active ? "text-canvas" : "text-ink-muted hover:bg-canvas/60 hover:text-ink"
       }`}
       style={active ? { backgroundColor: tint } : undefined}
+      {...chosen(active)}
     >
       {label}
     </button>
   );
 }
 
-function CategorySection({ group, tint }: { group: CategoryHistory; tint: string }) {
+function CategorySection({
+  group,
+  tint,
+  limit,
+}: {
+  group: CategoryHistory;
+  tint: string;
+  limit: number;
+}) {
   const t = useT();
   const preferTv = TV_CATEGORY_RX.test(group.category.name);
   return (
@@ -195,7 +233,7 @@ function CategorySection({ group, tint }: { group: CategoryHistory; tint: string
         </span>
       </div>
       <ol className="flex flex-col">
-        {group.entries.map((e, i) => (
+        {group.entries.slice(0, limit).map((e, i) => (
           <WinnerRow
             key={`${e.year}-${e.workTitle}-${i}`}
             entry={e}
@@ -208,7 +246,7 @@ function CategorySection({ group, tint }: { group: CategoryHistory; tint: string
   );
 }
 
-function WinnerRow({
+const WinnerRow = memo(function WinnerRow({
   entry,
   tint,
   preferTv,
@@ -276,7 +314,7 @@ function WinnerRow({
   const workClickable = !!settings.tmdbKey || !!entry.imdb;
 
   return (
-    <li className="grid grid-cols-[80px_1fr_auto] items-baseline gap-x-6 border-b border-edge-soft/55 py-4">
+    <li className="grid [contain-intrinsic-size:auto_76px] [content-visibility:auto] grid-cols-[80px_1fr_auto] items-baseline gap-x-6 border-b border-edge-soft/55 py-4">
       <span className="font-mono text-[15px] font-semibold tabular-nums" style={{ color: tint }}>
         {entry.year}
       </span>
@@ -339,7 +377,7 @@ function WinnerRow({
       )}
     </li>
   );
-}
+});
 
 const TV_CATEGORY_RX =
   /series|television|\btv\b|daytime|talk|host|reality|variety|game show|soap|drama series|comedy series|limited series|miniseries|anthology/i;
@@ -375,7 +413,7 @@ async function searchType(
 ): Promise<Array<{ id: number; title: string; year: number | null }>> {
   const params = new URLSearchParams({ api_key: key, query: title, include_adult: "false" });
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
+    const res = await safeFetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
     if (!res.ok) return [];
     const data: { results?: Array<Record<string, unknown>> } = await res.json();
     return (data.results ?? [])

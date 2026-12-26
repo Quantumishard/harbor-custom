@@ -1,14 +1,7 @@
 import type { Meta } from "@/lib/cinemeta";
 import type { AnilistMedia, AnilistMediaEntry } from "./types";
 import { recordAnilistMalAlias } from "@/lib/anime-cw-ids";
-
-function stripHtml(s: string): string {
-  return s
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+import { htmlToText } from "@/lib/html-text";
 
 export function anilistMediaToMeta(m: AnilistMedia): Meta | null {
   // AniList already returned both IDs. Cache their equivalence locally so
@@ -23,7 +16,7 @@ export function anilistMediaToMeta(m: AnilistMedia): Meta | null {
     name,
     poster: m.coverImage.large ?? m.coverImage.extraLarge ?? undefined,
     background: m.bannerImage ?? undefined,
-    description: m.description ? stripHtml(m.description) : undefined,
+    description: m.description ? htmlToText(m.description).replace(/\s+/g, " ") : undefined,
     releaseInfo: m.seasonYear != null ? String(m.seasonYear) : undefined,
     imdbRating: m.averageScore != null ? (m.averageScore / 10).toFixed(1) : undefined,
     country: m.countryOfOrigin ?? undefined,

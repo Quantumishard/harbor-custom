@@ -1,8 +1,11 @@
+import { isAndroid } from "@/lib/platform";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { Camera, FolderOpen, Repeat, X } from "lucide-react";
+import { Camera, FolderOpen, Loader2, Repeat, X } from "lucide-react";
 import type { AbLoopState } from "@/views/player/hooks/use-ab-loop";
 import type { FrameGrabToast } from "@/views/player/hooks/use-frame-grab";
 import { useT } from "@/lib/i18n";
+import { effectiveBinding, formatBindingForDisplay, isBindingSet } from "@/lib/hotkeys";
+import { useSettings } from "@/lib/settings";
 
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -38,6 +41,11 @@ export function QuickTools({
 
 function AbLoopChip({ ab, visible }: { ab: AbLoopState; visible: boolean }) {
   const t = useT();
+  const { settings } = useSettings();
+  const nextKey = effectiveBinding(
+    ab.a == null ? "playerLoopStart" : "playerLoopEnd",
+    settings.hotkeys ?? {},
+  );
   return (
     <div
       className={`pointer-events-none absolute start-7 top-24 z-30 transition-all duration-200 ease-out ${
@@ -51,9 +59,9 @@ function AbLoopChip({ ab, visible }: { ab: AbLoopState; visible: boolean }) {
           <span className="mx-1 text-white/40">→</span>
           {ab.b != null ? formatTime(ab.b) : "—"}
         </span>
-        {!ab.active && (
+        {!ab.active && isBindingSet(nextKey) && (
           <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-white/70">
-            {ab.a == null ? "⇧ I" : "⇧ O"}
+            {formatBindingForDisplay(nextKey)}
           </span>
         )}
         <button
@@ -77,15 +85,21 @@ function FrameToast({ toast }: { toast: FrameGrabToast }) {
       className="pointer-events-none absolute left-1/2 top-24 z-40 -translate-x-1/2 animate-[harbor-fade-in_200ms_ease-out]"
     >
       <div
-        className={`pointer-events-auto flex items-center gap-2.5 rounded-full border py-2 ps-4 pe-2 text-[12.5px] font-medium backdrop-blur-md ${
-          toast.kind === "ok"
-            ? "border-white/20 bg-black/80 text-white"
-            : "border-danger/40 bg-danger/15 text-danger"
+        className={`pointer-events-auto flex items-center gap-2.5 rounded-full border py-2 ps-4 text-[12.5px] font-medium backdrop-blur-md ${
+          !isAndroid() && toast.kind === "ok" && toast.path ? "pe-2" : "pe-4"
+        } ${
+          toast.kind === "error"
+            ? "border-danger/40 bg-danger/15 text-danger"
+            : "border-white/20 bg-black/80 text-white"
         }`}
       >
-        <Camera size={13} strokeWidth={2.2} className="shrink-0" />
+        {toast.kind === "busy" ? (
+          <Loader2 size={13} strokeWidth={2.4} className="shrink-0 animate-spin text-white/80" />
+        ) : (
+          <Camera size={13} strokeWidth={2.2} className="shrink-0" />
+        )}
         <span className="whitespace-nowrap">{toast.text}</span>
-        {toast.kind === "ok" && toast.path && (
+        {!isAndroid() && toast.kind === "ok" && toast.path && (
           <button
             type="button"
             onClick={() => void revealItemInDir(toast.path as string)}

@@ -19,8 +19,10 @@ for (const base of [
           writes.push(item);
           return true;
         },
+        sendOlder: async () => true,
       },
       "@/lib/stremio-item-lock": { withItemLock: (_id, work) => work() },
+      "@/lib/stremio-unsent-marks": { noteUnsent: () => ({ sent() {} }) },
       "./active-profile-id": { isNuvioProviderActive: () => false },
     };
     const code = ts.transpileModule(

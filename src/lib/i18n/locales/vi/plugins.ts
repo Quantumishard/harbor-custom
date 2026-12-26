@@ -30,7 +30,6 @@ const plugins: Record<string, string> = {
   "Add a repository": "Thêm kho lưu trữ",
   "Movies and series": "Phim và phim bộ",
   Script: "Tập lệnh",
-  Verified: "Đã xác minh",
   "v{version} available": "Có v{version}",
   "Paused after {n} failures. Turn it back on to try again.":
     "Tạm dừng sau {n} lần lỗi. Bật lại để thử lần nữa.",

@@ -1,8 +1,6 @@
 const appFill: Record<string, string> = {
   "Only turn this off if you already have a metadata addon installed, such as AIOMetadata or AIOStreams. Without one, titles and collections can open completely blank. Cinemeta can go stale and show released episodes as TBA, which is the reason to replace it.":
     "S\u00f3 desative se j\u00e1 tiver um addon de metadados instalado, como AIOMetadata ou AIOStreams. Sem um, os t\u00edtulos e cole\u00e7\u00f5es podem abrir completamente vazios. O Cinemeta pode ficar desatualizado e mostrar epis\u00f3dios j\u00e1 lan\u00e7ados como TBA, que \u00e9 a raz\u00e3o para o substituir.",
-  "No metadata addon detected. Harbor is falling back to Cinemeta so titles still load, but turn this back on unless you are installing one.":
-    "Nenhum addon de metadados detetado. O Harbor est\u00e1 a recorrer ao Cinemeta para que os t\u00edtulos continuem a carregar, mas volte a ativar isto a menos que v\u00e1 instalar um.",
   "Checking sources and audio": "Verificando fontes e áudio",
   "Downloading speech model {pct}%": "Baixando modelo de voz {pct}%",
   "Downloading speech model": "Baixando modelo de voz",
@@ -12,7 +10,6 @@ const appFill: Record<string, string> = {
   "Subtitles may be off": "As legendas podem estar dessincronizadas",
   "Different subtitle version": "Versão de legenda diferente",
   "Couldn't auto-sync": "Não foi possível sincronizar automaticamente",
-  Thanks: "Obrigado",
   "Not right?": "Não está certo?",
   "Sync manually": "Sincronizar manualmente",
   "Adjusted timing by": "Tempo ajustado em",
@@ -46,7 +43,6 @@ const appFill: Record<string, string> = {
   "Apply it, then nudge if it's off.": "Aplique e ajuste levemente se estiver fora de sincronia.",
   "All episodes & details": "Todos os episódios e detalhes",
   "Full details": "Detalhes completos",
-  Queued: "Na fila",
   "Add a TMDB key in Settings to see the cast, crew and recommendations for every title.":
     "Adicione uma chave do TMDB em Configurações para ver o elenco, a equipe e as recomendações de cada título.",
   "Current show": "Série atual",
@@ -67,7 +63,6 @@ const appFill: Record<string, string> = {
   "Know More": "Saiba mais",
   "Maybe later": "Talvez depois",
   "More options": "Mais opções",
-  Both: "Ambos",
   Format: "Formato",
   "{n} uncached hidden": "{n} sem cache ocultos",
   "Show flagged": "Mostrar sinalizados",
@@ -76,16 +71,10 @@ const appFill: Record<string, string> = {
   "Couldn't line up these subtitles automatically.":
     "Não foi possível sincronizar estas legendas automaticamente.",
   "No episodes found.": "Nenhum episódio encontrado.",
-  "Remove from queue": "Remover da fila",
-  "Add to queue": "Adicionar à fila",
-  "In your queue": "Na sua fila",
   "Exit this video?": "Sair deste vídeo?",
   "You'll leave the player and open the full details page.":
     "Você sairá do player e abrirá a página de detalhes completa.",
-  Exit: "Sair",
   "No titles match these filters.": "Nenhum título corresponde a estes filtros.",
-  Refine: "Refinar",
-  Born: "Nascimento",
   "Read more": "Ler mais",
   "No details available for this person.": "Nenhum detalhe disponível para esta pessoa.",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
@@ -100,7 +89,6 @@ const appFill: Record<string, string> = {
   "Trending shows": "Séries em alta",
   "Find a movie, show, or person and jump straight to it without leaving the player.":
     "Encontre um filme, série ou pessoa e vá direto até ele sem sair do player.",
-  Searching: "Buscando",
   "No results found.": "Nenhum resultado encontrado.",
   "Create new list": "Criar nova lista",
   "Added to new list": "Adicionado à nova lista",
@@ -138,8 +126,6 @@ const appFill: Record<string, string> = {
   "Open manga": "Abrir mangá",
   "Removed from My List": "Removido da Minha Lista",
   "Added to My List": "Adicionado à Minha Lista",
-  'Added to "{name}"': 'Adicionado a "{name}"',
-  'Removed from "{name}"': 'Removido de "{name}"',
   "Add to my list": "Adicionar à minha lista",
   "My List": "Minha Lista",
   "Select a subtitle track to sync": "Selecione uma faixa de legenda para sincronizar",
@@ -151,15 +137,12 @@ const appFill: Record<string, string> = {
     "Nenhuma legenda encontrada. Tente outro título acima ou ajuste a temporada e o episódio.",
   "Searching titles…": "Buscando títulos…",
   "Back to what's playing": "Voltar ao que está em reprodução",
-  Season: "Temporada",
-  Ep: "Ep",
   "Set as default speed": "Definir como velocidade padrão",
   "Back to results": "Voltar aos resultados",
   "TMDB is temporarily unavailable, so these results may be incomplete.":
     "O TMDB está temporariamente indisponível, então estes resultados podem estar incompletos.",
   "TMDB is temporarily unavailable. Try your search again shortly.":
     "O TMDB está temporariamente indisponível. Tente sua busca novamente em breve.",
-  'No matches for "{query}"': 'Nenhum resultado para "{query}"',
   'Try a different spelling, a person\'s name, a year like "1972", or a genre like "Horror".':
     'Tente uma grafia diferente, o nome de uma pessoa, um ano como "1972" ou um gênero como "Terror".',
   "Transfer to another profile": "Transferir para outro perfil",
@@ -172,17 +155,12 @@ const appFill: Record<string, string> = {
   "New seasons": "Novas temporadas",
   "When a new season premieres": "Quando uma nova temporada estrear",
   "Remind me about": "Lembrar-me sobre",
-  Tone: "Tom",
   "Set reminder": "Definir lembrete",
   "Harbor checks a few times a day while it's open and lets you know here.":
     "O Harbor verifica algumas vezes ao dia enquanto está aberto e avisa você aqui.",
   "Reminder on": "Lembrete ativado",
   "Remind me": "Lembrar-me",
   "Edit reminder": "Editar lembrete",
-  Chime: "Sino",
-  Pulse: "Pulso",
-  Silent: "Silencioso",
-  Reminders: "Lembretes",
   "No reminders yet. Use the clock on a show's page to get told about new episodes and seasons.":
     "Ainda não há lembretes. Use o relógio na página de uma série para ser avisado sobre novos episódios e temporadas.",
   "Remove reminder": "Remover lembrete",
@@ -195,7 +173,6 @@ const appFill: Record<string, string> = {
   "Add your OpenRouter API key in Settings, AI search to use this model.":
     "Adicione sua chave de API do OpenRouter em Configurações, Busca por IA para usar este modelo.",
   "Reading your search": "Lendo sua busca",
-  'Looking for "{q}"': 'Procurando "{q}"',
   "Scanning the catalog": "Varrendo o catálogo",
   "Cross-referencing titles and episodes": "Cruzando títulos e episódios",
   "Checking plots, cast, and scenes": "Verificando enredos, elenco e cenas",
@@ -205,7 +182,6 @@ const appFill: Record<string, string> = {
   "Almost there": "Quase lá",
   "Searches when you stop typing": "Pesquisa quando você para de digitar",
   "to search now": "para pesquisar agora",
-  Franchise: "Franquia",
   "Couldn't load this collection right now.": "Não foi possível carregar esta coleção agora.",
   "Weekend watchlist": "Lista do fim de semana",
   "You have reached {max} lists. Remove one to make room.":
@@ -242,7 +218,6 @@ const appFill: Record<string, string> = {
   "Choose 1 of 3": "Escolha 1 de 3",
   "End voyage": "Encerrar viagem",
   "Show me 3 others": "Mostrar outros 3",
-  "Your queue": "Sua fila",
   of: "de",
   "Voyage complete": "Viagem concluída",
   "You saw the whole run through.": "Você assistiu à sequência inteira.",
@@ -252,7 +227,6 @@ const appFill: Record<string, string> = {
   "You've sailed these waters dry.": "Você já navegou por todas estas águas.",
   "Wrap up here": "Encerrar por aqui",
   "Browse groups": "Explorar grupos",
-  Activity: "Atividade",
   "Row card style": "Estilo dos cards das fileiras",
   "TV uses wide rounded cards with the logo on the art, like a TV home screen. Poster is the classic grid.":
     "TV usa cards largos e arredondados com a logo sobre a arte, como a tela inicial de uma TV. Pôster é a grade clássica.",
@@ -303,7 +277,6 @@ const appFill: Record<string, string> = {
   "Public group": "Grupo público",
   "Your groups": "Seus grupos",
   "Discover more": "Descobrir mais",
-  Results: "Resultados",
   "Create a group": "Criar um grupo",
   "Search groups by name or tag": "Buscar grupos por nome ou tag",
   "Find people who watch what you watch. Join a group to share lists, post, and watch together.":
@@ -318,10 +291,7 @@ const appFill: Record<string, string> = {
   "created {when}": "criado {when}",
   "It may be invite only, or it no longer exists.":
     "Pode ser somente por convite, ou não existe mais.",
-  Posts: "Publicações",
   Announcement: "Comunicado",
-  Pin: "Fixar",
-  Someone: "Alguém",
   "Could not post.": "Não foi possível publicar.",
   "Share something with {group}": "Compartilhe algo com {group}",
   "Start the conversation": "Comece a conversa",
@@ -335,8 +305,6 @@ const appFill: Record<string, string> = {
     "Não foi possível carregar o feed deste grupo. Tente novamente em instantes.",
   "Invite a member": "Convidar um membro",
   "Add someone by their handle": "Adicione alguém pelo identificador",
-  Tags: "Tags",
-  Created: "Criado",
   "Who can join": "Quem pode entrar",
   "What is this group about?": "Sobre o que é este grupo?",
   "This group has not written a description yet.": "Este grupo ainda não escreveu uma descrição.",
@@ -419,14 +387,12 @@ const appFill: Record<string, string> = {
   "List renamed": "Lista renomeada",
   "View my profile": "Ver meu perfil",
   "Manage profiles": "Gerenciar perfis",
-  Reload: "Recarregar",
   "Quit Harbor": "Sair do Harbor",
   View: "Exibir",
   "Toggle Fullscreen": "Alternar tela cheia",
   "Zoom In": "Ampliar",
   "Zoom Out": "Reduzir",
   "Reset Zoom": "Redefinir zoom",
-  Manga: "Mangá",
   "Check for Updates": "Verificar atualizações",
   "Report a Bug": "Relatar um problema",
   "Set status": "Definir status",
@@ -440,12 +406,9 @@ const appFill: Record<string, string> = {
   "More episodes": "Mais episódios",
   "Playback pauses when the timer runs out. Works for movies too: one movie counts as one episode.":
     "A reprodução é pausada quando o temporizador termina. Funciona também para filmes: um filme conta como um episódio.",
-  Characters: "Personagens",
   "Characters · {n}": "Personagens · {n}",
   "Related Anime": "Animes relacionados",
   "Sequels & Prequels": "Sequências e prequelas",
-  Adaptations: "Adaptações",
-  Statistics: "Estatísticas",
   "Deletes every episode cached for this source": "Exclui todos os episódios em cache desta fonte",
   "Delete all": "Excluir tudo",
   "Remove cached source (all episodes)": "Remover fonte em cache (todos os episódios)",
@@ -464,7 +427,6 @@ const appFill: Record<string, string> = {
   "Logo reset to default": "Logotipo restaurado para o padrão",
   "Poster reset to default": "Pôster restaurado para o padrão",
   "hours watched": "horas assistidas",
-  plays: "reproduções",
   "Estimated from your local history. Connect Trakt or Simkl for the full picture.":
     "Estimado a partir do seu histórico local. Conecte o Trakt ou o Simkl para ter o panorama completo.",
   "What you watched": "O que você assistiu",
@@ -473,16 +435,12 @@ const appFill: Record<string, string> = {
   "Longest binge": "Maratona mais longa",
   "{n} in a day": "{n} em um dia",
   "Where it started": "Onde tudo começou",
-  Highlights: "Destaques",
   "Top genres": "Principais gêneros",
   "Your watch year": "Seu ano assistindo",
   "Nothing to show yet": "Nada para mostrar ainda",
   "Connect Trakt or Simkl, or start watching, and your stats will build themselves.":
     "Conecte o Trakt ou o Simkl, ou comece a assistir, e suas estatísticas se formarão sozinhas.",
-  'No movies match "{query}".': 'Nenhum filme corresponde a "{query}".',
-  'No shows match "{query}".': 'Nenhuma série corresponde a "{query}".',
   "Backdrop reset to default": "Plano de fundo redefinido para o padrão",
-  'No episodes match "{q}"': 'Nenhum episódio corresponde a "{q}"',
   "Ask AI to find an episode by vibe": "Peça à IA para encontrar um episódio pelo clima",
   "Recalling the season": "Relembrando a temporada",
   "Matching moments": "Combinando momentos",
@@ -493,12 +451,9 @@ const appFill: Record<string, string> = {
   "Ask AI": "Perguntar à IA",
   "Find episodes by describing them": "Encontre episódios descrevendo-os",
   "Search episodes across all seasons": "Buscar episódios em todas as temporadas",
-  Ongoing: "Em andamento",
   "Hide hidden episodes": "Ocultar episódios ocultos",
   "Show hidden episodes": "Mostrar episódios ocultos",
-  Trailer: "Trailer",
   "Average time": "Tempo médio",
-  Airing: "Em exibição",
   "No catalogs match your search.": "Nenhum catálogo corresponde à sua pesquisa.",
   "You've hidden the one catalog that matched.": "Você ocultou o único catálogo que correspondia.",
   "You've hidden every catalog that matched.": "Você ocultou todos os catálogos que correspondiam.",
@@ -523,7 +478,6 @@ const appFill: Record<string, string> = {
   "Extension repositories": "Repositórios de extensões",
   "Action failed": "A ação falhou",
   "update available": "atualização disponível",
-  obsolete: "obsoleto",
   "Update {name}": "Atualizar {name}",
   "Refresh extensions": "Recarregar extensões",
   "Search extensions": "Pesquisar extensões",
@@ -532,7 +486,6 @@ const appFill: Record<string, string> = {
   "No extensions match your search": "Nenhuma extensão corresponde à sua pesquisa",
   "This server lists no extensions": "Este servidor não lista nenhuma extensão",
   "Update available": "Atualização disponível",
-  Available: "Disponível",
   "Wrong username or password": "Usuário ou senha incorretos",
   "No Suwayomi server at this address": "Nenhum servidor Suwayomi neste endereço",
   "This server responded but is not supported": "Este servidor respondeu, mas não é compatível",
@@ -542,22 +495,18 @@ const appFill: Record<string, string> = {
   "This server needs a username and password": "Este servidor requer um usuário e senha",
   "Connected to {name}": "Conectado a {name}",
   "Add server": "Adicionar servidor",
-  authenticated: "autenticado",
   "Connect a Suwayomi server": "Conectar um servidor Suwayomi",
   "Point Harbor at your self-hosted library to browse and install sources":
     "Aponte o Harbor para sua biblioteca auto-hospedada para navegar e instalar fontes",
-  Servers: "Servidores",
   "{n} / {max} lists": "{n} / {max} listas",
   "Create your first list": "Crie sua primeira lista",
   "Group the movies and shows you love. Rewatch shelf, weekend picks, whatever keeps them close.":
     "Agrupe os filmes e séries que você ama. Prateleira para rever, escolhas de fim de semana, o que os mantiver por perto.",
   "Library is everything from Stremio, Trakt, and this device. Watchlist is only titles you haven't watched yet. History is what you've watched. Local is files on your computer.":
     "A Biblioteca é tudo do Stremio, do Trakt e deste dispositivo. A Lista para assistir traz apenas os títulos que você ainda não assistiu. O Histórico é o que você já assistiu. Local são os arquivos no seu computador.",
-  Stats: "Estatísticas",
   "My Lists": "Minhas listas",
   "Heads up: most IPTV providers cap how many streams an account can run at the same time. If other devices or players are using these credentials, close them and try again.":
     "Atenção: a maioria dos provedores de IPTV limita quantas transmissões uma conta pode executar ao mesmo tempo. Se outros dispositivos ou reprodutores estiverem usando estas credenciais, feche-os e tente novamente.",
-  'Remove playlist "{name}"?': 'Remover a playlist "{name}"?',
   'Deleted "{name}"': '"{name}" excluído',
   "Delete this list?": "Excluir esta lista?",
   '"{name}" and everything in it will be removed. This cannot be undone.':
@@ -576,7 +525,6 @@ const appFill: Record<string, string> = {
   "Remove this folder and its {n} items? Files on your disk are not deleted.":
     "Remover esta pasta e seus {n} itens? Os arquivos no seu disco não são excluídos.",
   "Removed folder from your library": "Pasta removida da sua biblioteca",
-  Folders: "Pastas",
   "Remove from MyAnimeList": "Remover do MyAnimeList",
   "Loading your MyAnimeList…": "Carregando seu MyAnimeList…",
   "Couldn't reach MyAnimeList. Try refreshing.":
@@ -590,9 +538,7 @@ const appFill: Record<string, string> = {
   "Harbor account": "Conta Harbor",
   "Your handle across Harbor, and your verified status.":
     "Seu nome de usuário em todo o Harbor e seu status de verificação.",
-  Titles: "Títulos",
   "No titles found in this collection.": "Nenhum título encontrado nesta coleção.",
-  ID: "ID",
   "Trending on {site}": "Em alta em {site}",
   "Top rated on {site}": "Mais bem avaliados em {site}",
   "Two columns": "Duas colunas",
@@ -646,7 +592,6 @@ const appFill: Record<string, string> = {
   "Finding subtitles…": "Procurando legendas…",
   "No streams match": "Nenhum stream corresponde",
   "Showing all sources.": "Mostrando todas as fontes.",
-  Preferring: "Preferindo",
   "Fix a section": "Corrigir uma seção",
   "{n} section fixes. Reset all": "{n} correções de seção. Redefinir tudo",
   "For reliable HDR on this display, switch to True HDR, separate window in Settings.":
@@ -666,7 +611,6 @@ const appFill: Record<string, string> = {
   "Feature a theme": "Destacar um tema",
   "Could not load your themes": "Não foi possível carregar seus temas",
   "No approved themes yet": "Nenhum tema aprovado ainda",
-  downloads: "downloads",
   "Because you watched": "Porque você assistiu",
   "Keep going in the manga behind the anime you've been watching":
     "Continue no mangá que deu origem ao anime que você anda assistindo",
@@ -678,7 +622,6 @@ const appFill: Record<string, string> = {
     "Abra este link em um celular na mesma rede Wi-Fi para virar páginas, dar zoom e escolher capítulos com gestos. Mantenha este leitor aberto.",
   "Couldn't detect your Wi-Fi address. Connect this computer to Wi-Fi, or find the phone remote link under Settings, Playback.":
     "Não foi possível detectar seu endereço Wi-Fi. Conecte este computador ao Wi-Fi ou encontre o link do controle remoto do celular em Configurações, Reprodução.",
-  Horizontal: "Horizontal",
   "Chapter finished": "Capítulo concluído",
   "Hidden sections": "Seções ocultas",
   "This is a Mangayomi repo, but its sources use Dart or are not manga, so Harbor can't import them.":
@@ -706,20 +649,15 @@ const appFill: Record<string, string> = {
   "Search {name}": "Pesquisar em {name}",
   Latest: "Mais recentes",
   "Could not load results": "Não foi possível carregar os resultados",
-  Tune: "Ajustar",
-  Filter: "Filtrar",
   "No people found": "Nenhuma pessoa encontrada",
   "Show filters": "Mostrar filtros",
   "No filters yet": "Nenhum filtro ainda",
   "Nothing yet": "Nada ainda",
-  result: "resultado",
-  results: "resultados",
   "Pin the catalogs you want up top, hide the ones you never open, and reorder your pinned rails. Your browse view updates instantly.":
     "Fixe os catálogos que você quer no topo, oculte os que você nunca abre e reordene suas faixas fixadas. Sua tela de navegação é atualizada instantaneamente.",
   "Pinned to top": "Fixado no topo",
   "Show this catalog": "Mostrar este catálogo",
   "Hide this catalog": "Ocultar este catálogo",
-  Unpin: "Desafixar",
   "Choose what shows, what stays hidden, and what sits up top.":
     "Escolha o que aparece, o que fica oculto e o que fica no topo.",
   "Everything your addons offer, shown as posters. Scroll, search, or filter to what you want.":
@@ -758,7 +696,6 @@ const appFill: Record<string, string> = {
   "Collapse filters": "Recolher filtros",
   "Filter genres": "Filtrar gêneros",
   "Filter countries": "Filtrar países",
-  active: "ativo",
   "No filters": "Sem filtros",
   "Chapter-finished hint": "Dica de capítulo concluído",
   "Turn on controller support to light up your inputs here.":
@@ -767,8 +704,6 @@ const appFill: Record<string, string> = {
     "Conecte um controle: cada toque e movimento do analógico aparece aqui, ao vivo.",
   "Press buttons and move the sticks. This mirrors your controller in real time.":
     "Pressione botões e mova os analógicos. Isto espelha seu controle em tempo real.",
-  Xbox: "Xbox",
-  PlayStation: "PlayStation",
   "Styled (ASS) subs keep their own font, color, and size. Truest to the release, but the size can vary a lot between files.":
     "Legendas estilizadas (ASS) mantêm a própria fonte, cor e tamanho. Mais fiéis ao lançamento, mas o tamanho pode variar muito entre arquivos.",
   "Keep the original look, scaled by your size. It multiplies the built-in size, so different releases can still differ.":
@@ -801,13 +736,8 @@ const appFill: Record<string, string> = {
     "Esta atualização também substitui os reprodutores e as ferramentas que vêm com o Harbor, por isso ela é instalada pelo Harbor Shipyard. O Harbor fecha, o instalador termina e o Harbor abre novamente.",
   "This one installs through Harbor Shipyard, but the update manifest carries no signature for it. Harbor will not run an installer it cannot verify. Download it and run it yourself.":
     "Esta atualização é instalada pelo Harbor Shipyard, mas o manifesto de atualização não traz assinatura para ele. O Harbor não executa um instalador que não consegue verificar. Baixe o instalador e execute você mesmo.",
-  "Download installer": "Baixar o instalador",
-  "Install and reopen": "Instalar e reabrir",
-  "Harbor is closing. Harbor Shipyard will finish and reopen it.":
-    "O Harbor está fechando. O Harbor Shipyard vai terminar e abri-lo novamente.",
   "Harbor Shipyard did not finish updating Harbor. Nothing was changed.":
     "O Harbor Shipyard não terminou de atualizar o Harbor. Nada foi alterado.",
-  Dismiss: "Dispensar",
 };
 
 export default appFill;

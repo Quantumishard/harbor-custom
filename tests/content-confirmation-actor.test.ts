@@ -38,6 +38,7 @@ for (const kind of ["group", "theme"] as const) {
       react: React,
       "react/jsx-runtime": jsxRuntime,
       "lucide-react": icons,
+      "@/components/facts": { Facts: ({ children }) => children },
       "@/lib/i18n": {
         useT: () => (key, values) =>
           key.replace(/\{(\w+)\}/g, (_, name) => String(values?.[name] ?? name)),
@@ -70,6 +71,7 @@ for (const kind of ["group", "theme"] as const) {
       "@/lib/membership-operations": {
         captureMembershipProfile: () => ({ activeId: "fixture", settingsLinked: false }),
         isMembershipProfileCurrent: () => true,
+        isSharedProfileCurrent: () => true,
       },
       "@/lib/theme-auth": { currentAuthor: () => ({ id: actorId, handle: "same-handle" }) },
       "@/lib/social/action-actor": {

@@ -3,6 +3,7 @@ import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import {
   BUFFER_SIZES,
+  BUFFER_SIZE_LABELS,
   bufferProfileFor,
   bufferSizeFor,
   effectiveBufferProfile,
@@ -14,14 +15,6 @@ import { getTotalPhysBytes, subscribeNativeMemory } from "@/lib/native-memory";
 import { Section, Segmented } from "../shared";
 import { SettingRow } from "../kit";
 
-const LABELS: Record<BufferSizeId, string> = {
-  auto: "Auto",
-  small: "Small",
-  medium: "Medium",
-  large: "Large",
-  max: "Maximum",
-};
-
 const DESCRIPTIONS: Record<BufferSizeId, string> = {
   auto: "Sizes the cache from this computer's memory: about 1/16 of RAM, between 256 MB and 1 GB, split 75% ahead and 25% behind. Recommended for most connections.",
   small: "Uses less memory and starts quickly. Best for a stable connection.",
@@ -30,7 +23,7 @@ const DESCRIPTIONS: Record<BufferSizeId, string> = {
   max: "Reads up to thirty minutes ahead. Uses the most memory and may take longer to start.",
 };
 
-export function BufferSizeSection() {
+export function BufferSizeSection({ paired = false }: { paired?: boolean }) {
   const { settings, update } = useSettings();
   const t = useT();
   const value = bufferSizeFor(settings);
@@ -78,13 +71,13 @@ export function BufferSizeSection() {
       <SettingRow
         wide
         label={t("Buffer size")}
-        desc={t(DESCRIPTIONS[value])}
+        desc={paired && value === "auto" ? undefined : t(DESCRIPTIONS[value])}
         warn={
-          profile && capped
+          !paired && profile && capped
             ? t("Capped to {size} to protect memory.", {
                 size: formatBufferMemory(totalBytes),
               })
-            : profile && value === "max"
+            : !paired && profile && value === "max"
               ? t("Holds up to {size} in memory while a video plays.", {
                   size: formatBufferMemory(totalBytes),
                 })
@@ -93,17 +86,18 @@ export function BufferSizeSection() {
       >
         <Segmented
           value={value}
-          options={BUFFER_SIZES.map((id) => ({ value: id, label: LABELS[id] }))}
+          options={BUFFER_SIZES.map((id) => ({ value: id, label: t(BUFFER_SIZE_LABELS[id]) }))}
           onChange={(v) => update({ mpvBufferSize: v })}
         />
       </SettingRow>
-      {stats.map((s) => (
-        <SettingRow key={s.caption} label={s.caption} desc={s.desc}>
-          <span className="text-[15.5px] leading-[22px] tabular-nums text-ink-muted">
-            {s.readout}
-          </span>
-        </SettingRow>
-      ))}
+      {!paired &&
+        stats.map((s) => (
+          <SettingRow key={s.caption} label={s.caption} desc={s.desc}>
+            <span className="text-[15.5px] leading-[22px] tabular-nums text-ink-muted">
+              {s.readout}
+            </span>
+          </SettingRow>
+        ))}
     </Section>
   );
 }

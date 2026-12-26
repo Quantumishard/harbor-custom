@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { servicePosters } from "@/lib/providers/streaming";
+import { recentFailures } from "@/lib/recent-failures";
 import { useSettings, type StreamingService } from "@/lib/settings";
 
 const EMPTY: readonly string[] = [];
@@ -7,6 +8,7 @@ const EMPTY: readonly string[] = [];
 const SETTLE_MS = 180;
 
 const cache = new Map<string, string[]>();
+const failures = recentFailures();
 const inflight = new Map<string, Promise<string[]>>();
 
 // A different key or region is a different result set, so the slot has to carry
@@ -24,13 +26,14 @@ function load(
   const pending = inflight.get(id);
   if (pending) return pending;
   const next = servicePosters(key, service, region)
+    .catch(() => [] as string[])
     .then((list) => {
-      // Only a real answer is cached. Writing [] on a rejection would pin the
-      // band to wash-only for the whole session with no retry and no error.
-      cache.set(id, list);
+      // Only posters are cached. servicePosters gives [] for an outage too, and
+      // keeping that would pin the band to wash-only for the whole session.
+      if (list.length > 0) cache.set(id, list);
+      else failures.add(id);
       return list;
     })
-    .catch(() => [] as string[])
     .finally(() => {
       inflight.delete(id);
     });
@@ -46,7 +49,7 @@ export function useBpServicePosters(service: StreamingService | null): readonly 
   const id = service ? slot(service, key, region) : "";
 
   useEffect(() => {
-    if (!service || !key || cache.has(id)) return;
+    if (!service || !key || cache.has(id) || failures.has(id)) return;
     let alive = true;
     const timer = window.setTimeout(() => {
       void load(id, key, service, region).then(() => {

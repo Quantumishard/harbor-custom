@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { AllAddonsIcon } from "@/components/icons/harbor-glyphs";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import type { AddonRef } from "./use-catalog-list";
 
 function AddonMark({ addon, size = 20 }: { addon: AddonRef; size?: number }) {
@@ -37,14 +38,7 @@ export function AddonFilterSelect({
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
   const selected = addons.find((a) => a.name === value);
 
   return (

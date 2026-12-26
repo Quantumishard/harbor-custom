@@ -1,3 +1,5 @@
+import { usesAndroidMpv } from "@/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
 import {
   Check,
   Download,
@@ -6,6 +8,7 @@ import {
   Loader2,
   Magnet,
   MoreHorizontal,
+  Terminal,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -13,10 +16,11 @@ import { magnetFromHash } from "@/lib/debrid/types";
 import { saveSubtitleToDisk } from "@/lib/subtitles/save-to-disk";
 import type { TrackInfo } from "@/lib/player/bridge";
 import { openUrl } from "@/lib/window";
+import { PlayerMenuKeys } from "./menu-keys";
 import { useT } from "@/lib/i18n";
 import { copyText } from "./copy-link-button";
 import { Tooltip } from "./transport/tooltip";
-import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
 
 type MoreRowSpec = {
   key: string;
@@ -28,6 +32,7 @@ type MoreRowSpec = {
 
 type MoreMenuProps = {
   visible: boolean;
+  onConsole?: () => void;
   streamUrl: string | null;
   infoHash?: string | null;
   selectedSub?: TrackInfo | null;
@@ -36,6 +41,7 @@ type MoreMenuProps = {
 
 export function MoreMenu({
   visible,
+  onConsole,
   streamUrl,
   infoHash,
   selectedSub,
@@ -53,10 +59,7 @@ export function MoreMenu({
   }, [visible]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    return watchOutsideMouseDown(close);
+    return watchMenuDismiss(wrap, () => setOpen(false));
   }, [open]);
 
   const httpUrl = streamUrl && /^https?:\/\//i.test(streamUrl) ? streamUrl : null;
@@ -64,6 +67,18 @@ export function MoreMenu({
   const magnet = infoHash ? magnetFromHash(infoHash) : null;
 
   const rows: MoreRowSpec[] = [];
+  if (onConsole)
+    rows.push({
+      key: "console",
+      label: t("MPV Console & Log"),
+      icon: Terminal,
+      feedback: "none",
+      run: () => {
+        setOpen(false);
+        onConsole();
+        return true;
+      },
+    });
   if (subUrl) {
     rows.push({
       key: "sub",
@@ -89,6 +104,18 @@ export function MoreMenu({
       feedback: "copied",
       run: () => copyText(httpUrl),
     });
+    if (usesAndroidMpv())
+      rows.push({
+        key: "external",
+        icon: ExternalLink,
+        label: t("Open in another player"),
+        feedback: "none",
+        run: () =>
+          invoke("android_system", { request: { action: "external", url: httpUrl } }).then(() => {
+            setOpen(false);
+            return true;
+          }),
+      });
   }
   if (magnet) {
     rows.push({
@@ -117,7 +144,7 @@ export function MoreMenu({
 
   return (
     <div
-      className={`absolute end-4 top-20 z-30 transition-opacity duration-200 ${
+      className={`relative z-30 transition-opacity duration-200 ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
@@ -138,7 +165,12 @@ export function MoreMenu({
           </button>
         </Tooltip>
         {open && (
-          <div className="absolute end-0 top-[calc(100%+10px)] w-64 max-w-[calc(100vw-32px)] overflow-hidden rounded-md bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]">
+          <div
+            role="menu"
+            data-tv-focus-scope
+            className="fixed end-4 top-[max(7rem,env(safe-area-inset-top))] w-64 max-w-[calc(100vw-32px)] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+          >
+            <PlayerMenuKeys onClose={() => setOpen(false)} />
             {rows.map((r) => (
               <MoreRow key={r.key} spec={r} />
             ))}
@@ -185,7 +217,7 @@ function MoreRow({ spec }: { spec: MoreRowSpec }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-start text-[13.5px] text-ink-muted transition-colors hover:bg-canvas/55 hover:text-ink"
+      className="flex h-11 w-full items-center gap-3 rounded-[8px] px-3 text-start text-[13.5px] text-ink-muted transition-colors hover:bg-canvas/55 hover:text-ink"
     >
       <span
         className={`flex h-5 w-5 shrink-0 items-center justify-center ${done ? "text-success" : "text-ink-subtle"}`}

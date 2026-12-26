@@ -8,7 +8,7 @@ import { formatRelativeWatched } from "@/lib/episode-progress";
 import type { KitsuEpisode } from "@/lib/providers/kitsu";
 import { useSettings } from "@/lib/settings";
 import { SPOILER_TEXT_CLASS, SPOILER_THUMB_CLASS, type SpoilerMask } from "@/lib/spoilers";
-import { animeSeasonKey } from "./anime-season-key";
+import { animeSeasonKey, resolveAnimeDetailTarget } from "./anime-season-key";
 import { parseKitsuId } from "@/lib/providers/kitsu";
 import { splitFranchiseDisplaySeason } from "@/lib/streams/anime-identity-core";
 import { useView } from "@/lib/view";
@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 import { FillerBadge, UpcomingBadge } from "../badges";
 import { EpisodeRatingBadge } from "../episode-rating-badge";
 import { EpisodeDownloadButton } from "../episode-download-button";
+import { EpisodeDetailsButton } from "../episode-details-button";
 import { AnimeReviewsButton } from "./anime-reviews-button";
 import { isUpcomingDate } from "../helpers";
 
@@ -25,6 +26,7 @@ function partDisplaySeason(metaId: string, sourceMetaId?: string): number | null
 
 export function AnimeEpisodeRow({
   meta,
+  eagerStill,
   ep,
   progress,
   spoiler,
@@ -34,6 +36,7 @@ export function AnimeEpisodeRow({
   forceUpcoming,
 }: {
   meta: Meta;
+  eagerStill?: boolean;
   ep: KitsuEpisode;
   progress: { ratio: number; watched: boolean; startedAt: number };
   spoiler?: SpoilerMask;
@@ -50,7 +53,7 @@ export function AnimeEpisodeRow({
   forceUpcoming?: boolean;
 }) {
   const t = useT();
-  const { openPicker } = useView();
+  const { openPicker, openEpisodeDetail } = useView();
   const { settings } = useSettings();
   const epMeta = metaForEp ? metaForEp(ep) : meta;
   const watchedAgo = progress.startedAt > 0 ? formatRelativeWatched(progress.startedAt) : "";
@@ -73,9 +76,15 @@ export function AnimeEpisodeRow({
   return (
     <div
       data-ep={ep.number}
+      data-heatmap-season={ep.imdbSeason ?? ep.seasonNumber}
+      data-heatmap-episode={ep.imdbEpisode ?? ep.number}
       data-epid={ep.id}
+      data-episode-list-row
       data-no-card-ring
-      style={{ contentVisibility: "auto", containIntrinsicBlockSize: "auto 113px" }}
+      style={{
+        contentVisibility: "auto",
+        containIntrinsicBlockSize: "auto var(--episode-row-height, 113px)",
+      }}
       onContextMenu={(e) =>
         onContextMenu?.(
           e,
@@ -97,7 +106,7 @@ export function AnimeEpisodeRow({
         }
         className="flex min-w-0 flex-1 gap-6 text-start"
       >
-        <div className="relative w-[200px] shrink-0">
+        <div data-episode-list-still className="relative w-[200px] shrink-0">
           <div
             className={
               spoiler?.thumb ? `overflow-hidden rounded-lg ${SPOILER_THUMB_CLASS}` : undefined
@@ -106,13 +115,18 @@ export function AnimeEpisodeRow({
             <Poster
               src={ep.thumbnail ?? undefined}
               seed={String(ep.id)}
+              episodeNumber={ep.number}
               ratio="landscape"
               className="rounded-lg"
               lazy
+              cardWidth={eagerStill ? 200 : undefined}
               fallbacks={[ep.thumbnailFallback, meta.background]}
             />
           </div>
-          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-canvas/40 opacity-0 transition-opacity group-hover:opacity-100">
+          <div
+            data-episode-list-play
+            className="absolute inset-0 flex items-center justify-center rounded-lg bg-canvas/40 opacity-0 transition-opacity group-hover:opacity-100"
+          >
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-canvas">
               <Play size={18} fill="currentColor" />
             </div>
@@ -154,7 +168,7 @@ export function AnimeEpisodeRow({
                   ? `S${partDisplaySeason(meta.id, ep.sourceMetaId) ?? seasonNumber} · E${episodeNumber}`
                   : `E${episodeNumber}`,
                 ep.absoluteNumber && ep.absoluteNumber !== episodeNumber
-                  ? `Abs E${ep.absoluteNumber}`
+                  ? t("Abs E{n}", { n: ep.absoluteNumber })
                   : null,
                 ep.length ? t("{n} min", { n: ep.length }) : null,
                 formatAirDate(ep.airdate) || null,
@@ -184,6 +198,17 @@ export function AnimeEpisodeRow({
         </div>
       </button>
       <AnimeReviewsButton meta={meta} ep={ep} compact={false} />
+      <EpisodeDetailsButton
+        mobileOnly
+        onClick={() => {
+          const { seriesId, season, episode, seriesMeta, playback } = resolveAnimeDetailTarget(
+            ep,
+            meta,
+            epMeta,
+          );
+          openEpisodeDetail(seriesId, season, episode, seriesMeta, playback);
+        }}
+      />
       <EpisodeDownloadButton meta={epMeta} episode={playEpisode} />
     </div>
   );

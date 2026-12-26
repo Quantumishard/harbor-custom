@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { lruSet } from "@/lib/cache";
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import { rankEpisodes, type CriticismEpisode, type RawEpisode } from "./match";
 
@@ -13,6 +14,7 @@ const CACHE_MAX = 60;
 
 const cache = new Map<string, CriticismEpisode[]>();
 const inflight = new Map<string, Promise<CriticismEpisode[]>>();
+const failures = recentFailures(CACHE_MAX);
 
 export type CriticismQuery = {
   title: string;
@@ -40,13 +42,11 @@ function yearNumber(value: CriticismQuery["year"]): number | null {
 async function readResults(term: string): Promise<RawEpisode[]> {
   const url = `${SEARCH}?media=podcast&entity=podcastEpisode&limit=${LIMIT}&term=${encodeURIComponent(term)}`;
   const response = await safeFetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) return [];
-  const type = (response.headers.get("content-type") ?? "").toLowerCase();
-  if (type.includes("html")) return [];
-  const body = await response.text();
-  if (/^\s*</.test(body)) return [];
-  const parsed = JSON.parse(body) as { resultCount?: unknown; results?: unknown };
-  if (typeof parsed.resultCount !== "number" || !Array.isArray(parsed.results)) return [];
+  if (!response.ok) throw new Error(`podcast search ${response.status}`);
+  const parsed = JSON.parse(await response.text()) as { resultCount?: unknown; results?: unknown };
+  if (typeof parsed.resultCount !== "number" || !Array.isArray(parsed.results)) {
+    throw new Error("podcast search answered something else");
+  }
   return parsed.results as RawEpisode[];
 }
 
@@ -56,22 +56,23 @@ export async function fetchCriticism(query: CriticismQuery): Promise<CriticismEp
   const key = keyFor(query);
   const cached = cache.get(key);
   if (cached) return cached;
+  if (failures.has(key)) return [];
   const running = inflight.get(key);
   if (running) return running;
 
   const promise = (async () => {
-    let episodes: CriticismEpisode[] = [];
     try {
       const results = await readResults(termFor(query));
       const titles = [title];
       const original = query.originalTitle?.trim();
       if (original && original.toLowerCase() !== title.toLowerCase()) titles.push(original);
-      episodes = rankEpisodes(results, titles, yearNumber(query.year), query.directors);
+      const episodes = rankEpisodes(results, titles, yearNumber(query.year), query.directors);
+      lruSet(cache, key, episodes, CACHE_MAX);
+      return episodes;
     } catch {
-      episodes = [];
+      failures.add(key);
+      return [];
     }
-    lruSet(cache, key, episodes, CACHE_MAX);
-    return episodes;
   })().finally(() => {
     inflight.delete(key);
   });

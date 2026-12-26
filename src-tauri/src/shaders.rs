@@ -67,6 +67,34 @@ const PACKS: &[Pack] = &[
             ("nnedi3-nns32-win8x4.hook", "nnedi3-nns32-win8x4.hook"),
             ("nnedi3-nns64-win8x4.hook", "nnedi3-nns64-win8x4.hook"),
             ("nnedi3-nns128-win8x4.hook", "nnedi3-nns128-win8x4.hook"),
+            ("nnedi3-nns256-win8x4.hook", "nnedi3-nns256-win8x4.hook"),
+        ],
+    },
+    Pack {
+        id: "ssimdownscaler",
+        bases: &["https://gist.githubusercontent.com/igv/36508af3ffc84410fe39761d6969be10/raw"],
+        files: &[("SSimDownscaler.glsl", "SSimDownscaler.glsl")],
+    },
+    // Smart picture's tuned files, from the build it follows. The commit of its v5.6
+    // pins them (a tag can be moved): a sharpen retuned under the same name would
+    // change the picture unasked.
+    Pack {
+        id: "anime-build",
+        bases: &["https://raw.githubusercontent.com/Chinna95P/mpv-anime-build/dfaf7df1305ae881232302ac012efb24db0aa324/shaders"],
+        files: &[
+            ("FSRCNNX_x2_8-0-4-1_LineArt.glsl", "FSRCNNX_x2_8-0-4-1_LineArt.glsl"),
+            ("adaptive-sharpen-anime-SD.glsl", "adaptive-sharpen-anime-SD.glsl"),
+            ("adaptive-sharpen-anime-720p.glsl", "adaptive-sharpen-anime-720p.glsl"),
+            ("adaptive-sharpen-anime-1080p.glsl", "adaptive-sharpen-anime-1080p.glsl"),
+            ("adaptive-sharpen-anime-4K.glsl", "adaptive-sharpen-anime-4K.glsl"),
+            ("adaptive-sharpen-modern-SD.glsl", "adaptive-sharpen-modern-SD.glsl"),
+            ("adaptive-sharpen-modern-HD.glsl", "adaptive-sharpen-modern-HD.glsl"),
+            ("adaptive-sharpen-modern-1080p.glsl", "adaptive-sharpen-modern-1080p.glsl"),
+            ("adaptive-sharpen-modern-4K.glsl", "adaptive-sharpen-modern-4K.glsl"),
+            ("Anime-Line-Thinner-SD.glsl", "Anime-Line-Thinner-SD.glsl"),
+            ("Anime-Line-Thinner-HD.glsl", "Anime-Line-Thinner-HD.glsl"),
+            ("Anime-Line-Thinner-FHD.glsl", "Anime-Line-Thinner-FHD.glsl"),
+            ("Anime-Line-Thinner-4K.glsl", "Anime-Line-Thinner-4K.glsl"),
         ],
     },
     Pack {

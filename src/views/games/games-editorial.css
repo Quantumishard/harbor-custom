@@ -519,6 +519,9 @@
   opacity: 0;
   transform: translateY(18px);
 }
+[data-game-reveal]:not([data-revealed="true"]) .games-skeleton {
+  animation-play-state: paused;
+}
 [data-game-reveal][data-revealed="true"] {
   opacity: 1;
   transform: none;

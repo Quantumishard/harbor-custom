@@ -1,3 +1,5 @@
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { BookOpen, Info } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import type { MangaSummary } from "@/lib/manga/model";
@@ -21,11 +23,11 @@ export function MangaRow({ items, onClose }: { items: MangaSummary[]; onClose: (
         <BookOpen size={11} strokeWidth={2.2} />
         {t("Manga")}
       </h3>
-      <div className="grid min-w-0 gap-1">
+      <ResultList className="grid min-w-0 gap-1">
         {items.slice(0, 8).map((m) => (
           <MangaRowItem key={m.id} manga={m} onOpen={open} />
         ))}
-      </div>
+      </ResultList>
     </section>
   );
 }
@@ -63,6 +65,7 @@ function MangaRowItem({
       <span className="flex h-[96px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
         {manga.cover ? (
           <CoverImg
+            as={PacedImage}
             src={manga.cover}
             alt=""
             loading="lazy"

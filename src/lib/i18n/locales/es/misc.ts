@@ -134,7 +134,6 @@ const misc: Record<string, string> = {
   "Delete current": "Eliminar actual",
   Deselect: "Deseleccionar",
   Disabled: "Desactivado",
-  Discover: "Descubrir",
   Documentary: "Documental",
   Documentation: "Documentación",
   "Does Harbor {version} feel better or worse than the version you had before?":
@@ -181,8 +180,8 @@ const misc: Record<string, string> = {
   France: "Francia",
   "Free key unlocks Trending, In Theaters, and per-service catalogs. 60 seconds.":
     "La clave gratis desbloquea Tendencias, En cines y los catálogos de cada servicio. Toma 60 segundos.",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Registro gratis de dos minutos. Desbloquea Tendencias, Ahora en cines, Mejor valorados y los catálogos de cada servicio de streaming (Netflix, Disney+, Hulu, …). Tu clave permanece en esta computadora.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Registro gratis de dos minutos. Desbloquea Tendencias, Ahora en cines, Mejor valorados y los catálogos de cada servicio de streaming (Netflix, Disney+, Hulu, …).",
   French: "Francés",
   Full: "Completo",
   FX: "FX",
@@ -278,7 +277,7 @@ const misc: Record<string, string> = {
   "No program info": "No hay información del programa",
   "No source returned a stream": "Ningún proveedor devolvió una fuente",
   "No streaming sources yet": "Aún no hay fuentes de streaming",
-  "No telemetry, no servers, no bundled keys.": "Sin telemetría, servidores ni claves incluidas.",
+  "You choose your sources. No bundled keys.": "Tú eliges tus fuentes. Sin claves incluidas.",
   "No threads for this title yet.": "Aún no hay hilos sobre este título.",
   "None yet": "Aún no hay ninguno",
   Norwegian: "Noruego",
@@ -333,7 +332,6 @@ const misc: Record<string, string> = {
   Reading: "Leyendo",
   "Recent searches": "Búsquedas recientes",
   Reconfigure: "Reconfigurar",
-  Recording: "Grabando",
   "Remember me": "Recordarme",
   Remove: "Quitar",
   "Remove from Continue Watching": "Quitar de Seguir viendo",
@@ -523,7 +521,6 @@ const misc: Record<string, string> = {
   "update.ready": "Actualización lista para instalar",
   "update.restartAuto": "Harbor se reiniciará automáticamente.",
   "update.tryAgain": "Intentar de nuevo",
-  Updated: "Actualizado",
   Updating: "Actualizando",
   Venice: "Venice",
   Version: "Versión",

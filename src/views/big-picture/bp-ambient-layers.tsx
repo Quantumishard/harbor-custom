@@ -1,4 +1,8 @@
-import { memo, useEffect, useState, type RefObject } from "react";
+import { CssGradientLayer, CssGradientStack, gradientCache } from "@/components/css-gradient-layer";
+import { useSettings } from "@/lib/settings";
+import { sceneHomeEnabled } from "../home/scene-home";
+import { memo, useEffect, useState, useMemo, type RefObject } from "react";
+import { ambientVideoProps } from "@/lib/ambient-video";
 import { isAndroidTv } from "@/lib/platform";
 import { BpMosaic } from "./bp-mosaic";
 import { BpLiveSplit } from "./bp-live-split";
@@ -142,7 +146,24 @@ export type BpAmbientView = {
   tintOn: boolean;
 };
 
+const STATIC_WASH = [
+  "linear-gradient(to right, var(--bp-page), transparent 38%)",
+  TOP_FADE,
+  PAGE_FADE,
+  "var(--bp-scrim-side)",
+].join(", ");
+
 function BpAmbientLayersBody(v: BpAmbientView) {
+  const { settings } = useSettings();
+  const gradients = useMemo(
+    () =>
+      sceneHomeEnabled()
+        ? settings.customCss
+          ? new Map<string, HTMLCanvasElement>()
+          : gradientCache(settings.theme)
+        : undefined,
+    [settings.customCss, settings.theme],
+  );
   // The split and the single still are two contents of one wrapper, never two
   // wrappers. Same opacity and same timing in both modes, so switching between
   // them cannot step the brightness of the whole envelope.
@@ -171,12 +192,15 @@ function BpAmbientLayersBody(v: BpAmbientView) {
   // against an 18MB steady state, so read GL mtrack out of
   // `dumpsys meminfo app.harbor` after touching this, not just framestats.
   // TV only. Desktop composites these fine and was never measured here.
-  const xfadeLayer = isAndroidTv() ? "opacity" : undefined;
+  // On webOS the zoom pauses during navigation. Keep its transform on the
+  // compositor across that pause so the next tap doesn't rasterize the hero.
+  const xfadeLayer = gradients ? "opacity, transform" : isAndroidTv() ? "opacity" : undefined;
 
   return (
     <div
       aria-hidden
       data-bp-ambient
+      data-bp-gradient-layers={gradients ? "" : undefined}
       className="pointer-events-none absolute inset-0 overflow-hidden bg-[var(--bp-void)]"
     >
       <div className="absolute inset-0 bg-[var(--bp-page)]" />
@@ -186,6 +210,7 @@ function BpAmbientLayersBody(v: BpAmbientView) {
           photograph instead of two pasted rectangles. */}
       <div
         className="absolute inset-y-0 end-0 w-[76%] overflow-hidden"
+        data-bp-envelope
         style={{ maskImage: ENVELOPE, WebkitMaskImage: ENVELOPE }}
       >
         {(["a", "b"] as const).map((slot) => (
@@ -205,7 +230,12 @@ function BpAmbientLayersBody(v: BpAmbientView) {
           className="absolute inset-0 transition-opacity duration-[260ms] ease-[var(--bp-ease)]"
           style={{ opacity: v.mosaicOn ? 1 : 0 }}
         >
-          <BpMosaic key={v.mosaicKey} posters={v.mosaicPosters} variant="stage" />
+          <BpMosaic
+            key={v.mosaicKey}
+            posters={v.mosaicPosters}
+            variant="stage"
+            composite={!!gradients}
+          />
         </div>
 
         {/* The band still carries its 0.50 on this permanently mounted wrapper,
@@ -214,6 +244,7 @@ function BpAmbientLayersBody(v: BpAmbientView) {
             would land as a cut. */}
         <div
           data-bp-xfade
+          data-bp-drift={v.splitOn && stillDrift ? "" : undefined}
           className={`absolute inset-0 ${
             artOn
               ? "transition-opacity duration-[560ms] delay-[120ms] ease-[var(--bp-ease)]"
@@ -247,6 +278,7 @@ function BpAmbientLayersBody(v: BpAmbientView) {
                   <img
                     key={l.id}
                     data-bp-xfade
+                    data-bp-drift={stillDrift ? "" : undefined}
                     src={l.src}
                     alt=""
                     decoding="async"
@@ -277,6 +309,7 @@ function BpAmbientLayersBody(v: BpAmbientView) {
                 <img
                   key={l.id}
                   data-bp-xfade
+                  data-bp-drift={!l.bridge && kenburns ? "" : undefined}
                   src={l.src}
                   alt=""
                   // Every other <img> on the board already carries this. This
@@ -297,6 +330,7 @@ function BpAmbientLayersBody(v: BpAmbientView) {
             })}
             {v.trailerSrc && (
               <video
+                {...ambientVideoProps}
                 ref={v.videoRef}
                 data-bp-xfade
                 src={v.trailerSrc}
@@ -312,14 +346,25 @@ function BpAmbientLayersBody(v: BpAmbientView) {
           </div>
         </div>
 
-        <div className="absolute inset-0" style={{ background: "var(--bp-scrim-side)" }} />
-        <div className="absolute inset-0" style={{ background: PAGE_FADE }} />
-        <div className="absolute inset-0" style={{ background: TOP_FADE }} />
+        {gradients ? (
+          <CssGradientLayer
+            className="absolute inset-0"
+            cache={gradients}
+            background={STATIC_WASH}
+          />
+        ) : (
+          <>
+            <div className="absolute inset-0" style={{ background: "var(--bp-scrim-side)" }} />
+            <div className="absolute inset-0" style={{ background: PAGE_FADE }} />
+            <div className="absolute inset-0" style={{ background: TOP_FADE }} />
+          </>
+        )}
       </div>
 
       {(["a", "b"] as const).map((slot) => (
         <div
           key={`tint-${slot}`}
+          data-css-gradient
           data-bp-xfade
           className="absolute inset-0 transition-opacity duration-[620ms] ease-[var(--bp-ease)]"
           style={{
@@ -329,11 +374,35 @@ function BpAmbientLayersBody(v: BpAmbientView) {
         />
       ))}
 
-      <div className="absolute inset-0" style={{ background: LEFT_VOID }} />
-      <div
-        className="absolute inset-x-0 bottom-0 transition-[height] duration-[520ms] ease-[var(--bp-ease)] motion-reduce:transition-none"
-        style={{ height: v.floor, background: FLOOR_FILL }}
-      />
+      {gradients ? (
+        <CssGradientLayer className="absolute inset-0" cache={gradients} background={LEFT_VOID} />
+      ) : (
+        <div className="absolute inset-0" style={{ background: LEFT_VOID }} />
+      )}
+      {gradients ? (
+        <>
+          <CssGradientStack cache={gradients} revision={rgb ?? ""} />
+          {/* Moving the bottom fade between bands should not unpack the
+              static gradients or force layout on every animation frame. */}
+          <div
+            data-bp-floor
+            className="absolute inset-0 origin-bottom transition-transform duration-[520ms] ease-[var(--bp-ease)] motion-reduce:transition-none"
+            style={{ transform: `scaleY(${parseFloat(v.floor) / 100})` }}
+          >
+            <CssGradientLayer
+              className="absolute inset-0"
+              cache={gradients}
+              background={FLOOR_FILL}
+              stacked={false}
+            />
+          </div>
+        </>
+      ) : (
+        <div
+          className="absolute inset-x-0 bottom-0 transition-[height] duration-[520ms] ease-[var(--bp-ease)] motion-reduce:transition-none"
+          style={{ height: v.floor, background: FLOOR_FILL }}
+        />
+      )}
     </div>
   );
 }

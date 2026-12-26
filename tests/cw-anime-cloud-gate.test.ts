@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import type { LibraryItem } from "../src/lib/stremio";
+import { recordAfter, type Play } from "../src/lib/stremio-play-record.ts";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -17,6 +18,7 @@ const cwHook = read("src/lib/continue-watching.ts");
 const mobileRow = read("src/views/mobile/mobile-cw-row.tsx");
 const shows = read("src/views/shows.tsx");
 const anime = read("src/views/anime.tsx");
+const animeLibrary = read("src/lib/use-anime-library.ts");
 const advance = read("src/views/home/hooks/use-cw-advance.ts");
 const resurface = read("src/lib/cw-resurface.ts");
 const anilistSync = read("src/lib/anilist/sync.ts");
@@ -54,9 +56,13 @@ test("libraryPut refuses anime-scheme writes unless they are removals", () => {
 });
 
 test("player sync clears a stale finished flag on a real resume", () => {
-  assert.match(sync, /const meaningfulResume =/);
-  assert.match(sync, /videoChanged \|\| meaningfulResume \? 0 : prevFlagged/);
-  assert.match(sync, /offsetMs >= 45000/);
+  const before = { _id: "tt1", state: { video_id: "tt1:1:1", flaggedWatched: 1 } };
+  const flagAfter = (positionMs: number, videoId = "tt1:1:1") => {
+    const played = { id: "tt1", name: "One", videoId, positionMs, durationMs: 3_000_000 };
+    return recordAfter(played as Play, before as never)!.state.flaggedWatched;
+  };
+  assert.deepEqual([flagAfter(44_999), flagAfter(45_000)], [1, 0]);
+  assert.equal(flagAfter(1_000, "tt1:1:2"), 0, "the next episode was not finished");
 });
 
 test("videoIdFor still refuses cross-scheme threaded video ids", () => {
@@ -76,13 +82,9 @@ test("tt-detected anime without imdb mapping never stamps kitsu numbering on tt 
     imdbBranch >= 0 && imdbBranch < animeRefusal,
     "imdb-numbered branch must win when mapping exists",
   );
-  assert.match(sync, /if \(isSeries && src\.episode && !derivedVid\) return null;/);
+  assert.match(sync, /if \(isEpisode && !derivedVid\) return null;/);
   assert.match(autosave, /const ttAnimeUnmapped =/);
   assert.match(autosave, /\|\| animeLocal \|\| ttAnimeUnmapped/);
-});
-
-test("terminal flush still races a strict GET before merging the bitfield", () => {
-  assert.match(sync, /isTerminal\s*\? await Promise\.race\(\[\s*strictGet,/);
 });
 
 test("anime playback lands in local CW", () => {
@@ -95,7 +97,10 @@ test("every CW rail excludes cloud anime items", () => {
   assert.match(home, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
   assert.match(cwHook, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
   assert.match(mobileRow, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
-  assert.match(shows, /!ANIME_CLOUD_ID\.test\(i\._id\) &&\s+isCwMember/);
+  assert.match(
+    shows,
+    /!ANIME_CLOUD_ID\.test\(i\._id\) &&\s+\(isCwMember\(i\) \|\| isCwAdvanceSource\(i\)\)/,
+  );
   assert.match(anime, /libItems\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
 });
 
@@ -114,7 +119,8 @@ test("anime room sources local CW entries", () => {
 
 test("home and anime room absorb legacy cloud anime items into local CW", () => {
   assert.match(home, /if \(!hideSharedCw && !isNuvioProvider\) absorbCloudAnimeCw\(view\);/);
-  assert.match(anime, /if \(!hideSharedCw\) absorbCloudAnimeCw\(li\);/);
+  assert.match(anime, /useAnimeLibrary\(authKey, hideSharedCw\)/);
+  assert.match(animeLibrary, /if \(!hideSharedCw\) absorbCloudAnimeCw\(held\);/);
   for (const source of [home, anime]) {
     assert.match(
       source,
@@ -180,7 +186,7 @@ test("grouped dismissals delegate to per-source cleanup while single-item behavi
     "grouped rows must clean up each source",
   );
   assert.match(dismiss, /clearResumeForItem\(item, options\)/);
-  assert.match(dismiss, /cloudLibraryPut\(/);
+  assert.match(dismiss, /cloudClearPosition\(/);
   assert.match(dismiss, /clearLocalCw\(id, options\)/);
 
   const homeDismiss = home.match(
@@ -190,8 +196,12 @@ test("grouped dismissals delegate to per-source cleanup while single-item behavi
   const homeGroupGuard = homeDismiss.indexOf("item.cwMembers?.length");
   assert.ok(homeGroupGuard >= 0, "grouped home rows must delegate before local cleanup");
 
-  const animeDismiss = anime.match(/onDismiss=\{\(it\) => \{[\s\S]*?\}\}/)?.[0];
-  assert.ok(animeDismiss, "anime room onDismiss must exist");
+  const start = anime.indexOf("const onDismissCw = useCallback(");
+  assert.ok(
+    start >= 0 && anime.includes("onDismiss={onDismissCw}"),
+    "anime room must use onDismissCw",
+  );
+  const animeDismiss = anime.slice(start, anime.indexOf("const cwSig", start));
   const animeGroupGuard = animeDismiss.indexOf("it.cwMembers?.length");
   assert.ok(animeGroupGuard >= 0, "grouped anime rows must delegate before local cleanup");
   const animeClear = animeDismiss.indexOf("clearLocalCw(it._id");

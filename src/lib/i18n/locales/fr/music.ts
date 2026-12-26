@@ -15,6 +15,8 @@ import musicPlaylists from "./music-playlists";
 import musicPossible from "./music-possible";
 import musicLegal from "./music-legal";
 const music: Record<string, string> = {
+  "music.connections.diagnosticsHelp":
+    "Copiez les informations de lecture actuelles et les événements de diagnostic récents pour résoudre les problèmes.",
   "music.xxl.newer": "Promotion plus récente",
   "music.xxl.older": "Promotion précédente",
   ...musicMiku,
@@ -228,6 +230,8 @@ const music: Record<string, string> = {
   "music.rollingStone.error": "Impossible de charger cette liste",
   "music.playlist.likeThis": "En créer une similaire",
   "music.playlist.likeThisWorking": "Création…",
+  "music.library.anotherListener":
+    "Cette action n'a pas été terminée, car une autre personne utilise maintenant Harbor.",
   "music.playlist.likeThisName": "Comme {name}",
   "music.playlist.likeThisAsk": "Dans quoi puiser ?",
   "music.playlist.likeThisFresh": "Uniquement de la musique nouvelle pour moi",
@@ -298,7 +302,18 @@ const music: Record<string, string> = {
   "music.home.manageFolders": "Gérer la musique locale",
   "music.tab.forYou": "Pour vous",
   "music.tab.explore": "Explorer",
+  "music.tab.radio": "Radio",
+  "music.radio.live": "En direct",
+  "music.radio.search": "Rechercher une station",
+  "music.radio.countries": "Tous les pays",
+  "music.radio.favorites": "Stations favorites",
+  "music.radio.popular": "Stations populaires",
+  "music.radio.results": "Stations",
+  "music.radio.empty": "Aucune station trouvée.",
+  "music.radio.favorite": "Ajouter {name} aux favoris",
+  "music.radio.disconnected": "Connexion à la station impossible ou diffusion terminée.",
   "music.tab.library": "Bibliothèque",
+  "music.tab.sources": "Sources",
   "music.search.scopeAll": "Toutes les sources",
   "music.hero.startCta": "Gérer les sources",
   "music.footer.sourceCount": "{connected} sur {total} connectées",
@@ -473,6 +488,11 @@ const music: Record<string, string> = {
     "Aucun Client ID n’est enregistré sur cet appareil. Suivez les étapes de configuration et collez votre Client ID.",
   "music.spotifySetup.rejected":
     "Vérifiez le Client ID et l’URI de redirection dans les paramètres de votre application Spotify, puis réessayez.",
+  "music.recovery.copyDiagnostics": "Copier les diagnostics de lecture",
+  "music.recovery.diagnosticsCopied": "Diagnostics de lecture copi?s.",
+  "music.recovery.diagnosticsFailed":
+    "Impossible de copier les diagnostics. Si un rapport appara?t ci-dessous, copiez-le manuellement.",
+  "music.recovery.diagnosticsCollecting": "Collecte des diagnostics de lecture...",
   "music.recovery.title": "Aide à la lecture",
   "music.recovery.failed": "{source} n’a pas pu lire ce titre",
   "music.recovery.skipping": "Passage au titre suivant dans {seconds}s",
@@ -500,9 +520,9 @@ const music: Record<string, string> = {
   "Lyrics earlier": "Paroles plus tôt",
   "Lyrics later": "Paroles plus tard",
   "Finding lyrics": "Recherche des paroles",
+  "Unsynced lyrics": "Paroles non synchronisées",
   "No lyrics for this track": "Aucune parole pour ce titre",
   Karaoke: "Karaoké",
-  Fullscreen: "Plein écran",
   Immersive: "Immersif",
   "From the motion picture": "Du film",
   "music.playlist.save": "Enregistrer",

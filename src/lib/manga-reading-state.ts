@@ -4,7 +4,9 @@ export type MangaReadingState = {
   cover?: string;
   chapter: string | null;
   chapterLabel: string;
+  chapterName?: string;
   page: number;
+  pageEnd?: number;
   totalPages: number;
 } | null;
 

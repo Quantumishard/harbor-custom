@@ -1,4 +1,4 @@
-import { buildExtensionsModule } from "./build-extensions-module.mjs";
+import { buildExtensionsModule, writeIfChanged } from "./build-extensions-module.mjs";
 /*
  * capstan-stage.mjs
  *
@@ -242,15 +242,17 @@ function planHash(sourceHash) {
   return digestOf(inputs);
 }
 
-function stagedPlanHash() {
-  const path = join(dest, "STAGE.json");
-  if (!existsSync(path)) return null;
+function readPlan() {
   try {
-    const read = JSON.parse(readFileSync(path, "utf8"));
-    return read.format === STAGE_FORMAT ? read.planHash : null;
+    return JSON.parse(readFileSync(join(dest, "STAGE.json"), "utf8"));
   } catch {
     return null;
   }
+}
+
+function stagedPlanHash() {
+  const plan = readPlan();
+  return plan?.format === STAGE_FORMAT ? plan.planHash : null;
 }
 
 // resources/capstan is a bundled resource in tauri.conf.json, and the tracked .gitkeep is what
@@ -307,7 +309,7 @@ function writeManifest(sourceHash, hash) {
     .map((p) => ({ path: relative(dest, p).split(sep).join("/"), bytes: statSync(p).size }))
     .filter((f) => f.path !== "MANIFEST.txt" && f.path !== "STAGE.json")
     .sort((a, b) => (a.path < b.path ? -1 : 1));
-  writeFileSync(
+  writeIfChanged(
     join(dest, "MANIFEST.txt"),
     `${files.map((f) => `${String(f.bytes).padStart(10)}  ${f.path}`).join("\n")}\n`,
   );
@@ -321,9 +323,13 @@ function writeManifest(sourceHash, hash) {
     compress,
     files: files.length,
     bytes: files.reduce((t, f) => t + f.bytes, 0),
-    staged: new Date().toISOString(),
   };
-  writeFileSync(join(dest, "STAGE.json"), `${JSON.stringify(plan, null, 2)}\n`);
+  // The time of the last real change, so checking a current stage leaves the file alone.
+  const previous = readPlan();
+  const same =
+    previous && JSON.stringify({ ...previous, staged: undefined }) === JSON.stringify(plan);
+  const staged = same ? previous.staged : new Date().toISOString();
+  writeIfChanged(join(dest, "STAGE.json"), `${JSON.stringify({ ...plan, staged }, null, 2)}\n`);
 }
 
 async function verifyOrDie() {

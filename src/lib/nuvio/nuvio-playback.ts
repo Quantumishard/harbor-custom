@@ -17,12 +17,33 @@ import { isCwDismissed } from "@/lib/cw-dismiss";
 import type { NuvioWatchProgress, NuvioWatchedItem } from "./nuvio-types";
 import { setMovieWatchedLocal } from "@/lib/movie-watched";
 import { readCachedNuvioLibrary } from "./nuvio-library";
-import { localCwEntry, listLocalCw, saveLocalCw, clearLocalCw } from "@/lib/local-cw";
-import { manualWatchedState } from "@/lib/manual-watched";
+import {
+  localCwEntry,
+  listLocalCw,
+  saveLocalCw,
+  clearLocalCw,
+  clearLocalCwEpisode,
+  type LocalCwEntry,
+} from "@/lib/local-cw";
+import { manualWatchedState, manualWatchedStateForIndependentHistory } from "@/lib/manual-watched";
 import { tmdbImdbCached, tmdbFromImdbCached } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
+import { nextEpisodeAfter } from "@/lib/series-episodes";
+import type { Meta } from "@/lib/cinemeta";
+import type { PlayEpisode } from "@/lib/view";
 
 const DURATION_MS = { movie: 6_300_000, series: 2_640_000 };
-const PLAYBACK_ITEMS_CACHE_PREFIX = "harbor.nuvio.playback_items.";
+
+/** Real activity time for a cloud progress row; never mint "now" for missing dates. */
+function progressWhen(record: NuvioWatchProgress): string {
+  const last = record.last_watched;
+  if (typeof last === "number" && Number.isFinite(last) && last > 0) {
+    return new Date(last).toISOString();
+  }
+  const updated = record.updated_at ? Date.parse(record.updated_at) : NaN;
+  return new Date(Number.isFinite(updated) && updated > 0 ? updated : 0).toISOString();
+}
+// v2 drops cached cards whose next-up target was never checked against episode metadata (S01E11 of a ten-episode season).
+const PLAYBACK_ITEMS_CACHE_PREFIX = "harbor.nuvio.playback_items.v2.";
 
 type AliasResolver = {
   getCanonicalId: (id: string) => string;
@@ -347,7 +368,8 @@ export function readCachedNuvioPlaybackItems(
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed;
+        // A cached card never checked against metadata stays out of the tray until a verified fetch proves or replaces it.
+        return publishableNuvioPlaybackItems(parsed as LibraryItem[]);
       }
     }
   } catch {}
@@ -361,8 +383,10 @@ export function readCachedNuvioPlaybackItems(
     undefined,
     { clearMissingLocal },
   );
-  writeCachedNuvioPlaybackItems(profileIndex, built, accountId);
-  return built;
+  // This synchronous path cannot reach episode metadata, so a guessed `seed + 1` target is never published from cache alone.
+  const publishable = publishableNuvioPlaybackItems(built);
+  writeCachedNuvioPlaybackItems(profileIndex, publishable, accountId);
+  return publishable;
 }
 
 /**
@@ -375,7 +399,10 @@ export function writeCachedNuvioPlaybackItems(
 ): void {
   try {
     const key = getPlaybackItemsKey(slot, accountId);
-    const serialized = JSON.stringify(items);
+    // Only verified next-up targets are cached: a compatible proof from the last snapshot survives a rebuild, a provisional guess never does.
+    const serialized = JSON.stringify(
+      publishableNuvioPlaybackItems(items, readRawCachedPlaybackItems(slot, accountId)),
+    );
     if (localStorage.getItem(key) === serialized) return;
     localStorage.setItem(key, serialized);
   } catch {}
@@ -518,9 +545,7 @@ export function buildNuvioPlaybackItems(
             : DURATION_MS.movie;
       let offsetMs = progressSec * 1000;
 
-      const when =
-        r.updated_at ||
-        (r.last_watched ? new Date(r.last_watched).toISOString() : new Date().toISOString());
+      const when = progressWhen(r);
       const remoteT = r.last_watched || 0;
 
       // Prefer newer local playback offset if available
@@ -586,7 +611,38 @@ export function buildNuvioPlaybackItems(
     }
 
     // Series
-    const latest = list[0];
+    const orderOf = (r: NuvioWatchProgress) => (r.season ?? 0) * 100000 + (r.episode ?? 0);
+    const watchedAtOf = (r: NuvioWatchProgress): number =>
+      r.last_watched || (r.updated_at ? Date.parse(r.updated_at) || 0 : 0);
+    const isCompletedRow = (r: NuvioWatchProgress): boolean => {
+      const dur = (r.duration_seconds || 0) * 1000 || DURATION_MS.series;
+      const pos = Math.max(0, r.progress_seconds || 0) * 1000;
+      return (dur > 0 && pos / dur >= 0.9) || (r as Record<string, unknown>).watched === true;
+    };
+    // A real pause is the latest unfinished row with meaningful progress; a zero-progress cloud row is a Next Up hint, never a pause.
+    const activePause = list
+      .filter(
+        (r) =>
+          r.season != null &&
+          r.episode != null &&
+          !isCompletedRow(r) &&
+          (r.progress_seconds || 0) * 1000 >= 5000,
+      )
+      .reduce<NuvioWatchProgress | undefined>(
+        (best, r) => (!best || watchedAtOf(r) > watchedAtOf(best) ? r : best),
+        undefined,
+      );
+    // The furthest completed checkpoint is the advancement seed, so a later finished episode outranks an older rewatch or partial pause.
+    const furthestCompleted = list
+      .filter((r) => r.season != null && r.episode != null && isCompletedRow(r))
+      .reduce<NuvioWatchProgress | undefined>(
+        (best, r) => (!best || orderOf(r) > orderOf(best) ? r : best),
+        undefined,
+      );
+    const latest =
+      furthestCompleted && (!activePause || orderOf(furthestCompleted) >= orderOf(activePause))
+        ? furthestCompleted
+        : (activePause ?? furthestCompleted ?? list[0]);
     const latestSeason = latest.season ?? 1;
     const latestEpisode = latest.episode ?? 1;
     const latestProgressSec = Math.max(0, latest.progress_seconds || 0);
@@ -598,20 +654,16 @@ export function buildNuvioPlaybackItems(
           ? localMatch.durationMs
           : DURATION_MS.series;
     const latestOffsetMs = latestProgressSec * 1000;
-    const isLatestFinished =
-      (latestDurMs > 0 && latestOffsetMs / latestDurMs >= 0.9) ||
-      (latest as Record<string, unknown>).watched === true;
+    const isLatestFinished = isCompletedRow(latest);
+    const furthest = furthestCompleted ?? latest;
+    const furthestDurMs = (furthest.duration_seconds || 0) * 1000 || DURATION_MS.series;
 
-    // If the latest episode is unfinished, it is actively in progress
+    // If the chosen episode is unfinished, it is actively in progress.
     if (!isLatestFinished && latestOffsetMs >= 5000) {
       let targetOffsetMs = latestOffsetMs;
       const targetSeason = latestSeason;
       const targetEpisode = latestEpisode;
-      const when =
-        latest.updated_at ||
-        (latest.last_watched
-          ? new Date(latest.last_watched).toISOString()
-          : new Date().toISOString());
+      const when = progressWhen(latest);
       const remoteT = latest.last_watched || 0;
 
       const existing = readEpisodeResume(
@@ -669,7 +721,7 @@ export function buildNuvioPlaybackItems(
       continue;
     }
 
-    // If finished, check if there is an unfinished subsequent episode in watch_progress
+    // If finished, a later real pause is already selected above; otherwise the completed checkpoint is the advancement seed.
     if (isLatestFinished) {
       const subsequent = list.find((r) => {
         if (r.season == null || r.episode == null) return false;
@@ -678,6 +730,7 @@ export function buildNuvioPlaybackItems(
         const finished = dur > 0 && pos / dur >= 0.9;
         return (
           !finished &&
+          pos >= 5000 &&
           (r.season > latestSeason || (r.season === latestSeason && r.episode > latestEpisode))
         );
       });
@@ -687,11 +740,7 @@ export function buildNuvioPlaybackItems(
         const subEpisode = subsequent.episode!;
         const subDur = (subsequent.duration_seconds || 0) * 1000 || DURATION_MS.series;
         const subOffset = (subsequent.progress_seconds || 0) * 1000;
-        const when =
-          subsequent.updated_at ||
-          (subsequent.last_watched
-            ? new Date(subsequent.last_watched).toISOString()
-            : new Date().toISOString());
+        const when = progressWhen(subsequent);
 
         const item: LibraryItem = {
           _id: contentId,
@@ -718,9 +767,89 @@ export function buildNuvioPlaybackItems(
 
         if (!isCwDismissed(item) && !isCandidateDismissed(contentId, subSeason, subEpisode)) {
           (item as Record<string, unknown>).nextUpSeedAt = subsequent.last_watched || 0;
+          // A zero-progress cloud row is a Next Up hint, not proof the episode exists; verify it so a retained S01E11 cannot outlive the season.
+          if (item.upNext) {
+            (item as Record<string, unknown>).nextUpSeed = {
+              season: latestSeason,
+              episode: latestEpisode,
+            };
+            (item as Record<string, unknown>).nextUpProvisional = true;
+          }
           items.push(item);
           for (const alias of aliasResolver.getAliases(contentId)) {
             activeSeriesIds.add(alias);
+          }
+        }
+      } else {
+        const aliases = aliasResolver.getAliases(contentId);
+        const ids = new Set<string>([contentId, ...aliases]);
+        // The latest record can be an earlier rewatch; the furthest finished episode decides the successor, so no completed episode is skipped.
+        const furthestSeason = furthest.season ?? latestSeason;
+        const furthestEpisode = furthest.episode ?? latestEpisode;
+        // A saved resume for the episode after this finished row is a newer checkpoint; let the Next Up path pick it up instead.
+        const nearNextResume =
+          readEpisodeResume(ids, furthestSeason, furthestEpisode + 1, ownerId) ??
+          readEpisodeResume(ids, furthestSeason + 1, 1, ownerId);
+        const fullyWatched = Array.from(aliases).some((a) => fullyWatchedSeriesIds.has(a));
+        const watchedAhead = watched.some((w) => {
+          if (w.season == null || w.episode == null) return false;
+          const sameShow =
+            aliases.has(w.content_id) ||
+            aliasResolver.getCanonicalId(w.content_id) === aliasResolver.getCanonicalId(contentId);
+          return (
+            sameShow &&
+            (w.season > furthestSeason ||
+              (w.season === furthestSeason && w.episode > furthestEpisode))
+          );
+        });
+        // Watched history ahead of playback means the real target comes from the Next Up seed pass, not from this finished row.
+        if (!fullyWatched && !nearNextResume && !watchedAhead) {
+          // Emit the finished furthest episode for the verifier, or a failed verification leaves no card; it stays provisional, so display withholds it.
+          const finishedWhen = progressWhen(furthest);
+          const manualUnwatched = [contentId, ...aliases].some(
+            (id) =>
+              manualWatchedStateForIndependentHistory(id, furthestSeason, furthestEpisode) ===
+              false,
+          );
+          const item: LibraryItem = {
+            _id: contentId,
+            altIds: [...aliases].filter((id) => id !== contentId),
+            type: "series",
+            name: resolvedName,
+            poster: resolvedPoster,
+            background: resolvedBackground,
+            state: {
+              timeOffset: furthestDurMs,
+              duration: furthestDurMs,
+              season: furthestSeason,
+              episode: furthestEpisode,
+              video_id: `${contentId}:${furthestSeason}:${furthestEpisode}`,
+              flaggedWatched: 1,
+              lastWatched: finishedWhen,
+            },
+            upNext: false,
+            removed: false,
+            temp: false,
+            _ctime: finishedWhen,
+            _mtime: finishedWhen,
+            external: "nuvio",
+          };
+          if (
+            !isCwDismissed(item) &&
+            !isCandidateDismissed(contentId, furthestSeason, furthestEpisode)
+          ) {
+            // The finished checkpoint is a provisional Next Up seed the verifier resolves like any next-up; a manual unwatch stays displayed as is.
+            if (!manualUnwatched) {
+              (item as Record<string, unknown>).nextUpSeed = {
+                season: furthestSeason,
+                episode: furthestEpisode,
+              };
+              (item as Record<string, unknown>).nextUpProvisional = true;
+            }
+            items.push(item);
+            for (const alias of aliases) {
+              activeSeriesIds.add(alias);
+            }
           }
         }
       }
@@ -860,7 +989,9 @@ export function buildNuvioPlaybackItems(
     const title = seed.title || libMatch?.name || localMatch?.name || canonical;
     const poster = libMatch?.poster || localMatch?.poster || undefined;
     const background = libMatch?.background || localMatch?.background || undefined;
-    const when = new Date(seed.markedAt || Date.now()).toISOString();
+    const when = new Date(
+      Number.isFinite(seed.markedAt) && seed.markedAt > 0 ? seed.markedAt : 0,
+    ).toISOString();
 
     const nextUpItem: LibraryItem = {
       _id: canonical,
@@ -888,6 +1019,14 @@ export function buildNuvioPlaybackItems(
     };
     if (keptForTimer) {
       (nextUpItem as Record<string, unknown>).keptForTimer = true;
+    }
+    (nextUpItem as Record<string, unknown>).nextUpSeed = {
+      season: seed.season,
+      episode: seed.episode,
+    };
+    // Neither `seed + 1` nor a local checkpoint proves the episode exists; both are verified and the seed lets a wrong guess be corrected.
+    if (!keptForTimer) {
+      (nextUpItem as Record<string, unknown>).nextUpProvisional = true;
     }
     (nextUpItem as Record<string, unknown>).nextUpSeedAt = seed.markedAt || 0;
 
@@ -929,10 +1068,20 @@ export function buildNuvioPlaybackItems(
             existingItem.state.duration =
               loc.durationMs > 0 ? loc.durationMs : existingItem.state.duration;
             existingItem.state.lastWatched = new Date(locT).toISOString();
+            existingItem.state.flaggedWatched = 0;
             existingItem.upNext = false;
+            // A real pause replaces the episode state and the completion/provisional flags, or the verifier would retarget a card being watched.
+            const provenance = existingItem as LibraryItem & Record<string, unknown>;
+            delete provenance.nextUpSeed;
+            delete provenance.nextUpProvisional;
+            delete provenance.nextUpSeedAt;
+            delete provenance.nextUpVerified;
+            delete provenance.nextUpVerifiedAt;
           } else if (
             loc.positionMs === 0 &&
-            (loc.season !== curSeason || loc.episode !== curEpisode)
+            (loc.season !== curSeason || loc.episode !== curEpisode) &&
+            // A provisional target is a guess; never persist it as the local checkpoint the mobile and Big Picture rows read directly.
+            !nuvioNextUpNeedsVerification(existingItem)
           ) {
             saveLocalCw(
               {
@@ -1020,6 +1169,8 @@ export function buildNuvioPlaybackItems(
       };
       if (localItem.upNext) {
         (localItem as Record<string, unknown>).nextUpSeedAt = loc.t || 0;
+        // A zero-offset local recording asserts the next episode without proof; verify it like a seeded target so no phantom card survives.
+        (localItem as Record<string, unknown>).nextUpProvisional = true;
       }
       if (!isCwDismissed(localItem)) {
         items.push(localItem);
@@ -1062,6 +1213,369 @@ export function buildNuvioPlaybackItems(
   });
 
   return deduped;
+}
+
+// Provisional targets are checked against the real episode list, shared with the Home advancer's cache; the deadline bounds one slow provider.
+const NEXT_UP_VERIFY_CONCURRENCY = 4;
+const NEXT_UP_VERIFY_TIMEOUT_MS = 5_000;
+// A proof is tied to its seed and expires, so a newly listed episode or changed metadata settings get re-checked on a later refresh.
+const NEXT_UP_PROOF_TTL_MS = 5 * 60_000;
+
+type NextUpSeed = { season: number; episode: number };
+
+function isAfterSeed(
+  coords: { season?: number; episode?: number } | undefined,
+  seed: NextUpSeed | null,
+): boolean {
+  if (!seed) return true;
+  const season = coords?.season ?? 0;
+  const episode = coords?.episode ?? 0;
+  return season > seed.season || (season === seed.season && episode > seed.episode);
+}
+
+function readNextUpSeed(item: LibraryItem): NextUpSeed | null {
+  const raw = (item as Record<string, unknown>).nextUpSeed;
+  if (!raw || typeof raw !== "object") return null;
+  const { season, episode } = raw as Partial<NextUpSeed>;
+  return Number.isInteger(season) && Number.isInteger(episode) && season! >= 0 && episode! >= 0
+    ? { season: season!, episode: episode! }
+    : null;
+}
+
+/** True for a Nuvio next-up card whose target is still a guess (`seed + 1` or a zero-offset local checkpoint); timer cards are excluded. */
+export function nuvioNextUpNeedsVerification(item: LibraryItem): boolean {
+  if (item.external !== "nuvio" || item.type !== "series") return false;
+  if (!item.state || item.waitingForAir === true) return false;
+  if ((item as Record<string, unknown>).keptForTimer === true) return false;
+  // Resume reconciliation can turn a seeded card into a paused one first; the provenance flag, not `upNext`, marks it as a guess.
+  return (item as Record<string, unknown>).nextUpProvisional === true;
+}
+
+function markNextUpVerified(item: LibraryItem, at = Date.now()): LibraryItem {
+  const next = { ...item } as LibraryItem & Record<string, unknown>;
+  delete next.nextUpProvisional;
+  next.nextUpVerified = true;
+  next.nextUpVerifiedAt = at;
+  return next;
+}
+
+/** Checks a provisional card against its complete list: the real successor, null at the finale, unchanged when metadata is missing. */
+export function reconcileNuvioNextUpTarget(
+  item: LibraryItem,
+  list: PlayEpisode[] | null | undefined,
+  opts: { isDismissed?: (season: number, episode: number) => boolean } = {},
+): LibraryItem | null {
+  if (!nuvioNextUpNeedsVerification(item)) return item;
+  if (!list || list.length === 0 || !item.state) return item;
+  const target = { season: item.state.season ?? 0, episode: item.state.episode ?? 0 };
+  const targetExists = list.some(
+    (episode) => episode.season === target.season && episode.episode === target.episode,
+  );
+  const seed = readNextUpSeed(item);
+  if (!seed) {
+    // A local checkpoint has no completed anchor to compute from, so it is accepted in place and only if the list contains it.
+    if (!targetExists || opts.isDismissed?.(target.season, target.episode)) return null;
+    const listed = list.find(
+      (episode) => episode.season === target.season && episode.episode === target.episode,
+    );
+    const airsAt = listed?.airDate ? Date.parse(listed.airDate) : NaN;
+    if (Number.isFinite(airsAt) && airsAt > Date.now()) {
+      if (!cwKeepsCaughtUpForTimer()) return null;
+      return markNextUpVerified({
+        ...item,
+        waitingForAir: true,
+        nextAirDate: listed!.airDate,
+      } as LibraryItem);
+    }
+    return markNextUpVerified(item);
+  }
+  // The seed is authoritative: the first listed episode after it is the real next one, including an episode added since the last pass.
+  const next = nextEpisodeAfter(list, seed);
+  if (!next) return null;
+  if (opts.isDismissed?.(next.season, next.episode)) return null;
+  // A future season's first episode without an air date is a placeholder, not a watchable next episode; it returns once dated.
+  if (next.season > seed.season && !next.airDate) return null;
+  const airsAt = next.airDate ? Date.parse(next.airDate) : NaN;
+  if (Number.isFinite(airsAt) && airsAt > Date.now()) {
+    // An announced episode is a countdown, never a playable Up Next card.
+    if (!cwKeepsCaughtUpForTimer()) return null;
+    return markNextUpVerified({
+      ...item,
+      state: {
+        ...item.state,
+        season: next.season,
+        episode: next.episode,
+        video_id: `${item._id}:${next.season}:${next.episode}`,
+        timeOffset: 0,
+        flaggedWatched: 0,
+      },
+      upNext: true,
+      waitingForAir: true,
+      nextAirDate: next.airDate,
+      caughtUp: undefined,
+    } as LibraryItem);
+  }
+  if (next.season === target.season && next.episode === target.episode)
+    return markNextUpVerified(item);
+  return markNextUpVerified({
+    ...item,
+    state: {
+      ...item.state,
+      season: next.season,
+      episode: next.episode,
+      video_id: `${item._id}:${next.season}:${next.episode}`,
+      timeOffset: 0,
+      flaggedWatched: 0,
+    },
+    upNext: true,
+    waitingForAir: undefined,
+    nextAirDate: undefined,
+    caughtUp: undefined,
+  } as LibraryItem);
+}
+
+/** Withholds provisional cards not verified in this pass, keeping the last verified presentation of the same card through an outage. */
+export function publishableNuvioPlaybackItems(
+  items: LibraryItem[],
+  previous: readonly LibraryItem[] = [],
+): LibraryItem[] {
+  if (!items.some(nuvioNextUpNeedsVerification)) return items;
+  const cached = new Map(previous.map((item) => [item._id, item]));
+  return items.flatMap((item) => {
+    if (!nuvioNextUpNeedsVerification(item)) return [item];
+    const lastVerified = cached.get(item._id);
+    const priorSeed = lastVerified ? readNextUpSeed(lastVerified) : null;
+    const sameSeed =
+      JSON.stringify((lastVerified as Record<string, unknown> | undefined)?.nextUpSeed) ===
+      JSON.stringify((item as Record<string, unknown>).nextUpSeed);
+    const sameTarget =
+      lastVerified?.state?.season === item.state?.season &&
+      lastVerified?.state?.episode === item.state?.episode;
+    const compatible = priorSeed
+      ? sameSeed && isAfterSeed(lastVerified?.state, priorSeed)
+      : sameTarget;
+    if (
+      lastVerified &&
+      (lastVerified as Record<string, unknown>).nextUpVerified === true &&
+      !nuvioNextUpNeedsVerification(lastVerified) &&
+      compatible
+    ) {
+      // Same source checkpoint: the earlier verified retarget beats the fresh guess even when the coordinates differ (S02E01 vs a guessed E11).
+      return [lastVerified];
+    }
+    return [];
+  });
+}
+
+/** Reuses a target the last pass verified while seed and target are unchanged, so fetches do not re-request the same lists. */
+export function reuseVerifiedNextUpTargets(
+  items: LibraryItem[],
+  previous: readonly LibraryItem[] = [],
+): LibraryItem[] {
+  const cached = new Map(previous.map((item) => [item._id, item]));
+  return items.map((item) => {
+    if (!nuvioNextUpNeedsVerification(item)) return item;
+    const lastVerified = cached.get(item._id);
+    if (!lastVerified || (lastVerified as Record<string, unknown>).nextUpVerified !== true)
+      return item;
+    if (nuvioNextUpNeedsVerification(lastVerified)) return item;
+    const verifiedAt = (lastVerified as Record<string, unknown>).nextUpVerifiedAt;
+    if (typeof verifiedAt !== "number" || Date.now() - verifiedAt > NEXT_UP_PROOF_TTL_MS)
+      return item;
+    const sameTarget =
+      lastVerified.state?.season === item.state?.season &&
+      lastVerified.state?.episode === item.state?.episode;
+    const sameSeed =
+      JSON.stringify((lastVerified as Record<string, unknown>).nextUpSeed) ===
+      JSON.stringify((item as Record<string, unknown>).nextUpSeed);
+    if (!sameTarget || !sameSeed) return item;
+    // Keep the fresh build's metadata but carry over the proof (and any countdown) while the target and seed are unchanged.
+    const reused = markNextUpVerified(item, verifiedAt);
+    const airAt = lastVerified.nextAirDate ? Date.parse(lastVerified.nextAirDate) : NaN;
+    if (lastVerified.waitingForAir === true && Number.isFinite(airAt) && airAt > Date.now()) {
+      reused.waitingForAir = true;
+      reused.nextAirDate = lastVerified.nextAirDate;
+    }
+    return reused;
+  });
+}
+
+function readRawCachedPlaybackItems(slot: number, accountId?: string): LibraryItem[] {
+  try {
+    const raw = localStorage.getItem(getPlaybackItemsKey(slot, accountId));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? (parsed as LibraryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+let nextUpVerifyRotation = 0;
+
+/** Resolve provisional next-up targets against complete episode metadata. */
+export async function verifyNuvioNextUpTargets(
+  items: LibraryItem[],
+  opts: {
+    profileIndex: number;
+    accountId?: string;
+    tmdbKey?: string;
+    dismissedKeys?: Set<string>;
+    signal?: AbortSignal;
+  },
+): Promise<LibraryItem[]> {
+  const all = items.filter(nuvioNextUpNeedsVerification);
+  if (all.length === 0) return items;
+  // Rotate the start so a provider that keeps timing out cannot starve the same tail of cards on every pass.
+  const offset = nextUpVerifyRotation++ % all.length;
+  const pending = [...all.slice(offset), ...all.slice(0, offset)];
+
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (opts.signal?.aborted) controller.abort();
+  else opts.signal?.addEventListener("abort", abort, { once: true });
+  const abortTimer = setTimeout(abort, NEXT_UP_VERIFY_TIMEOUT_MS);
+  (abortTimer as unknown as { unref?: () => void }).unref?.();
+  let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
+  let closed = false;
+
+  try {
+    let fetchCachedCwEpisodeList: typeof import("@/lib/cw-episode-list-cache").fetchCachedCwEpisodeList;
+    let loadStoredSettings: typeof import("@/lib/settings/load").loadStoredSettings;
+    let nuvioCwEpisodeListScope: typeof import("@/lib/cw-display-snapshot").nuvioCwEpisodeListScope;
+    try {
+      [{ fetchCachedCwEpisodeList }, { loadStoredSettings }, { nuvioCwEpisodeListScope }] =
+        await Promise.all([
+          import("@/lib/cw-episode-list-cache"),
+          import("@/lib/settings/load"),
+          import("@/lib/cw-display-snapshot"),
+        ]);
+    } catch {
+      // The metadata layer is unavailable; publishable filtering keeps unverified targets out of the tray, so they stay provisional.
+      return items;
+    }
+    const tmdbKey = opts.tmdbKey ?? loadStoredSettings().tmdbKey ?? "";
+    const ownerScope = nuvioCwEpisodeListScope(opts.profileIndex, opts.accountId ?? null);
+    const dismissed = opts.dismissedKeys ?? readCachedDismissedNextUpKeys(opts.profileIndex);
+    const results = new Map<string, LibraryItem | null>();
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (!closed && cursor < pending.length && !controller.signal.aborted) {
+        const item = pending[cursor++];
+        const cleanId = item._id.replace(/^(series|movie|tmdb|tmdb:tv|tmdb:movie):/, "");
+        const ids = [item._id, ...(item.altIds ?? [])];
+        const isDismissed = (season: number, episode: number): boolean =>
+          ids.some((id) => isDismissedNextUp(id, season, episode, dismissed));
+        const meta: Meta = {
+          id: /^\d+$/.test(cleanId) ? `tmdb:${cleanId}` : item._id,
+          type: "series",
+          name: item.name,
+          poster: item.poster,
+          background: item.background,
+        };
+        try {
+          const list = await fetchCachedCwEpisodeList(
+            meta,
+            { tmdbKey, signal: controller.signal },
+            ownerScope,
+          );
+          if (closed) return;
+          results.set(item._id, reconcileNuvioNextUpTarget(item, list, { isDismissed }));
+        } catch {
+          // Metadata unavailable or the deadline passed: the card stays provisional, so publishing holds it back and a later pass retries.
+        }
+      }
+    };
+    const work = Promise.all(
+      Array.from({ length: Math.min(NEXT_UP_VERIFY_CONCURRENCY, pending.length) }, () => worker()),
+    ).catch(() => {});
+    // A configured TMDB season assembly ignores the abort signal, so this race is the real deadline for the pass.
+    const deadline = new Promise<void>((resolve) => {
+      deadlineTimer = setTimeout(resolve, NEXT_UP_VERIFY_TIMEOUT_MS);
+      (deadlineTimer as unknown as { unref?: () => void }).unref?.();
+    });
+    await Promise.race([work, deadline]);
+    closed = true;
+    if (results.size === 0) return items;
+    return items.flatMap((item) => {
+      if (!results.has(item._id)) return [item];
+      const verified = results.get(item._id);
+      return verified ? [verified] : [];
+    });
+  } finally {
+    closed = true;
+    controller.abort();
+    clearTimeout(abortTimer);
+    if (deadlineTimer) clearTimeout(deadlineTimer);
+    opts.signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** Stable revision of watched history: removals and unwatches change it too. */
+function watchedRevision(items: readonly NuvioWatchedItem[]): string {
+  return JSON.stringify(
+    items
+      .map((item) => [item.content_id, item.season, item.episode, item.watched_at])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+  );
+}
+
+/** Stable revision of in-progress playback, including progress-only updates. */
+function progressRevision(items: readonly NuvioWatchProgress[]): string {
+  return JSON.stringify(
+    items
+      .map((item) => [
+        item.content_id,
+        item.season,
+        item.episode,
+        item.progress_seconds,
+        item.last_watched,
+      ])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+  );
+}
+
+/** Aligns zero-progress Next Up checkpoints in the slot's localCW with the proven list; mobile and Big Picture read localCW directly. */
+function reconcileVerifiedLocalNextUp(
+  input: readonly LibraryItem[],
+  output: readonly LibraryItem[],
+  ownerId: string,
+): void {
+  const verified = new Map(output.map((item) => [item._id, item]));
+  for (const before of input) {
+    if (!nuvioNextUpNeedsVerification(before) || !before.state) continue;
+    const ids = [before._id, ...(before.altIds ?? [])];
+    const target = verified.get(before._id);
+    const season = target?.state?.season;
+    const episode = target?.state?.episode;
+    for (const id of ids) {
+      const current: LocalCwEntry | null =
+        localCwEntry(id, true, ownerId) ?? localCwEntry(id, false, ownerId);
+      if (!current || current.season == null || current.episode == null) continue;
+      // An actively paused episode owns its coordinates; only a synthetic zero-progress next-up checkpoint at this target is ours.
+      if (current.positionMs > 0) continue;
+      if (current.season !== before.state.season || current.episode !== before.state.episode)
+        continue;
+      if (!target) {
+        // Coordinate-scoped: other episodes under an alias keep their pause; the separate resume entry is never cleared here.
+        clearLocalCwEpisode(id, before.state.season, before.state.episode, ownerId);
+        continue;
+      }
+      if (season == null || episode == null) continue;
+      if (season === current.season && episode === current.episode) continue;
+      saveLocalCw(
+        {
+          ...current,
+          season,
+          episode,
+          videoId: `${current.id}:${season}:${episode}`,
+          positionMs: 0,
+          external: "nuvio",
+          t: current.t,
+        },
+        ownerId,
+      );
+    }
+  }
 }
 
 /**
@@ -1124,6 +1638,42 @@ export async function fetchNuvioPlaybackItems(
     dismissedKeys,
     cwKeepsCaughtUpForTimer(),
   );
-  writeCachedNuvioPlaybackItems(profileIndex, items, safeAccountId);
-  return { items, fresh };
+  // A generated next-up target is a seed, not proof: verify it against the CW advancer's complete episode lists before any tray shows it.
+  const previous = readRawCachedPlaybackItems(profileIndex, safeAccountId);
+  // Compare the local cache before and after the metadata pass, which catches unwatches and deletions without flagging pre-existing rows.
+  const watchedBefore = watchedRevision(readCachedWatchedItems(profileIndex, safeAccountId));
+  const progressBefore = progressRevision(readCachedWatchProgress(profileIndex, safeAccountId));
+  const reused = reuseVerifiedNextUpTargets(items, previous);
+  const verified = await verifyNuvioNextUpTargets(reused, {
+    profileIndex,
+    accountId: safeAccountId,
+    dismissedKeys,
+  });
+  // The owner can change while metadata requests run; never publish another account's cards into this slot.
+  if (
+    !isNuvioSignedIn() ||
+    !isNuvioProviderActive() ||
+    getNuvioAccountId() !== accountId ||
+    resolveNuvioProfileIndex() !== activeSlot
+  )
+    return { items: [], fresh: false };
+  // A play, pause, unwatch or deletion during the pass makes this snapshot obsolete; skip it and let the queued refresh run.
+  if (
+    watchedRevision(readCachedWatchedItems(profileIndex, safeAccountId)) !== watchedBefore ||
+    progressRevision(readCachedWatchProgress(profileIndex, safeAccountId)) !== progressBefore
+  )
+    return { items: [], fresh: false };
+  reconcileVerifiedLocalNextUp(reused, verified, `nuvio-${profileIndex}`);
+  // A dismissal made while the metadata pass ran must win over the older build.
+  const latestDismissed = readCachedDismissedNextUpKeys(profileIndex);
+  const published = publishableNuvioPlaybackItems(verified, previous).filter((item) => {
+    if (isCwDismissed(item)) return false;
+    const state = item.state;
+    if (!item.upNext || state?.season == null || state.episode == null) return true;
+    return ![item._id, ...(item.altIds ?? [])].some((id) =>
+      isDismissedNextUp(id, state.season!, state.episode!, latestDismissed),
+    );
+  });
+  writeCachedNuvioPlaybackItems(profileIndex, published, safeAccountId);
+  return { items: published, fresh };
 }

@@ -18,6 +18,8 @@ test("late preferred source blocks fast candidates and settlement permits fallba
       "@/lib/streams/episode-file": { episodeVariantMatch: () => true },
       "@/lib/episode-span": { episodeSpanContains: () => true },
       "@/lib/playback-history": { preferredSourceAddonPending },
+      "@/lib/together/provider": { useTogether: () => ({ snapshot: { state: "idle" } }) },
+      "./auto-position": { autoStart: () => 0, rememberAutoPick() {} },
     },
     { window: { setTimeout: () => 1, clearTimeout() {} } },
   );

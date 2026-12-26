@@ -1,15 +1,20 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSubtitleLiftCover } from "@/lib/player/controls-inset";
 import { useActiveKid } from "@/lib/profiles";
 import { useSettings } from "@/lib/settings";
 
 const LIFT_GAP_PX = 12;
 
+export function subtitleOffset(height: number, margin: number, block: number, lift = 0) {
+  return Math.max(0, Math.min((height * margin) / 100, height - block - lift));
+}
+
 type Props = {
   text: string;
   startSec: number;
   scale?: number;
   secondaryText?: string;
+  videoAspect?: number;
 };
 
 export const SubtitleOverlay = memo(function SubtitleOverlay({
@@ -17,27 +22,39 @@ export const SubtitleOverlay = memo(function SubtitleOverlay({
   startSec,
   scale = 1,
   secondaryText = "",
+  videoAspect,
 }: Props) {
   const { settings } = useSettings();
   const kid = useActiveKid();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const [bottomHeight, setBottomHeight] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
+  const [letterbox, setLetterbox] = useState(0);
   const [boxH, setBoxH] = useState(0);
   const [hostGap, setHostGap] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const measure = () => {
       const host = wrapRef.current?.offsetParent as HTMLElement | null;
       if (!host || host.clientHeight <= 0) return;
-      setBoxH(host.clientHeight);
-      setHostGap(Math.max(0, window.innerHeight - host.getBoundingClientRect().bottom));
+      const height = videoAspect
+        ? Math.min(host.clientHeight, host.clientWidth / videoAspect)
+        : host.clientHeight;
+      const inset = (host.clientHeight - height) / 2;
+      setBottomHeight(wrapRef.current?.offsetHeight ?? 0);
+      setTopHeight(topRef.current?.offsetHeight ?? 0);
+      setLetterbox(inset);
+      setBoxH(height);
+      setHostGap(Math.max(0, window.innerHeight - host.getBoundingClientRect().bottom) + inset);
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [text]);
+  }, [text, secondaryText, videoAspect, settings, kid, boxH, scale]);
 
   const responsive = useMemo(
-    () => (boxH > 0 ? Math.max(0.3, Math.min(2.5, boxH / 1080)) : scale),
-    [boxH, scale],
+    () => (boxH > 0 ? Math.max(videoAspect ? 0.5 : 0.3, Math.min(2.5, boxH / 1080)) : scale),
+    [boxH, scale, videoAspect],
   );
   const baseFont = useMemo(
     () =>
@@ -62,6 +79,8 @@ export const SubtitleOverlay = memo(function SubtitleOverlay({
           ),
         )
       : 0;
+  const top = letterbox + subtitleOffset(hostH, marginY, topHeight);
+  const bottom = letterbox + subtitleOffset(hostH, marginY, bottomHeight, lift);
   const fontColor = settings.subFontColor || "#FFFFFF";
   const align = settings.subAlignX || "center";
   const family = useMemo(() => fontFamilyFor(settings.subFontFamily), [settings.subFontFamily]);
@@ -156,7 +175,8 @@ export const SubtitleOverlay = memo(function SubtitleOverlay({
       {secondBlock && secondTop && (
         <div
           className={`pointer-events-none absolute inset-x-0 z-10 flex ${justify} px-[6%]`}
-          style={{ top: `${marginY}%`, opacity }}
+          ref={topRef}
+          style={{ top, opacity }}
         >
           {secondBlock}
         </div>
@@ -165,7 +185,7 @@ export const SubtitleOverlay = memo(function SubtitleOverlay({
         key={startSec}
         ref={wrapRef}
         className={`pointer-events-none absolute inset-x-0 z-10 flex flex-col gap-1.5 ${alignItems} px-[6%] transition-transform duration-300 ease-out motion-reduce:transition-none`}
-        style={{ bottom: `${marginY}%`, opacity, transform: `translateY(${-lift}px)` }}
+        style={{ bottom, opacity, transform: `translateY(${-lift}px)` }}
       >
         {secondBlock && !secondTop && secondBlock}
         {text && (

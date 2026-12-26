@@ -1,8 +1,9 @@
 import { addonResourceUrl } from "@/lib/addon-url";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createAddonCatalogFetcher, type AddonCatalogCursor, type CatalogDef } from "@/lib/addons";
+import { loadAddonCatalogPage, type AddonCatalogCursor, type CatalogDef } from "@/lib/addons";
 import { fetchManifestAt, loadInstalled } from "@/lib/addon-store";
 import type { Meta } from "@/lib/cinemeta";
+import { useBpEntryState } from "../bp-view-state";
 import { bpAddonBase, bpCursorFor, bpUsableCatalogs } from "./bp-addon-entries";
 
 export type BpAddonCatalog = {
@@ -40,101 +41,122 @@ function localCatalogs(base: string): BpAddonCatalog[] {
 export function useBpAddonCatalogs(base: string): {
   catalogs: BpAddonCatalog[];
   loading: boolean;
+  manifestError: boolean;
+  retry: () => void;
 } {
   const seed = useMemo(() => localCatalogs(base), [base]);
-  const [fetched, setFetched] = useState<BpAddonCatalog[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{
+    base: string;
+    catalogs: BpAddonCatalog[];
+    failed: boolean;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setFetched(null);
     if (seed.length > 0) return;
+    setResult(null);
     let alive = true;
-    setLoading(true);
     void fetchManifestAt(addonResourceUrl(base, "manifest.json"))
       .then((manifest) => {
-        if (alive) setFetched(toCatalogs(base, bpUsableCatalogs(manifest)));
+        if (!alive) return;
+        const catalogs = toCatalogs(base, bpUsableCatalogs(manifest));
+        setResult({ base, catalogs, failed: false });
       })
       .catch(() => {
-        if (alive) setFetched([]);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) setResult({ base, catalogs: [], failed: true });
       });
     return () => {
       alive = false;
     };
-  }, [base, seed]);
+  }, [base, seed, attempt]);
 
-  return { catalogs: seed.length > 0 ? seed : (fetched ?? []), loading };
+  const fetched = result?.base === base ? result : null;
+  return {
+    catalogs: seed.length ? seed : (fetched?.catalogs ?? []),
+    loading: !seed.length && !fetched,
+    manifestError: !seed.length && !!fetched?.failed,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
+
+function requestPage(cursor: AddonCatalogCursor, offset: number) {
+  const { base, type, id, extras } = cursor;
+  return loadAddonCatalogPage(base, type, id, offset, extras).catch(() => ({
+    metas: [],
+    failed: true,
+  }));
+}
+
+type CatalogPage = {
+  key: string;
+  metas: Meta[];
+  failed: boolean;
+  offset: number;
+  done: boolean;
+};
 
 export function useBpAddonFeed(cursor: AddonCatalogCursor | undefined): {
   metas: Meta[];
   loading: boolean;
   done: boolean;
+  failed: boolean;
+  retry: () => void;
   loadMore: () => void;
 } {
   const key = cursor ? `${cursor.base}|${cursor.type}|${cursor.id}` : "";
-  const [metas, setMetas] = useState<Meta[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
-  // The fetcher learns the addon's page size from its first answer, so it has to
-  // survive across loadMore calls or every page re-requests skip=0.
-  const fetcher = useRef<((page: number, loaded?: number) => Promise<Meta[]>) | null>(null);
-  const busy = useRef(false);
-  const loaded = useRef(0);
-
+  const [saved, setSaved] = useBpEntryState<CatalogPage | null>("addonFeed", null);
+  const page = saved?.key === key ? saved : null;
+  const busy = useRef<CatalogPage | null>(null);
   useEffect(() => {
-    setMetas([]);
-    setDone(false);
-    loaded.current = 0;
-    busy.current = false;
-    fetcher.current = cursor ? createAddonCatalogFetcher(cursor) : null;
-    if (!cursor) return;
+    if (!cursor || page) return;
     let alive = true;
-    setLoading(true);
-    void fetcher.current!(1, 0)
-      .then((page) => {
-        if (!alive) return;
-        loaded.current = page.length;
-        setMetas(page);
-        setDone(page.length === 0);
-      })
-      .catch(() => {
-        if (alive) setDone(true);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
+    void requestPage(cursor, 0).then(({ metas, failed }) => {
+      if (!alive) return;
+      setSaved({ key, metas, offset: metas.length, failed, done: !failed && !metas.length });
+    });
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [key, !!page, setSaved]);
 
-  const loadMore = (): void => {
-    const next = fetcher.current;
-    if (!next || busy.current || done || loading) return;
-    busy.current = true;
-    void next(2, loaded.current)
-      .then((page) => {
-        if (page.length === 0) {
-          setDone(true);
-          return;
-        }
-        loaded.current += page.length;
-        // Addons repeat entries across pages far more often than TMDB does, and
-        // a duplicated id inside a keyed grid is a React warning plus a tile
-        // that shares focus state with its twin.
-        setMetas((prev) => {
-          const seen = new Set(prev.map((m) => m.id));
-          return [...prev, ...page.filter((m) => m.id && !seen.has(m.id))];
+  const loadMore = (retry = false) => {
+    if (!cursor || !page || busy.current === page || page.done || (page.failed && !retry)) return;
+    if (retry && page.offset === 0) {
+      setSaved(null);
+      return;
+    }
+    busy.current = page;
+    void requestPage(cursor, page.offset)
+      .then(({ metas: items, failed }) => {
+        setSaved((current) => {
+          if (current !== page) return current;
+          if (failed) return { ...page, failed: true };
+          const seen = new Set(page.metas.map((m) => m.id));
+          const added = items.filter((m) => {
+            if (!m.id || seen.has(m.id)) return false;
+            seen.add(m.id);
+            return true;
+          });
+          return {
+            ...page,
+            metas: page.metas.concat(added),
+            offset: page.offset + items.length,
+            failed: false,
+            done: !added.length,
+          };
         });
       })
-      .catch(() => setDone(true))
       .finally(() => {
-        busy.current = false;
+        if (busy.current === page) busy.current = null;
       });
   };
 
-  return { metas, loading, done, loadMore };
+  return {
+    metas: page?.metas ?? [],
+    loading: !!cursor && !page,
+    done: !!page?.done,
+    failed: !!page?.failed,
+    retry: () => loadMore(true),
+    loadMore: () => loadMore(),
+  };
 }

@@ -1,3 +1,4 @@
+import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
 import * as addonUrl from "../src/lib/addon-url.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,6 +22,7 @@ function provider() {
     (name) =>
       ({
         "@/lib/addon-url": addonUrl,
+        "./addons-store/adult-filter": adultFilter,
         "./addons": { isCollectionCatalog: () => false },
         "./safe-fetch": {
           safeFetch: async () => {

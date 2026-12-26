@@ -704,7 +704,7 @@ export function HubHero({
           </>
         ) : (
           <>
-            <span className="sh-hero-watermark">SPORTS</span>
+            <span className="sh-hero-watermark">{t("SPORTS")}</span>
 
             <CalendarDays size={140} strokeWidth={0.65} />
           </>

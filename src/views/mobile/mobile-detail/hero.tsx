@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { ChevronLeft, Star } from "lucide-react";
 import { narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { Poster, usePosterChain } from "@/components/poster";
@@ -87,10 +88,11 @@ export function Hero({
         <HeroPoster meta={meta} detail={detail} />
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-1">
           {logo ? (
-            <img
+            <TitleLogo
+              keep={meta.id}
               src={logo}
               alt={title}
-              className="max-h-[54px] max-w-[86%] object-contain object-left drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
+              className="max-h-[54px] max-w-[86%] object-contain object-left rtl:object-right drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
             />
           ) : (
             <h1 className="font-display text-[24px] font-medium leading-[1.05] tracking-tight text-ink">
@@ -147,19 +149,20 @@ function MetaPills({
   genres: string[];
   availability: { local: boolean; providers: MediaServerProvider[] };
 }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
       {year && <Pill>{year}</Pill>}
       {availability.local && (
         <Pill>
-          <span aria-label="In your local library">
+          <span aria-label={t("In your local library")}>
             <LocalLibraryBrand className="h-[18px] w-[18px]" />
           </span>
         </Pill>
       )}
       {availability.providers.map((provider) => (
         <Pill key={provider}>
-          <span aria-label={`Available in ${mediaServerProviderName(provider)}`}>
+          <span aria-label={t("Available in {name}", { name: mediaServerProviderName(provider) })}>
             <MediaServerBrand
               provider={provider}
               name={mediaServerProviderName(provider)}

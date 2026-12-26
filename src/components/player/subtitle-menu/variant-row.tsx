@@ -1,4 +1,5 @@
 import { Check, Info, Languages } from "lucide-react";
+import { Facts } from "@/components/facts";
 import type { TrackInfo } from "@/lib/player/bridge";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { useContextMenu, type ContextMenuTarget } from "@/lib/context-menu";
@@ -43,7 +44,7 @@ export function VariantRow({
   const tr = useT();
   const { openAt } = useContextMenu();
   const imported = useImportedSubs();
-  const isImported = !!track.title && imported.has(track.title);
+  const isImported = track.imported || (!!track.title && imported.has(track.title));
   const tags: { label: string; tone: "warn" | "info" | "default" }[] = subtitleClassificationLabels(
     track,
     tr,
@@ -137,15 +138,11 @@ export function VariantRow({
             />
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-ink-subtle">
-            <span className="font-semibold uppercase tracking-[0.1em]">{langName}</span>
-            <span aria-hidden>·</span>
-            <span className={isImported ? "font-semibold text-accent" : ""}>{detailSource}</span>
-            {codec && (
-              <>
-                <span aria-hidden>·</span>
-                <span>{codec}</span>
-              </>
-            )}
+            <Facts gap={4}>
+              <span className="font-semibold uppercase tracking-[0.1em]">{langName}</span>
+              <span className={isImported ? "font-semibold text-accent" : ""}>{detailSource}</span>
+              {codec && <span>{codec}</span>}
+            </Facts>
             {tags.map((t) => (
               <span
                 key={t.label}

@@ -6,6 +6,7 @@ export type SubtitleMenuProps = {
   generated?: GeneratedSubtitleGroup[];
   engine?: "html5" | "mpv";
   tracks: TrackInfo[];
+  pictureSubtitlesOnly?: boolean;
   selectedId: string | null;
   delaySec: number;
   onSelect: (id: string | null) => void;

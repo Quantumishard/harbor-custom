@@ -9,6 +9,7 @@ import {
 import { playerLoadIdentity } from "../../src/lib/player/load-identity.ts";
 import { animeTrackerTarget } from "../../src/lib/tracker-progress.ts";
 import { nativeLiveProgressTargets } from "../../src/lib/identity/live-scrobble.ts";
+import { inheritMalSessionOwner, sameMalSession } from "../../src/lib/mal/session-owner.ts";
 import { parseRefractHistoryId, refractMappedEpisodes } from "../../src/lib/refract/identity.ts";
 
 export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
@@ -35,6 +36,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
   const refractWatches: any[][] = [];
   let refractThreshold: number | null = null;
   let profileId = "fixture";
+  let stremioPushOk = () => true;
   let trackerSession = {};
   const cloudWrites: any[][] = [];
   const identityRequests: any[][] = [],
@@ -42,6 +44,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     trackerStatus: any[][] = [];
   const libraryItem = { _id: "tt100", name: "Test series", state: {} };
   let cloudRead: () => Promise<any> = async () => libraryItem;
+  let cloudWritten: string | null = null;
   const sameDeps = (a: unknown[] | undefined, b: unknown[] | undefined) =>
     !!a && !!b && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
   const react = {
@@ -55,6 +58,19 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       const i = effectIndex++;
       if (!effects[i] || !sameDeps(effects[i].deps, deps)) pending.push({ index: i, deps, run });
     },
+    // A state is only used to be drawn again here, so what it holds is not kept.
+    useState: (initial: any) => [initial, () => render(drawn)],
+  };
+  let drawn: any;
+  const render = (params: any) => {
+    drawn = params;
+    refIndex = effectIndex = memoIndex = 0;
+    pending = [];
+    (kind === "local" ? module.useResumeAutosave : module.useStremioSync)(params);
+    // React flushes all replaced effects' cleanups before setting up the new effects.
+    for (const effect of pending) effects[effect.index]?.cleanup?.();
+    for (const effect of pending)
+      effects[effect.index] = { deps: effect.deps, cleanup: effect.run() };
   };
   const noop = () => {};
   const dependencies: Record<string, unknown> = {
@@ -74,6 +90,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       refractThreshold !== null && position >= refractThreshold,
     recordRefractWatch: (...args: any[]) => refractWatches.push(args),
     getSession: () => trackerSession,
+    sameMalSession,
     animeIdentityEligible: () => false,
     resolveAnimeIdentity: async () => null,
     resolveTrackerAnimeEntry: async () => null,
@@ -108,11 +125,19 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       return () => listeners.delete(fn);
     },
     useSettings: () => ({ settings: { anilistAutoSync: false, malAutoSync: false } }),
+    isAnimePlayback: (src: any) =>
+      src.meta.type === "anime" ||
+      src.isAnime === true ||
+      !!src.episode?.kitsuStreamId ||
+      /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
+    configuredWatchedThreshold: (settings: any, anime: boolean) =>
+      (anime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold) ?? null,
+    watchedThresholdForId: () => 90,
     ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/,
     CLOUD_OK: /^(tt|tmdb:)/,
     syncSeriesWatchedToStremio: (...args: any[]) => {
       synced.push(args);
-      return Promise.resolve();
+      return Promise.resolve(stremioPushOk());
     },
     isNaturalEnd,
     isPlaybackFinished,
@@ -140,12 +165,27 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     },
     removeEventListener: (event: string, fn: () => void) => events.get(event)?.delete(fn),
   };
-  let source = readFileSync(
-    new URL(
-      `../../src/views/player/hooks/${kind === "local" ? "use-resume-autosave" : "use-stremio-sync"}.ts`,
-      import.meta.url,
-    ),
-    "utf8",
+  const read = (path: string) =>
+    readFileSync(new URL(`../../src/${path}.ts`, import.meta.url), "utf8");
+  const evaluate = (code: string) => {
+    const compiled = ts.transpileModule(code, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exported: any = {};
+    new Function("require", "exports", "window", "testWrite", compiled)(
+      (name: string) => (name === "react" ? react : dependencies),
+      exported,
+      mockWindow,
+      async (...args: any[]) => {
+        cloudWrites.push(args);
+        return cloudWritten;
+      },
+    );
+    return exported;
+  };
+  Object.assign(dependencies, evaluate(read("lib/player/just-came")));
+  let source = read(
+    `views/player/hooks/${kind === "local" ? "use-resume-autosave" : "use-stremio-sync"}`,
   );
   if (kind === "cloud") {
     // Isolate the hook at its cloud writer; retain the real effects and ID selection.
@@ -160,19 +200,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       source.slice(writer.end);
     source = source.replaceAll("import.meta.env.DEV", "false");
   }
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const module: any = {};
-  new Function("require", "exports", "window", "testWrite", compiled)(
-    (name: string) => (name === "react" ? react : dependencies),
-    module,
-    mockWindow,
-    async (...args: any[]) => {
-      cloudWrites.push(args);
-      return null;
-    },
-  );
+  const module = evaluate(source);
   return {
     writes,
     watched,
@@ -189,6 +217,13 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     localOwners,
     setProfile: (id: string) => {
       profileId = id;
+    },
+    setStremioPush: (ok: () => boolean) => {
+      stremioPushOk = ok;
+    },
+    /** The time of the record when the account takes what is written, null when it waits. */
+    setCloudWritten: (at: string | null) => {
+      cloudWritten = at;
     },
     setCloudRead: (read: () => Promise<any>) => {
       cloudRead = read;
@@ -208,13 +243,21 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     switchTrackerSession() {
       trackerSession = {};
     },
-    enableAnimeSync() {
+    /** The sign-in is written anew, for the same person. */
+    renewMalSession() {
+      const next = {};
+      inheritMalSessionOwner(trackerSession, next);
+      trackerSession = next;
+    },
+    enableAnimeSync(watchedThreshold: number | null = null) {
       dependencies.useSettings = () => ({
         settings: {
           anilistAutoSync: true,
           malAutoSync: true,
           anilistCountRewatches: true,
           malCountRewatches: true,
+          animeWatchedThreshold: watchedThreshold,
+          nonAnimeWatchedThreshold: watchedThreshold,
         },
       });
       dependencies.animeIdentityEligible = () => true;
@@ -228,15 +271,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       dependencies.markAnimeWatching = (...args: any[]) => trackerStatus.push(["anilist", ...args]);
       dependencies.markMalWatching = (...args: any[]) => trackerStatus.push(["mal", ...args]);
     },
-    render(params: any) {
-      refIndex = effectIndex = memoIndex = 0;
-      pending = [];
-      (kind === "local" ? module.useResumeAutosave : module.useStremioSync)(params);
-      // React flushes all replaced effects' cleanups before setting up the new effects.
-      for (const effect of pending) effects[effect.index]?.cleanup?.();
-      for (const effect of pending)
-        effects[effect.index] = { deps: effect.deps, cleanup: effect.run() };
-    },
+    render,
     clock(pos: number) {
       position = pos;
       for (const fn of listeners) fn();

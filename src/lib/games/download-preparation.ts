@@ -2,16 +2,14 @@ import { archiveError, archiveFolder } from "./archives";
 import { archivePartName } from "./archive-parts";
 import { downloadDestination } from "./download-locations";
 import type { DownloadItem, DownloadGroup } from "./download-presentation";
+import type {
+  PreparationDraftArgs,
+  PreparationEngine,
+  PreparationTarget,
+} from "@/lib/generated/games-requests-ipc";
 
-export type PreparationEngine = "direct" | "torrent";
-export type PreparationTarget = {
-  profile: string;
-  engine: PreparationEngine;
-  downloadId: string;
-  archive: string;
-  members: string[];
-};
-export type PreparationDraft = { archive: string; parent: string; name: string; members: string[] };
+export type { PreparationEngine, PreparationTarget };
+export type PreparationDraft = Required<PreparationDraftArgs>;
 export type PreparationChoice = {
   id: string;
   target: PreparationTarget;

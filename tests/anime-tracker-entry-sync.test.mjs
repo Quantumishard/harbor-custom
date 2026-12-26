@@ -1,3 +1,5 @@
+import * as malOwnership from "../src/lib/mal/session-owner.ts";
+import { createTrackerWriteQueue } from "../src/lib/tracker-write-queue.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -25,8 +27,8 @@ function autosave(episode, metaId = "kitsu:45619", resolveIdentity) {
   p.src.meta.id = metaId;
   p.src.episode = episode;
   h.render(p);
-  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 1000, durationSec: 1200 } });
-  h.clock(1000);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 1100, durationSec: 1200 } });
+  h.clock(1100);
   h.tick();
   return h;
 }
@@ -42,6 +44,7 @@ function tracker(
     stateful = false,
     storage,
     server,
+    beforeWrite,
   } = {},
 ) {
   let profile = "a",
@@ -62,6 +65,7 @@ function tracker(
     if (write) {
       const fields = service === "anilist" ? options : Object.fromEntries(options.body);
       writes.push(fields);
+      await beforeWrite?.(fields);
       if (stateful) {
         if (service === "anilist") {
           if (fields.progress != null) state.current = Number(fields.progress);
@@ -107,9 +111,11 @@ function tracker(
         };
   };
   const dependencies = {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => profile },
     "@/lib/providers/anime-mapping": { kitsuToAnilist: async () => 1 },
     "./mutations": { resolveMalMediaId: async () => 1 },
+    "./session-owner": malOwnership,
     "./session": { isAuthenticated: () => true, getSession: () => session },
     "./client":
       service === "anilist"
@@ -133,6 +139,12 @@ function tracker(
   return {
     writes,
     events,
+    rewind: exports[service === "anilist" ? "rewindAnimeProgress" : "rewindMalProgress"],
+    refresh() {
+      const next = {};
+      malOwnership.inheritMalSessionOwner(session, next);
+      session = next;
+    },
     storage: store,
     server: state,
     sync: exports[service === "anilist" ? "syncAnimeProgress" : "syncMalProgress"],
@@ -337,6 +349,22 @@ for (const switchDuring of ["profile", "account"]) {
   });
 }
 
+test("MyAnimeList gets a finished episode although its sign-in was renewed meanwhile", async () => {
+  const gate = deferred();
+  const h = autosave(
+    { season: 2, episode: 1, imdbSeason: 2, imdbEpisode: 1 },
+    "tmdb:tv:100",
+    () => gate.promise,
+  );
+  h.renewMalSession();
+  gate.resolve({ kitsuId: 99, number: 1 });
+  await settle();
+  assert.deepEqual(
+    h.trackerProgress.filter(([service]) => service === "mal").map((call) => call.slice(1, 3)),
+    [["kitsu:99", 1]],
+  );
+});
+
 test("failed identity resolution retains a known cour target without franchise absolute promotion", async () => {
   const h = autosave(
     {
@@ -360,4 +388,78 @@ test("failed identity resolution retains a known cour target without franchise a
       ["kitsu:45619", 1],
     ],
   );
+});
+
+for (const service of ["anilist", "mal"]) {
+  test(`${service}: delayed earlier episode cannot overwrite a later episode count`, async () => {
+    const first = deferred();
+    const entered = deferred();
+    const api = tracker(service, {
+      stateful: true,
+      beforeWrite: async (fields) => {
+        if (Number(fields.progress ?? fields.num_watched_episodes) === 1) {
+          entered.resolve();
+          await first.promise;
+        }
+      },
+    });
+    const a = api.sync(`${service}:1`, 1, "Fixture");
+    await entered.promise;
+    const b = api.sync(`${service}:1`, 2, "Fixture");
+    await settle();
+    first.resolve();
+    await Promise.all([a, b]);
+    assert.equal(api.server.current, 2);
+  });
+}
+
+for (const service of ["anilist", "mal"]) {
+  test(`${service}: mark, unmark, mark while first write is pending preserves last intent`, async () => {
+    const entered = deferred(),
+      release = deferred();
+    let first = true;
+    const api = tracker(service, {
+      stateful: true,
+      beforeWrite: async () => {
+        if (first) {
+          first = false;
+          entered.resolve();
+          await release.promise;
+        }
+      },
+    });
+    const a = api.sync(`${service}:1`, 5, "Fixture");
+    await entered.promise;
+    const b = api.rewind(`${service}:1`, 4);
+    const c = api.sync(`${service}:1`, 5, "Fixture");
+    release.resolve();
+    await Promise.all([a, b, c]);
+    assert.equal(api.server.current, 5);
+    assert.deepEqual(
+      api.writes.map((f) => Number(f.progress ?? f.num_watched_episodes)),
+      [5, 4, 5],
+    );
+  });
+}
+test("MAL queued completion survives a legitimate token refresh", async () => {
+  const entered = deferred(),
+    release = deferred();
+  let first = true;
+  const api = tracker("mal", {
+    stateful: true,
+    beforeWrite: async () => {
+      if (first) {
+        first = false;
+        entered.resolve();
+        await release.promise;
+      }
+    },
+  });
+  const a = api.sync("mal:1", 5, "Fixture");
+  await entered.promise;
+  const b = api.sync("mal:1", 6, "Fixture");
+  api.refresh();
+  release.resolve();
+  await Promise.all([a, b]);
+  assert.equal(api.server.current, 6);
 });

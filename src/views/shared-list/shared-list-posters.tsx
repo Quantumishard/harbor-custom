@@ -11,7 +11,10 @@ export function SharedListPosters({
   onOpenMeta?: (id: string, kind?: string, hint?: { name?: string; poster?: string }) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div
+      data-css-artwork="posters"
+      className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+    >
       {items.map((item) => (
         <MetaContextButton
           meta={profileMediaMeta(item.id, item.type, { name: item.name, poster: item.poster })}

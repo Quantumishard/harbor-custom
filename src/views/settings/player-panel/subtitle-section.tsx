@@ -93,7 +93,7 @@ function ColorField({
   );
 }
 
-export function SubtitleStylePanel() {
+export function SubtitleStylePanel({ paired = false }: { paired?: boolean } = {}) {
   const { settings, update } = useSettings();
   const t = useT();
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -140,7 +140,7 @@ export function SubtitleStylePanel() {
     if (isDefault) return;
     update({
       subStyle: "shadow",
-      subFontFamily: "inter",
+      ...(!paired && { subFontFamily: "inter" }),
       subFontSize: 32,
       subFontColor: "#FFFFFF",
       subBorderColor: "#000000",
@@ -382,7 +382,7 @@ export function SubtitleStylePanel() {
         </SettingRow>
       </SettingGroup>
 
-      <FontPicker />
+      {!paired && <FontPicker />}
 
       <SettingGroup label={t("Styled (ASS) subtitles")}>
         <ChoiceBlock

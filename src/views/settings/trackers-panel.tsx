@@ -12,6 +12,7 @@ import { useMal } from "@/lib/mal/provider";
 import { useSimkl } from "@/lib/simkl/provider";
 import { useTrakt } from "@/lib/trakt/provider";
 import { usePublicMetaDb } from "@/lib/publicmetadb/provider";
+import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { ROW_DESC } from "./kit";
 import { consumeTracker } from "./tracker-request";
@@ -65,7 +66,8 @@ const TRACKERS: Array<{ id: TrackerId; name: string; logo: string; blurb: string
     id: "letterboxd",
     name: "Letterboxd",
     logo: letterboxdLogo,
-    blurb: "Show public Letterboxd reviews on movie pages.",
+    blurb:
+      "Shows Letterboxd reviews on film pages, and your friends' reviews once you add your username.",
   },
   {
     id: "publicmetadb",
@@ -87,6 +89,7 @@ export function TrackersPanel() {
     const req = consumeTracker();
     return (TRACKERS.some((s) => s.id === req) ? req : "trakt") as TrackerId;
   });
+  const { settings } = useSettings();
   const trakt = useTrakt();
   const simkl = useSimkl();
   const anilist = useAnilist();
@@ -103,12 +106,11 @@ export function TrackersPanel() {
     simkl: simkl.isConnected,
     anilist: anilist.isConnected,
     mal: mal.isConnected,
-    letterboxd: false,
+    letterboxd: settings.letterboxd.enabled,
     publicmetadb: publicmetadb.isConnected,
     refract: refractConnected,
   };
-  const services = TRACKERS.filter((s) => s.id !== "letterboxd");
-  const total = services.filter((s) => connected[s.id]).length;
+  const total = TRACKERS.filter((s) => connected[s.id]).length;
 
   useSubTabs(
     TRACKERS.map((s) => ({ id: s.id, label: s.name, icon: s.logo, dot: connected[s.id] })),
@@ -121,7 +123,7 @@ export function TrackersPanel() {
       {total > 0 && (
         <p className={`mb-5 flex items-center gap-2.5 tabular-nums ${ROW_DESC}`}>
           <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
-          {t("{n} of {total} connected", { n: total, total: services.length })}
+          {t("{n} of {total} connected", { n: total, total: TRACKERS.length })}
         </p>
       )}
 

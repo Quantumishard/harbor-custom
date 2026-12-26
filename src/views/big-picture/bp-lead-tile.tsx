@@ -17,7 +17,7 @@ const SHELL =
 //
 // So the caller passes the ACTION as `label` and the band name as `action`: an
 // end cap reads as "and here is the way in", not as a second heading.
-export function BpLeadTile({
+export function leadTileFace({
   label,
   action,
   tint,
@@ -74,3 +74,5 @@ export function BpLeadTile({
     </button>
   );
 }
+
+export const BpLeadTile = leadTileFace;

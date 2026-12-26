@@ -62,7 +62,10 @@ function harness() {
       "./cinemeta": {},
       "./auth": { readActiveStremioAuthKey: () => null },
       "./stremio": { ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/ },
-      "./stremio-item-lock": {},
+      "./stremio-episode-watched": {},
+      "./stremio-bookmark": {},
+      "./stremio-open-marks": {},
+      "./stremio-unsent-marks": {},
       "./stremio-watched-sync": {},
       "./trakt/client": {},
       "./trakt/session": disconnected,
@@ -137,7 +140,7 @@ function harness() {
           return writeSucceeds;
         },
       },
-      "./nuvio/nuvio-client": { isNuvioSignedIn: () => false, isNuvioProviderActive: () => false },
+      "./nuvio/nuvio-client": { getNuvioAccountId: () => null, isNuvioProviderActive: () => false },
       "./nuvio/nuvio-sync": {
         resolveNuvioProfileIndex: () => 0,
         pushWatchedItemToNuvio: async () => {},
@@ -385,8 +388,9 @@ test("PMDB mutation guards run after mapping or list preparation and before the 
   const lists = load<typeof import("../src/lib/publicmetadb/watchlist")>(
     "src/lib/publicmetadb/watchlist.ts",
     {
+      "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
       "./lists": listApi,
-      "./session": { isAuthenticated: () => true },
+      "./session": { isAuthenticated: () => true, getSession: () => listSession },
     },
   );
   await assert.rejects(

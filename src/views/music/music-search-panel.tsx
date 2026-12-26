@@ -1,4 +1,6 @@
+import { musicVideosAvailable } from "@/lib/music/phone-limits";
 import { musicSearchTop } from "@/lib/music/search-ranking";
+import { searchPlaybackQueue } from "@/lib/music/search-playback-queue";
 import {
   artistIdentityKey,
   primeArtistCandidates,
@@ -12,6 +14,8 @@ import {
 import {
   ChevronLeft,
   Disc3,
+  Film,
+  Play,
   ListMusic,
   Music2,
   Search,
@@ -19,6 +23,10 @@ import {
   X,
 } from "@/components/icons/music-icons";
 import { useEffect, useRef, useState } from "react";
+import { Poster } from "@/components/poster";
+import { appendMusicVideos, searchMusicVideoPage } from "@/lib/music/video-pages";
+import { guardMusicSource, useMusicSourceConsent } from "@/lib/music/source-consent";
+import { useBlockedArtistFilter } from "@/lib/music/artist-blocks";
 import { MusicCatalogRow } from "@/components/music/music-catalog-row";
 import {
   MusicSectionEmpty,
@@ -63,6 +71,78 @@ export function MusicSearchPanel({
   const t = useT();
   const language = useUiLanguage();
   const [category, setCategory] = useState("all");
+  const consent = useMusicSourceConsent();
+  const videoAllowed = !!consent.acceptedAt && consent.sources.youtube;
+  const videoSearch = musicVideosAvailable && variant === "search" && !!query.trim();
+  const [videoRetry, setVideoRetry] = useState(0);
+  const [videoResult, setVideoResult] = useState<{
+    query: string;
+    retry: number;
+    tracks: MusicTrack[];
+    next: string | null;
+    error: boolean;
+  } | null>(null);
+  const [videoMoreBusy, setVideoMoreBusy] = useState(false);
+  const [videoMoreError, setVideoMoreError] = useState(false);
+  const videoGeneration = useRef(0);
+  const videoPaging = useRef(false);
+  const currentVideos =
+    videoSearch && videoAllowed && videoResult?.query === query && videoResult.retry === videoRetry
+      ? videoResult
+      : null;
+  const videos = useBlockedArtistFilter(
+    useBlockedArtistFilter(currentVideos?.tracks ?? [], "show"),
+    "play",
+  );
+  useEffect(() => {
+    const generation = ++videoGeneration.current;
+    videoPaging.current = false;
+    setVideoMoreBusy(false);
+    setVideoMoreError(false);
+    if (!videoSearch || !videoAllowed) return;
+    let live = true;
+    void searchMusicVideoPage(query, false, null, videoRetry > 0)
+      .then((page) => {
+        if (live && generation === videoGeneration.current)
+          setVideoResult({ query, retry: videoRetry, ...page, error: false });
+      })
+      .catch(() => {
+        if (live && generation === videoGeneration.current)
+          setVideoResult({ query, retry: videoRetry, tracks: [], next: null, error: true });
+      });
+    return () => {
+      live = false;
+      videoGeneration.current++;
+    };
+  }, [query, videoSearch, videoAllowed, videoRetry]);
+  const loadMoreVideos = async () => {
+    const cursor = currentVideos?.next;
+    if (!cursor || videoPaging.current) return;
+    const generation = videoGeneration.current;
+    videoPaging.current = true;
+    setVideoMoreBusy(true);
+    setVideoMoreError(false);
+    try {
+      const page = await searchMusicVideoPage(query, false, cursor, videoMoreError);
+      if (generation !== videoGeneration.current) return;
+      setVideoResult((previous) =>
+        previous && previous.query === query && previous.retry === videoRetry
+          ? {
+              ...previous,
+              tracks: appendMusicVideos(previous.tracks, page.tracks),
+              next: page.next,
+            }
+          : previous,
+      );
+    } catch {
+      if (generation === videoGeneration.current) setVideoMoreError(true);
+    } finally {
+      if (generation === videoGeneration.current) {
+        videoPaging.current = false;
+        setVideoMoreBusy(false);
+      }
+    }
+  };
   const [resolvedArtists, setResolvedArtists] = useState<{
     source: MusicSearchResults;
     artists: MusicSearchResults["artists"];
@@ -137,7 +217,8 @@ export function MusicSearchPanel({
     kind: "playlist",
     ...playlist,
   }));
-  const total = tracks.length + albums.length + artists.length + playlists.length;
+  const total = tracks.length + albums.length + artists.length + playlists.length + videos.length;
+  const showVideos = videoSearch && (category === "videos" || (category === "all" && videoAllowed));
   const top = musicSearchTop(results ? { ...results, artists: artistResults } : null, query);
   const categoryCount = (
     {
@@ -204,6 +285,16 @@ export function MusicSearchPanel({
           ["tracks", "music.search.tracks", tracks.length, Music2],
           ["albums", "music.search.albums", albums.length, Disc3],
           ["playlists", "music.search.playlists", playlists.length, ListMusic],
+          ...(videoSearch
+            ? [
+                [
+                  "videos",
+                  "music.videos.title",
+                  currentVideos ? videos.length : videoAllowed ? "…" : 0,
+                  Film,
+                ],
+              ]
+            : []),
         ].map(([id, label, count, Icon]) => {
           const Glyph = Icon as typeof Search;
           return (
@@ -222,65 +313,174 @@ export function MusicSearchPanel({
         })}
       </div>
 
-      {error ? (
-        <MusicSectionError message={error} onRetry={onRetry} />
-      ) : !results ? (
-        <MusicTrackGridSkeleton count={9} />
-      ) : total === 0 && !top ? (
-        <MusicSectionEmpty label={t("music.searchEmpty")} />
-      ) : (
-        <>
-          {category !== "all" && categoryCount === 0 && (
-            <MusicSectionEmpty label={t("music.row.emptyRow")} />
-          )}
-          {top && category === "all" && (
-            <MusicCatalogRow
-              row={localRow("search:top", t("music.search.top"), "", "wide", [top])}
-              onOpen={(item) => onOpenItem(item, [item])}
-            />
-          )}
-          {artists.length > 0 &&
-            (category === "all" || category === "artists") &&
-            (identitySettled ? (
+      {category !== "videos" &&
+        (error ? (
+          <MusicSectionError message={error} onRetry={onRetry} />
+        ) : !results ? (
+          <MusicTrackGridSkeleton count={9} />
+        ) : total === 0 && !top && !showVideos ? (
+          <MusicSectionEmpty label={t("music.searchEmpty")} />
+        ) : (
+          <>
+            {category !== "all" && categoryCount === 0 && (
+              <MusicSectionEmpty label={t("music.row.emptyRow")} />
+            )}
+            {top && category === "all" && (
               <MusicCatalogRow
-                row={localRow("search:artists", t("music.search.artists"), "", "circles", artists)}
-                onOpen={(item) => onOpenItem(item, artists)}
+                row={localRow("search:top", t("music.search.top"), "", "wide", [top])}
+                onOpen={(item) => onOpenItem(item, item.kind === "track" ? tracks : [item])}
+                onPlay={
+                  top.kind === "track"
+                    ? (item) => {
+                        if (item.kind === "track")
+                          onPlayTrack(item, searchPlaybackQueue(item, results?.tracks ?? []));
+                      }
+                    : undefined
+                }
               />
-            ) : (
-              <MusicTrackGridSkeleton count={6} />
-            ))}
-          {tracks.length > 0 && (category === "all" || category === "tracks") && (
-            <MusicCatalogRow
-              row={localRow("search:tracks", t("music.search.tracks"), "", "trackGrid", tracks)}
-              count={tracks.length}
-              numbered
-              onPlay={(item) =>
-                item.kind === "track" ? onPlayTrack(item, results.tracks) : onOpenItem(item, tracks)
-              }
-              onOpen={(item) => onOpenItem(item, tracks)}
+            )}
+            {artists.length > 0 &&
+              (category === "all" || category === "artists") &&
+              (identitySettled ? (
+                <MusicCatalogRow
+                  row={localRow(
+                    "search:artists",
+                    t("music.search.artists"),
+                    "",
+                    "circles",
+                    artists,
+                  )}
+                  onOpen={(item) => onOpenItem(item, artists)}
+                />
+              ) : (
+                <MusicTrackGridSkeleton count={6} />
+              ))}
+            {tracks.length > 0 && (category === "all" || category === "tracks") && (
+              <MusicCatalogRow
+                row={localRow("search:tracks", t("music.search.tracks"), "", "trackGrid", tracks)}
+                count={tracks.length}
+                numbered
+                onPlay={(item) =>
+                  item.kind === "track"
+                    ? onPlayTrack(item, searchPlaybackQueue(item, results?.tracks ?? []))
+                    : onOpenItem(item, tracks)
+                }
+                onOpen={(item) => onOpenItem(item, tracks)}
+              />
+            )}
+            {albums.length > 0 && (category === "all" || category === "albums") && (
+              <MusicCatalogRow
+                row={localRow("search:albums", t("music.search.albums"), "", "covers", albums)}
+                onOpen={(item) => onOpenItem(item, albums)}
+                playable
+              />
+            )}
+            {playlists.length > 0 && (category === "all" || category === "playlists") && (
+              <MusicCatalogRow
+                row={localRow(
+                  "search:playlists",
+                  t("music.search.playlists"),
+                  "",
+                  "covers",
+                  playlists,
+                )}
+                onOpen={(item) => onOpenItem(item, playlists)}
+                playable
+              />
+            )}
+          </>
+        ))}
+      {showVideos && (
+        <section
+          className="flex flex-col gap-3"
+          data-music-search-videos
+          aria-busy={videoAllowed && !currentVideos}
+        >
+          <h3 className="text-[20px] font-semibold text-ink">{t("music.videos.title")}</h3>
+          {!videoAllowed ? (
+            category === "videos" && (
+              <button
+                type="button"
+                className="w-fit rounded-full border border-edge px-4 py-2 text-sm text-ink"
+                onClick={() => guardMusicSource("youtube")}
+              >
+                YouTube · {t("music.row.tryAgain")}
+              </button>
+            )
+          ) : !currentVideos ? (
+            <MusicTrackGridSkeleton count={6} />
+          ) : currentVideos.error ? (
+            <MusicSectionError
+              message={t("music.videos.error")}
+              onRetry={() => setVideoRetry((n) => n + 1)}
             />
-          )}
-          {albums.length > 0 && (category === "all" || category === "albums") && (
-            <MusicCatalogRow
-              row={localRow("search:albums", t("music.search.albums"), "", "covers", albums)}
-              onOpen={(item) => onOpenItem(item, albums)}
-              playable
-            />
-          )}
-          {playlists.length > 0 && (category === "all" || category === "playlists") && (
-            <MusicCatalogRow
-              row={localRow(
-                "search:playlists",
-                t("music.search.playlists"),
-                "",
-                "covers",
-                playlists,
+          ) : (
+            <>
+              {videos.length === 0 && <MusicSectionEmpty label={t("music.videos.empty")} />}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {(category === "all" ? videos.slice(0, 8) : videos).map((track) => {
+                  const item: MusicCatalogItem = { ...track, kind: "track" };
+                  return (
+                    <button
+                      key={track.sourceId ?? track.id}
+                      type="button"
+                      className="group min-w-0 text-start rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+                      aria-label={t("music.videos.watch", { title: track.title })}
+                      onClick={() => onOpenItem(item, [item])}
+                    >
+                      <span className="relative block aspect-video overflow-hidden rounded-lg bg-elevated">
+                        <Poster
+                          src={track.artwork}
+                          seed={track.id}
+                          ratio="landscape"
+                          className="h-full w-full"
+                          lazy
+                        />
+                        <span className="absolute inset-0 grid place-items-center bg-black/10 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <Play size={24} fill="currentColor" className="text-white" />
+                        </span>
+                        {track.durationLabel && (
+                          <small className="absolute bottom-2 end-2 rounded bg-black/70 px-1.5 py-0.5 text-white">
+                            {track.durationLabel}
+                          </small>
+                        )}
+                      </span>
+                      <strong className="mt-2 block truncate text-sm text-ink" title={track.title}>
+                        {track.title}
+                      </strong>
+                      <span className="block truncate text-xs text-ink-muted">{track.artist}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {category === "all" && (videos.length > 8 || currentVideos.next) && (
+                <button
+                  type="button"
+                  className="w-fit rounded-full border border-edge px-4 py-2 text-sm text-ink"
+                  onClick={() => setCategory("videos")}
+                >
+                  {t("music.videos.title")}
+                </button>
               )}
-              onOpen={(item) => onOpenItem(item, playlists)}
-              playable
-            />
+              {category === "videos" && currentVideos.next && (
+                <button
+                  type="button"
+                  disabled={videoMoreBusy}
+                  className="w-fit rounded-full border border-edge px-4 py-2 text-sm text-ink disabled:opacity-50"
+                  onClick={() => void loadMoreVideos()}
+                >
+                  {t(
+                    videoMoreError
+                      ? "common.retry"
+                      : videoMoreBusy
+                        ? "common.loading"
+                        : "music.library.loadMore",
+                  )}
+                </button>
+              )}
+            </>
           )}
-        </>
+        </section>
       )}
       {searching && results && (
         <p aria-live="polite" className="text-[13px] text-ink-subtle">

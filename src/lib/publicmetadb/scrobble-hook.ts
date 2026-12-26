@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { LiveScrobbleResolution } from "@/lib/identity/use-live-scrobble";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 import type { PlayerSrc } from "@/lib/view";
 import { resolvePmdbEpisodeTarget, resolvePmdbTarget } from "./ids";
 import { usePublicMetaDb } from "./provider";
@@ -16,19 +17,29 @@ type Snap = {
 };
 
 const STUB_MAX_SEC = 120;
-const COMPLETION_RATIO = 0.9;
 // Position snapshots are crash insurance only; PMDB asks for event-based
 // saves (pause/stop/close), and each save counts against a 300/hour budget.
 const MIN_SAVE_INTERVAL_MS = 60_000;
 const SEEK_SAVE_DEBOUNCE_MS = 800;
 
 export function usePublicMetaDbScrobble({
-  src, snap, liveScrobble = { phase: "off", proof: null },
-}: { src: PlayerSrc; snap: Snap; liveScrobble?: LiveScrobbleResolution }): void {
+  src,
+  snap,
+  liveScrobble = { phase: "off", proof: null },
+}: {
+  src: PlayerSrc;
+  snap: Snap;
+  liveScrobble?: LiveScrobbleResolution;
+}): void {
   const { isConnected } = usePublicMetaDb();
   const { settings } = useSettings();
+  const completionRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
+  const completionRatioRef = useRef(completionRatio);
+  completionRatioRef.current = completionRatio;
   const verifiedTarget = liveScrobble.proof?.pmdbTarget ?? null;
-  const enabled = isConnected && settings.publicmetadbScrobbleEnabled &&
+  const enabled =
+    isConnected &&
+    settings.publicmetadbScrobbleEnabled &&
     liveScrobble.phase !== "resolving" &&
     (!liveScrobble.proof || verifiedTarget != null);
 
@@ -53,10 +64,12 @@ export function usePublicMetaDbScrobble({
   const metaId = src.meta.id;
   const season = src.episode?.season;
   const episode = src.episode?.episode;
-  const nativeProofKey = liveScrobble.phase === "resolving" ? "resolving"
-    : liveScrobble.proof
-      ? `${liveScrobble.proof.work.entryId}:${liveScrobble.proof.work.entryEpisode}:${JSON.stringify(verifiedTarget)}`
-      : liveScrobble.phase;
+  const nativeProofKey =
+    liveScrobble.phase === "resolving"
+      ? "resolving"
+      : liveScrobble.proof
+        ? `${liveScrobble.proof.work.entryId}:${liveScrobble.proof.work.entryEpisode}:${JSON.stringify(verifiedTarget)}`
+        : liveScrobble.phase;
   const key = `${metaId}|${season ?? ""}|${episode ?? ""}|${nativeProofKey}`;
   const lastKeyRef = useRef<string | null>(null);
   // Keep the outgoing owner's eligibility: a new proof may render in
@@ -90,7 +103,8 @@ export function usePublicMetaDbScrobble({
 
     const now = Date.now();
     const watchedAt =
-      playback.watchedAt ?? (ratio >= COMPLETION_RATIO ? new Date(now).toISOString() : undefined);
+      playback.watchedAt ??
+      (ratio >= completionRatioRef.current ? new Date(now).toISOString() : undefined);
     const snapshot = { playbackId: playback.id, watchedAt };
     if (mode === "unload") {
       playback.watchedAt = watchedAt;
@@ -120,8 +134,10 @@ export function usePublicMetaDbScrobble({
     const prevKey = lastKeyRef.current;
     if (prevKey && prevKey !== key) {
       clearPendingSeek();
-      if (previousEligibilityRef.current.key === prevKey &&
-          previousEligibilityRef.current.enabled) {
+      if (
+        previousEligibilityRef.current.key === prevKey &&
+        previousEligibilityRef.current.enabled
+      ) {
         const t = targetRef.current;
         const d = durationRef.current;
         const p = lastPosRef.current;
@@ -154,17 +170,19 @@ export function usePublicMetaDbScrobble({
         // write a different season or title through catalog fallbacks.
         resolved = null;
       } else if (src.episode) {
-        resolved = verifiedTarget ?? await resolvePmdbEpisodeTarget(
-          metaId,
-          {
-            season: src.episode.season,
-            episode: src.episode.episode,
-            imdbSeason: src.episode.imdbSeason,
-            imdbEpisode: src.episode.imdbEpisode,
-            absoluteNumber: src.episode.absoluteNumber,
-          },
-          src.imdbId,
-        ).catch(() => null);
+        resolved =
+          verifiedTarget ??
+          (await resolvePmdbEpisodeTarget(
+            metaId,
+            {
+              season: src.episode.season,
+              episode: src.episode.episode,
+              imdbSeason: src.episode.imdbSeason,
+              imdbEpisode: src.episode.imdbEpisode,
+              absoluteNumber: src.episode.absoluteNumber,
+            },
+            src.imdbId,
+          ).catch(() => null));
       } else {
         const type = src.meta.type === "series" ? "series" : "movie";
         resolved = await resolvePmdbTarget(metaId, type).catch(() => null);
@@ -205,8 +223,7 @@ export function usePublicMetaDbScrobble({
   // The target effect runs first on each change, so it can flush the outgoing
   // session with the previous eligibility before recording the incoming one.
   useEffect(() => {
-    if (lastKeyRef.current === key)
-      previousEligibilityRef.current = { key, enabled };
+    if (lastKeyRef.current === key) previousEligibilityRef.current = { key, enabled };
   }, [key, enabled]);
 
   // Active playback interval: periodically saves progress & detects seeks.

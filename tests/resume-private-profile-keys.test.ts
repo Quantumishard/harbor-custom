@@ -8,39 +8,52 @@ import ts from "typescript";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-const SHARED = "harbor.resume";
+const SHARED = "harbor.resume.v1.main";
 const PRIVATE = (id: string) => `harbor.resume.private.v1.${id}`;
 
-// Run the real resume module with isolated storage and a chosen private-profile scope.
+// Run the real resume module with isolated storage. The chosen profile has "Continue watching" to
+// itself in the Stremio account of "main".
 function harness(privateProfileId: string | null) {
   const data = new Map<string, string>();
   let failingKey: string | null = null;
-  const mocks: Record<string, unknown> = {
-    "./cw-profile": { privateCwProfileId: () => privateProfileId },
-    "./active-profile-id": { isNuvioProviderActive: () => false, getNuvioActiveSlot: () => 1 },
+  const profiles = [
+    { id: "main", isPrimary: true },
+    { id: "alice", shareStremioWith: "main" },
+    { id: "bob", shareStremioWith: "main" },
+  ];
+  const activeId = privateProfileId ?? "main";
+  data.set("harbor.profiles.v1", JSON.stringify({ profiles, activeId }));
+  data.set("harbor.settings.shared", JSON.stringify({ cwPerProfile: !!privateProfileId }));
+  const storage = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      if (k === failingKey) throw new Error("Fixture storage unavailable");
+      data.set(k, v);
+    },
+    removeItem: (k: string) => data.delete(k),
   };
-  const output = ts.transpileModule(read("src/lib/resume.ts"), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const module = { exports: {} };
-  new Function("require", "module", "exports", "localStorage", output)(
-    (name: string) => {
-      assert.ok(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`);
-      return mocks[name];
-    },
-    module,
-    module.exports,
-    {
-      getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => {
-        if (k === failingKey) throw new Error("Fixture storage unavailable");
-        data.set(k, v);
+  const load = (file: string, mocks: Record<string, unknown> = {}) => {
+    const output = ts.transpileModule(read(`src/lib/${file}.ts`), {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    }).outputText;
+    const module = { exports: {} };
+    new Function("require", "module", "exports", "localStorage", output)(
+      (name: string) => {
+        assert.ok(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`);
+        return mocks[name];
       },
-      removeItem: (k: string) => data.delete(k),
-    },
-  );
+      module,
+      module.exports,
+      storage,
+    );
+    return module.exports;
+  };
   return {
-    api: module.exports as typeof import("../src/lib/resume"),
+    api: load("resume", {
+      "./cw-profile": load("cw-profile"),
+      "@/lib/storage-recovery": { setItemOrThrow: storage.setItem },
+      "./active-profile-id": { isNuvioProviderActive: () => false, getNuvioActiveSlot: () => 1 },
+    }) as typeof import("../src/lib/resume"),
     data,
     failWritesTo: (key: string) => {
       failingKey = key;

@@ -1,3 +1,4 @@
+import { collageBackdrop, retryCollageBackdrop } from "@/lib/image-rung";
 import { useT } from "@/lib/i18n";
 import { shelfLists } from "@/lib/curated/registry";
 import type { CuratedList } from "@/lib/curated/types";
@@ -8,9 +9,7 @@ import { curatedListLogos } from "./curated-list-logos";
 const ART_COUNT = 3;
 
 function artFor(list: CuratedList): string[] {
-  return list.head
-    .slice(0, ART_COUNT)
-    .map((item) => `https://images.metahub.space/background/medium/${item.imdb}/img`);
+  return list.head.slice(0, ART_COUNT).map((item) => collageBackdrop(item.imdb));
 }
 
 export function CuratedListTiles({ title }: { title?: string }) {
@@ -42,6 +41,7 @@ function CuratedListTile({ list }: { list: CuratedList }) {
           <span key={src} className="relative min-w-0 flex-1">
             <img
               src={src}
+              onError={(event) => retryCollageBackdrop(event.currentTarget)}
               alt=""
               draggable={false}
               loading="lazy"

@@ -46,9 +46,9 @@ export function actualPlaybackSnapshot(
         mediaKey: subtitleMediaKey(src.meta.id, src.episode?.season, src.episode?.episode),
         streamKey: subtitleStreamKey(src.streamRef),
       })
-    : snapshot.status === "ended" && snapshot.subtitleTracks.length === 0
-      ? undefined
-      : { off: true };
+    : rememberedSubtitle?.off || src.subtitlePreselect?.off
+      ? { off: true }
+      : undefined;
   if (subtitle?.source) subtitle.streamKey = subtitleStreamKey(src.streamRef);
   if (
     subtitle &&

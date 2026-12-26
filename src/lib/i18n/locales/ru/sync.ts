@@ -1,56 +1,25 @@
 const sync: Record<string, string> = {
-  "Watch together": "Совместный просмотр",
-  "Invite via link": "Пригласить по ссылке",
-  Back: "Назад",
   "Open invite link panel": "Открыть панель ссылки-приглашения",
   "Close invite link panel": "Закрыть панель ссылки-приглашения",
-  Invite: "Пригласить",
-  "Watch Together needs a relay.": "Для совместного просмотра нужен релей.",
-  "A relay is a tiny Cloudflare Worker that passes play/pause/seek messages between you and your friends. No video data ever touches it. Deploy your own in one click (free tier is plenty), or paste a friend's invite link to use theirs.":
-    "Релей – это небольшой Cloudflare Worker, который передаёт команды воспроизведения, паузы и перемотки между вами и друзьями. Видеоданные через него не проходят. Разверните свой в один клик (бесплатного тарифа хватает с запасом) или вставьте ссылку-приглашение друга, чтобы подключиться к его релею.",
-  "Paste invite link": "Вставить ссылку-приглашение",
-  Join: "Присоединиться",
-  "Your name": "Ваше имя",
-  "Starting…": "Запуск…",
-  "Start a new room": "Создать комнату",
-  "or join": "или присоединиться",
-  "or paste an invite link": "или вставьте ссылку-приглашение",
-  "Room code": "Код комнаты",
   "Copy room code": "Копировать код комнаты",
-  "{n} watching": "Смотрят: {n}",
-  "Show cursors": "Показывать курсоры",
-  "Leave room": "Покинуть комнату",
-  Chat: "Чат",
   "Say hi.": "Поздоровайтесь.",
-  Message: "Сообщение",
-  Send: "Отправить",
   "Guests pick their own source": "Гости выбирают источник сами",
+  "Chat history": "История чата",
+  "Keep chat history open": "Не закрывать историю чата",
+  "Shows earlier messages over the video": "Показывает предыдущие сообщения поверх видео",
   "Prompts guests to choose instead of auto-matching":
     "Гостям предлагается выбрать вручную вместо автоподбора",
-  "Harbor's public relay has not rolled out the latest protocol yet.":
-    "Публичный релей Harbor ещё не обновлён до последней версии протокола.",
   "It updates automatically; nothing to do.":
     "Он обновляется автоматически; делать ничего не нужно.",
-  "Relay outdated. Your self-hosted relay is running an older version.":
-    "Релей устарел. На вашем релее работает более старая версия.",
-  "Redeploy it to get the latest Watch Together fixes. Harbor's public relay updates on its own.":
-    "Разверните его заново, чтобы получить свежие исправления совместного просмотра. Публичный релей Harbor обновляется сам.",
-  "Open relay settings": "Открыть настройки релея",
-  Dismiss: "Скрыть",
   "Start a room first.": "Сначала создайте комнату.",
-  "Once you're in a room you can copy a link that joins anyone instantly: it sets the relay URL and the room code in one click.":
-    "Когда вы в комнате, можно скопировать ссылку для мгновенного подключения: она задаёт URL релея и код комнаты в один клик.",
   "Invite link": "Ссылка-приглашение",
   "Link copied": "Ссылка скопирована",
   "Copy invite link": "Копировать ссылку-приглашение",
-  "Anyone who opens this link gets the relay URL and room code set automatically. Works in the browser too: no install required for the joiner.":
-    "У всех, кто откроет эту ссылку, URL релея и код комнаты подставятся автоматически. Работает и в браузере: гостю ничего устанавливать не нужно.",
   "Trakt sources": "Источники Trakt",
   "Trakt anticipated": "Ожидаемое на Trakt",
   "Synced to Trakt": "Синхронизировано с Trakt",
   "Reset sync": "Сбросить синхронизацию",
   "Live sync": "Живая синхронизация",
-  Guided: "Пошагово",
   "Open guided live sync": "Открыть пошаговую живую синхронизацию",
   "Sync subtitles via text": "Синхронизировать субтитры по тексту",
   "Text sync unavailable for embedded tracks":
@@ -94,7 +63,6 @@ const sync: Record<string, string> = {
   "None of Trakt's most-anticipated upcoming releases land in this month. Try a different month.":
     "Ни один из самых ожидаемых релизов Trakt не приходится на этот месяц. Попробуйте другой месяц.",
   "Nothing on Trakt this month": "В этом месяце на Trakt ничего нет",
-  MyAnimeList: "MyAnimeList",
   "Add to AniList": "Добавить в AniList",
   "Remove from AniList": "Удалить из AniList",
   "Add {title} to AniList": "Добавить {title} в AniList",
@@ -118,13 +86,8 @@ const sync: Record<string, string> = {
     "У Simkl нет премьер сериалов и аниме в этом месяце. Попробуйте другой месяц.",
   "Your Simkl plan-to-watch list has no episodes airing this month. Switch to All upcoming to browse everything.":
     "В вашем списке Simkl «Запланировано» нет эпизодов, выходящих в этом месяце. Переключитесь на «Все предстоящие», чтобы увидеть всё.",
-  IMDb: "IMDb",
-  Letterboxd: "Letterboxd",
-  Metacritic: "Metacritic",
-  MDBList: "MDBList",
   "My list": "Мой список",
   "One list": "Один список",
-  "Every collection": "Все коллекции",
   "Sign in to": "Войдите в",
   "Sign in to filter by your library": "Войдите, чтобы фильтровать по своей библиотеке",
   "Sign in to see your library calendar": "Войдите, чтобы увидеть календарь своей библиотеки",
@@ -136,9 +99,7 @@ const sync: Record<string, string> = {
   "Connect your AniList account": "Подключите аккаунт AniList",
   "Show your AniList lists as rails on the Anime page, keep your watch progress in sync as you finish episodes, and use your AniList avatar as your Harbor photo. Free at anilist.co.":
     "Показывайте свои списки AniList рядами на странице «Аниме», синхронизируйте прогресс по мере просмотра эпизодов и используйте аватар AniList как фото в Harbor. Бесплатно на anilist.co.",
-  "Connect AniList": "Подключить AniList",
   "About AniList": "Об AniList",
-  Connected: "Подключено",
   "Harbor shows your AniList lists on the Anime page and keeps your progress in sync.":
     "Harbor показывает ваши списки AniList на странице «Аниме» и синхронизирует прогресс.",
   Authorized: "Авторизовано",
@@ -152,9 +113,6 @@ const sync: Record<string, string> = {
   "Disconnect from AniList": "Отключить AniList",
   "Disconnect AniList? Your lists will stop showing on the Anime page until you reconnect.":
     "Отключить AniList? Ваши списки исчезнут со страницы «Аниме» до повторного подключения.",
-  Cancel: "Отмена",
-  Disconnect: "Отключить",
-  today: "сегодня",
   "1 day ago": "1 день назад",
   "{count} days ago": "{count} дн. назад",
   "1 month ago": "1 месяц назад",

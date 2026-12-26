@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "项目文件",
-  "games.hub.videoUnavailable": "无法加载实机演示视频。",
-  "games.hub.noVideos": "这些 ROM 改版暂无视频。",
   "games.media.exploreNote": "来自游戏世界的电影和剧集。",
   "games.hub.search": "搜索 ROM 改版…",
   "games.hub.allOriginals": "全部原版游戏",
@@ -15,9 +13,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "正在检查文件…",
   "games.hub.creatorNotes": "作者说明",
   "games.hub.fromLibrary": "库中的原版游戏",
-  "games.hub.originalNote": "选择游戏以查看其改版。",
-  "games.hub.resources": "ROM 改版社区",
-  "games.hub.toolkitNote": "下载适用于原版游戏的补丁。",
   "games.hub.communityMade": "社区创作",
   "games.hub.title": "ROM 改版",
   "games.hub.note": "全新冒险，经典新生。找到改版并收藏，在 Harbor 中游玩自己应用补丁后的副本。",
@@ -25,7 +20,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "探索社区基于这款游戏创作的作品。",
   "games.hub.how": "如何游玩 ROM 改版",
   "games.hub.stepFind": "打开改版详情，查看项目网站及所需的原作。",
-  "games.hub.stepPatch": "选择原版 ROM 和 BPS 或 IPS 补丁。Harbor 会检查文件并另存一份副本。",
   "games.hub.stepPlay":
     "将副本加入游戏库。支持的系统可在 Harbor 中游玩，其他系统可使用已配置的模拟器。",
   "games.hub.byOriginal": "按原版游戏查找改版",

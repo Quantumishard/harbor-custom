@@ -14,9 +14,10 @@ import { safeFetch } from "@/lib/safe-fetch";
 const API = "https://api.tenrai.org/v1";
 const TTL = 6 * 60 * 60 * 1000;
 const NEG_TTL = 30 * 60 * 1000;
+const FAILED_TTL = 60 * 1000;
 const CACHE_MAX = 200;
 
-type CacheEntry = { v: MalEpisodeTitle[] | null; t: number };
+type CacheEntry = { v: MalEpisodeTitle[] | null; until: number };
 
 const cache = new Map<number, CacheEntry>();
 const inflight = new Map<number, Promise<MalEpisodeTitle[] | null>>();
@@ -40,16 +41,20 @@ function readEntry(entry: unknown): MalEpisodeTitle | null {
 export async function malEpisodeTitles(malId: number): Promise<MalEpisodeTitle[] | null> {
   if (!Number.isFinite(malId) || malId <= 0) return null;
   const hit = cache.get(malId);
-  if (hit && Date.now() - hit.t < (hit.v ? TTL : NEG_TTL)) return hit.v;
+  if (hit && Date.now() < hit.until) return hit.v;
   const existing = inflight.get(malId);
   if (existing) return existing;
   const p = (async () => {
+    const out: MalEpisodeTitle[] = [];
+    let failed = false;
     try {
-      const out: MalEpisodeTitle[] = [];
       // Airing cours can exceed 100 episodes; follow the pagination cursor.
       for (let page = 1; page <= 5; page += 1) {
         const res = await safeFetch(`${API}/anime/${malId}/episodes?page=${page}`);
-        if (!res.ok) break;
+        if (!res.ok) {
+          failed = res.status !== 404;
+          break;
+        }
         const json = (await res.json()) as {
           data?: unknown[];
           pagination?: { has_next_page?: boolean };
@@ -60,15 +65,14 @@ export async function malEpisodeTitles(malId: number): Promise<MalEpisodeTitle[]
         }
         if (!json?.pagination?.has_next_page) break;
       }
-      const v = out.length > 0 ? out : null;
-      lruSet(cache, malId, { v, t: Date.now() }, CACHE_MAX);
-      return v;
     } catch {
-      lruSet(cache, malId, { v: null, t: Date.now() }, CACHE_MAX);
-      return null;
-    } finally {
-      inflight.delete(malId);
+      failed = true;
     }
+    const v = out.length > 0 ? out : null;
+    const ttl = failed ? FAILED_TTL : v ? TTL : NEG_TTL;
+    lruSet(cache, malId, { v, until: Date.now() + ttl }, CACHE_MAX);
+    inflight.delete(malId);
+    return v;
   })();
   inflight.set(malId, p);
   return p;

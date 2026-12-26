@@ -7,7 +7,7 @@ const HOLD_MS = 7000;
 function cardFocused(): boolean {
   if (typeof document === "undefined") return false;
   const el = document.querySelector<HTMLElement>("[data-bp-focus='true']");
-  return el !== null && el.closest("[data-bp-tile]") !== null;
+  return el !== null && el.closest("[data-bp-tile], [data-scene-home]") !== null;
 }
 
 function reduced(): boolean {

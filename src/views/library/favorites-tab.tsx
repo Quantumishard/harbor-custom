@@ -6,7 +6,7 @@ import { useMediaFavorites, type MediaEntry } from "@/lib/media-favorites";
 import { useCharacterFavorites } from "@/lib/character-favorites";
 import type { AnimeCharacter } from "@/lib/providers/anime-characters";
 import { CharacterCard } from "@/views/detail/character-card";
-import { Grid, WatchlistCard } from "./shared";
+import { Grid, GroupName, WatchlistCard } from "./shared";
 
 const ANIME_ID = /^(kitsu|mal|anilist|anidb|simkl):/;
 
@@ -100,9 +100,7 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-[11px] font-bold uppercase tracking-[0.24em] text-ink-subtle">
-        {title} <span className="ms-1 text-ink-subtle/70">{count}</span>
-      </h3>
+      <GroupName label={title} count={count} />
       {children}
     </div>
   );

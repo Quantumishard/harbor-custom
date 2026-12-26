@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import type { TmdbDetail } from "@/lib/providers/tmdb/tmdb-details";
+import { ratingWithVotes } from "@/lib/rating-with-votes";
 import { SFX } from "@/lib/sfx";
 import { useBpT } from "./bp-i18n";
 import { BP_DETAIL_HEADING, BP_DETAIL_TRACK, bpShortDate } from "./detail/bp-detail-chrome";
@@ -58,14 +59,7 @@ export function bpFactRows(detail: TmdbDetail, t: BpTranslate): BpFactRow[] {
   }
   push(t("Budget"), money(detail.budget));
   push(t("Box office"), money(detail.revenue));
-  if (detail.rating) {
-    push(
-      t("Rating"),
-      detail.voteCount > 0
-        ? `${detail.rating} · ${t("{n} votes", { n: detail.voteCount.toLocaleString() })}`
-        : detail.rating,
-    );
-  }
+  push(t("Rating"), ratingWithVotes(detail, t) ?? "");
 
   return rows;
 }
@@ -132,7 +126,11 @@ export function BpFacts({ detail, onOpen }: { detail: TmdbDetail; onOpen: () => 
           ))}
           <span className="flex items-center gap-[clamp(9px,0.8vw,15px)] pt-[clamp(4px,0.6vh,10px)] text-[clamp(12.5px,1.78vh,20px)] font-semibold text-ink-muted">
             <Info size={20} strokeWidth={2.1} className="shrink-0" />
-            {rest > 0 ? t("{n} more details", { n: rest }) : t("All details")}
+            {rest === 0
+              ? t("All details")
+              : rest === 1
+                ? t("1 more detail")
+                : t("{n} more details", { n: rest })}
           </span>
         </button>
       </div>

@@ -1,4 +1,5 @@
 import { Check, Heart, Play, Star } from "lucide-react";
+import { Facts } from "@/components/facts";
 import { useRatingPoster } from "@/lib/ratings/poster";
 import { useT } from "@/lib/i18n";
 import type { FeedItem } from "@/lib/social/feed";
@@ -63,12 +64,13 @@ export function FeedRow({
         className="flex min-w-0 flex-1 items-center gap-3 text-start"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-baseline gap-x-1.5 text-[12.5px] text-ink-subtle">
-            <span className="font-semibold text-ink-muted">{item.actor.alias}</span>
-            <span>{verb}</span>
-            <span aria-hidden>·</span>
+          <Facts as="span" gap={4} baseline className="text-[12.5px] text-ink-subtle">
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="font-semibold text-ink-muted">{item.actor.alias}</span>
+              <span>{verb}</span>
+            </span>
             <span>{timeAgo(item.at)}</span>
-          </span>
+          </Facts>
           <span className="truncate text-[14px] font-semibold text-ink transition-colors group-hover:text-ink">
             {item.title}
           </span>

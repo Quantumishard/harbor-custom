@@ -147,6 +147,17 @@
   background: rgb(0 0 0 / 45%);
 }
 
+.queue-basket-dialog[data-panel="subscriptions"] {
+  inset: 0;
+  width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
+  --queue-basket-max-height: min(560px, calc(100dvh - 3rem));
+}
+
+.queue-basket-dialog[data-panel="subscriptions"] .queue-basket-panel {
+  height: var(--queue-basket-max-height);
+}
+
 .queue-basket-dialog[open] {
   animation: queue-basket-trigger-enter 180ms ease-out;
 }

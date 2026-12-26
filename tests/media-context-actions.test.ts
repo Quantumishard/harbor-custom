@@ -14,6 +14,8 @@ function harness() {
   const fetches: string[] = [];
   const watchEvents: unknown[][] = [];
   let profile = { activeId: "fixture", settingsLinked: false };
+  const isCurrent = (expected: typeof profile) =>
+    expected.activeId === profile.activeId && expected.settingsLinked === profile.settingsLinked;
   let full: Meta = {
     ...series,
     videos: [
@@ -48,7 +50,11 @@ function harness() {
       airedOnly: (eps: Array<{ released: string }>, get: (e: { released: string }) => string) =>
         eps.filter((e) => Date.parse(get(e)) < Date.now()),
     },
-    "./membership-operations": { captureMembershipProfile: () => profile },
+    "./membership-operations": {
+      captureMembershipProfile: () => profile,
+      isMembershipProfileCurrent: isCurrent,
+      isSharedProfileCurrent: isCurrent,
+    },
     "./auth": { readActiveStremioAuthKey: () => "fixture-auth" },
     "./stremio": {
       ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/,

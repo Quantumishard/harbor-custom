@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { ORIGIN_OPTIONS } from "@/lib/anime-filter";
@@ -82,13 +83,23 @@ export function AnimeGenrePicker({
   const hiddenCount = origins.size + (hideWatched ? 1 : 0);
 
   return createPortal(
-    <div className="fixed inset-0 z-[210] flex items-center justify-center px-4 py-10">
+    <div
+      data-back-layer
+      className="fixed inset-0 z-[210] flex items-center justify-center px-4 py-10"
+    >
       <button
         aria-label={t("Close")}
         onClick={onClose}
         className="animate-scrim-in absolute inset-0 -z-10 cursor-default bg-canvas/80 backdrop-blur-[2px]"
       />
-      <div className="animate-dialog-in relative flex max-h-full w-full max-w-[46rem] flex-col overflow-hidden rounded-lg bg-elevated ring-1 ring-edge-soft shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Tune anime")}
+        data-tv-focus-scope
+        className="animate-dialog-in relative flex max-h-full w-full max-w-[46rem] flex-col overflow-hidden rounded-lg bg-elevated ring-1 ring-edge-soft shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+      >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-start gap-4 px-7 pt-7">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
@@ -117,7 +128,7 @@ export function AnimeGenrePicker({
               {t("Genres you want more of")}
             </span>
             <div className="harbor-cascade grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {ANIME_GENRE_OPTIONS.map((opt) => {
+              {ANIME_GENRE_OPTIONS.map((opt, at) => {
                 const on = selected.has(opt.id);
                 const poster = ANIME_GENRE_ART[opt.label];
                 return (
@@ -126,6 +137,7 @@ export function AnimeGenrePicker({
                     type="button"
                     onClick={() => toggle(opt.id)}
                     aria-pressed={on}
+                    data-tv-initial-focus={at === 0 || undefined}
                     className={`group relative isolate aspect-[16/10] overflow-hidden rounded-md text-start transition-[box-shadow,background-color] duration-150 ease-in-out active:scale-[0.98] motion-reduce:active:scale-100 ${
                       on
                         ? "bg-canvas ring-2 ring-inset ring-accent"

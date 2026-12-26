@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import type { StreamMode } from "@/components/stream-mode-toggle";
 import { SOURCE_SORTS, type SourceSort } from "@/lib/streams/source-sort";
 import { useSourceSortLabel } from "@/views/play-picker/source-sort-menu";
+import type { FacetOption } from "@/views/play-picker/stream-facets";
 import { abbreviateLanguages } from "./lang-utils";
 import { QUALITY_LABEL, type QualityKey } from "./quality";
 
@@ -32,6 +33,11 @@ export type SwitcherFilters = {
   source: string;
   setSource: (s: string) => void;
   sourceOptions: Opt[];
+  tech: Array<{ key: string; label: string; options: FacetOption[]; value: string }>;
+  setTech: (key: string, value: string) => void;
+  custom: string | null;
+  setCustom: (id: string | null) => void;
+  customFilters: Array<{ id: string; name: string }>;
   addon: string;
   setAddon: (a: string) => void;
   addonOptions: Opt[];
@@ -55,6 +61,8 @@ function activeCountOf(f: SwitcherFilters): number {
     (f.mode !== "both" ? 1 : 0) +
     (f.quality !== "all" ? 1 : 0) +
     (f.source !== "all" ? 1 : 0) +
+    f.tech.filter((dim) => dim.value !== "all").length +
+    (f.custom ? 1 : 0) +
     (f.addon !== "all" ? 1 : 0) +
     (f.cachedOnly ? 1 : 0) +
     (f.filterToPreferred ? 1 : 0) +
@@ -82,6 +90,8 @@ export function FiltersMenu({ filters }: { filters: SwitcherFilters }) {
     filters.setMode("both");
     filters.setQuality("all");
     filters.setSource("all");
+    for (const dim of filters.tech) filters.setTech(dim.key, "all");
+    filters.setCustom(null);
     filters.setAddon("all");
     filters.setCachedOnly(false);
     filters.setFilterToPreferred(false);
@@ -187,6 +197,47 @@ export function FiltersMenu({ filters }: { filters: SwitcherFilters }) {
                     {SOURCE_BADGE[o.id] && <FormatBadge kind={SOURCE_BADGE[o.id]} size="sm" />}
                     {o.name}
                     <Count n={o.count} />
+                  </Chip>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {filters.tech
+            .filter((dim) => dim.options.length > 1 || dim.value !== "all")
+            .map((dim) => (
+              <Section key={dim.key} label={t(dim.label)}>
+                <div className="flex flex-wrap gap-1.5">
+                  <Chip
+                    active={dim.value === "all"}
+                    onClick={() => filters.setTech(dim.key, "all")}
+                  >
+                    {t("Any")}
+                  </Chip>
+                  {dim.options.map((o) => (
+                    <Chip
+                      key={o.key}
+                      active={dim.value === o.key}
+                      onClick={() => filters.setTech(dim.key, o.key)}
+                    >
+                      {o.key}
+                      <Count n={o.count} />
+                    </Chip>
+                  ))}
+                </div>
+              </Section>
+            ))}
+
+          {filters.customFilters.length > 0 && (
+            <Section label={t("Saved stream filters")}>
+              <div className="flex flex-wrap gap-1.5">
+                {filters.customFilters.map((f) => (
+                  <Chip
+                    key={f.id}
+                    active={filters.custom === f.id}
+                    onClick={() => filters.setCustom(filters.custom === f.id ? null : f.id)}
+                  >
+                    {f.name}
                   </Chip>
                 ))}
               </div>
@@ -346,6 +397,8 @@ function ToggleRow({
 }) {
   return (
     <button
+      role="switch"
+      aria-checked={on}
       onClick={onClick}
       className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-raised"
     >
@@ -359,7 +412,7 @@ function ToggleRow({
         className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-edge"}`}
       >
         <span
-          className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${on ? "start-3.5" : "start-0.5"}`}
+          className={`absolute top-0.5 h-3 w-3 rounded-full ${on ? "bg-on-accent" : "bg-white"} transition-all ${on ? "start-3.5" : "start-0.5"}`}
         />
       </span>
     </button>

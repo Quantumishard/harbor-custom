@@ -1,3 +1,8 @@
+import {
+  adultContentHidden,
+  isAdultCategory,
+  isAdultInstallation,
+} from "@/lib/addons-store/adult-filter";
 import { addonBaseUrl, addonResourceUrl } from "@/lib/addon-url";
 import { streamKey } from "./identity";
 import { safeFetch as fetch, safeFetchLocal, safeFetchWithTimeout } from "@/lib/safe-fetch";
@@ -142,6 +147,7 @@ export async function fetchAddonStreams(
   forced?: Array<{ base: string; id: string }>,
   prefetch = false,
 ): Promise<Stream[]> {
+  if (adultContentHidden() && isAdultCategory(req.type)) return [];
   const forcedBases = new Map((forced ?? []).map((f) => [f.base, f.id]));
   // A request that names a plugin is that plugin's to answer, the way CloudStream asks only the
   // provider whose catalogue the item came from.
@@ -160,6 +166,7 @@ export async function fetchAddonStreams(
   };
   for (let i = 0; i < addons.length; i++) {
     const addon = addons[i];
+    if (adultContentHidden() && !isPluginAddon(addon) && isAdultInstallation(addon)) continue;
     const priority = ranks ? ranks(i, addon) : i;
     if (isPluginAddon(addon)) {
       if (pinnedPlugin && addon.transportUrl !== pinnedPlugin) {
@@ -507,6 +514,7 @@ async function fetchOneUncached(
   timeoutMs: number,
   altTypes: string[] = [],
 ): Promise<{ streams: Stream[]; failure?: AddonFailureCode }> {
+  if (adultContentHidden() && isAdultCategory(type)) return { streams: [] };
   const base = addonBaseUrl(addon.transportUrl);
   const limit = addonTimeoutFor(addon, timeoutMs);
   // safeFetch's default bridge deadline is 35s, shorter than the AIOStreams
@@ -526,6 +534,7 @@ async function fetchOneUncached(
   const queryOnce = async (
     t: string,
   ): Promise<{ streams?: Stream[]; failure?: AddonFailureCode }> => {
+    if (adultContentHidden() && isAdultCategory(t)) return { streams: [] };
     const url = addonResourceUrl(base, `stream/${t}/${id}.json`);
     const ac = new AbortController();
     let timedOut = false;

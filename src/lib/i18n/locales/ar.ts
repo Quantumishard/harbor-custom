@@ -1,37 +1,66 @@
+import discoverWords from "./ar/discover-words";
+import playerWords from "./ar/player-words";
+import pickerWords from "./ar/picker-words";
+import sourceFailure from "./ar/source-failure";
+import interfaceFill from "./ar/interface-fill";
+import interfaceFill2 from "./ar/interface-fill-2";
+import accountSync from "./ar/account-sync";
+import letterboxd from "./ar/letterboxd";
+import profilePrivacy from "./ar/profile-privacy";
+import readerTools from "./ar/reader-tools";
 import seekSteps from "./ar/seek-steps";
+import searchShortcuts from "./ar/search-shortcuts";
+import torboxLibrary from "./ar/torbox-library";
+import noSources from "./ar/no-sources";
+import libraryDetails from "./ar/library-details";
+import episodeHeatmap from "./ar/episode-heatmap";
+import screensaver from "./ar/screensaver";
 import reviews from "./ar/reviews";
+import personWords from "./ar/person-words";
+import simklRemoval from "./ar/simkl-removal";
+import listRemoval from "./ar/list-removal";
 import playOrders from "./ar/play-orders";
+import pickerModern from "./ar/picker-modern";
+import androidConnect from "./ar/android-connect";
+import hdrAuto from "./ar/hdr-auto";
 import gameRomLibrary from "./ar/game-rom-library";
+import dmChat from "./ar/dm-chat";
 import gameNotes from "./ar/game-notes";
 import gameLibraryRefinements from "./ar/game-library-refinements";
 import gamePokemonUi from "./ar/game-pokemon-ui";
 import customArtwork from "./ar/custom-artwork";
 import gameAtlasDiscovery from "./ar/game-atlas-discovery";
+import sharedTitleCards from "./ar/shared-title-cards";
 import gameDiscoveryPicker from "./ar/game-discovery-picker";
 import gameLibraryManagement from "./ar/game-library-management";
 import gameHydraImport from "./ar/game-hydra-import";
 import gameStudioCatalog from "./ar/game-studio-catalog";
 import gameArtwork from "./ar/game-artwork";
+import reviewAlerts from "./ar/review-alerts";
 import gameCommunity from "./ar/game-community";
 import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
 import gameLibraryLinks from "./ar/game-library-links";
 import gameModHub from "./ar/game-mod-hub";
+import queueSubscriptions from "./ar/queue-subscriptions";
 import gameLibraryTitles from "./ar/game-library-titles";
 import gameStoreSearch from "./ar/game-store-search";
 import gameSteamShortcuts from "./ar/game-steam-shortcuts";
 import gameGallery from "./ar/game-gallery";
 import gameStardew from "./ar/game-stardew";
+import profileReviews from "./ar/profile-reviews";
 import gamePokemon from "./ar/game-pokemon";
 import gameSourceAlerts from "./ar/game-source-alerts";
 import gameSims from "./ar/game-sims";
 import gameTarkov from "./ar/game-tarkov";
 import gameTft from "./ar/game-tft";
+import avatarUploads from "./ar/avatar-uploads";
 import gameEve from "./ar/game-eve";
 import gameOsrs from "./ar/game-osrs";
 import gameFfxiv from "./ar/game-ffxiv";
 import gameFortnite from "./ar/game-fortnite";
 import gameSetup from "./ar/game-setup";
+import posterFriendRatings from "./ar/poster-friend-ratings";
 import torrentDialog from "./ar/torrent-dialog";
 import gameDownloadNotifications from "./ar/game-download-notifications";
 import gameDownloadCenter from "./ar/game-download-center";
@@ -70,6 +99,7 @@ import gameCompanion from "./ar/game-companion";
 import gameWow from "./ar/game-wow";
 import gameSearch from "./ar/game-search";
 import mediaStart from "./ar/media-start";
+import christmas from "./ar/christmas";
 import spooktober from "./ar/spooktober";
 import listenTogether from "./ar/listen-together";
 import music from "./ar/music";
@@ -83,7 +113,6 @@ import contextActionsFallback from "./context-actions-fallback";
 
 import ebookSources from "./ar/ebook-sources";
 import settingsRefinements from "./ar/settings-refinements";
-import uiFallback from "./ui-fallback";
 import experimentalUpdates from "./ar/experimental-updates";
 import coverage from "./ar/coverage";
 import subtitles from "./ar/subtitles";
@@ -129,6 +158,7 @@ import nytTv from "./ar/nyt-tv";
 import gameAchievements from "./ar/game-achievements";
 
 import queueBasket from "./ar/queue-basket";
+import smartPicture from "./ar/smart-picture";
 import liveWeb from "./ar/live-web";
 
 const ar: Record<string, string> = {
@@ -138,7 +168,12 @@ const ar: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "التصنيف العمري وملاحظات المحتوى عند بدء التشغيل.",
   ...gameCommunity,
-  ...gamePokemon,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "الألعاب",
   "games.explore": "استكشف",
@@ -153,7 +188,6 @@ const ar: Record<string, string> = {
   Translations: "الترجمات",
   "Translating…": "جارٍ الترجمة…",
   "Showing {lang}": "عرض {lang}",
-  "Show all": "عرض الكل",
   "games.download.speed.title": "سرعة التنزيل",
   "games.download.speed.note":
     "حد مشترك للتنزيلات المباشرة والتورنت في هذا الملف الشخصي. قد يكون حد التورنت الخاص أقل.",
@@ -296,12 +330,22 @@ const ar: Record<string, string> = {
   "games.cache.price": "افتح Steam للتحقق من السعر الحالي.",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
   ...ebookSources,
-  ...uiFallback,
+  ...gamePokemon,
+  ...queueSubscriptions,
+  ...dmChat,
+  ...profileReviews,
+  ...avatarUploads,
+  ...sharedTitleCards,
+  ...posterFriendRatings,
+  ...reviewAlerts,
   ...coverage,
   ...subtitles,
   ...settingsFill,
@@ -417,9 +461,16 @@ const ar: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...contextActions,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "مزامنة Refract",
@@ -476,7 +527,23 @@ const ar: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "تعذر على Refract تأكيد تغيير قائمة المشاهدة. حاول مجددًا.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default ar;
 import videoCast from "./ar/video-cast";
+import castStudio from "./ar/cast-studio";
+import externalAudio from "./ar/external-audio";
+import themeHarbor from "./ar/theme-harbor";
+import awardWords from "./ar/award-words";

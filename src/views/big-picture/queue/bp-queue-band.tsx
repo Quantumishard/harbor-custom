@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import type { SceneRow } from "../../home/scene-model";
+import type { BpQueuePeek } from "./use-bp-queue";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SFX } from "@/lib/sfx";
 import { bpCardArt, bpHeroArt } from "../bp-art";
 import { useArtGlow } from "../bp-art-color";
@@ -55,9 +57,7 @@ export function BpQueueBand({
   const [dead, setDead] = useState<string | null>(null);
 
   const posters = peek.posters.slice(0, PEEK);
-  const ready = peek.status === "ready";
-  const loading = peek.status === "loading";
-  const bedIsPoster = !peek.backdrop && posters.length > 0;
+
   const raw = peek.backdrop ? bpHeroArt(peek.backdrop) : bpCardArt(posters[0], BED_POSTER_W);
   // A url that errored is not a url still on its way. Without this the pulse
   // under it runs for the life of the session on any 404, rate limit or plain
@@ -81,6 +81,46 @@ export function BpQueueBand({
     return () => window.clearTimeout(id);
   }, [outgoing]);
 
+  return (
+    <section
+      data-bp-row
+      data-bp-row-key="queue"
+      aria-label={t("Discovery Queue")}
+      className="relative"
+    >
+      <div className={TRACK}>
+        {queueFace({ t, peek, bed, shown, outgoing, onOpen, setDead, setShown, setOutgoing })}
+      </div>
+    </section>
+  );
+}
+
+const TRACK = "px-[var(--bp-gutter)] pt-[clamp(22px,2.6vh,40px)]";
+function queueFace({
+  t,
+  peek,
+  bed,
+  shown,
+  outgoing,
+  onOpen,
+  setDead,
+  setShown,
+  setOutgoing,
+}: {
+  t: ReturnType<typeof useBpT>;
+  peek: BpQueuePeek;
+  bed?: string;
+  shown?: string | null;
+  outgoing?: string | null;
+  onOpen: () => void;
+  setDead?: (value: string) => void;
+  setShown?: (value: string) => void;
+  setOutgoing?: React.Dispatch<React.SetStateAction<string | null>>;
+}) {
+  const posters = peek.posters.slice(0, PEEK);
+  const ready = peek.status === "ready";
+  const loading = peek.status === "loading";
+  const bedIsPoster = !peek.backdrop && posters.length > 0;
   const count = t("{n} waiting", { n: peek.total });
   const line = ready
     ? t("Open the queue")
@@ -93,126 +133,160 @@ export function BpQueueBand({
   const bedOpacity = bedIsPoster ? "opacity-45" : "opacity-80";
 
   return (
-    <section
-      data-bp-row
-      data-bp-row-key="queue"
-      aria-label={t("Discovery Queue")}
-      className="relative"
+    <button
+      type="button"
+      data-bp-focusable
+      data-bp-tile="wide"
+      // Discover's only autofocus, and it is unconditional. The band renders
+      // in every state, so the marker never hands off mid-settle and drags
+      // the ring across the page with it.
+      data-bp-autofocus="true"
+      data-bp-restore-key="bp-lead:queue"
+      onClick={() => {
+        SFX.click();
+        onOpen();
+      }}
+      aria-label={
+        ready ? `${t("Discovery Queue")}, ${line}, ${count}` : `${t("Discovery Queue")}, ${line}`
+      }
+      className={SHELL}
+      style={{ height: TILE_H, width: "100%" }}
     >
-      <div className="px-[var(--bp-gutter)] pt-[clamp(22px,2.6vh,40px)]">
-        <button
-          type="button"
-          data-bp-focusable
-          data-bp-tile="wide"
-          // Discover's only autofocus, and it is unconditional. The band renders
-          // in every state, so the marker never hands off mid-settle and drags
-          // the ring across the page with it.
-          data-bp-autofocus="true"
-          data-bp-restore-key="bp-lead:queue"
-          onClick={() => {
-            SFX.click();
-            onOpen();
-          }}
-          aria-label={
-            ready
-              ? `${t("Discovery Queue")}, ${line}, ${count}`
-              : `${t("Discovery Queue")}, ${line}`
-          }
-          className={SHELL}
-          style={{ height: TILE_H }}
-        >
-          {loading && !shown && (
-            <span
-              aria-hidden
-              className="absolute inset-0 animate-pulse bg-[var(--bp-panel-2)] motion-reduce:animate-none"
-            />
-          )}
+      {loading && !shown && (
+        <span
+          aria-hidden
+          className="absolute inset-0 animate-pulse bg-[var(--bp-panel-2)] motion-reduce:animate-none"
+        />
+      )}
 
-          {/* Two mounted layers, the outgoing one underneath. The incoming img
+      {/* Two mounted layers, the outgoing one underneath. The incoming img
               mounts at opacity 0 and is flipped by its own load in a later
               commit, so the fade is a real transition rather than a cut from
               the empty panel. */}
-          {outgoing && outgoing !== bed && (
-            <img
-              key={`out:${outgoing}`}
-              src={outgoing}
-              alt=""
-              aria-hidden
-              data-bp-xfade
-              decoding="async"
-              className={`${BED} ${bedIsPoster ? BED_POSTER : "opacity-80"}`}
-            />
+      {outgoing && outgoing !== bed && (
+        <img
+          key={`out:${outgoing}`}
+          src={outgoing}
+          alt=""
+          aria-hidden
+          data-bp-xfade
+          decoding="async"
+          className={`${BED} ${bedIsPoster ? BED_POSTER : "opacity-80"}`}
+        />
+      )}
+      {bed && (
+        <img
+          key={bed}
+          data-scene-image={0}
+          src={bed}
+          alt=""
+          data-bp-xfade
+          decoding="async"
+          // Deliberately NOT lazy, unlike the poster mosaic below. The fade
+          // above is gated on this element's onLoad, and this band is the
+          // first entry pushed into the discover rail, so it is always in
+          // the opening viewport. Lazy deprioritised the one fetch that
+          // decides when the band stops being an empty panel, which is the
+          // "art arrives after the text" failure in miniature. Measured
+          // 1732 CSS px painted, the largest image on the page.
+          onLoad={() => {
+            setOutgoing?.((prev) => (shown && shown !== bed ? shown : prev));
+            setShown?.(bed);
+          }}
+          onError={() => setDead?.(bed)}
+          className={`${BED} ${bedIsPoster ? BED_POSTER : ""} ${
+            shown === bed ? bedOpacity : "opacity-0"
+          }`}
+        />
+      )}
+
+      <span
+        aria-hidden
+        className="absolute inset-0"
+        style={{ background: "var(--bp-scrim-side)" }}
+      />
+
+      {posters.map((url, i) => (
+        <img
+          key={`${i}:${url}`}
+          data-scene-image={i + 1}
+          src={bpCardArt(url, FAN_POSTER_W)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute top-1/2 h-[76%] w-auto -translate-y-1/2 -rotate-[4deg] rounded-[var(--bp-r-sm)] object-cover shadow-[0_18px_38px_-14px_rgba(0,0,0,0.9)] rtl:rotate-[4deg]"
+          style={{
+            width: `calc(${TILE_H} * 0.50667)`,
+            insetInlineEnd: `calc(${((posters.length - 1 - i) * FAN_STEP).toFixed(4)} * ${TILE_H} + ${FAN_END})`,
+            zIndex: posters.length - i,
+            opacity: FAN_FADE[i] ?? 0.38,
+          }}
+        />
+      ))}
+
+      <span className="relative z-10 flex max-w-[min(42%,560px)] flex-col gap-[clamp(3px,0.5vh,8px)] ps-[clamp(20px,2vw,44px)] [text-shadow:0_2px_18px_rgba(0,0,0,0.75)]">
+        <span className="line-clamp-1 font-display text-[clamp(20px,3vh,42px)] font-semibold leading-tight tracking-[-0.01em] text-ink">
+          {t("Discovery Queue")}
+        </span>
+        <span
+          className={`flex min-w-0 items-baseline gap-[0.6em] text-[clamp(10.5px,1.4vh,16px)] font-bold text-ink-subtle ${
+            ready || loading ? "uppercase tracking-[0.16em]" : "tracking-[0.02em]"
+          }`}
+        >
+          <span className="truncate">{line}</span>
+          {ready && (
+            <>
+              <span aria-hidden className="opacity-40">
+                •
+              </span>
+              <span className="shrink-0 tabular-nums text-ink-muted">{count}</span>
+            </>
           )}
-          {bed && (
-            <img
-              key={bed}
-              src={bed}
-              alt=""
-              data-bp-xfade
-              decoding="async"
-              // Deliberately NOT lazy, unlike the poster mosaic below. The fade
-              // above is gated on this element's onLoad, and this band is the
-              // first entry pushed into the discover rail, so it is always in
-              // the opening viewport. Lazy deprioritised the one fetch that
-              // decides when the band stops being an empty panel, which is the
-              // "art arrives after the text" failure in miniature. Measured
-              // 1732 CSS px painted, the largest image on the page.
-              onLoad={() => {
-                setOutgoing((prev) => (shown && shown !== bed ? shown : prev));
-                setShown(bed);
-              }}
-              onError={() => setDead(bed)}
-              className={`${BED} ${bedIsPoster ? BED_POSTER : ""} ${
-                shown === bed ? bedOpacity : "opacity-0"
-              }`}
-            />
-          )}
-
-          <span
-            aria-hidden
-            className="absolute inset-0"
-            style={{ background: "var(--bp-scrim-side)" }}
-          />
-
-          {posters.map((url, i) => (
-            <img
-              key={`${i}:${url}`}
-              src={bpCardArt(url, FAN_POSTER_W)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute top-1/2 h-[76%] w-auto -translate-y-1/2 -rotate-[4deg] rounded-[var(--bp-r-sm)] object-cover shadow-[0_18px_38px_-14px_rgba(0,0,0,0.9)] rtl:rotate-[4deg]"
-              style={{
-                aspectRatio: "2 / 3",
-                insetInlineEnd: `calc(${((posters.length - 1 - i) * FAN_STEP).toFixed(4)} * ${TILE_H} + ${FAN_END})`,
-                zIndex: posters.length - i,
-                opacity: FAN_FADE[i] ?? 0.38,
-              }}
-            />
-          ))}
-
-          <span className="relative z-10 flex max-w-[min(42%,560px)] flex-col gap-[clamp(3px,0.5vh,8px)] ps-[clamp(20px,2vw,44px)] [text-shadow:0_2px_18px_rgba(0,0,0,0.75)]">
-            <span className="line-clamp-1 font-display text-[clamp(20px,3vh,42px)] font-semibold leading-tight tracking-[-0.01em] text-ink">
-              {t("Discovery Queue")}
-            </span>
-            <span
-              className={`flex min-w-0 items-baseline gap-[0.6em] text-[clamp(10.5px,1.4vh,16px)] font-bold text-ink-subtle ${
-                ready || loading ? "uppercase tracking-[0.16em]" : "tracking-[0.02em]"
-              }`}
-            >
-              <span className="truncate">{line}</span>
-              {ready && (
-                <>
-                  <span aria-hidden className="opacity-40">
-                    •
-                  </span>
-                  <span className="shrink-0 tabular-nums text-ink-muted">{count}</span>
-                </>
-              )}
-            </span>
-          </span>
-        </button>
-      </div>
-    </section>
+        </span>
+      </span>
+    </button>
   );
+}
+
+export function useQueueShelf(
+  enabled: boolean,
+  onOpen: () => void,
+  onTint: (colour: string) => void,
+) {
+  const t = useBpT();
+  const peek = useBpQueuePeek(PEEK, enabled);
+  const bed = peek.backdrop ? bpHeroArt(peek.backdrop) : bpCardArt(peek.posters[0], BED_POSTER_W);
+  const glow = useArtGlow(enabled ? bed : undefined);
+  return useMemo<SceneRow | undefined>(() => {
+    if (!enabled) return;
+    const title = t("Discovery Queue");
+    return {
+      key: "queue",
+      title,
+      wide: true,
+      ranked: false,
+      trackClass: TRACK,
+      items: [
+        {
+          meta: {
+            id: "bp-lead:queue",
+            type: "other",
+            name: title,
+            background: bed,
+            description: [peek.status, peek.total, ...peek.posters].join("|"),
+          },
+          artwork: async () => [
+            bed ?? "",
+            ...peek.posters.map((url) => bpCardArt(url, FAN_POSTER_W) ?? ""),
+          ],
+          activate: onOpen,
+          focus: () => {
+            if (glow) onTint(glow);
+          },
+          template: (_, loaded) =>
+            queueFace({ t, peek, bed, shown: loaded ? bed : undefined, onOpen }),
+        },
+      ],
+    };
+  }, [enabled, t, peek, bed, glow, onOpen, onTint]);
 }

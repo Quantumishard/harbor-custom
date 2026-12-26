@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as htmlText from "../src/lib/html-text.ts";
 import * as cache from "../src/lib/cache.ts";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 import * as scheduler from "../src/lib/request-scheduler.ts";
 import * as language from "../src/lib/episode-text-language.ts";
 import { mergeAnimeDetailExtras } from "../src/lib/providers/anime-detail-extras.ts";
@@ -65,6 +67,7 @@ function kitsuFixture(fetch) {
         "@/lib/safe-fetch": { safeFetch: fetch },
         "@/lib/addons-store/adult-filter": { adultContentHidden: () => false },
         "@/lib/episode-text-language": language,
+        "@/lib/html-text": { decodeEntities: (text) => text },
         "./source-fingerprint": { sourceFingerprint: (value) => JSON.stringify(value) },
       },
       { Date: { now: () => now } },
@@ -141,6 +144,37 @@ test("Kitsu's page cache is bounded across a long browsing session", async () =>
   for (let id = 1; id <= 302; id++) await f.kitsuEpisodes(id, 1);
   await f.kitsuEpisodes(1, 1);
   assert.equal(calls, 303);
+});
+
+test("Anime hero rotation yields during TV catalog work and keeps the preferred ID per backdrop", async () => {
+  const art = Object.fromEntries(
+    Array.from({ length: 48 }, (_, i) => ["mal:" + i, { bg: i + ".jpg", name: "Series " + i }]),
+  );
+  art["anilist:3"] = art["mal:3"];
+  art["kitsu:4"] = art["mal:4"];
+  const catalog = load(
+    "src/lib/providers/anime-hero-art-static.ts",
+    {
+      "@/lib/config/endpoints": { HARBOR_API_BASE: "https://fixture.invalid" },
+      "@/lib/safe-fetch": {},
+      "./anime-hero-art-cache": {
+        readHeroArtCache: async () => ({ savedAt: Date.now(), v: 1, count: 50, payload: { art } }),
+      },
+    },
+    { fetch: async () => ({ ok: false }) },
+  );
+  await catalog.ensureStaticHeroArt();
+  const abandoned = catalog.staticHeroPool();
+  assert.equal(abandoned.next().done, false);
+  abandoned.return();
+  const job = catalog.staticHeroPool();
+  let step = job.next();
+  assert.equal(step.done, false);
+  while (!step.done) step = job.next();
+  assert.equal(step.value.length, 48);
+  assert.equal(step.value[3].id, "mal:3");
+  assert.equal(step.value[4].id, "kitsu:4");
+  assert.equal(catalog.staticHeroPool().next().value, step.value);
 });
 
 test("catalog artwork checks the caller's film or series kind on cache load and live refresh", async () => {
@@ -240,9 +274,14 @@ test("mapped anime films use the textless TMDB backdrop and keep their localized
     { file_path: "/unknown.jpg", vote_average: 8 },
     { file_path: "/clean.jpg", iso_639_1: null, vote_average: 6 },
   ];
-  const logos = [{ file_path: "/localized-logo.png", iso_639_1: "en" }];
+  const logos = [
+    { file_path: "/other.png", iso_639_1: "ja", vote_average: 9 },
+    { file_path: "/vector.svg", iso_639_1: "en", vote_average: 4 },
+    { file_path: "/localized-logo.png", iso_639_1: "en" },
+  ];
   const images = load("src/lib/providers/tmdb/tmdb-images.ts", {
     "@/lib/cache": cache,
+    "@/lib/logo-look-memory": { noteOtherLogos() {} },
     "@/lib/memory-profiler": { registerCache() {} },
     "@/lib/settings/load": { loadStoredSettings: () => ({}) },
     "./tmdb-client": { get: async () => ({ backdrops, logos }) },
@@ -250,7 +289,10 @@ test("mapped anime films use the textless TMDB backdrop and keep their localized
       tmdbBackdropUrl: (path) => path,
       tmdbLogoUrl: (path) => path,
     },
-    "./tmdb-image-lang": { imageLangParam: () => "en,ja,null", imageLangRank: () => 1 },
+    "./tmdb-image-lang": {
+      imageLangParam: () => "en,ja,null",
+      imageLangRanker: () => (code) => (code === "en" ? 2 : 1),
+    },
   });
   const tmdb = load("src/lib/providers/tmdb/tmdb-anime.ts", {
     "./tmdb-client": {
@@ -404,8 +446,8 @@ function detailFixture(options = {}) {
         return new Map([["2:1", 8.2]]);
       },
     },
-      // Airing dates have an isolated suite; keep cache/performance fixtures offline.
-      "@/lib/anilist/next-airing": { fetchAnilistAiringSchedule: async () => null },
+    // Airing dates have an isolated suite; keep cache/performance fixtures offline.
+    "@/lib/anilist/next-airing": { fetchAnilistAiringSchedule: async () => null },
     "@/lib/providers/anizip": { aniZipByKitsu: async () => ({ mappings: { imdb_id: "tt1" } }) },
     "@/lib/providers/anime-episode-build": {
       buildKitsuEpisodes: () => episodes.map((ep) => ({ ...ep })),
@@ -824,6 +866,7 @@ test("concurrent franchise traversals share AniList relation reads and expire th
           return { Media: { relations: { edges: [] } } };
         },
       },
+      "@/lib/html-text": htmlText,
       "@/lib/providers/anime-mapping": { kitsuToAnilist: async () => 1 },
     },
     { Date: { now: () => now } },
@@ -835,4 +878,196 @@ test("concurrent franchise traversals share AniList relation reads and expire th
   now += 31 * 60_000;
   await anilistFranchise(12);
   assert.equal(calls, 2);
+});
+
+function jikanFixture(disk = new Map(), readGate, canWrite = true) {
+  let now = 100;
+  const writes = [];
+  const timers = new Set();
+  const api = load(
+    "src/lib/providers/jikan-cache.ts",
+    {
+      "@/lib/recent-failures": { recentFailures },
+      "@/lib/request-scheduler": scheduler,
+      "@/lib/safe-fetch": {},
+      "@/lib/maintenance": { registerEvictable() {} },
+      "@/lib/idb-cache": {
+        evictLocalPrefix() {},
+        idbCacheGet: async (key) => disk.get(key),
+        idbCacheScan: async (prefix, visit) => {
+          await readGate;
+          for (const [key, entry] of disk) if (key.startsWith(prefix)) visit(key, entry);
+        },
+        idbCacheSet: async (key, entry) => {
+          writes.push(key);
+          if (!canWrite) return false;
+          disk.set(key, structuredClone(entry));
+          return true;
+        },
+        idbCacheDelete: async (key) => disk.delete(key),
+      },
+    },
+    {
+      Date: { now: () => now },
+      window: {
+        clearTimeout: (fn) => timers.delete(fn),
+        setTimeout: (fn) => {
+          timers.add(fn);
+          return fn;
+        },
+      },
+    },
+  );
+  return {
+    ...api,
+    writes,
+    disk,
+    advance(ms) {
+      now += ms;
+    },
+    async flush() {
+      await tick();
+      while (timers.size) {
+        const jobs = [...timers];
+        timers.clear();
+        for (const fn of jobs) fn();
+        await tick();
+      }
+    },
+  };
+}
+
+test("anime catalog saves only changed rows and restores compact entries on relaunch", async () => {
+  const cache = jikanFixture();
+  await cache.flush();
+  for (let i = 0; i < 40; i++) cache.catalogSet("/row/" + i, [{ id: i }]);
+  await cache.flush();
+  cache.writes.length = 0;
+  const description = "x".repeat(700);
+  cache.advance(1);
+  cache.catalogSet("/row/13", [{ id: "first" }]);
+  cache.catalogSet("/row/13", [{ id: "latest", description }]);
+  await cache.flush();
+  assert.equal(cache.writes.length, 1);
+  assert.equal(cache.disk.size, 40);
+  assert.equal(cache.catalogGet("/row/13")[0].description, description);
+  const next = jikanFixture(cache.disk);
+  next.advance(1);
+  await next.flush();
+  assert.equal(next.catalogGet("/row/13")[0].id, "latest");
+  assert.equal(next.catalogGet("/row/13")[0].description.length, 503);
+  assert.equal(next.catalogGet("/row/14")[0].id, 14);
+  assert.equal(next.writes.length, 0);
+  next.advance(next.JIKAN_CACHE_TTL);
+  assert.equal(next.catalogGet("/row/13"), null);
+});
+
+test("anime title searches and empty responses never rewrite the catalog or displace a first page", async () => {
+  const cache = jikanFixture();
+  cache.catalogSet("/top?page=1", [{ id: "top" }]);
+  await cache.flush();
+  cache.writes.length = 0;
+  cache.catalogSet("/anime?q=a", [{ id: "match" }]);
+  cache.catalogSet("/top?page=1", []);
+  await cache.flush();
+  assert.equal(cache.writes.length, 0);
+  assert.equal(cache.catalogGet("/anime?q=a")[0].id, "match");
+  for (let i = 2; i <= 50; i++) {
+    cache.advance(1);
+    cache.catalogSet("/top?page=" + i, [{ id: i }]);
+  }
+  await cache.flush();
+  assert.equal(cache.disk.size, 40);
+  const next = jikanFixture(cache.disk);
+  await next.flush();
+  assert.equal(next.catalogGet("/top?page=1")[0].id, "top");
+  assert.equal(next.catalogGet("/top?page=2"), null);
+  assert.equal(next.catalogGet("/top?page=50")[0].id, 50);
+  assert.equal(next.catalogGet("/anime?q=a"), null);
+});
+
+test("legacy anime rows migrate without overwriting a newer response during cache hydration", async () => {
+  const gate = deferred();
+  const disk = new Map([
+    [
+      "harbor.jikancatalog2",
+      {
+        at: 80,
+        data: {
+          "/top": { t: 80, metas: [{ id: "old" }] },
+          "/keep": { t: 80, metas: [{ id: "keep" }] },
+          "/empty": { t: 80, metas: [] },
+          "/expired": { t: -86400000, metas: [{}] },
+          "/anime?q=test": { t: 80, metas: [{}] },
+        },
+      },
+    ],
+  ]);
+  const cache = jikanFixture(disk, gate.promise);
+  cache.catalogSet("/top", [{ id: "new" }]);
+  gate.resolve();
+  await cache.flush();
+  assert.equal(disk.has("harbor.jikancatalog2"), false);
+  assert.equal(disk.size, 2);
+  const next = jikanFixture(disk);
+  await next.flush();
+  assert.equal(next.catalogGet("/keep")[0].id, "keep");
+  assert.equal(next.catalogGet("/top")[0].id, "new");
+  assert.equal(next.catalogGet("/expired"), null);
+  assert.equal(next.catalogGet("/empty"), null);
+  assert.equal(next.catalogGet("/anime?q=test"), null);
+});
+
+test("a rejected anime cache write leaves the legacy snapshot available for retry", async () => {
+  const disk = new Map([
+    ["harbor.jikancatalog2", { at: 80, data: { "/keep": { t: 80, metas: [{ id: 1 }] } } }],
+  ]);
+  const cache = jikanFixture(disk, undefined, false);
+  await cache.flush();
+  assert.equal(cache.writes.length, 1);
+  assert.equal(disk.has("harbor.jikancatalog2"), true);
+  const next = jikanFixture(disk);
+  await next.flush();
+  assert.equal(next.catalogGet("/keep")[0].id, 1);
+  assert.equal(disk.has("harbor.jikancatalog2"), false);
+});
+
+test("a cached high-resolution backdrop is present on the first draw and later art upgrades only changed slides", async () => {
+  const art = new Map([
+    ["a", { bg: "full", logo: "logo" }],
+    ["b", { bg: "https://anilist.co/example", logo: "" }],
+  ]);
+  const { buildHostedHero, upgradeHeroArtFromStatic } = load("src/views/anime/hero-build.ts", {
+    "@/lib/anime-awards": { findTopAward: () => null, parseAwardYear: () => null },
+    "@/lib/anime-backdrop": {},
+    "@/lib/providers/anime-art-cache": {},
+    "@/lib/providers/anime-format": { animeArtworkKind: () => "movie" },
+    "@/lib/providers/anime-hero-art-static": {
+      ensureStaticHeroArt: async () => {},
+      peekStaticHeroArt: (id) => art.get(id),
+    },
+    "@/lib/anime-filter": { animeFilter: () => () => true },
+    "@/lib/providers/anime-franchise-root": {},
+    "@/lib/providers/anime-kitsu-addon": {},
+    "@/lib/providers/jikan": {},
+    "./anime-rows": {},
+  });
+
+  const items = ["a", "b", "c"].map((id) => ({
+    id,
+    background: "preview",
+    name: id,
+    source: "Airing",
+  }));
+  const built = buildHostedHero(items, 7, {});
+  assert.equal(built.metas[0].background, "full");
+  assert.equal(built.metas[1].background, "preview");
+  assert.equal(items[0].background, "preview");
+  assert.equal(await upgradeHeroArtFromStatic(built), built);
+  art.set("c", { bg: "new", logo: "updated" });
+  const changed = await upgradeHeroArtFromStatic(built);
+  assert.notEqual(changed, built);
+  assert.equal(changed.metas[0], built.metas[0]);
+  assert.equal(changed.metas[2].background, "new");
+  assert.equal(changed.trending, built.trending);
 });

@@ -11,8 +11,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 // thirty-two cost almost nothing more, so gating the two or three transforms is
 // what pays, not counting them.
 //
-// Gate on isAndroidTv, not isAndroid: only the stick's WebView was measured, and a
-// native Android handheld very likely composites these fine.
+// The Android TV compositor needs this guard even with one animated layer.
 export function useBpDecorMotion(): boolean {
   const reduce = useReducedMotion();
   const { settings } = useSettings();

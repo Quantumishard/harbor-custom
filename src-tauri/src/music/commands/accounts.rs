@@ -1,40 +1,9 @@
 use super::super::connectors::subsonic;
 use super::super::{
-    connector, lastfm, spotify, worker, MusicSourceCandidate, MusicState, MusicTrack, ACTIVE_NONE,
+    connector, lastfm, spotify, worker, MusicState, MusicTrack, ACTIVE_NONE,
     ACTIVE_SPOTIFY, ACTIVE_MODULE_SPOTIFY, m3u,
 };
 use tauri::Manager;
-
-#[tauri::command]
-pub fn music_health(state: tauri::State<'_, MusicState>) -> Vec<connector::ConnectorHealthInfo> {
-    state.registry.health()
-}
-
-#[tauri::command]
-pub async fn music_source_candidates(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, MusicState>,
-    track: MusicTrack,
-    connector: Option<String>,
-) -> Result<Vec<MusicSourceCandidate>, String> {
-    let only = connector
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty());
-    let candidates = match only {
-        Some(connector_id) => {
-            state
-                .registry
-                .candidates_for(&app, &track, connector_id)
-                .await
-        }
-        None => state.registry.candidates(&app, &track).await,
-    };
-    for candidate in &candidates {
-        state.db.upsert_track(&candidate.track)?;
-    }
-    Ok(candidates)
-}
 
 #[tauri::command]
 pub async fn music_spotify_status(
@@ -213,6 +182,9 @@ pub(crate) async fn scrobble_track(
     track: &MusicTrack,
     started_at: u64,
 ) -> Result<bool, String> {
+    if track.connector_id.as_deref() == Some("radio") {
+        return Ok(false);
+    }
     if let Err(error) = subsonic::scrobble(app, track, started_at).await {
         eprintln!("[harbor::music] Subsonic scrobble failed: {error}");
     }

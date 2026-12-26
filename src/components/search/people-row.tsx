@@ -1,7 +1,9 @@
+import { PacedImage } from "@/components/paced-image";
 import { User, UserRound } from "lucide-react";
 import { NavArrow } from "@/components/nav-arrow";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
+import { horizontalScrollState } from "@/lib/horizontal-scroll";
 import type { SearchPerson } from "@/lib/search";
 import { useView } from "@/lib/view";
 import { useContextMenu } from "@/lib/context-menu";
@@ -23,18 +25,18 @@ export function PeopleRow({
   const t = useT();
   const withPhotos = people.filter((p) => p.profile);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [scrollState, setScrollState] = useState({ canLeft: false, canRight: false });
+  const [scrollState, setScrollState] = useState({ canPrev: false, canNext: false });
 
   const recompute = useCallback(() => {
     const el = trackRef.current;
     if (!el) {
-      setScrollState({ canLeft: false, canRight: false });
+      setScrollState({ canPrev: false, canNext: false });
       return;
     }
-    const maxScroll = el.scrollWidth - el.clientWidth;
+    const { position, max } = horizontalScrollState(el);
     setScrollState({
-      canLeft: el.scrollLeft > 4,
-      canRight: el.scrollLeft < maxScroll - 4,
+      canPrev: position > 4,
+      canNext: position < max - 4,
     });
   }, []);
 
@@ -59,7 +61,8 @@ export function PeopleRow({
     if (!el) return;
     const step = CARD_WIDTH + GAP;
     const visible = Math.max(1, Math.floor(el.clientWidth / step));
-    el.scrollBy({ left: dir * step * visible, behavior: "smooth" });
+    const sign = horizontalScrollState(el).rtl ? -dir : dir;
+    el.scrollBy({ left: sign * step * visible, behavior: "smooth" });
   };
 
   if (withPhotos.length === 0) return null;
@@ -117,11 +120,9 @@ export function PeopleRow({
             >
               <div className="relative h-[84px] w-[84px] overflow-hidden rounded-full ring-1 ring-edge-soft transition-all duration-200 group-hover:ring-2 group-hover:ring-ink/40 group-active:scale-[0.97]">
                 {p.profile ? (
-                  <img
-                    src={`https://image.tmdb.org/t/p/h632${p.profile}`}
-                    alt={p.name}
-                    loading="lazy"
-                    decoding="async"
+                  <PacedImage
+                    src={`https://image.tmdb.org/t/p/w185${p.profile}`}
+                    alt=""
                     draggable={false}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.06]"
                   />
@@ -138,8 +139,8 @@ export function PeopleRow({
             </button>
           ))}
         </div>
-        <ArrowButton side="left" visible={scrollState.canLeft} onClick={() => page(-1)} />
-        <ArrowButton side="right" visible={scrollState.canRight} onClick={() => page(1)} />
+        <ArrowButton side="left" visible={scrollState.canPrev} onClick={() => page(-1)} />
+        <ArrowButton side="right" visible={scrollState.canNext} onClick={() => page(1)} />
       </div>
     </section>
   );
@@ -155,11 +156,13 @@ function ArrowButton({
   onClick: () => void;
 }) {
   const t = useT();
+  const rtl = isRtl(useUiLanguage());
   return (
     <NavArrow
+      scrollsRow
       dir={side}
       onClick={onClick}
-      label={t(side === "left" ? "Scroll left" : "Scroll right")}
+      label={t((side === "left") !== rtl ? "Scroll left" : "Scroll right")}
       size={26}
       className={`absolute top-[42px] z-10 h-10 w-10 -translate-y-1/2 ${
         side === "left" ? "start-1" : "end-1"

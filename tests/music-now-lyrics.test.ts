@@ -97,7 +97,8 @@ test("the lyrics panel reads the live engine rather than its own copy", () => {
     TSX,
     /import \{ loadTrackLyrics, lyricIndexAt, type LyricLine \} from "@\/lib\/music\/lyrics"/,
   );
-  assert.match(TSX, /loadTrackLyrics\(current\)/);
+  assert.match(TSX, /loadTrackLyrics\(current, controller\.signal\)/);
+  assert.match(TSX, /controller\.abort\(\)/);
   // The lyric-only subcomponent reads the live clock without rerendering the entire dock.
   assert.match(TSX, /const clock = useMusicClock\(\)/);
   assert.match(TSX, /lyricIndexAt\(lines, shiftedLyricTime\(clock, lyricOffset\)\)/);
@@ -115,18 +116,29 @@ test("the panel covers loading, empty and ready without stranding the user", () 
   );
 });
 
-test("the lyrics panel translates into the selected app language", () => {
-  assert.match(TSX, /translateLyrics/);
-  assert.match(TSX, /toggleLyricTranslation/);
-  assert.match(TSX, /aria-pressed=\{lyricTranslationOn\}/);
-  assert.match(TSX, /lyricTranslation\?\.language === lyricTarget/);
+test("the lyrics panel uses the shared translation controller", () => {
+  assert.match(TSX, /useLyricTranslation\(/);
+  assert.match(TSX, /<MusicLyricTranslationControls translation=\{lyricTranslation\}/);
+  assert.match(TSX, /translation=\{lyricTranslation.lines\}/);
+  const controller = readFileSync("src/lib/music/use-lyric-translation.ts", "utf8");
+  const controls = readFileSync(
+    "src/components/music/music-lyric-translation-controls.tsx",
+    "utf8",
+  );
+  assert.match(controller, /translateLyrics\(/);
+  assert.match(controls, /aria-pressed=\{translation.visible\}/);
 });
 
-test("the lyrics language is selectable and remembered", () => {
-  assert.match(TSX, /const LYRIC_TARGET_KEY = "harbor\.lyrics\.translate-to\.v1"/);
-  assert.match(TSX, /<Dropdown/);
-  assert.match(TSX, /LANGUAGES\.map/);
-  assert.match(TSX, /localStorage\.setItem\(LYRIC_TARGET_KEY, next\)/);
+test("the shared lyrics language is selectable and remembered", () => {
+  const controller = readFileSync("src/lib/music/use-lyric-translation.ts", "utf8");
+  const controls = readFileSync(
+    "src/components/music/music-lyric-translation-controls.tsx",
+    "utf8",
+  );
+  assert.match(controller, /const LYRIC_TARGET_KEY = "harbor\.lyrics\.translate-to\.v1"/);
+  assert.match(controls, /<Dropdown/);
+  assert.match(controls, /LANGUAGES\.map/);
+  assert.match(controller, /writeMusicPreference\(LYRIC_TARGET_KEY, next\)/);
 });
 
 test("live sync aligns a tapped line to the moment it was heard", () => {

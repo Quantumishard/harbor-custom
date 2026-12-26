@@ -109,7 +109,10 @@ function harness({ anime = false, deferredParse = false, preferredAddonId = null
         partitionByExactAnimeEpisode: (streams) => ({ keep: streams, drop: [] }),
       },
       "./library": library,
-      "./parser": { parseStream: (s) => ({ ...s, cached: {}, inLibrary: {}, cacheVerified: {} }) },
+      "./parser": {
+        parseStream: (s) => ({ ...s, cached: {}, inLibrary: {}, cacheVerified: {} }),
+        parseSound: () => ({}),
+      },
       "./trust": { applyTrust: (streams) => ({ keep: streams, rejected: [] }) },
       "./scoring": {
         computeCorpusStats() {},

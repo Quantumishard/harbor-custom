@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { useDebridClients } from "@/lib/debrid/registry";
+import { debridAccounts, useDebridClients } from "@/lib/debrid/registry";
 import { useSettings } from "@/lib/settings";
 import { hasAnimeStreamIds, preferredAnimeImdbStreamId } from "@/lib/streams/stream-ids";
 import { buildEpisodePipelineInput } from "@/lib/streams/episode-pipeline-input";
@@ -40,7 +40,7 @@ export function useSwitcherRefresh(params: {
     () =>
       buildPickerConfigHash({
         addonTransportUrls: (addons ?? []).map((a) => a.transportUrl),
-        debridSlugs: debrids.map((d) => d.slug),
+        debridAccounts: debridAccounts(settings),
         scraperKeys: pluginCacheTokens(),
         filterMode: filterDisabled ? "off" : strictMode ? "strict" : "balanced",
         animePreferImdbStreams: animePreference,

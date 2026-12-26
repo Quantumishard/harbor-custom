@@ -1,3 +1,4 @@
+import { DevicePanel } from "@/components/device-center";
 import { useEffect, useState } from "react";
 import { useProfiles } from "@/lib/profiles";
 import { useT } from "@/lib/i18n";
@@ -52,6 +53,7 @@ export function TvPanel() {
       <div key={tab} className="harbor-cascade flex flex-col gap-10">
         {tab === "devices" && (
           <>
+            <DevicePanel />
             <TvDevicesSection />
             <TvMirrorSection profileId={profileId} />
             <TvOnDeviceSection />

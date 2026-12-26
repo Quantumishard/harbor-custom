@@ -1,4 +1,8 @@
-import { useMemo } from "react";
+import { isValidElement, useMemo, type ComponentProps, type ReactNode } from "react";
+import type { SceneRow } from "../home/scene-model";
+import { sceneHomeEnabled, SceneTracks } from "../home/scene-home";
+import imdbAsset from "@/assets/service-logos/imdb.png?inline";
+import tmdbAsset from "@/assets/addon-logos/tmdb.png?inline";
 import { Film } from "lucide-react";
 import { ImdbIcon } from "@/components/icons/imdb-icon";
 import tmdbLogo from "@/assets/addon-logos/tmdb.png";
@@ -81,20 +85,42 @@ function BpCreditCard({
   const role = credit.character?.trim() || credit.job?.trim() || "";
   const sub = [role, credit.releaseInfo].filter(Boolean).join(" · ");
 
-  return (
-    <button
-      type="button"
-      data-bp-focusable
-      data-bp-tile
-      data-bp-autofocus={autofocus ? "true" : undefined}
-      data-bp-restore-key={meta.id}
-      ref={(el) => registerBpTarget(el, { meta })}
-      onFocus={() => publishBpMeta(meta)}
-      onClick={() => {
+  return creditFace(
+    meta,
+    sub,
+    src ? (
+      <BpArt src={src} className="object-cover" />
+    ) : (
+      <Film size={26} className="text-ink-subtle" strokeWidth={1.7} />
+    ),
+    <BpCreditRating credit={credit} imdb={rating} />,
+    {
+      type: "button",
+      "data-bp-focusable": true,
+      "data-bp-tile": true,
+      "data-bp-autofocus": autofocus ? "true" : undefined,
+      "data-bp-restore-key": meta.id,
+      ref: (el: HTMLButtonElement | null) => registerBpTarget(el, { meta }),
+      onFocus: () => publishBpMeta(meta),
+      onClick: () => {
         SFX.click();
         onSelect(meta);
-      }}
-      aria-label={role ? `${meta.name}, ${role}` : meta.name}
+      },
+      "aria-label": role ? `${meta.name}, ${role}` : meta.name,
+    },
+  );
+}
+
+function creditFace(
+  meta: Meta,
+  sub: string,
+  art: ReactNode,
+  rating: ReactNode,
+  props: ComponentProps<"button"> & { [name: `data-${string}`]: string | boolean | undefined },
+) {
+  return (
+    <button
+      {...props}
       className="flex shrink-0 flex-col overflow-hidden rounded-[var(--bp-r-md)] bg-[var(--bp-panel)] text-start transition-[transform,box-shadow] duration-[var(--bp-dur)] ease-[var(--bp-ease)]"
       style={{ width: CREDIT_CELL_W }}
     >
@@ -102,20 +128,17 @@ function BpCreditCard({
         className="relative flex w-full items-center justify-center overflow-hidden bg-[var(--bp-panel-2)]"
         style={{ aspectRatio: "2 / 3" }}
       >
-        {src ? (
-          <BpArt src={src} className="object-cover" />
-        ) : (
-          <Film size={26} className="text-ink-subtle" strokeWidth={1.7} />
-        )}
+        {art}
       </span>
       <span className="flex w-full flex-col gap-[2px] p-[clamp(9px,0.9vw,15px)]">
         <span
           data-bp-cell-name
+          style={props["data-scene-credit"] ? { minHeight: "2.5em" } : undefined}
           className="line-clamp-2 text-[clamp(11.5px,1.55vh,17.5px)] font-semibold leading-tight text-ink"
         >
           {meta.name}
         </span>
-        <BpCreditRating credit={credit} imdb={rating} />
+        {rating}
         {sub && (
           <span
             data-bp-cell-meta
@@ -163,6 +186,131 @@ export function BpCreditRow({
         ))}
       </div>
     </section>
+  );
+}
+
+type CreditProps = ComponentProps<typeof BpCreditRow>;
+type PersonRow = { key: string; node: ReactNode };
+
+function creditProps(row: PersonRow) {
+  return isValidElement<CreditProps>(row.node) && row.node.type === BpCreditRow
+    ? row.node.props
+    : null;
+}
+function plainRow(row: PersonRow, index: number) {
+  return (
+    <div key={row.key} data-bp-rail-row={index} className="empty:hidden">
+      {row.node}
+    </div>
+  );
+}
+
+// Keep the original row indices, including empty and pending sections.
+// Two credit tracks fit one surface without allocating a page-height buffer.
+export function personRails(rows: PersonRow[], personId: number) {
+  if (!sceneHomeEnabled()) return rows.map(plainRow);
+  const out: ReactNode[] = [];
+  for (let i = 0; i < rows.length;) {
+    const start = i;
+    const group: CreditProps[] = [];
+    while (i < rows.length && group.length < 2) {
+      const props = creditProps(rows[i]);
+      if (!props?.credits.length) break;
+      group.push(props);
+      i++;
+    }
+    if (!group.length) {
+      out.push(plainRow(rows[i], i));
+      i++;
+      continue;
+    }
+    const scope = "credits-" + personId + "-" + rows[start].key;
+    out.push(
+      <CreditShelves key={scope} scope={scope} start={start} group={group}>
+        {rows.slice(start, i).map((row, j) => plainRow(row, start + j))}
+      </CreditShelves>,
+    );
+  }
+  return out;
+}
+
+function creditRatingFace(imdb: boolean, score: string) {
+  return (
+    <span
+      data-bp-cell-meta
+      className={`flex items-center gap-1.5 text-[clamp(12px,1.6vh,18px)] font-semibold tabular-nums ${imdb ? "text-ink" : "text-ink-muted"}`}
+    >
+      <img alt="" data-scene-image={1} className="h-[1.25em] w-[2.4em] shrink-0 object-contain" />
+      <span>{score}</span>
+    </span>
+  );
+}
+
+function sceneCredit(meta: Meta, sub: string, rating: ReactNode) {
+  return creditFace(
+    meta,
+    sub,
+    <img data-scene-image={0} className="absolute inset-0 h-full w-full object-cover" alt="" />,
+    rating,
+    { "data-scene-credit": true, "data-bp-tile": true },
+  );
+}
+
+function CreditShelves({
+  scope,
+  start,
+  group,
+  children,
+}: {
+  scope: string;
+  start: number;
+  group: CreditProps[];
+  children: ReactNode;
+}) {
+  const { settings } = useSettings();
+  const sample = sceneCredit(
+    { id: "credit", name: "Title", type: "movie" },
+    "Role",
+    creditRatingFace(false, "8.0"),
+  );
+  const rows: (SceneRow & { trackClass: string; sample: ReactNode })[] = group.map(
+    ({ rowKey, title, credits, ratings, onSelect, autofocusFirst }) => ({
+      key: rowKey,
+      title,
+      sample,
+      trackClass: BP_DETAIL_TRACK,
+      wide: false,
+      ranked: false,
+      autofocus: autofocusFirst,
+      items: credits.map((credit) => {
+        const meta = creditToMeta(credit);
+        const role = credit.character?.trim() || credit.job?.trim() || "";
+        const sub = [role, credit.releaseInfo].filter(Boolean).join(" · ");
+        const imdb = settings.showImdbBadge && ratings?.get(meta.id);
+        const score =
+          imdb ||
+          (settings.showTmdbBadge && credit.voteAverage > 0 ? credit.voteAverage.toFixed(1) : "");
+        return {
+          meta: { ...meta, description: sub },
+          paintKey: (imdb ? "imdb" : "tmdb") + score,
+          focus: () => publishBpMeta(meta),
+          activate: () => {
+            SFX.click();
+            onSelect(meta);
+          },
+          artwork: async () => [
+            bpCardArt(meta.poster ?? meta.background ?? undefined, bpBoxPx(CREDIT)) ?? "",
+            score ? (imdb ? imdbAsset : tmdbAsset) : "",
+          ],
+          template: () => sceneCredit(meta, sub, score ? creditRatingFace(!!imdb, score) : null),
+        };
+      }),
+    }),
+  );
+  return (
+    <SceneTracks start={start} scope={scope} rows={rows}>
+      {children}
+    </SceneTracks>
   );
 }
 

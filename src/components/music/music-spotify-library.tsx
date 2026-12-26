@@ -25,6 +25,7 @@ import { useT } from "@/lib/i18n";
 import { useSectionBack } from "@/lib/section-back";
 import { connectSource } from "@/lib/music/catalog";
 import { guardMusicSource } from "@/lib/music/source-consent";
+import { forWhoBegan } from "./for-who-began";
 import {
   createSpotifyPlaylist,
   importSpotifyCollection,
@@ -43,7 +44,7 @@ import {
   useMusicPlaybackOrigin,
   type MusicPlaybackOrigin,
 } from "@/lib/music/playback-origin";
-import { getMusicState, setMusicQueue } from "@/lib/music/player";
+import { getMusicState, appendMusicPlaylistPage } from "@/lib/music/player";
 import { queueTrackKey } from "@/lib/music/queue-order";
 import { readSpotifyQueuePages } from "@/lib/music/queue-continuation";
 import { openUrl } from "@/lib/window";
@@ -281,13 +282,15 @@ export function MusicSpotifyLibrary({
     setNotice("");
     setProgress(0);
     try {
-      const result = await importSpotifyCollection({
-        kind: target ? "playlist" : "liked",
-        playlistId: target?.id,
-        name: target?.name ?? t("music.spotifyLibrary.liked"),
-        signal: controller.signal,
-        onProgress: setProgress,
-      });
+      const result = await forWhoBegan(() =>
+        importSpotifyCollection({
+          kind: target ? "playlist" : "liked",
+          playlistId: target?.id,
+          name: target?.name ?? t("music.spotifyLibrary.liked"),
+          signal: controller.signal,
+          onProgress: setProgress,
+        }),
+      );
       onImported(result.playlist);
       setNotice(
         t("music.spotifyLibrary.imported", {
@@ -361,7 +364,7 @@ export function MusicSpotifyLibrary({
       const snapshot = getMusicState();
       const held = new Set(snapshot.queue.map(queueTrackKey));
       const fresh = tracks.filter((track) => !held.has(queueTrackKey(track)));
-      if (fresh.length) setMusicQueue([...snapshot.queue, ...fresh]);
+      if (fresh.length) appendMusicPlaylistPage(fresh);
       setMusicPlaybackOrigin({ ...current, nextOffset });
       return true;
     }).catch(() => {});

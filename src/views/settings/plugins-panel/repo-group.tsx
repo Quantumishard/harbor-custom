@@ -1,3 +1,4 @@
+import { useSettings } from "@/lib/settings";
 import { PackageOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, RefreshCw, Trash2 } from "../icons";
@@ -31,6 +32,7 @@ type Confirm = "remove" | "remove-all" | null;
 
 export function RepoGroup({ repo, adapter }: { repo: RepoView; adapter: KindAdapter }) {
   const t = useT();
+  const { settings } = useSettings();
   const uiLang = useUiLanguage();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,7 +75,8 @@ export function RepoGroup({ repo, adapter }: { repo: RepoView; adapter: KindAdap
     action();
   };
 
-  const pending = repo.entries.filter((e) => !e.installed && !e.repoDisabled);
+  const entries = settings.hideContent.adult ? repo.entries.filter((e) => !e.nsfw) : repo.entries;
+  const pending = entries.filter((e) => !e.installed && !e.repoDisabled);
   const installed = repo.entries.filter((e) => e.installed && e.installedId);
   const updatable = repo.entries.filter((e) => e.updateAvailable && e.installedId);
 
@@ -81,7 +84,7 @@ export function RepoGroup({ repo, adapter }: { repo: RepoView; adapter: KindAdap
     run("install-all", async () => {
       setProgress({ done: 0, total: pending.length });
       try {
-        if (adapter.installAll) {
+        if (adapter.installAll && entries.length === repo.entries.length) {
           await adapter.installAll(repo.url, (done, total) => setProgress({ done, total }));
           return;
         }
@@ -241,7 +244,7 @@ export function RepoGroup({ repo, adapter }: { repo: RepoView; adapter: KindAdap
             <SettingRow label={t("This repository lists no plugins.")} />
           )}
 
-          {repo.entries.map((entry) => (
+          {entries.map((entry) => (
             <EntryRow
               key={entry.id}
               entry={entry}

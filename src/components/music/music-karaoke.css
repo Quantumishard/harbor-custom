@@ -163,3 +163,186 @@
     scroll-behavior: auto;
   }
 }
+
+.music-karaoke-lines[data-plain="1"] .music-karaoke-line {
+  opacity: 1;
+  cursor: default;
+}
+.music-karaoke-line {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+.music-karaoke .music-lyric-word[data-sung="0"] {
+  opacity: 0.4;
+}
+
+.music-karaoke-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+/* A non-modal lyrics surface above the player, leaving the rest of Harbor usable. */
+.music-karaoke.music-karaoke-compact {
+  inset: auto 16px calc(var(--harbor-dock-gap, 76px) + 16px) auto;
+  inline-size: min(360px, calc(100vw - 32px));
+  block-size: min(420px, calc(100dvh - var(--harbor-dock-gap, 76px) - 32px));
+  max-height: none;
+  border: 1px solid var(--color-edge-soft);
+  border-radius: 18px;
+  background: var(--color-elevated);
+  color: var(--color-ink);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+}
+.music-karaoke-compact .music-karaoke-head {
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-edge-soft);
+}
+.music-karaoke-compact .music-karaoke-close {
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  color: var(--color-ink-muted);
+}
+.music-karaoke-compact .music-karaoke-close:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.music-karaoke-compact .music-karaoke-scroll {
+  padding: 10px 20px 170px;
+}
+.music-karaoke-compact .music-karaoke-lines {
+  font-size: 19px;
+  max-width: none;
+}
+.music-karaoke-compact .music-karaoke-line {
+  min-height: 36px;
+  padding: 7px 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.music-karaoke-compact .music-karaoke-line[data-line="current"] {
+  color: var(--color-accent);
+}
+.music-karaoke-compact .music-karaoke-note {
+  padding-block: 20px;
+  font-size: 13px;
+}
+.music-karaoke-compact button:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.music-lyrics-follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.music-lyrics-follow:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.music-karaoke-compact .music-lyrics-follow,
+.music-now-panel .music-lyrics-follow {
+  color: var(--color-accent);
+}
+.music-karaoke-scroll:focus-visible,
+.music-now-lyrics:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.music-karaoke-compact .music-lyrics-follow svg {
+  display: none;
+}
+
+.music-karaoke .music-karaoke-translation-tools {
+  justify-content: flex-start;
+  padding: 0 clamp(20px, 4vw, 64px) 8px;
+  padding-inline-start: calc(clamp(20px, 4vw, 64px) + 30px);
+  flex-shrink: 0;
+}
+.music-karaoke:not(.music-karaoke-compact) .music-now-lyric-translate {
+  color: #fff;
+  background: rgb(255 255 255 / 0.1);
+}
+.music-karaoke:not(.music-karaoke-compact) .music-now-lyric-translate[data-on="1"] {
+  color: var(--color-accent);
+}
+.music-karaoke-compact .music-karaoke-translation-tools {
+  padding: 8px 14px 0;
+}
+.music-karaoke-translation {
+  display: block;
+  margin-top: 0.2em;
+  font-size: 0.55em;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: normal;
+  opacity: 0.82;
+  overflow-wrap: anywhere;
+}
+.music-karaoke-compact .music-karaoke-translation {
+  font-size: 13px;
+}
+
+/* Keep the lyrics mounted while the queue is open. Leave room for the queue
+   instead of letting two independently positioned floating panels overlap. */
+@media (min-width: 1200px) {
+  [data-music-dock][data-queue-open] .music-karaoke:not(.music-karaoke-compact) {
+    inset-inline-end: 492px;
+  }
+}
+@media (min-width: 880px) {
+  [data-music-dock][data-queue-open] .music-karaoke-compact {
+    inset: auto 488px calc(var(--harbor-dock-gap, 76px) + 16px) auto;
+  }
+}
+@media (max-width: 879px) {
+  [data-music-dock][data-queue-open] .music-karaoke-compact {
+    block-size: min(420px, calc((100dvh - var(--harbor-dock-gap, 76px) - 100px) / 2));
+  }
+}
+
+/* The full-page action floats above the dock without moving the lyric scroll
+   viewport when manual scrolling pauses auto-follow. */
+.music-karaoke-follow-footer {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 20px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.music-karaoke-follow-footer .music-lyrics-follow {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.65);
+  background: color-mix(in srgb, var(--music-karaoke-field) 46%, #12151a);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(12px);
+}
+.music-karaoke-follow-footer .music-lyrics-follow:hover {
+  background: color-mix(in srgb, var(--music-karaoke-field) 65%, #20242a);
+}
+.music-karaoke-follow-footer .music-lyrics-follow svg {
+  width: 18px;
+  height: 18px;
+}

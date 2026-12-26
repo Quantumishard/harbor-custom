@@ -10,17 +10,25 @@ import {
   type DetailCustomization,
 } from "@/lib/detail-customization";
 import { useT } from "@/lib/i18n";
+import { useSectionBack } from "@/lib/section-back";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { useView } from "@/lib/view";
 import { ContentRails, type DetailSection } from "./content-rails";
 import "./layout-editor.css";
 
 export function DetailLayoutEditor({ sections }: { sections: DetailSection[] }) {
   const t = useT();
+  const { topKind } = useView();
   const id = useId();
   const reducedMotion = useReducedMotion();
   const [layout, setLayout] = useState<DetailCustomization>(loadDetailCustomization);
   const [editing, setEditing] = useState(false);
   const [finished, setFinished] = useState(false);
+  const toggleEditing = () => {
+    setFinished(editing);
+    setEditing(!editing);
+  };
+  useSectionBack(toggleEditing, editing && topKind === "meta", true);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const railsRef = useRef<HTMLDivElement>(null);
   const positions = useRef(new Map<string, number>());
@@ -108,10 +116,7 @@ export function DetailLayoutEditor({ sections }: { sections: DetailSection[] }) 
           aria-controls={id}
           aria-label={editing ? t("Done editing") : t("Customize layout")}
           data-state={editing ? "editing" : finished ? "finished" : "idle"}
-          onClick={() => {
-            setFinished(editing);
-            setEditing(!editing);
-          }}
+          onClick={toggleEditing}
           className={`detail-layout-action detail-layout-toggle flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium ${
             editing
               ? "bg-ink text-canvas hover:opacity-90"

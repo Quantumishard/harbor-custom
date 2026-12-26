@@ -3,6 +3,7 @@ use std::collections::HashSet;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields, rename = "TransferBatchFile"))]
 pub struct BatchFile {
     #[serde(default)]
     pub source_link: Option<String>,
@@ -15,11 +16,13 @@ pub struct BatchFile {
     #[serde(default)]
     pub game: Option<DownloadGame>,
     pub url: String,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub expected_bytes: Option<u64>,
     pub expected_sha256: Option<String>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct NewBatch {
     pub profile: String,
     pub directory: String,

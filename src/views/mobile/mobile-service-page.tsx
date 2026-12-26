@@ -54,7 +54,7 @@ async function fetchServicePage(
     page: String(page),
   };
   if (genreId) params.with_genres = genreId;
-  const metas = await tmdbDiscover(key, media, params);
+  const metas = await tmdbDiscover(key, media, params, true);
   return { metas, more: metas.length >= TMDB_PAGE_SIZE && page < MAX_PAGE };
 }
 

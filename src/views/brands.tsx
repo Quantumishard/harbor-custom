@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { BackToTop } from "@/components/back-to-top";
 import { BrandTile, useBrandRanking } from "@/components/brand-tiles";
 import { MOVIE_GENRES, TV_GENRES } from "@/lib/feed/tags";
@@ -48,7 +49,12 @@ function Chip({
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" onClick={onClick} className={`brand-chip ${on ? "is-on" : ""}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`brand-chip ${on ? "is-on" : ""}`}
+      {...chosen(on)}
+    >
       {children}
     </button>
   );
@@ -137,6 +143,7 @@ export function BrandsView({ brand, active = true }: { brand: BrandKind; active?
               className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-colors ${
                 brand === k ? "bg-ink text-canvas" : "text-ink-muted hover:bg-raised hover:text-ink"
               }`}
+              {...chosen(brand === k)}
             >
               {k === "studio" ? t("Studios") : t("Networks")}
             </button>

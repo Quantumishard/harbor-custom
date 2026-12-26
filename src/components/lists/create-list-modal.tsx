@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "@/components/modal-shell";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { MAX_LISTS, sharedLists, type ListStore } from "@/lib/custom-lists";
 import { mangaLists } from "@/lib/manga-lists";
 import { useT } from "@/lib/i18n";
@@ -26,11 +28,13 @@ export function CreateListModal({
   const [description, setDescription] = useState("");
   const atMax = lists.length >= MAX_LISTS;
 
+  useEscape(onClose, !contextLayer);
   useEffect(() => {
+    if (!contextLayer) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [contextLayer, onClose]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +67,7 @@ export function CreateListModal({
         role="dialog"
         aria-modal="true"
         aria-label={t("New list")}
+        data-tv-focus-scope={contextLayer ? undefined : ""}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(event) => {
           if (!contextLayer || event.key !== "Tab") return;
@@ -84,6 +89,7 @@ export function CreateListModal({
         onSubmit={submit}
         className="animate-modal-in flex w-[min(92vw,380px)] flex-col gap-5 rounded-2xl border border-edge-soft bg-elevated p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        {!contextLayer && <TvMenuKeys onClose={onClose} />}
         <div className="flex flex-col gap-1.5">
           <h2 className="font-display text-[22px] font-medium tracking-tight text-ink">
             {t("New list")}

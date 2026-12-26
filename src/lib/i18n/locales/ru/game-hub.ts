@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "Файлы проекта",
-  "games.hub.videoUnavailable": "Не удалось загрузить видео игрового процесса.",
-  "games.hub.noVideos": "Для этих ROM-хаков пока нет видео.",
   "games.media.exploreNote": "Фильмы и сериалы по мирам ваших игр.",
   "games.hub.search": "Поиск ROM-хаков…",
   "games.hub.allOriginals": "Все оригинальные игры",
@@ -19,9 +17,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Проверка файлов…",
   "games.hub.creatorNotes": "Инструкции автора",
   "games.hub.fromLibrary": "Оригиналы в библиотеке",
-  "games.hub.originalNote": "Выберите игру, чтобы увидеть её хаки.",
-  "games.hub.resources": "Сообщества ROM-хакинга",
-  "games.hub.toolkitNote": "Скачайте патч для своей оригинальной игры.",
   "games.hub.communityMade": "Создано сообществом",
   "games.hub.title": "ROM-хаки",
   "games.hub.note":
@@ -30,8 +25,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "Посмотрите, что сообщество создало на основе этой игры.",
   "games.hub.how": "Как играть в ROM-хак",
   "games.hub.stepFind": "Откройте хак, чтобы найти сайт проекта и нужную оригинальную игру.",
-  "games.hub.stepPatch":
-    "Выберите оригинальный ROM и патч BPS или IPS. Harbor проверит файлы и сохранит отдельную копию.",
   "games.hub.stepPlay":
     "Добавьте копию в библиотеку. Играйте в поддерживаемые системы в Harbor или используйте настроенный эмулятор.",
   "games.hub.byOriginal": "Хаки по оригинальной игре",

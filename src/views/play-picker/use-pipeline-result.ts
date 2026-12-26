@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Addon } from "@/lib/addons";
 import type { Meta } from "@/lib/cinemeta";
-import { useDebridClients } from "@/lib/debrid/registry";
+import { debridAccounts, useDebridClients } from "@/lib/debrid/registry";
 import {
   buildPickerConfigHash,
   clearOnePickerCache,
@@ -76,7 +76,7 @@ export function usePipelineResult({
     () =>
       buildPickerConfigHash({
         addonTransportUrls: (addons ?? []).map((a) => a.transportUrl),
-        debridSlugs: debrids.map((d) => d.slug),
+        debridAccounts: debridAccounts(settings),
         scraperKeys: pluginCacheTokens(),
         filterMode: filterDisabled ? "off" : strictMode ? "strict" : "balanced",
         animePreferImdbStreams: animePreference,

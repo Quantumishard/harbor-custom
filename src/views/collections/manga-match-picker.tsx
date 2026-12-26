@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Search, X } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { CoverImg } from "@/components/cover-img";
 import { searchMangaEverywhereExhaustive } from "@/lib/manga/api";
@@ -90,7 +91,14 @@ export function MangaMatchPicker({
         onClick={onClose}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
       />
-      <div className="relative flex max-h-[80vh] w-full max-w-2xl flex-col gap-4 overflow-hidden rounded-2xl border border-edge bg-elevated p-5 shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Find on your sources")}
+        data-tv-focus-scope
+        className="relative flex max-h-[80vh] w-full max-w-2xl flex-col gap-4 overflow-hidden rounded-2xl border border-edge bg-elevated p-5 shadow-2xl"
+      >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[15px] font-bold text-ink">{t("Find on your sources")}</p>
@@ -108,6 +116,7 @@ export function MangaMatchPicker({
         <label className="flex h-11 items-center gap-2 rounded-full border border-edge-soft bg-canvas/60 px-4 focus-within:border-ink-subtle">
           <Search size={16} className="shrink-0 text-ink-subtle" />
           <input
+            data-tv-initial-focus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("Search your manga sources")}

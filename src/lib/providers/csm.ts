@@ -1,9 +1,11 @@
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import { generateCsmSlugs, parseCsmHtml, type CsmAdvisory } from "./csm-parser";
 
 export { generateCsmSlugs, parseCsmHtml, type CsmAdvisory, type CsmCategory } from "./csm-parser";
 
 const cache = new Map<string, CsmAdvisory | null>();
+const failures = recentFailures();
 const inflight = new Map<string, Promise<CsmAdvisory | null>>();
 
 const HEADERS = {
@@ -24,6 +26,7 @@ export async function fetchCsmAdvisory(
 
   const cacheKey = `${isMovie ? "movie" : "tv"}:${cleanTitle.toLowerCase()}:${year ?? ""}`;
   if (cache.has(cacheKey)) return cache.get(cacheKey) ?? null;
+  if (failures.has(cacheKey)) return null;
 
   const pending = inflight.get(cacheKey);
   if (pending) return pending;
@@ -32,6 +35,7 @@ export async function fetchCsmAdvisory(
     const slugs = generateCsmSlugs(cleanTitle, year);
     const primaryPrefix = isMovie ? "movie-reviews" : "tv-reviews";
     const altPrefix = isMovie ? "tv-reviews" : "movie-reviews";
+    let failed = false;
 
     for (const slug of slugs) {
       for (const prefix of [primaryPrefix, altPrefix]) {
@@ -44,14 +48,18 @@ export async function fetchCsmAdvisory(
               cache.set(cacheKey, advisory);
               return advisory;
             }
+          } else if (res.status !== 404) {
+            failed = true;
           }
         } catch {
+          failed = true;
           /* A failed candidate must not prevent the remaining candidates from being tried. */
         }
       }
     }
 
-    cache.set(cacheKey, null);
+    if (failed) failures.add(cacheKey);
+    else cache.set(cacheKey, null);
     return null;
   })().finally(() => {
     inflight.delete(cacheKey);

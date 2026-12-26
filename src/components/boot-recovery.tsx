@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect } from "react";
 import { subscribeSecretsReady } from "@/lib/secret-store";
 import { startupMarkOnce } from "@/lib/startup-trace";
@@ -13,6 +14,7 @@ export function BootRecovery({
   onContinue: () => void;
   onSplashReady: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     onSplashReady();
   }, [onSplashReady]);
@@ -32,18 +34,20 @@ export function BootRecovery({
         role="alert"
         className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl"
       >
-        <h1 className="text-lg font-semibold">Harbor could not finish starting</h1>
+        <h1 className="text-lg font-semibold">{t("Harbor could not finish starting")}</h1>
         <p className="mt-2 text-sm leading-6 text-white/70">
-          Your account data is still loading. Retry in a moment.
+          {t("Your account data is still loading. Retry in a moment.")}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
           className="mt-5 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-white/90"
         >
-          Retry
+          {t("Retry")}
         </button>
-        <p className="mt-4 text-xs text-white/40">If this keeps happening, restart Harbor.</p>
+        <p className="mt-4 text-xs text-white/40">
+          {t("If this keeps happening, restart Harbor.")}
+        </p>
       </div>
     </div>
   );

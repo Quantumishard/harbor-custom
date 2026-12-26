@@ -7,6 +7,9 @@ const subtitles: Record<string, string> = {
     "O Harbor envia as legendas dele para o seu mpv. Escolha uma no menu de legendas do próprio mpv.",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "Legendas estilizadas (ASS) mantêm as cores, o tamanho e a posição das placas, mas usam sua fonte.",
+  "{count} hidden by Subtitle languages in Settings":
+    "{count} ocultos por “Idiomas de legenda” nas Configurações",
+  "No subtitles in your languages right now.": "Nenhuma legenda nos seus idiomas no momento.",
 };
 
 export default subtitles;

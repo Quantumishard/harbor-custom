@@ -1,7 +1,10 @@
+import { Facts } from "@/components/facts";
+import { portableMangaInfo } from "@/lib/manga/portable-title";
 import { useEffect, useState, type ReactNode } from "react";
 import mangaUpdatesLogo from "@/assets/mangaupdates.png";
 import { ChevronDown, ExternalLink, Loader2, Star } from "lucide-react";
 import { t, useT } from "@/lib/i18n";
+import { voteLabel } from "@/lib/rating-with-votes";
 import { searchManga, type MangaSummary } from "@/lib/manga/api";
 import {
   mangaUpdatesFor,
@@ -73,13 +76,13 @@ export function enrichManga(detail: MangaSummary | null, info: MangaUpdatesInfo 
   };
 }
 
-export function useMangaUpdates(title?: string): MangaUpdatesInfo | null {
+export function useMangaUpdates(title?: string, portableId?: string): MangaUpdatesInfo | null {
   const [info, setInfo] = useState<MangaUpdatesInfo | null>(null);
   useEffect(() => {
     setInfo(null);
     if (!title) return;
     let cancelled = false;
-    void mangaUpdatesFor(title)
+    void (portableId ? portableMangaInfo(portableId) : mangaUpdatesFor(title))
       .then((res) => {
         if (!cancelled) setInfo(res);
       })
@@ -87,7 +90,7 @@ export function useMangaUpdates(title?: string): MangaUpdatesInfo | null {
     return () => {
       cancelled = true;
     };
-  }, [title]);
+  }, [title, portableId]);
   return info;
 }
 
@@ -263,7 +266,7 @@ export function MangaUpdatesSection({
   ];
   const rating = typeof info.rating === "number" ? info.rating : null;
   const ratingMeta = [
-    info.ratingVotes ? t("{n} votes", { n: info.ratingVotes.toLocaleString() }) : null,
+    info.ratingVotes ? voteLabel(info.ratingVotes, t) : null,
     info.rankYear ? t("Rank #{n} this year", { n: info.rankYear }) : null,
   ]
     .filter(Boolean)
@@ -302,7 +305,7 @@ export function MangaUpdatesSection({
           >
             <div className="flex min-w-0 flex-col gap-3">
               {(rating != null || summaryBits.length > 0) && (
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <Facts gap={6} baseline className="gap-y-1">
                   {rating != null && (
                     <span className="inline-flex items-baseline gap-1.5">
                       <Star size={15} className="translate-y-0.5 text-accent" fill="currentColor" />
@@ -312,15 +315,12 @@ export function MangaUpdatesSection({
                       <span className="text-[12px] text-ink-subtle">/ 10</span>
                     </span>
                   )}
-                  {rating != null && summaryBits.length > 0 && (
-                    <span className="text-ink-subtle/40">·</span>
-                  )}
-                  {summaryBits.length > 0 && (
-                    <span className="text-[13.5px] text-ink-muted">
-                      {summaryBits.join("  ·  ")}
+                  {summaryBits.map((bit) => (
+                    <span key={bit} className="text-[13.5px] text-ink-muted">
+                      {bit}
                     </span>
-                  )}
-                </div>
+                  ))}
+                </Facts>
               )}
               {ratingMeta && <span className="text-[12px] text-ink-subtle">{ratingMeta}</span>}
               {info.genres.length > 0 && (

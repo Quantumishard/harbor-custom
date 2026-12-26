@@ -15,5 +15,23 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "Hapus {title} dari antrean",
   "music.queue.shuffleNote": "Acak aktif, jadi lagu berikutnya dipilih secara acak.",
   "music.row.upNext": "Berikutnya",
+  "music.snapshots.title": "Antrean tersimpan",
+  "music.snapshots.hint":
+    "Simpan antrean saat ini, posisi pemutaran, dan urutan mendengarkan tanpa mengubah playlist Anda.",
+  "music.snapshots.current": "Antrean saat ini",
+  "music.snapshots.trackCount": "{count} lagu",
+  "music.snapshots.name": "Nama antrean",
+  "music.snapshots.save": "Simpan antrean saat ini",
+  "music.snapshots.restore": "Pulihkan",
+  "music.snapshots.restoreConfirm": "Ganti antrean pemutaran saat ini dengan sesi tersimpan ini?",
+  "music.snapshots.delete": "Hapus antrean tersimpan",
+  "music.snapshots.deleteConfirm": "Hapus sesi tersimpan ini? Playlist Anda tidak akan berubah.",
+  "music.snapshots.empty": "Belum ada antrean tersimpan.",
+  "music.snapshots.error": "Tindakan antrean tidak dapat diselesaikan. Silakan coba lagi.",
+  "music.autoplay.similar": "Putar lagu serupa secara otomatis",
+  "music.autoplay.recommended": "Rekomendasi berikutnya",
+  "music.autoplay.recommendedHint": "Diputar otomatis setelah antrean ini berakhir.",
+  "music.autoplay.preparing": "Mencari lagu serupa...",
+  "music.autoplay.unavailable": "Belum ada rekomendasi. Harbor akan mencoba lagi.",
 };
 export default musicQueue;

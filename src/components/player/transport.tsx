@@ -1,3 +1,5 @@
+import { MoreMenu } from "./more-menu";
+import { isAndroid, isMobilePhoneLayout, isTvBuild } from "@/lib/platform";
 import { Settings2 } from "lucide-react";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import { useActiveKid } from "@/lib/profiles";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { usePlayerNavigation } from "@/lib/view";
-import { resolveChromeTheme } from "@/lib/theme";
+import { resolveChromeTheme, usesBuiltInStyles } from "@/lib/theme";
 import { SeekBar } from "./transport/seek-bar";
 import { LiveBadge, GoToLive, LiveSeekBar } from "./transport/live-controls";
 import { PipChrome } from "./transport/pip-chrome";
@@ -33,6 +35,7 @@ import { useCastModalPlay } from "./use-cast-modal-play";
 import { ChapterMenu } from "./transport/chapter-menu";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
 import { useReportPlayerControlsInset } from "@/lib/player/controls-inset";
+import type { PlayerExtras } from "./transport/player-extras";
 
 // This is the mouse-era transport. Big Picture suppresses it outright and
 // renders views/big-picture/player instead, so nothing here scales for ten feet.
@@ -101,6 +104,7 @@ export function Transport({
   onOpenDvr,
   sleep,
   homeServerQualityControl,
+  extras,
 }: {
   snap: PlayerSnapshot;
   isLive?: boolean;
@@ -166,8 +170,10 @@ export function Transport({
   onOpenDvr?: () => void;
   sleep?: import("@/views/player/hooks/use-sleep-timer").SleepTimerState;
   homeServerQualityControl?: import("react").ReactNode;
+  extras?: PlayerExtras;
 }) {
   const t = useT();
+  const phone = isAndroid() && isMobilePhoneLayout();
   const { settings } = useSettings();
   const kid = useActiveKid();
   const isStremioLayout =
@@ -181,6 +187,8 @@ export function Transport({
   const [anime4kMenuOpen, setAnime4kMenuOpen] = useState(false);
   const [castModalOpen, setCastModalOpen] = useState(false);
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [extraMenuOpen, setExtraMenuOpen] = useState(false);
   const [chromeConfig, setChromeConfig] = useState<PlayerChromeConfig>(() =>
     readPlayerChromeConfig("default"),
   );
@@ -203,6 +211,7 @@ export function Transport({
   });
   const { openMeta, exitPlayer } = usePlayerNavigation();
   const castModalPlay = useCastModalPlay();
+  const barRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const [mid, setMid] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -214,7 +223,9 @@ export function Transport({
         speedMenuOpen ||
         aspectMenuOpen ||
         anime4kMenuOpen ||
-        chapterMenuOpen,
+        chapterMenuOpen ||
+        moreOpen ||
+        extraMenuOpen,
     );
   }, [
     audioMenuOpen,
@@ -223,6 +234,8 @@ export function Transport({
     aspectMenuOpen,
     anime4kMenuOpen,
     chapterMenuOpen,
+    moreOpen,
+    extraMenuOpen,
     onMenuOpenChange,
   ]);
   useEffect(() => {
@@ -317,6 +330,7 @@ export function Transport({
         onOpenDvr={onOpenDvr}
         sleep={sleep}
         homeServerQualityControl={homeServerQualityControl}
+        extras={extras}
       />
     );
   }
@@ -381,8 +395,8 @@ export function Transport({
     isWatchTogether: showDraw,
     playing,
     mid,
-    compact,
-    tight,
+    compact: !phone && compact,
+    tight: !phone && tight,
     active: visible,
     isLiveChannel,
     showEpisodeNav,
@@ -397,7 +411,7 @@ export function Transport({
     ),
     timeFormat: chromeConfig.options.timeFormat,
     onCycleTimeFormat,
-    volumeStyle: chromeConfig.options.volumeStyle,
+    volumeStyle: phone ? "vertical" : chromeConfig.options.volumeStyle,
     seekBackStepSec: settings.seekBackStepSec,
     seekForwardStepSec: settings.seekForwardStepSec,
     title: titleLines.title,
@@ -448,6 +462,7 @@ export function Transport({
     setSpeedMenuOpen,
     setAspectMenuOpen,
     setChapterMenuOpen,
+    setExtraMenuOpen,
     cropMode,
     onCropMode,
     setAnime4kMenuOpen,
@@ -455,32 +470,76 @@ export function Transport({
     onAnime4kMode,
     anime4kAvailable,
     homeServerQualityControl,
+    extras,
   };
-  const fadeClassName = `transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`;
+  // Changing a wrapper's classes makes Blink 87 restyle all its children.
+  // Keep the 300ms transition and change just its opacity on built-in TV layouts.
+  const inlineFade = isTvBuild() && usesBuiltInStyles(settings);
+  const fadeStyle = inlineFade ? { opacity: visible ? 1 : 0 } : undefined;
+  const fadeClassName = inlineFade
+    ? "transition-opacity duration-300"
+    : `transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`;
+  const slotControls = (slot: Parameters<typeof controlsInSlot>[1]) =>
+    controlsInSlot(chromeConfig, slot, engine === "html5" && !isLiveChannel);
   const renderFadedControl = (id: PlayerControlId) => {
     const control = renderControl(id, ctx);
     if (control == null || id === "back" || id === "play-pause") return control;
-    return <div className={fadeClassName}>{control}</div>;
+    return (
+      <div style={fadeStyle} className={fadeClassName}>
+        {control}
+      </div>
+    );
   };
+  const bottomBar = (
+    <div
+      data-tv-control-bar
+      ref={barRef}
+      className={`pointer-events-auto relative grid items-center ${
+        compact ? "grid-cols-[auto_1fr_auto] gap-2" : "grid-cols-[1fr_auto_1fr] gap-4"
+      }`}
+    >
+      <div className="flex min-w-0 items-center gap-2 justify-self-start">
+        {slotControls("bottom-left").map((c) => (
+          <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5">
+        {slotControls("bottom-center").map((c) => (
+          <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5 justify-self-end">
+        {slotControls("bottom-right").map((c) => (
+          <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
+        ))}
+      </div>
+    </div>
+  );
   return (
     <>
       <SongIdToast />
       <div
         data-tauri-drag-region={fullscreen ? undefined : ""}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-7 pt-4 pb-8"
+        data-phone-title={phone || undefined}
+        data-tv-control-bar
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-7 pt-4 pb-16"
       >
         <div
+          style={fadeStyle}
           aria-hidden
-          className={`absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-transparent ${fadeClassName}`}
+          className={`player-scrim-top absolute inset-0 ${fadeClassName}`}
         />
         <div className="pointer-events-auto relative flex items-start gap-2">
-          {controlsInSlot(chromeConfig, "top-left").map((c) => (
+          {slotControls("top-left").map((c) => (
             <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
           ))}
         </div>
         <div className="relative flex items-start gap-2">
           <div className="pointer-events-auto flex items-start gap-2">
-            {controlsInSlot(chromeConfig, "top-right").map((c) => (
+            {extras?.androidTools && (
+              <MoreMenu {...extras.androidTools} visible={visible} onOpenChange={setMoreOpen} />
+            )}
+            {slotControls("top-right").map((c) => (
               <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
             ))}
           </div>
@@ -488,35 +547,37 @@ export function Transport({
       </div>
 
       <div
+        data-phone-transport={phone || undefined}
         ref={controlsRef}
         dir="ltr"
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 ${
-          tight ? "px-3 pt-6 pb-3" : "px-7 pt-10 pb-5"
+          tight ? "px-3 pt-10 pb-3" : "px-7 pt-20 pb-5"
         }`}
       >
         <div
+          style={fadeStyle}
           aria-hidden
-          className={`absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent ${fadeClassName}`}
+          className={`player-scrim-bottom absolute inset-0 ${fadeClassName}`}
         />
         <div dir="ltr" className="pointer-events-auto relative flex items-center gap-3">
           {isLiveChannel ? (
             <>
-              <div className={fadeClassName}>
+              <div style={fadeStyle} className={fadeClassName}>
                 <LiveBadge />
               </div>
-              <div className={`flex-1 ${fadeClassName}`}>
+              <div style={fadeStyle} className={`flex-1 ${fadeClassName}`}>
                 <LiveSeekBar durationSec={snap.durationSec} onSeek={onSeek} active={visible} />
               </div>
-              <div className={fadeClassName}>
+              <div style={fadeStyle} className={fadeClassName}>
                 <GoToLive durationSec={snap.durationSec} onSeek={onSeek} />
               </div>
             </>
           ) : (
             <>
-              {controlsInSlot(chromeConfig, "seek-leading").map((c) => (
+              {slotControls("seek-leading").map((c) => (
                 <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
               ))}
-              <div className={`flex-1 ${fadeClassName}`}>
+              <div style={fadeStyle} className={`flex-1 ${fadeClassName}`}>
                 <SeekBar
                   durationSec={snap.durationSec}
                   onSeek={onSeek}
@@ -534,33 +595,13 @@ export function Transport({
                   />
                 </div>
               )}
-              {controlsInSlot(chromeConfig, "seek-trailing").map((c) => (
+              {slotControls("seek-trailing").map((c) => (
                 <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
               ))}
             </>
           )}
         </div>
-        <div
-          className={`pointer-events-auto relative grid items-center ${
-            compact ? "grid-cols-[auto_1fr_auto] gap-2" : "grid-cols-[1fr_auto_1fr] gap-4"
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2 justify-self-start">
-            {controlsInSlot(chromeConfig, "bottom-left").map((c) => (
-              <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
-            ))}
-          </div>
-          <div className="flex items-center gap-1.5">
-            {controlsInSlot(chromeConfig, "bottom-center").map((c) => (
-              <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
-            ))}
-          </div>
-          <div className="flex items-center gap-1.5 justify-self-end">
-            {controlsInSlot(chromeConfig, "bottom-right").map((c) => (
-              <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
-            ))}
-          </div>
-        </div>
+        {bottomBar}
       </div>
 
       {meta && !isLiveChannel && (

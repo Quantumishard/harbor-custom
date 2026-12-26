@@ -15,13 +15,13 @@ import {
   type PollHandle,
   type PollResult,
 } from "./device-auth";
+import { isTraktSlowedDown } from "./client";
 import { getSession, setSession, subscribeSession } from "./session";
 import { subscribeSecretsReady } from "@/lib/secret-store";
 import { stremioIdToTraktTarget, type TraktEpisodeRef } from "./ids";
 import { commitPlaybackState, commitWatchedEpisode } from "./resolve";
-import { armOnlineFlush, flushPendingStops, recordPendingStop } from "./pending-sync";
+import { armOnlineFlush, flushPendingStops, beginPendingStop } from "./pending-sync";
 import type { DeviceCode, TraktSession, TraktTarget } from "./types";
-import { activeProfileId } from "@/lib/active-profile-id";
 
 export type ConnectState =
   | { kind: "idle" }
@@ -36,6 +36,7 @@ type ScrobbleArgs = {
   metaId: string;
   episode?: TraktEpisodeRef;
   progress: number;
+  watchedThresholdPct?: number;
   /** A directly verified database-backed live episode. */
   verifiedTarget?: TraktTarget;
 };
@@ -126,30 +127,49 @@ export function TraktProvider({ children }: { children: ReactNode }) {
       const target = args.verifiedTarget ?? resolveTarget(args.metaId, args.episode);
       if (!target) return;
       const owner = getSession();
-      const profile = activeProfileId();
       if (!owner) return;
       const progress = Math.max(0, Math.min(100, args.progress));
       if (action === "start")
-        await commitPlaybackState("start", target, args.metaId, progress, undefined, Boolean(args.verifiedTarget));
-      else if (action === "pause")
-        await commitPlaybackState("pause", target, args.metaId, progress, undefined, Boolean(args.verifiedTarget));
-      else {
-        const outcome = await commitWatchedEpisode(
-          target, args.metaId, progress, undefined, Boolean(args.verifiedTarget),
+        await commitPlaybackState(
+          "start",
+          target,
+          args.metaId,
+          progress,
+          undefined,
+          Boolean(args.verifiedTarget),
         );
-        const current = getSession();
-        if (
-          !current ||
-          profile !== activeProfileId() ||
-          (owner.username ? current.username !== owner.username : current !== owner)
-        )
-          return;
-        const settled =
-          outcome === "recorded" || outcome === "already-recorded" || outcome === "not-found";
-        // The legacy queue stores catalog coordinates, not a verified target.
-        // Never replay a failed native episode as an unrelated inferred ID.
-        if (!settled && !args.verifiedTarget)
-          recordPendingStop(args.metaId, args.episode, progress);
+      else if (action === "pause")
+        await commitPlaybackState(
+          "pause",
+          target,
+          args.metaId,
+          progress,
+          undefined,
+          Boolean(args.verifiedTarget),
+        );
+      else {
+        // Persist before the network request, including when app shutdown
+        // interrupts the acknowledgement. Never infer a verified anime target.
+        const settle = beginPendingStop(
+          args.metaId,
+          args.episode,
+          progress,
+          args.watchedThresholdPct,
+          args.verifiedTarget,
+        );
+        try {
+          const outcome = await commitWatchedEpisode(
+            target,
+            args.metaId,
+            progress,
+            undefined,
+            Boolean(args.verifiedTarget),
+            args.watchedThresholdPct,
+          );
+          settle(outcome);
+        } catch {
+          settle("failed");
+        }
       }
     },
     [resolveTarget],
@@ -159,8 +179,10 @@ export function TraktProvider({ children }: { children: ReactNode }) {
     () =>
       armOnlineFlush({
         hasSession: () => getSession() != null,
+        isSlowedDown: isTraktSlowedDown,
         resolveTarget,
-        commit: (target, metaId, progress) => commitWatchedEpisode(target, metaId, progress),
+        commit: (target, metaId, progress, thresholdPct, verifiedOnly) =>
+          commitWatchedEpisode(target, metaId, progress, undefined, verifiedOnly, thresholdPct),
       }),
     [resolveTarget],
   );

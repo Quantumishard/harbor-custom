@@ -64,7 +64,6 @@ export function useBpCardState(
     imdbId,
   );
   const inLocal = useInLocalLibrary(settings.showLocalLibraryBadge ? meta.id : undefined, altIds);
-  useTop10Version();
   // On a television the ribbon is not a preference, it is the mark. The only
   // control that writes settings.top10Ribbon is desktop Settings then Library,
   // and it defaults to false, so a viewer who only ever sees Harbor on a TV had
@@ -72,7 +71,9 @@ export function useBpCardState(
   // Defaulting it here rather than in lib/settings/defaults.ts on purpose: that
   // file is shared, and flipping it there would turn the ribbon on for every
   // desktop user who has never asked for it.
-  const top10 = (isAndroidTv() || settings.top10Ribbon) && isTop10(meta.id, meta.name);
+  const ribbon = isAndroidTv() || settings.top10Ribbon;
+  useTop10Version(ribbon);
+  const top10 = ribbon && isTop10(meta.id, meta.name);
   return { inWatchlist, watched, inLocal, top10 };
 }
 

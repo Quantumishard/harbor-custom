@@ -114,7 +114,6 @@ const audit: Record<string, string> = {
   "Update ready": "التحديث جاهز",
   "Harbor {version} downloaded but did not install on its own.":
     "تم تنزيل Harbor {version} لكنه لم يُثبّت تلقائيًا.",
-  "Big Picture": "وضع الشاشة الكبيرة",
   Dismiss: "تجاهل",
   "Download installer": "تنزيل برنامج التثبيت",
   "Install and reopen": "التثبيت وإعادة الفتح",
@@ -123,7 +122,6 @@ const audit: Record<string, string> = {
 
   "Broadcast networks": "شبكات البث",
   News: "الأخبار",
-  Sports: "الرياضة",
   "Premium movies": "أفلام مميزة",
   Entertainment: "الترفيه",
   "Lifestyle & Reality": "أسلوب الحياة وتلفزيون الواقع",

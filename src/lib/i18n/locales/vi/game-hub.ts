@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "Tệp dự án",
-  "games.hub.videoUnavailable": "Không thể tải video chơi game.",
-  "games.hub.noVideos": "Các bản ROM hack này chưa có video.",
   "games.media.exploreNote": "Phim và loạt phim từ thế giới trò chơi của bạn.",
   "games.hub.search": "Tìm ROM hack…",
   "games.hub.allOriginals": "Tất cả trò chơi gốc",
@@ -17,9 +15,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Đang kiểm tra tệp…",
   "games.hub.creatorNotes": "Hướng dẫn của tác giả",
   "games.hub.fromLibrary": "Trò chơi gốc trong thư viện",
-  "games.hub.originalNote": "Chọn trò chơi để xem các bản hack.",
-  "games.hub.resources": "Cộng đồng ROM hacking",
-  "games.hub.toolkitNote": "Tải bản vá cho trò chơi gốc của bạn.",
   "games.hub.communityMade": "Do cộng đồng tạo ra",
   "games.hub.title": "ROM hack",
   "games.hub.note":
@@ -28,8 +23,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "Khám phá những gì cộng đồng đã tạo ra từ trò chơi này.",
   "games.hub.how": "Cách chơi ROM hack",
   "games.hub.stepFind": "Mở bản hack để tìm trang dự án và trò chơi gốc cần có.",
-  "games.hub.stepPatch":
-    "Chọn ROM gốc và bản vá BPS hoặc IPS. Harbor kiểm tra rồi lưu một bản sao riêng.",
   "games.hub.stepPlay":
     "Thêm bản sao vào thư viện. Chơi hệ máy được hỗ trợ trong Harbor hoặc dùng trình giả lập đã cấu hình.",
   "games.hub.byOriginal": "Hack theo trò chơi gốc",

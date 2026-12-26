@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Tv } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Play } from "@/components/icons/play-filled";
 import { useEffect, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -100,6 +101,7 @@ function SeasonPicker({
                 ? "bg-[#1f8f88] text-white shadow-[0_8px_20px_-8px_rgba(20,90,90,0.6)]"
                 : "bg-white/70 text-[#0e3a43] ring-1 ring-white/70 hover:bg-white"
             }`}
+            {...chosen(s.seasonNumber === season)}
           >
             {t("Season {n}", { n: s.seasonNumber })}
           </button>

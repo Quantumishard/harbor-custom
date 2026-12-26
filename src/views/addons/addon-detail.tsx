@@ -15,6 +15,7 @@ import { AddonLogo, resolveAddonLogo } from "@/components/addon-logo";
 import addonBg from "@/assets/coastline.svg";
 import { setActiveAddon } from "@/lib/active-addon";
 import { manifestToConfigureUrl, manifestToShareUrl } from "@/lib/addon-store";
+import { useAddonBackground } from "@/lib/addons-store/addon-background";
 import { categorizeAddon, isAdultAddon, type ResolvedAddon } from "@/lib/addons-store/store";
 import {
   addonSiteUrl,
@@ -191,7 +192,7 @@ export function AddonDetail({
   return (
     <main ref={mainRef} className="h-full overflow-y-auto px-12 pb-0 pt-24">
       <header className="relative isolate -mx-12 -mt-24 flex min-h-[460px] items-start gap-10 px-12 pt-32 pb-10">
-        <DetailHeaderBackdrop background={m?.background ?? undefined} />
+        <DetailHeaderBackdrop manifest={m} />
         <div className="relative shrink-0">
           <AddonLogo
             addonId={idOf(resolved)}
@@ -525,7 +526,8 @@ export function AddonDetail({
   );
 }
 
-function DetailHeaderBackdrop({ background }: { background: string | undefined }) {
+function DetailHeaderBackdrop({ manifest }: { manifest: ResolvedAddon["manifest"] }) {
+  const { background, onBackgroundError } = useAddonBackground(manifest);
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div
@@ -536,14 +538,13 @@ function DetailHeaderBackdrop({ background }: { background: string | undefined }
         }}
       />
       {background && (
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${background})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            opacity: 0.55,
-          }}
+        <img
+          src={background}
+          alt=""
+          draggable={false}
+          onError={onBackgroundError}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: 0.55 }}
         />
       )}
       {!background && (

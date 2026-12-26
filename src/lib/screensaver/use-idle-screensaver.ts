@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
-const ACTIVITY = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+const ACTIVITY = [
+  "pointermove",
+  "pointerdown",
+  "keydown",
+  "wheel",
+  "touchstart",
+  // Gamepads and paired remotes, which send no input events of their own.
+  "harbor:user-activity",
+] as const;
+// Captured, because keyboard navigation stops the keys it handles.
+const LISTEN = { capture: true, passive: true };
 const TICK_MS = 4000;
 
 export function useIdleScreensaver(
@@ -24,7 +34,7 @@ export function useIdleScreensaver(
       lastRef.current = performance.now();
       if (activeRef.current) setActive(false);
     };
-    for (const ev of ACTIVITY) window.addEventListener(ev, onActivity, { passive: true });
+    for (const ev of ACTIVITY) window.addEventListener(ev, onActivity, LISTEN);
     const bump = () => {
       if (visible()) lastRef.current = performance.now();
     };
@@ -36,7 +46,7 @@ export function useIdleScreensaver(
       if (performance.now() - lastRef.current >= delayMs) setActive(true);
     }, TICK_MS);
     return () => {
-      for (const ev of ACTIVITY) window.removeEventListener(ev, onActivity);
+      for (const ev of ACTIVITY) window.removeEventListener(ev, onActivity, LISTEN);
       window.removeEventListener("focus", bump);
       document.removeEventListener("visibilitychange", bump);
       window.clearInterval(id);

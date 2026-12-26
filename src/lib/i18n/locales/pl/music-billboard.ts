@@ -5,5 +5,6 @@ const musicBillboard: Record<string, string> = {
     "Ta lista jest tutaj niedostępna. Spróbuj ponownie lub otwórz Billboard.",
   "music.billboard.match": "Brak dokładnego dopasowania w katalogu. Otwórz źródło listy.",
   "music.billboard.source": "Otwórz źródło listy",
+  "music.billboard.rank": "{rank}. miejsce na liście Billboard Hot 100",
 };
 export default musicBillboard;

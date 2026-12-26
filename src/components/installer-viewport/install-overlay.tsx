@@ -1,4 +1,4 @@
-import lottie, { type AnimationItem } from "lottie-web";
+import { useLottie } from "@/lib/use-lottie";
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import installBoat from "@/assets/lottie/install-boat-white.json";
@@ -12,14 +12,15 @@ export type OverlayPhase =
 const XLINK = "http://www.w3.org/1999/xlink";
 
 function InstallBoat({ logo }: { logo: string | null }) {
+  const lottie = useLottie();
   const ref = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<string | null>(logo);
   logoRef.current = logo;
 
   useEffect(() => {
     const host = ref.current;
-    if (!host) return;
-    const anim: AnimationItem = lottie.loadAnimation({
+    if (!host || !lottie) return;
+    const anim = lottie.loadAnimation({
       container: host,
       renderer: "svg",
       loop: true,
@@ -49,7 +50,7 @@ function InstallBoat({ logo }: { logo: string | null }) {
       anim.removeEventListener("loopComplete", keyLogo);
       anim.destroy();
     };
-  }, []);
+  }, [lottie]);
 
   return <div ref={ref} className="h-60 w-60" aria-hidden />;
 }

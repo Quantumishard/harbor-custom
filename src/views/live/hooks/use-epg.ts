@@ -1,73 +1,94 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
+import { httpFailure, networkFailure } from "@/lib/iptv/request-error";
 import { getCachedEpg, loadEpg, subscribeEpg } from "@/lib/iptv/epg-store";
 import { deriveEpgUrls } from "@/lib/iptv/m3u";
+import { usePlaylists } from "@/lib/iptv/playlists-store";
 import { findCurrent } from "@/lib/iptv/xmltv";
 import type { EpgIndex, EpgProgram, IptvPlaylistSource } from "@/lib/iptv/types";
 
-export function useEpg(
-  source: IptvPlaylistSource | null,
-  extraUrls: string[] = [],
-): {
-  index: EpgIndex | null;
-  loading: boolean;
-  error: string | null;
-  configured: boolean;
-} {
-  const [index, setIndex] = useState<EpgIndex | null>(() =>
-    source ? getCachedEpg(source.id) : null,
-  );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const extraKey = extraUrls.join("|");
-  const configured = useMemo(() => {
-    if (!source) return false;
+function guideFailure(e: unknown) {
+  if (e && typeof e === "object" && "status" in e) return httpFailure(Number(e.status));
+  return networkFailure(e instanceof Error ? e.message : String(e));
+}
+
+export function useEpg(source: IptvPlaylistSource | null) {
+  const t = useT();
+  const id = source?.id;
+  // Read here so every guide of one playlist asks for the same list, and they share what was loaded.
+  const playlists = usePlaylists();
+  const extraKey = playlists
+    .filter((p) => p.kind === "epg")
+    .map((p) => p.epgUrl || p.url)
+    .join("\n");
+  const urls = useMemo(() => {
+    if (!source) return [];
     const own = source.epgUrl ? [source.epgUrl] : deriveEpgUrls(source.url);
-    return own.length > 0 || extraUrls.some(Boolean);
+    return [...new Set([...own, ...extraKey.split("\n").filter(Boolean)])];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source?.epgUrl, source?.url, extraKey]);
+  }, [id, source?.epgUrl, source?.url, extraKey]);
+  const signature = urls.join("|");
+  const scope = JSON.stringify([id, source?.url, signature]);
+  const [state, setState] = useState<{
+    scope: string;
+    index: EpgIndex | null;
+    loading: boolean;
+    failure?: ReturnType<typeof guideFailure>;
+  } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const retryScope = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!source) {
-      setIndex(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    const own = source.epgUrl ? [source.epgUrl] : deriveEpgUrls(source.url);
-    const urls = [...new Set([...own, ...extraUrls.filter(Boolean)])];
-    if (urls.length === 0) {
-      setIndex(null);
-      setLoading(false);
-      setError(null);
+    const force = retryScope.current === scope;
+    retryScope.current = null;
+    if (!id || !urls.length) {
+      setState(null);
       return;
     }
     let cancelled = false;
-    setError(null);
-    setLoading(true);
-    loadEpg({ playlistId: source.id, urls })
-      .then((idx) => {
-        if (cancelled) return;
-        setIndex(idx);
-        setLoading(false);
+    setState({ scope, index: getCachedEpg(id, signature), loading: true });
+    loadEpg({ playlistId: id, urls, force })
+      .then((index) => {
+        if (!cancelled) setState({ scope, index, loading: false });
       })
       .catch((e) => {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : String(e));
-        setLoading(false);
+        const failure = guideFailure(e);
+        setState((prev) => prev && { ...prev, failure, loading: false });
       });
     const unsub = subscribeEpg(() => {
       if (cancelled) return;
-      const next = getCachedEpg(source.id);
-      if (next) setIndex(next);
+      const index = getCachedEpg(id, signature);
+      if (index) setState((prev) => (prev && prev.index !== index ? { ...prev, index } : prev));
     });
     return () => {
       cancelled = true;
       unsub();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source?.id, source?.url, source?.epgUrl, extraKey]);
+  }, [id, urls, scope, signature, revision]);
 
-  return { index, loading, error, configured };
+  const current = state?.scope === scope ? state : null;
+  const failure = current?.failure;
+  const error = !failure
+    ? null
+    : failure === "credentials" || failure === "blocked"
+      ? t("Guide access was denied. Check your sign-in details.")
+      : failure === "missing" || failure === "address"
+        ? t("Guide not found. Check the guide address.")
+        : failure === "limited" || failure === "unavailable" || failure === "refused"
+          ? t("The guide is unavailable. Try again later.")
+          : t("Could not load the guide. Check your connection and try again.");
+  return {
+    index: current ? current.index : id && urls.length ? getCachedEpg(id, signature) : null,
+    loading: current?.loading ?? false,
+    configured: urls.length > 0,
+    scope,
+    error,
+    retry: () => {
+      retryScope.current = scope;
+      setRevision((n) => n + 1);
+    },
+  };
 }
 
 export function useNowTick(intervalMs = 30_000): number {

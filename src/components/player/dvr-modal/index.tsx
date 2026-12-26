@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import type { EpgProgram } from "@/lib/iptv/types";
 import { useDvr } from "@/lib/dvr/provider";
 import { HoverTooltip } from "@/components/hover-tooltip";
@@ -25,6 +26,7 @@ export function DvrModal({
   currentProgram: EpgProgram | null;
   nextProgram: EpgProgram | null;
 }) {
+  const t = useT();
   const { sessions, start, stop, reveal, defaultDir } = useDvr();
   const activeForChannel = useMemo(
     () =>
@@ -47,18 +49,24 @@ export function DvrModal({
 
   return createPortal(
     <div
+      data-back-layer
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       className="fixed inset-0 z-[210] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Record from live TV")}
+        data-tv-focus-scope
         style={{
           backgroundColor: "var(--color-canvas)",
           backgroundImage: "linear-gradient(var(--color-elevated), var(--color-elevated))",
         }}
         className="flex w-[min(520px,92vw)] max-h-[88vh] flex-col overflow-hidden rounded-2xl border border-edge shadow-[0_28px_72px_-20px_rgba(0,0,0,0.85)] animate-in zoom-in-95 duration-200"
       >
+        <TvMenuKeys onClose={onClose} />
         <Header channelName={channelName} channelLogo={channelLogo} onClose={onClose} />
         {activeForChannel ? (
           <ActiveView

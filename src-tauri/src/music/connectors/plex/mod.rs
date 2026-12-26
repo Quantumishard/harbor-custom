@@ -120,6 +120,11 @@ impl Default for PlexConnector {
 
 #[async_trait]
 impl MusicConnector for PlexConnector {
+    #[cfg(all(target_os = "android", feature = "phone"))]
+    async fn restore_phone_session(&self, app: &tauri::AppHandle) {
+        let _ = self.ensure(app).await;
+    }
+
     fn id(&self) -> &str {
         "plex"
     }

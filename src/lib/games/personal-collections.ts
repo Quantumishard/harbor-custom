@@ -12,6 +12,7 @@ import {
 import { EMULATION_SYSTEMS } from "./emulation";
 import { romPreferenceId } from "./library-preferences";
 import { sourceListingGame } from "./source-listing";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type CollectionLocalReference =
   | { kind: "custom"; id: string }
@@ -339,7 +340,7 @@ export function changePersonalCollections(
       raw = JSON.stringify(next);
     if (new TextEncoder().encode(raw).length > MAX_BYTES) throw Error("collections_limit");
     const checked = parsePersonalCollections(raw);
-    localStorage.setItem(key, raw);
+    durableSetItem(key, raw);
     return checked;
   };
   const pending = (writes.get(key) ?? Promise.resolve())

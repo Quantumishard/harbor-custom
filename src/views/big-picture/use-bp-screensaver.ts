@@ -23,7 +23,10 @@ function toItems(metas: Meta[], sub: (m: RankedMeta) => string): AmbientItem[] {
   return out;
 }
 
-export function useBpScreensaver(blocked: boolean): {
+export function useBpScreensaver(
+  blocked: boolean,
+  hasCustomMedia = false,
+): {
   active: boolean;
   items: AmbientItem[];
   wake: () => void;
@@ -34,24 +37,29 @@ export function useBpScreensaver(blocked: boolean): {
   const { settings } = useSettings();
   const { player, picker, topKind } = useView();
   const enabled = settings.screensaver;
+  const dark = settings.screensaverStyle === "dark";
   const delayMs = Math.max(1, settings.screensaverDelayMin || 5) * 60000;
   const suppressed = blocked || !!player || !!picker || topKind === "live" || topKind === "vod";
 
   const [active, setActive] = useState(false);
   const [items, setItems] = useState<AmbientItem[]>([]);
   const activeRef = useRef(false);
-  activeRef.current = active;
+  const changeActive = useCallback((value: boolean) => {
+    if (activeRef.current === value) return;
+    activeRef.current = value;
+    setActive(value);
+  }, []);
   const lastRef = useRef(0);
   const fetchedRef = useRef("");
 
   const wake = useCallback(() => {
     lastRef.current = performance.now();
-    setActive(false);
-  }, []);
+    changeActive(false);
+  }, [changeActive]);
 
   useEffect(() => {
     if (!enabled || suppressed) {
-      setActive(false);
+      changeActive(false);
       return;
     }
     lastRef.current = performance.now();
@@ -68,7 +76,7 @@ export function useBpScreensaver(blocked: boolean): {
     document.addEventListener("visibilitychange", bump);
     const id = window.setInterval(() => {
       if (activeRef.current || !seen()) return;
-      if (performance.now() - lastRef.current >= delayMs) setActive(true);
+      if (performance.now() - lastRef.current >= delayMs) changeActive(true);
     }, TICK_MS);
     return () => {
       for (const ev of ACTIVITY) window.removeEventListener(ev, wake, true);
@@ -76,10 +84,10 @@ export function useBpScreensaver(blocked: boolean): {
       document.removeEventListener("visibilitychange", bump);
       window.clearInterval(id);
     };
-  }, [enabled, suppressed, delayMs, wake]);
+  }, [enabled, suppressed, delayMs, wake, changeActive]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || dark || hasCustomMedia) return;
     const source = settings.heroFeed === "classic" ? "trending" : settings.heroFeed;
     if (fetchedRef.current === source) return;
     fetchedRef.current = source;
@@ -107,7 +115,7 @@ export function useBpScreensaver(blocked: boolean): {
     return () => {
       cancelled = true;
     };
-  }, [active, settings.heroFeed]);
+  }, [active, dark, hasCustomMedia, settings.heroFeed]);
 
   return { active, items, wake };
 }

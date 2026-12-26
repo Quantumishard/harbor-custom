@@ -1,0 +1,261 @@
+/* The top of the Christmas page: frost light, the countdown, and today's film in one card. */
+.xf-frost {
+  position: relative;
+  display: grid;
+  /* The count over its jump buttons on the left, today's film as one card on the right. */
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-areas:
+    "count panel"
+    "jumps panel";
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 28px 48px;
+  padding: 92px var(--xf-gap) 40px;
+  background: radial-gradient(
+    120% 70% at 50% -18%,
+    color-mix(in srgb, var(--xf-ice) 22%, transparent),
+    transparent 72%
+  );
+}
+/* A thin rim of frost along the top edge. */
+.xf-frost::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 18px;
+  background: linear-gradient(color-mix(in srgb, #e8f3ff 18%, transparent), transparent);
+  pointer-events: none;
+}
+.xf-count {
+  grid-area: count;
+  align-self: end;
+}
+.xf-count h1 {
+  --xf-count-words: clamp(30px, 3.4cqi, 52px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--xf-count-words);
+  line-height: 1.05;
+  color: var(--color-ink);
+}
+.xf-count-number,
+.xf-count-greeting {
+  background: linear-gradient(180deg, var(--color-ink) 25%, var(--xf-frost-ink));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.xf-count-number {
+  font-size: clamp(120px, 15cqi, 280px);
+  line-height: 0.8;
+  /* The text gradient covers only the box; the digits rise above a 0.8 line. */
+  padding-block-start: 0.12em;
+  letter-spacing: -0.04em;
+}
+.xf-count h1.xf-count-greeting {
+  display: block;
+  max-width: 12em;
+  padding-block-end: 0.08em;
+  font-size: clamp(56px, 7cqi, 128px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: transparent;
+  text-wrap: balance;
+  /* German titles are long single words, and Japanese and Korean break inside words. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.xf-count-before,
+.xf-count-after {
+  max-width: 9em;
+  padding-block-end: 0.2em;
+  /* Japanese and Chinese have no spaces, so only break where the language allows a line break. */
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* Flex drops the spaces at the number's edges; put back only the ones the sentence has. */
+.xf-count-before[data-spaced] {
+  margin-inline-end: 0.3em;
+}
+.xf-count-number[data-spaced] {
+  margin-inline-end: calc(0.3 * var(--xf-count-words));
+}
+.xf-panel {
+  grid-area: panel;
+  align-self: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* The glow bleeds past the card; with "hidden" alone the arrow keys' scrollIntoView would
+     scroll the card inside itself. Engines that don't know "clip" keep "hidden". */
+  overflow: clip;
+  display: grid;
+  grid-template-columns: clamp(120px, 32%, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--xf-edge);
+  border-radius: 22px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--xf-ice) 12%, transparent),
+    color-mix(in srgb, var(--xf-ice) 3%, transparent)
+  );
+}
+/* Today's poster, blurred once behind the glass; a still picture, cheap to draw. */
+.xf-panel-glow {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  opacity: var(--xf-glow);
+  pointer-events: none;
+}
+.xf-panel-glow img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Toned down to the page's ice, so a red or brown poster doesn't muddy the glass. */
+  filter: blur(40px) saturate(0.35) brightness(0.8);
+}
+.xf-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--xf-ice) 16%, transparent),
+    color-mix(in srgb, var(--color-surface) 40%, transparent)
+  );
+  pointer-events: none;
+}
+.xf-panel-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--xf-edge);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--xf-ice) 10%, transparent);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.45);
+}
+.xf-panel-poster-name {
+  padding: 12px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.2;
+  text-align: center;
+}
+.xf-panel-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.xf-panel-copy h2 {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(26px, 2.4cqi, 40px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.xf-panel-meta {
+  margin-top: 6px;
+  /* Stronger than the page's muted ink: it sits on the poster's glow. */
+  color: color-mix(in srgb, var(--color-ink) 82%, transparent);
+  font-size: 14px;
+}
+.xf-panel .xf-overline {
+  color: color-mix(in srgb, var(--xf-ice) 40%, var(--color-ink));
+}
+.xf-panel-story {
+  margin-top: 12px;
+  color: color-mix(in srgb, var(--color-ink) 82%, transparent);
+  font-size: 14px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.xf-panel-copy .xf-actions {
+  margin-top: 18px;
+}
+/* Long translations of View details stay on one line in the narrowest two-column card. */
+.xf-panel-copy .xf-primary {
+  white-space: nowrap;
+}
+.xf-jumps {
+  grid-area: jumps;
+  align-self: start;
+}
+.xf-frost .xf-launch {
+  gap: 8px;
+}
+.xf-frost .xf-launch button {
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.xf-frost .xf-launch svg {
+  width: 16px;
+  height: 16px;
+}
+/* One column only below the page of the app's 1280px default window, which is 1040px with the
+   sidebar open, so that window keeps the doors high on its first screen. Narrower, the card gets
+   the page's full width under the count instead of a squeezed column. */
+@container christmas-festival (max-width: 860px) {
+  .xf-frost {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "count"
+      "panel"
+      "jumps";
+  }
+  .xf-panel {
+    grid-template-columns: 150px minmax(0, 1fr);
+    max-width: 760px;
+  }
+}
+@container christmas-festival (max-width: 650px) {
+  .xf-panel {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px;
+  }
+  .xf-panel-story {
+    -webkit-line-clamp: 5;
+  }
+}
+:root[data-theme-mode="light"] .xf-panel .xf-overline {
+  color: color-mix(in srgb, var(--xf-ice) 30%, var(--color-ink));
+}
+/* On a light theme the glass is the page's surface, so the card's text keeps its contrast. */
+:root[data-theme-mode="light"] .xf-panel::after {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-surface) 55%, transparent),
+    color-mix(in srgb, var(--color-surface) 75%, transparent)
+  );
+}
+:root[data-theme-mode="light"] .xf-panel-story {
+  color: var(--color-ink);
+}
+@media (forced-colors: active) {
+  .xf-count-number,
+  .xf-count h1.xf-count-greeting {
+    background: none;
+    color: CanvasText;
+  }
+}

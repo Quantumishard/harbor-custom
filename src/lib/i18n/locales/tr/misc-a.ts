@@ -6,7 +6,6 @@ const miscA: Record<string, string> = {
     " için kurulum sayfası Harbor'ın yerleşik tarayıcısında açılır. Seçeneklerinizi belirleyin. Sayfadaki Yükle'ye tıkladığınızda Harbor bağlantıyı otomatik olarak yakalar ve eklentiyi günceller.",
   "'s setup page. Pick your options, then copy the install link it gives you and paste it below to update the addon.":
     " için kurulum sayfasını açın. Seçeneklerinizi belirleyin, ardından verilen yükleme bağlantısını kopyalayıp eklentiyi güncellemek için aşağıya yapıştırın.",
-  "+ Watchlist": "+ İzleme Listesi",
   "+{count} more": "+{count} daha",
   "+{n} more, search to find yours": "+{n} tane daha, sizinkini bulmak için arayın",
   ", {hiddenCount} hidden": ", {hiddenCount} gizli",
@@ -152,7 +151,6 @@ const miscA: Record<string, string> = {
     "Ayarlar için bir başlangıç noktası. Neyi değiştirdiğini görmek için üzerine gelin.",
   'A subscription "auto-renews" at the end of the term. That means:':
     'Bir abonelik, dönem sonunda "otomatik olarak yenileniyor". Bunun anlamı şudur:',
-  "A to Z": "A'dan Z'ye",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Sürekli açık bırakılabilecek kadar az kaynak kullanan, eğitilmiş bir luma iki katına çıkarıcı. Anime ve düz gölgeli kaynaklarda mükemmeldir. Bir yarıçap seçin; daha büyük değer daha keskin sonuç verir ancak sistemi daha çok zorlar.",
   'A will names someone as "executor". Their job is to:':
@@ -315,8 +313,6 @@ const miscA: Record<string, string> = {
   "All details": "Tüm ayrıntılar",
   "All genres": "Tüm türler",
   "All movies": "Tüm filmler",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Başlangıçta hepsi etkindir. Abone olmadıklarınızı kapatın.",
   "All packs": "Tüm paketler",
   "All releases on GitHub": "GitHub'daki tüm sürümler",
   "All reviews": "Tüm incelemeler",
@@ -334,8 +330,6 @@ const miscA: Record<string, string> = {
   Allowed: "İzin verilenler",
   "Already have a TMDB login? Sign in and skip ahead. Otherwise press Register and fill in a username, password and email.":
     "Zaten bir TMDB hesabınız var mı? Oturum açıp sonraki adımlara geçin. Yoksa Kaydol'a basıp kullanıcı adı, parola ve e-posta adresi girin.",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   Alternate: "Alternatif",
   "Always re-encode when casting": "Yayınlarken her zaman yeniden kodla",
   "Always show the report button": "Bildir düğmesini her zaman göster",
@@ -457,7 +451,6 @@ const miscA: Record<string, string> = {
   "Available sources": "Kullanılabilir kaynaklar",
   "Average /10": "Ortalama /10",
   "Average Letterboxd rating out of 5.": "5 üzerinden ortalama Letterboxd puanı.",
-  "Avg ★ {rating}": "Ort. ★ {rating}",
   Award: "Ödül",
   "Award Winners": "Ödüllü Eserler",
   "Award icons": "Ödül simgeleri",
@@ -1105,7 +1098,6 @@ const miscA: Record<string, string> = {
   "Discord confirmed. Pick a username and password to finish.":
     "Discord doğrulandı. Tamamlamak için bir kullanıcı adı ve parola seçin.",
   "Discord linked": "Discord bağlandı",
-  Discover: "Keşfet",
   "Dismiss all": "Tümünü kapat",
   "Dismiss notification": "Bildirimi kapat",
   "Disney+": "Disney+",
@@ -1216,7 +1208,6 @@ const miscA: Record<string, string> = {
   "Edit filter": "Filtreyi düzenle",
   "Edit hover style": "Üzerine gelme stilini düzenle",
   "Edit profile": "Profili düzenle",
-  "Edit row": "Satırı düzenle",
   "Edit the HTML and CSS by hand": "HTML ve CSS'yi elle düzenle",
   "Editing the TV": "TV ayarları düzenleniyor",
   "Editing the TV for {name}": "{name} için TV ayarları düzenleniyor",
@@ -1468,8 +1459,8 @@ const miscA: Record<string, string> = {
     "Ücretsizdir ve yaklaşık iki dakika sürer. Trendler, Sinemalarda, En Yüksek Puanlılar ve tüm yayın hizmeti sıralarının kilidini açar.",
   "Free, two minutes. Unlocks Trending, In Theaters, Top Rated and every service rail.":
     "Ücretsizdir ve iki dakika sürer. Trendler, Sinemalarda, En Yüksek Puanlılar ve tüm hizmet şeritlerinin kilidini açar.",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Ücretsizdir, kaydolmak iki dakika sürer. Gündemdekiler, Şimdi Vizyonda, En Yüksek Puanlılar ve yayın hizmetine özel katalogların (Netflix, Disney+, Hulu, …) kilidini açar. Anahtarınız bu cihazda kalır.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Ücretsizdir, kaydolmak iki dakika sürer. Gündemdekiler, Şimdi Vizyonda, En Yüksek Puanlılar ve yayın hizmetine özel katalogların (Netflix, Disney+, Hulu, …) kilidini açar.",
   French: "Fransızca",
   "French Films": "Fransız Filmleri",
   "French cinema": "Fransız sineması",
@@ -1527,6 +1518,7 @@ const miscA: Record<string, string> = {
   Germany: "Almanya",
   "Get Started": "Başlayın",
   "Get a discount for paying early": "Erken ödeme yaptığınız için indirim alırsınız",
+  "Get a free key at sub.wyzie.io/redeem": "sub.wyzie.io/redeem adresinden ücretsiz anahtar alın",
   "Get a free key at opensubtitles.com": "opensubtitles.com'dan ücretsiz bir anahtar alın",
   "Get a free key at themoviedb.org": "themoviedb.org adresinden ücretsiz anahtar alın",
   "Get a relay": "Aktarıcı edin",

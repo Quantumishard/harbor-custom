@@ -68,7 +68,6 @@ export default {
   "games.hub.findVideos": "Gameplay suchen",
   "games.hub.resources": "ROM-Hacking-Communitys",
   "games.patch.open": "Patch anwenden",
-  "games.emulation.openLibrary": "Retro-Bibliothek öffnen",
   "games.atlas.search": "Diese Sammlung durchsuchen",
   "games.catalog.showing": "{count} Spiele angezeigt",
   "games.atlas.sort.discussed": "Meiste Bewertungen",

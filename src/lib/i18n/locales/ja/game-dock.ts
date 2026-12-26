@@ -67,7 +67,7 @@ export default {
   "games.dock.empty": "ゲームをすぐ手元に",
   "games.dock.emptyNote": "インストール済み、ローカル、保存済みのゲームがここに表示されます。",
   "games.dock.tryFilters": "別の検索語を試すか、絞り込みをリセットしてください。",
-  "games.badge.shown": "リストに表示",
+  "games.badge.shown": "ステータスバッジ",
   "games.badge.downloading": "ダウンロード中",
   "games.badge.paused": "更新を一時停止中",
   "games.badge.validating": "ファイルを確認中",

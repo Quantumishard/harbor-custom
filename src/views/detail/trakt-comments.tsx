@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import {
   fetchComments,
   fetchReplies,
@@ -196,16 +197,12 @@ function CommentCard({
     if (liking || !connected) return;
     setLiking(true);
     const wasLiked = likes !== comment.likes;
-    if (wasLiked) {
-      setLikes((l) => l - 1);
-      await unlikeComment(comment.id);
-    } else {
-      setLikes((l) => l + 1);
-      try {
-        await likeComment(comment.id);
-      } catch {
-        setLikes((l) => l - 1);
-      }
+    const step = wasLiked ? -1 : 1;
+    setLikes((l) => l + step);
+    try {
+      await (wasLiked ? unlikeComment(comment.id) : likeComment(comment.id));
+    } catch {
+      setLikes((l) => l - step);
     }
     setLiking(false);
   }, [liking, connected, likes, comment.id, comment.likes]);
@@ -494,15 +491,7 @@ export function TraktComments({ resolution }: { resolution: IdResolution | null 
     setLoadingMore(false);
   }, [target, sort, page, hasMore, loadingMore]);
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
-        setShowSort(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
+  useListDismiss(showSort, () => setShowSort(false), sortRef);
 
   const handleOpenTrakt = useCallback(() => {
     if (!target) return;
@@ -746,7 +735,7 @@ export function TraktComments({ resolution }: { resolution: IdResolution | null 
                 {userAvatar ? (
                   <img
                     src={userAvatar}
-                    alt={username ?? ""}
+                    alt=""
                     className="h-8 w-8 shrink-0 rounded-full object-cover"
                     referrerPolicy="no-referrer"
                   />

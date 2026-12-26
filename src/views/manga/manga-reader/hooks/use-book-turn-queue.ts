@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { BookApi } from "../book-view";
 
-const FLIP_MS = 320;
+const FLIP_MS = 800;
 
-export function useBookTurnQueue(bookApi: RefObject<BookApi | null>) {
+export function useBookTurnQueue(bookApi: RefObject<BookApi | null>, scope: string) {
   const busyUntil = useRef(0);
   const pending = useRef<{ dir: "next" | "prev"; n: number } | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -30,7 +30,13 @@ export function useBookTurnQueue(bookApi: RefObject<BookApi | null>) {
     [bookApi],
   );
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(timer.current);
+      pending.current = null;
+      busyUntil.current = 0;
+    };
+  }, [scope]);
 
   return useCallback(
     (dir: "next" | "prev") => {

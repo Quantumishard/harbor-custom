@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import * as icons from "lucide-react";
 import ts from "typescript";
 import { AvatarImage } from "../src/components/avatar-image.tsx";
+import * as avatarLetters from "../src/lib/avatar-letters.ts";
+import { TvModalClose } from "../src/components/tv-modal-close.tsx";
 
 function load(file: string, dependencies: Record<string, any>) {
   const output = ts.transpileModule(
@@ -30,12 +32,17 @@ function load(file: string, dependencies: Record<string, any>) {
 }
 
 async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = false) {
-  const dom = new JSDOM("<div id='root'></div>", { url: "https://fixture.invalid" });
+  const dom = new JSDOM("<div id='root'></div>", {
+    url: "https://fixture.invalid",
+    pretendToBeVisual: true,
+  });
   Object.assign(globalThis, {
     window: dom.window,
     document: dom.window.document,
     localStorage: dom.window.localStorage,
     HTMLElement: dom.window.HTMLElement,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
     IS_REACT_ACT_ENVIRONMENT: true,
   });
   const profiles = [
@@ -77,6 +84,7 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
   const accountRequests: string[] = [];
   let dialogReturnFocus: HTMLElement | null | undefined;
   let signOuts = 0;
+  let openedMessages = 0;
   const dependencies: Record<string, any> = {
     react: React,
     "react/jsx-runtime": jsxRuntime,
@@ -98,7 +106,10 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
         throw new Error("Unexpected account request");
       },
     },
+    "@/lib/avatar-letters": avatarLetters,
+    "@/lib/platform": { isMobilePhoneLayout: () => false },
     "@/lib/i18n": { useT: () => (key: string) => translations[key] ?? key },
+    "@/lib/section-back": { useSectionBack: () => {} },
     "@/lib/auth": {
       useAuth: () => ({
         user: stremioSignedIn
@@ -165,6 +176,10 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
     },
     "@/lib/social/open-my-profile": { openMyProfile: async () => false },
     "@/lib/social/notification-open": { openNotificationCenter() {} },
+    "@/lib/social/dm-store": {
+      requestOpenDm: () => openedMessages++,
+      useDmUnreadBadgeCount: () => 0,
+    },
     "@/lib/window": {
       openUrl() {
         throw new Error("Unexpected external sign-in");
@@ -191,13 +206,20 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
       },
     },
     "@/components/parental-pin-modal": { ParentalPinModal: () => null },
+    "@/components/tv-modal-close": { TvModalClose, TvMenuKeys: () => null },
+    "@/lib/back-intercept": { pushBackHandler: () => () => {} },
     "@/lib/profile-password": { verifyProfilePassword: async () => true },
     "@/chrome/sidebar/status-control": { StatusDot: () => null, StatusPicker: () => null },
   };
   const auth = load("lib/theme-auth.ts", dependencies);
+  dependencies["@/components/dm/dm-unread-badge"] = load(
+    "components/dm/dm-unread-badge.tsx",
+    dependencies,
+  );
   dependencies["@/lib/theme-auth"] = auth;
   const menuEvents = load("lib/social/account-menu-open.ts", dependencies);
   dependencies["@/lib/social/account-menu-open"] = menuEvents;
+  dependencies["@/components/anchored-menu"] = load("components/anchored-menu.tsx", dependencies);
   dependencies["./account-menu-parts"] = load(
     "chrome/account-menu/account-menu-parts.tsx",
     dependencies,
@@ -229,7 +251,7 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
     React.act(async () => {
       element.click();
     });
-  const renderSidebar = async () => {
+  const renderSidebar = async (withGroups = false) => {
     const { SettingsSidebar } = load("views/settings/settings-sidebar.tsx", {
       ...dependencies,
       "@/lib/account/avatar-sync": { syncAvatar: () => {} },
@@ -241,7 +263,19 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
           throw new Error("Unexpected avatar upload");
         },
       },
-      "./groups": { TOP_GROUPS: [] },
+      "./mobile-settings-account": {
+        MobileSettingsAccount: () => null,
+        MobileSettingsSocial: () => null,
+      },
+      "./groups": {
+        TOP_GROUPS: withGroups
+          ? [
+              { section: "SETUP", children: ["account", "addons"] },
+              { section: "WATCHING", children: ["player", "subtitles"] },
+            ]
+          : [],
+      },
+      "./paired-navigation": load("views/settings/paired-navigation.ts", dependencies),
       "./section-icons": { SECTION_ICONS: {} },
       "./set-icon": { SetIcon: () => null },
       "./tab-registry": { tabsFor: () => [] },
@@ -253,7 +287,9 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
         React.createElement(SettingsSidebar, {
           active: "account",
           activeTab: "harbor",
-          meta: {},
+          meta: Object.fromEntries(
+            ["account", "addons", "player", "subtitles"].map((id) => [id, { label: id }]),
+          ),
           onSelect() {},
         }),
       ),
@@ -272,10 +308,13 @@ async function fixture(harborSignedIn = false, stremioSignedIn = false, kid = fa
     renderFloating: () => React.act(() => root.render(React.createElement(AccountMenuFloating))),
     openFloating: (opener?: HTMLElement) =>
       React.act(() =>
-        menuEvents.openAccountMenu(opener ? { bottom: 40, right: 40, opener } : null),
+        menuEvents.openAccountMenu(
+          opener && { getBoundingClientRect: () => opener.getBoundingClientRect(), opener },
+        ),
       ),
     dialogReturnFocus: () => dialogReturnFocus,
     signOuts: () => signOuts,
+    openedMessages: () => openedMessages,
     open: () => click(document.querySelector<HTMLButtonElement>("button")!),
     switchProfile: (index: number) =>
       React.act(() => {
@@ -310,16 +349,15 @@ for (const harborSignedIn of [false, true]) {
         assert.ok(!panel.textContent!.includes("Sign out of Stremio"));
         await f.click(f.button(harborSignedIn ? "Sign out of Harbor" : "Sign in to Harbor"));
         assert.deepEqual(f.navigation, []);
-        assert.equal(
-          document.querySelector(".harbor-profile-dropdown"),
-          null,
+        assert.ok(
+          !document.querySelector(".harbor-profile-dropdown"),
           "the account action closes the menu",
         );
         assert.equal(f.signOuts(), 0);
         if (harborSignedIn) {
           assert.equal(f.auth.currentAuthor(), null);
           assert.equal(f.accountRequests.length, 1);
-          assert.equal(document.querySelector("[role='dialog']"), null);
+          assert.ok(!document.querySelector("[role='dialog']"));
         } else {
           assert.equal(
             document.querySelector("[role='dialog']")!.getAttribute("aria-label"),
@@ -371,7 +409,7 @@ test("Harbor account access preserves local profile identity, avatar and profile
     await f.click(f.button("Manage profiles"));
     await f.click(f.button("Edit this profile"));
     assert.deepEqual(f.picker, [{ kind: "edit", profileId: "local" }]);
-    assert.equal(document.querySelector(".harbor-profile-dropdown"), null);
+    assert.ok(!document.querySelector(".harbor-profile-dropdown"));
     await f.open();
     await f.click(f.button("Manage profiles"));
     await f.click(f.button("New profile"));
@@ -389,9 +427,8 @@ test("the signed-out subtitle opens Harbor authentication separately from the pr
     const profileTrigger = document.querySelector<HTMLButtonElement>(
       "button[aria-haspopup='menu']",
     )!;
-    assert.equal(
-      signin.closest("button button"),
-      null,
+    assert.ok(
+      !signin.closest("button button"),
       "the action is not nested inside the profile button",
     );
     await React.act(() => signin.focus());
@@ -401,14 +438,36 @@ test("the signed-out subtitle opens Harbor authentication separately from the pr
       "authentication can remove the subtitle, so focus returns to the permanent profile trigger",
     );
     assert.equal(document.querySelectorAll("[role='dialog']").length, 1);
-    assert.equal(document.querySelector(".harbor-profile-dropdown"), null);
+    assert.ok(!document.querySelector(".harbor-profile-dropdown"));
     assert.deepEqual(f.navigation, []);
     await f.click(f.button("Close"));
-    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.ok(!document.querySelector("[role='dialog']"));
     await f.open();
     assert.ok(document.querySelector(".harbor-profile-dropdown"));
-    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.ok(!document.querySelector("[role='dialog']"));
     assert.equal(f.signOuts(), 0);
+  } finally {
+    await f.close();
+  }
+});
+
+test("Settings keeps collapsed groups addressable without mounting their rows", async () => {
+  const f = await fixture();
+  try {
+    await f.renderSidebar(true);
+    const button = document.querySelector<HTMLButtonElement>(
+      ".hset-rail-category[aria-expanded=false]",
+    )!;
+    const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
+    assert.equal(panel.hidden, true);
+    assert.equal(panel.childElementCount, 0);
+    await f.click(button);
+    assert.equal(panel.hidden, false);
+    assert.equal(panel.querySelectorAll("button").length, 2);
+    await f.click(button);
+    assert.equal(panel.hidden, true);
+    assert.equal(panel.childElementCount, 0);
+    assert.equal(document.querySelectorAll(".hset-category-pages button").length, 2);
   } finally {
     await f.close();
   }
@@ -439,7 +498,7 @@ test("a Harbor popup closes on profile switch without changing either profile's 
     assert.ok(document.querySelector("[role='dialog']"));
     await f.switchProfile(1);
     await f.render();
-    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.ok(!document.querySelector("[role='dialog']"));
     assert.equal(f.auth.currentAuthor()?.id, "second");
     assert.equal(f.signOuts(), 0);
     assert.equal(f.accountRequests.length, 0);
@@ -451,14 +510,14 @@ test("a Harbor popup closes on profile switch without changing either profile's 
 test("child profiles do not expose an account action through the subtitle or dropdown", async () => {
   const f = await fixture(false, true, true);
   try {
-    assert.equal(document.querySelector('[aria-label="Sign in to Harbor"]'), null);
+    assert.ok(!document.querySelector('[aria-label="Sign in to Harbor"]'));
     await f.open();
     assert.ok(
       !document
         .querySelector(".harbor-profile-dropdown")!
         .textContent!.includes("Sign in to Harbor"),
     );
-    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.ok(!document.querySelector("[role='dialog']"));
   } finally {
     await f.close();
   }
@@ -470,7 +529,7 @@ test("floating account menu opens Harbor authentication and closes itself", asyn
     await f.renderFloating();
     await f.openFloating();
     await f.click(f.button("Sign in to Harbor"));
-    assert.equal(document.querySelector(".harbor-profile-dropdown"), null);
+    assert.ok(!document.querySelector(".harbor-profile-dropdown"));
     assert.equal(
       document.querySelector("[role='dialog']")!.getAttribute("aria-label"),
       "Harbor account",
@@ -486,7 +545,7 @@ test("collapsed profile rows retain sign-in access through the dropdown", async 
   const f = await fixture(false, false);
   try {
     await f.render("row", true);
-    assert.equal(document.querySelector('[aria-label="Sign in to Harbor"]'), null);
+    assert.ok(!document.querySelector('[aria-label="Sign in to Harbor"]'));
     await f.open();
     await f.click(f.button("Sign in to Harbor"));
     assert.ok(document.querySelector("[role='dialog']"));
@@ -538,6 +597,19 @@ test("a Harbor profile destination requiring authentication uses the same popup 
     assert.ok(document.querySelector("[aria-label='Harbor account'][role='dialog']"));
     assert.ok(f.dialogReturnFocus() === trigger, "the fallback retains its profile trigger");
     assert.equal(f.signOuts(), 0);
+  } finally {
+    await f.close();
+  }
+});
+
+test("Messages closes the menu it is opened from", async () => {
+  const f = await fixture(true, false);
+  try {
+    await f.renderFloating();
+    await f.openFloating();
+    await f.click(f.button("Messages"));
+    assert.equal(f.openedMessages(), 1);
+    assert.ok(!document.querySelector(".harbor-profile-dropdown"));
   } finally {
     await f.close();
   }

@@ -31,9 +31,35 @@ class FakeObjectStore {
     return req;
   }
 
-  put(value: unknown, key: string): FakeRequest<string> {
+  /** An index is named after the field it reads here. */
+  index(field: string) {
+    return {
+      getAll: (wanted: unknown): FakeRequest<unknown[]> => {
+        const req = new FakeRequest<unknown[]>();
+        const rows = [...this.data.values()] as Record<string, unknown>[];
+        req.succeed(rows.filter((row) => row[field] === wanted));
+        return req;
+      },
+    };
+  }
+
+  openCursor() {
+    const rows = [...this.data];
+    type Cursor = { key: string; value: unknown; continue: () => void };
+    const req = new FakeRequest<Cursor | null>();
+    const next = () => {
+      const row = rows.shift();
+      req.succeed(row ? { key: row[0], value: row[1], continue: next } : null);
+    };
+    next();
+    return req;
+  }
+
+  /** A store that takes its key out of the value has every value once. */
+  put(value: unknown, key = JSON.stringify(value)): FakeRequest<string> {
     const req = new FakeRequest<string>();
-    this.data.set(key, value);
+    // As a browser does it: a function anywhere in the value is refused.
+    this.data.set(key, structuredClone(value));
     req.succeed(key);
     return req;
   }
@@ -71,9 +97,12 @@ class FakeDatabase {
   stores = new Map<string, Map<string, unknown>>();
   objectStoreNames = { contains: (name: string) => this.stores.has(name) };
 
-  createObjectStore(name: string): void {
+  createObjectStore(name: string) {
     this.stores.set(name, new Map());
+    return { createIndex() {} };
   }
+
+  close(): void {}
 
   transaction(_storeNames: string | string[], _mode: string): FakeTransaction {
     return new FakeTransaction(this.stores);

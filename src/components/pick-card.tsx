@@ -1,6 +1,7 @@
+import { posterTitle } from "./poster-title";
 import { ScoreStack } from "./card-score-stack";
 import { Bookmark, Check } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { TopTenRibbon } from "@/components/top-ten-ribbon";
 import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { useContextMenu, type MembershipContext } from "@/lib/context-menu";
@@ -12,11 +13,11 @@ import {
   hoverPreviewFocus,
   hoverPreviewLeave,
 } from "@/lib/hover-preview/store";
+import { safeFetch } from "@/lib/safe-fetch";
 import { animeKitsuMeta } from "@/lib/providers/anime-kitsu-addon";
 import { useCardScoreState } from "@/components/use-card-score-state";
 import { needsImdbForPoster, needsTmdbForPoster, rpdbPoster } from "@/lib/providers/rpdb";
 import { useTitlePoster } from "@/lib/title-poster";
-import { externalToKitsu, kitsuToImdb, kitsuToTvdb } from "@/lib/providers/anime-mapping";
 import { useTmdbIdFromImdb, useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { simklTitleDetail } from "@/lib/simkl/title-detail";
@@ -29,6 +30,10 @@ import { observe, observeSettled } from "@/lib/visibility";
 import { createRequestScheduler } from "@/lib/request-scheduler";
 import { LocalDot } from "@/components/local-badge";
 import { Poster, useLocalizedPoster } from "./poster";
+import { RowCardWidthContext } from "./row";
+import { PosterFriendRatings } from "@/components/ratings/poster-friend-ratings";
+import { FriendReviewBadges } from "@/components/ratings/friend-review-badges";
+import { useHoverRatingPrefetch } from "@/lib/social/hover-rating-prefetch";
 import { useProfiledEffect } from "./profiled";
 import { ListingBadgeStrip } from "./listing-badge-strip";
 import {
@@ -38,6 +43,7 @@ import {
 } from "./pick-card/card-hover";
 import { CustomHoverOverlay, customHoverPosterProps } from "./pick-card/custom-hover";
 import { ExpandingCardArtwork, useExpandingCard } from "./pick-card/use-expanding-card";
+import { useAnimeCardIds } from "./pick-card/use-anime-card-ids";
 import { getCustomHover } from "@/lib/custom-hover";
 import {
   ClassicAwardBadge,
@@ -56,6 +62,15 @@ import {
 } from "@/components/card-status-badges";
 import { findTopAward, parseAwardYear } from "@/lib/anime-awards";
 import { isCardAnimeId } from "@/lib/card-anime";
+import { useHarborRows } from "@/themes/harbor/use-harbor-rows";
+import { hasPosterFacts, PosterFacts, posterFactsFrom } from "@/themes/harbor/poster-facts";
+import {
+  CARD_CAPTION,
+  captionRoom,
+  captionTitleStyle,
+  FRIENDS_ALONE,
+  FRIENDS_IN_FACTS,
+} from "@/themes/harbor/card-caption";
 
 const animeTitleRequests = createRequestScheduler({ concurrency: 2 });
 
@@ -116,6 +131,7 @@ const PosterCard = memo(function PosterCard({
   const openMangaTarget = (m: Meta) => (onOpenManga ? onOpenManga(m) : openManga(m.id));
   const { open: openContextMenu } = useContextMenu();
   const { settings } = useSettings();
+  const rowCardWidth = useContext(RowCardWidthContext);
   const ref = useRef<HTMLButtonElement>(null);
   const expandingCard = useExpandingCard({
     cardRef: ref,
@@ -125,7 +141,14 @@ const PosterCard = memo(function PosterCard({
   });
   const cardStyle: CardHoverStyle =
     kids || !settings.hoverPreviewEnabled ? "none" : settings.cardHoverStyle;
+  useHoverRatingPrefetch(
+    ref,
+    meta.id,
+    meta.type,
+    !kids && settings.hoverPreviewEnabled && !settings.showPosterFriendRatings,
+  );
   const activeCustom = cardStyle === "custom" ? getCustomHover(settings.customHoverId) : null;
+  const [hasPeeked, setHasPeeked] = useState(false);
   const inCardHover: CardHoverStyle =
     cardStyle === "default" || cardStyle === "custom" || cardStyle === "marquee"
       ? "none"
@@ -142,11 +165,16 @@ const PosterCard = memo(function PosterCard({
   const sharedCardState = useCardSharedState({ meta, settings, imdbId, flagRerun, cardRef: ref });
   const { hasDub, showTop10, inCinema, rerun, newBadge, watched, inWatchlist, inLocalLibrary } =
     sharedCardState;
+  // Harbor rows keep only state marks on the poster; the rest moves under the title.
+  const harborRows = useHarborRows({ kids });
+  const dubOnPoster = hasDub && !harborRows;
+  const top10OnPoster = showTop10 && !harborRows;
   const showCinema = inCinema && !rerun;
-  const hasStatusBadge = settings.showCardBadges && (rerun || showCinema || !!newBadge);
-  const topLeftBadges = (hasDub ? 1 : 0) + (hasStatusBadge ? 1 : 0);
-  const ribbonLeft = showTop10 && settings.top10RibbonSide === "left";
-  const ribbonRight = showTop10 && settings.top10RibbonSide === "right";
+  const hasStatusBadge =
+    settings.showCardBadges && !harborRows && (rerun || showCinema || !!newBadge);
+  const topLeftBadges = (dubOnPoster ? 1 : 0) + (hasStatusBadge ? 1 : 0);
+  const ribbonLeft = top10OnPoster && settings.top10RibbonSide === "left";
+  const ribbonRight = top10OnPoster && settings.top10RibbonSide === "right";
   const awardYear = parseAwardYear(meta.releaseInfo);
   const awardImdb = !isAnimeCardId && settings.cardAwardDisplay !== "none" ? imdbId : undefined;
   const classicWin = useClassicAwardWin(meta, awardImdb, ref);
@@ -163,7 +191,10 @@ const PosterCard = memo(function PosterCard({
       ? stackTop((hasDub ? 1 : 0) + (hasStatusBadge ? 1 : 0), ribbonLeft)
       : undefined;
   const leftAwardBadge =
-    settings.cardAwardDisplay === "badge" && (isAnimeCardId ? !!animeAwardWin : !!classicWin);
+    settings.cardAwardDisplay === "badge" &&
+    !harborRows &&
+    (isAnimeCardId ? !!animeAwardWin : !!classicWin);
+  const awardTabs = settings.cardAwardDisplay === "tabs" && !harborRows;
   const leftTopSlots = topLeftBadges + (leftAwardBadge ? 1 : 0) + (ribbonLeft ? 1 : 0);
   const watchlistPos =
     settings.watchlistBadge === "topEnd"
@@ -173,15 +204,17 @@ const PosterCard = memo(function PosterCard({
         : WATCHLIST_POS[settings.watchlistBadge];
   const wantTmdbPoster = needsTmdbForPoster(settings.rpdbKey, meta.id, settings.posterBaseUrl);
   const posterNeedsImdb = needsImdbForPoster(settings.rpdbKey, meta.id, settings.posterBaseUrl);
-  const [animeImdb, setAnimeImdb] = useState<string | undefined>();
-  const [animeTvdb, setAnimeTvdb] = useState<string | undefined>();
   const animeWantsImdb = isAnimeCardId && settings.animeCardRating === "imdb";
+  const { animeImdb, animeTvdb } = useAnimeCardIds(
+    meta.id,
+    isAnimeCardId && (!!settings.rpdbKey || !!settings.posterBaseUrl || animeWantsImdb),
+  );
   const animeRating = isAnimeCardId
     ? settings.showMalBadge
       ? meta.imdbRating
       : undefined
     : undefined;
-  const { cardRating, cardBadges } = useCardScoreState({
+  const { cardRating, cardBadges, ratingPending, ratingMissing } = useCardScoreState({
     meta,
     settings,
     imdbId,
@@ -190,6 +223,25 @@ const PosterCard = memo(function PosterCard({
     cardRef: ref,
     prefetchPosterIds: true,
   });
+  const facts = harborRows
+    ? posterFactsFrom({
+        badges: cardBadges,
+        ratingPending,
+        ratingMissing,
+        isNew: !!newBadge,
+        rerun,
+        inCinema: showCinema,
+        year: meta.releaseInfo,
+        showCardBadges: settings.showCardBadges,
+        hasDub,
+        awardDisplay: settings.cardAwardDisplay,
+        animeWin: isAnimeCardId ? animeAwardWin : null,
+        classicWin: isAnimeCardId ? null : classicWin,
+      })
+    : null;
+  // In Harbor rows friends' faces end the facts line; with titles hidden there is no such line.
+  const friendsInFacts =
+    harborRows && settings.showPosterFriendRatings && !settings.hidePosterTitles;
   const tilt = useTilt<HTMLDivElement>();
   const tiltable = !activeCustom;
   const bookmarkTopEnd = inWatchlist && settings.watchlistBadge === "topEnd";
@@ -214,14 +266,13 @@ const PosterCard = memo(function PosterCard({
     ((posterNeedsImdb && resolvedImdb === undefined) ||
       (wantTmdbPoster && resolvedTmdb === undefined));
   const pinnedPoster = useTitlePoster(meta.id);
-  const posterCandidates = useMemo(() => {
-    if (posterPending && !pinnedPoster) return [];
-    if (posterLocalizing) return pinnedPoster ? [pinnedPoster] : [];
+  const { posterCandidates, defaultPoster } = useMemo(() => {
+    if (posterPending && !pinnedPoster) return { posterCandidates: [] };
+    if (posterLocalizing) return { posterCandidates: pinnedPoster ? [pinnedPoster] : [] };
     const base = localizedPoster ?? meta.poster;
     const seen = new Set<string>();
     const out: string[] = [];
-    for (const u of [
-      pinnedPoster,
+    const defaults = [
       animeImdb
         ? rpdbPoster(
             settings.rpdbKey,
@@ -253,12 +304,13 @@ const PosterCard = memo(function PosterCard({
       localizedPoster,
       meta.poster,
       hydratedPoster,
-    ]) {
+    ];
+    for (const u of [pinnedPoster, ...defaults]) {
       if (!u || seen.has(u)) continue;
       seen.add(u);
       out.push(u);
     }
-    return out;
+    return { posterCandidates: out, defaultPoster: defaults.find((u) => !!u) };
   }, [
     settings.rpdbKey,
     settings.posterBaseUrl,
@@ -284,42 +336,7 @@ const PosterCard = memo(function PosterCard({
 
   useEffect(() => {
     setHydratedPoster(undefined);
-    setAnimeImdb(undefined);
-    setAnimeTvdb(undefined);
   }, [meta.id]);
-
-  useProfiledEffect(
-    "card.anime-poster-ids",
-    () => {
-      if (!isAnimeCardId || (!settings.rpdbKey && !settings.posterBaseUrl && !animeWantsImdb))
-        return;
-      const m = meta.id.match(/^(kitsu|mal|anilist|anidb):(\d+)/);
-      if (!m) return;
-      const source = m[1];
-      const idNum = Number(m[2]);
-      if (!Number.isFinite(idNum)) return;
-      let cancelled = false;
-      (async () => {
-        let kitsuId: number | null = source === "kitsu" ? idNum : null;
-        if (kitsuId == null) {
-          const armSource = source === "mal" ? "myanimelist" : source;
-          kitsuId = await externalToKitsu(armSource, idNum).catch(() => null);
-        }
-        if (cancelled || kitsuId == null) return;
-        const [tt, tv] = await Promise.all([
-          kitsuToImdb(kitsuId).catch(() => null),
-          kitsuToTvdb(kitsuId).catch(() => null),
-        ]);
-        if (cancelled) return;
-        if (tt) setAnimeImdb(tt);
-        if (tv) setAnimeTvdb(String(tv));
-      })();
-      return () => {
-        cancelled = true;
-      };
-    },
-    [meta.id, isAnimeCardId, settings.rpdbKey, settings.posterBaseUrl, animeWantsImdb],
-  );
 
   useProfiledEffect(
     "card.poster-hydration",
@@ -455,7 +472,7 @@ const PosterCard = memo(function PosterCard({
 
         if (kitsuId) {
           try {
-            const res = await fetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
+            const res = await safeFetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
               headers: { Accept: "application/vnd.api+json" },
             });
             if (res.ok) {
@@ -512,9 +529,17 @@ const PosterCard = memo(function PosterCard({
           ? openMangaTarget(meta)
           : openMeta(meta, isAnimeCardId ? { exact: true } : undefined)
       }
-      onContextMenu={(e) => openContextMenu(e, { kind: "meta", meta, membership })}
+      onContextMenu={(e) =>
+        openContextMenu(e, {
+          kind: "meta",
+          meta,
+          membership,
+          posterForPicker: posterSrc === pinnedPoster ? defaultPoster : posterSrc,
+        })
+      }
       onFocus={(e) => {
         expandingCard.onFocus();
+        if (activeCustom || inCardHover !== "none") setHasPeeked(true);
         if (!expandingCard.enabled) hoverPreviewFocus(meta, e.currentTarget);
       }}
       onBlur={(e) => {
@@ -533,6 +558,7 @@ const PosterCard = memo(function PosterCard({
         ref={tiltable ? tilt.ref : undefined}
         onPointerEnter={(e) => {
           hoverPreviewEnter(meta, e.currentTarget, e.buttons);
+          if (activeCustom || inCardHover !== "none") setHasPeeked(true);
           if (tiltable) tilt.onPointerEnter();
         }}
         onPointerMove={tiltable ? tilt.onPointerMove : undefined}
@@ -554,11 +580,13 @@ const PosterCard = memo(function PosterCard({
         <Poster
           src={posterSrc}
           seed={meta.id}
+          fallbackTitle={preferredTitle || translatedTitle || meta.name}
           lowResImdb={imdbId}
           ratio="portrait"
           lazy="release"
+          cardWidth={rowCardWidth ?? undefined}
           onError={advancePoster}
-          className={`harbor-card-ring rounded-[var(--poster-radius,12px)] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] transition-[box-shadow] duration-300 group-hover:shadow-[0_24px_48px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${
+          className={`harbor-card-ring ${expandingCard.focusEnabled ? "harbor-focus-poster" : ""} rounded-[var(--poster-radius,12px)] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] transition-[box-shadow] duration-300 group-hover:shadow-[0_24px_48px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${
             customProps ? customProps.className : cardHoverPosterClass(inCardHover)
           }`}
         >
@@ -578,6 +606,7 @@ const PosterCard = memo(function PosterCard({
           <CustomHoverOverlay
             config={activeCustom}
             meta={meta}
+            showFriendReviews={hasPeeked}
             onPlay={() => {
               if (meta.isCollection) openMeta(meta);
               else if (meta.type === "manga") openMangaTarget(meta);
@@ -599,16 +628,21 @@ const PosterCard = memo(function PosterCard({
             }}
           />
         ) : null}
+        {hasPeeked && inCardHover !== "none" && (
+          <div className="pointer-events-none absolute end-2 top-2 z-30 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            <FriendReviewBadges metaId={meta.id} kind={meta.type} className="" avatarSize={22} />
+          </div>
+        )}
         <div className={badgeFade}>
-          {showTop10 && <TopTenRibbon side={settings.top10RibbonSide} />}
-          {hasDub && (
+          {top10OnPoster && <TopTenRibbon side={settings.top10RibbonSide} />}
+          {dubOnPoster && (
             <span
               className={`pointer-events-none absolute start-2 ${stackTop(0, ribbonLeft)} z-10 rounded-md bg-accent/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-canvas ring-1 ring-black/10`}
             >
-              DUB
+              {t("DUB")}
             </span>
           )}
-          {settings.showCardBadges && (
+          {settings.showCardBadges && !harborRows && (
             <>
               {rerun && (
                 <RerunBadge year={meta.releaseInfo} dubShift={hasDub} ribbonShift={ribbonLeft} />
@@ -641,7 +675,7 @@ const PosterCard = memo(function PosterCard({
                 ribbonShift={ribbonLeft}
               />
             ))}
-          {settings.cardAwardDisplay === "tabs" && isAnimeCardId && (
+          {awardTabs && isAnimeCardId && (
             <AnimeAwardTab
               name={awardLookupName ?? meta.name}
               fallbackName={meta.name}
@@ -651,7 +685,7 @@ const PosterCard = memo(function PosterCard({
               topClass={awardTabTopClass}
             />
           )}
-          {settings.cardAwardDisplay === "tabs" && classicWin && !isAnimeCardId && (
+          {awardTabs && classicWin && !isAnimeCardId && (
             <ClassicAwardTab
               win={classicWin}
               below={awardBelow}
@@ -685,7 +719,7 @@ const PosterCard = memo(function PosterCard({
           )}
           {kids ? (
             cardRating && <KidsStarBadge value={cardRating} placement={settings.badgePlacement} />
-          ) : (
+          ) : harborRows ? null : (
             <ScoreStack
               badges={cardBadges}
               limit={settings.cardBadgeLimit}
@@ -695,25 +729,59 @@ const PosterCard = memo(function PosterCard({
           )}
         </div>
       </div>
-      {!settings.hidePosterTitles && (
-        <div className="min-h-9">
-          <p
-            style={{ fontSize: `${(kids ? 15 : 13) * settings.cardTitleScale}px` }}
-            className={
-              kids
-                ? "line-clamp-2 text-[15px] font-bold leading-snug text-[#0e3a43]"
-                : `${reason && !kids ? "line-clamp-1" : "line-clamp-2"} text-[13px] font-medium leading-snug text-ink`
-            }
-          >
-            {preferredTitle || translatedTitle || meta.name}
-          </p>
-          {reason && !kids && (
-            <p
-              className="line-clamp-1 text-[11px] leading-tight text-ink-subtle"
-              title={reasonDetail}
-            >
-              {reason}
-            </p>
+      {(!settings.hidePosterTitles || (!kids && settings.showPosterFriendRatings)) && (
+        <div
+          data-poster-card-caption
+          className="flex min-w-0 flex-col gap-1"
+          style={harborRows ? { marginTop: CARD_CAPTION.top } : undefined}
+        >
+          {!settings.hidePosterTitles &&
+            (harborRows ? (
+              <div
+                className="flex flex-col"
+                style={{ minHeight: captionRoom(settings.cardTitleScale) }}
+              >
+                <p
+                  style={captionTitleStyle(settings.cardTitleScale)}
+                  className={`${reason ? "line-clamp-1" : "line-clamp-2"} font-semibold text-ink`}
+                >
+                  {preferredTitle || translatedTitle || meta.name}
+                </p>
+                {reason && (
+                  <p
+                    className="line-clamp-1 text-[11px] leading-tight text-ink-subtle"
+                    title={reasonDetail}
+                  >
+                    {reason}
+                  </p>
+                )}
+                {facts && (
+                  <PosterFacts
+                    {...facts}
+                    end={
+                      friendsInFacts && (
+                        <PosterFriendRatings
+                          metaId={meta.id}
+                          kind={meta.type}
+                          inline={hasPosterFacts(facts) ? FRIENDS_IN_FACTS : FRIENDS_ALONE}
+                        />
+                      )
+                    }
+                  />
+                )}
+              </div>
+            ) : (
+              posterTitle(
+                preferredTitle || translatedTitle || meta.name,
+                settings.cardTitleScale,
+                kids,
+                reason,
+                reasonDetail,
+                settings.showPosterFriendRatings,
+              )
+            ))}
+          {!kids && settings.showPosterFriendRatings && !friendsInFacts && (
+            <PosterFriendRatings metaId={meta.id} kind={meta.type} />
           )}
         </div>
       )}

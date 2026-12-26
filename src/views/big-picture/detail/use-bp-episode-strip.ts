@@ -1,5 +1,9 @@
+import { sceneHomeEnabled } from "../../home/scene-home";
 import { useEffect, useMemo, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
+import { useSettings } from "@/lib/settings";
+import { episodeSpoilerMasks, type SpoilerMask } from "@/lib/spoilers";
 import { isManuallyWatched, remoteWatchedKeys, subscribeManualWatched } from "@/lib/manual-watched";
 import { episodeFromVideoId, type LibraryItem } from "@/lib/stremio";
 import type { PlayEpisode } from "@/lib/view";
@@ -17,11 +21,12 @@ export type BpEpisodeStripState = {
   seasonCounts: ReadonlyMap<number, number>;
   active: number;
   onSeason: (season: number) => void;
+  all: BpEp[];
   episodes: BpEp[];
   total: number;
   base: number;
   end: number;
-  grow: (to: number) => void;
+  grow: () => void;
   anchor: (index: number) => void;
   /**
    * Where in `episodes` the resume point sits, or -1. The view parks its track
@@ -30,9 +35,12 @@ export type BpEpisodeStripState = {
    */
   resumeIndex: number;
   backdrop?: string;
-  stillsOf: (ep: BpEp) => string[];
-  factOf: (ep: BpEp) => BpEpisodeFact | undefined;
+  live: Meta;
+  tvId: number | null;
+  imdbId: string | null;
+  absoluteOf: (ep: BpEp) => number | undefined;
   watchedOf: (ep: BpEp) => boolean;
+  spoilerFor: (ep: BpEp) => SpoilerMask;
   progressOf: (ep: BpEp) => number;
 };
 
@@ -86,6 +94,7 @@ export function useBpEpisodeStrip({
   cwEntry?: LibraryItem | null;
   enabled: boolean;
 }): BpEpisodeStripState {
+  const { settings } = useSettings();
   const live = enabled ? meta : IDLE_META;
   const { bySeason, seasonCounts } = useMemo(() => {
     const grouped = collect(live, ids);
@@ -95,6 +104,7 @@ export function useBpEpisodeStrip({
     return { bySeason: grouped, seasonCounts: counts };
   }, [live.id, live.videos?.length, ids]);
   const seasons = useMemo(() => [...bySeason.keys()].sort((a, b) => a - b), [bySeason]);
+  const offsets = useMemo(() => seasonOffsets(seasonCounts), [seasonCounts]);
   const [season, setSeason] = useState<number | null>(null);
   const [watchedTick, setWatchedTick] = useState(0);
 
@@ -153,49 +163,107 @@ export function useBpEpisodeStrip({
   );
   const parkIndex = rawResume >= 0 && rawResume < Math.min(total, MAX_REACH) ? rawResume : -1;
   const reach = parkIndex < 0 ? 0 : Math.min(parkIndex + 12, MAX_REACH);
-  const win = useBpEpisodeWindow(total, reach, `${live.id}:${active}`);
+  const win = useBpEpisodeWindow({
+    total,
+    reach,
+    resetKey: `${live.id}:${active}`,
+    savedIndex: (key) => all.findIndex((ep) => `bp-ep:${ep.key}` === key),
+  });
   const { base, end } = win;
   const episodes = useMemo(
     () => (base === 0 && end >= total ? all : all.slice(base, end)),
     [all, base, end, total],
   );
 
+  const watched = useMemo(() => {
+    const result = new Set<BpEp>();
+    for (const ep of all) {
+      if (
+        remote.has(`${ep.season}:${ep.episode}`) ||
+        isManuallyWatched(live.id, ep.season, ep.episode)
+      )
+        result.add(ep);
+    }
+    return result;
+  }, [all, live.id, remote]);
+  const masks = useMemo(
+    () => episodeSpoilerMasks(settings, all, (ep) => watched.has(ep)),
+    [settings, all, watched],
+  );
+
+  return useMemo<BpEpisodeStripState>(
+    () => ({
+      seasons,
+      seasonCounts,
+      active,
+      onSeason: setSeason,
+      all,
+      episodes,
+      total,
+      base,
+      end,
+      grow: win.grow,
+      anchor: win.anchor,
+      resumeIndex: parkIndex,
+      backdrop: live.background,
+      live,
+      tvId: enabled ? tvId : null,
+      imdbId: enabled ? imdbId : null,
+      absoluteOf: (ep) => ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.group, ep.label),
+      watchedOf: (ep) => watched.has(ep),
+      spoilerFor: (ep) => masks.get(ep)!,
+      progressOf: (ep) =>
+        resumeAt && resumeAt.season === ep.season && resumeAt.episode === ep.episode
+          ? resumeAt.ratio
+          : 0,
+    }),
+    [
+      seasons,
+      seasonCounts,
+      active,
+      all,
+      episodes,
+      total,
+      base,
+      end,
+      win,
+      parkIndex,
+      live,
+      enabled,
+      tvId,
+      imdbId,
+      offsets,
+      watched,
+      masks,
+      resumeAt,
+    ],
+  );
+}
+
+// Late stills and ratings affect the cards alone. Keep their subscriptions
+// out of the title page, season picker and other shelves.
+export function useBpEpisodeMedia(state: BpEpisodeStripState) {
+  const { live, active, total, all, episodes, tvId, imdbId } = state;
   // The art chain keys on the mapped pair: a TMDB still for a cour two episode
   // lives at S2E9, never at the S1E5 the kitsu meta reports.
+  const artEpisodes = sceneHomeEnabled() && total <= 250 ? all : episodes;
   const artRefs = useMemo(
     () =>
-      episodes.map((e) => ({
+      artEpisodes.map((e) => ({
         key: e.key,
         season: e.imdbSeason ?? e.season,
         episode: e.imdbEpisode ?? e.episode,
         absoluteNumber: e.absoluteNumber,
         still: e.still,
       })),
-    [episodes],
+    [artEpisodes],
   );
   const art = useBpEpisodeArt(live, artRefs, active);
-  const facts = useBpEpisodeFacts(enabled ? tvId : null, active, enabled ? imdbId : null);
+  const facts = useBpEpisodeFacts(tvId, active, imdbId);
 
   return {
-    seasons,
-    seasonCounts,
-    active,
-    onSeason: setSeason,
-    episodes,
-    total,
-    base,
-    end,
-    grow: win.grow,
-    anchor: win.anchor,
-    resumeIndex: parkIndex,
-    backdrop: live.background,
-    stillsOf: (ep) => art.get(ep.key) ?? NO_STILLS,
-    factOf: (ep) => facts.get(`${ep.imdbSeason ?? ep.season}:${ep.imdbEpisode ?? ep.episode}`),
-    watchedOf: (ep) =>
-      isManuallyWatched(live.id, ep.season, ep.episode) || remote.has(`${ep.season}:${ep.episode}`),
-    progressOf: (ep) =>
-      resumeAt && resumeAt.season === ep.season && resumeAt.episode === ep.episode
-        ? resumeAt.ratio
-        : 0,
+    stillsOf: (ep: BpEp) => art.get(ep.key) ?? NO_STILLS,
+    factOf: (ep: BpEp): BpEpisodeFact | undefined =>
+      facts.get(`${ep.imdbSeason ?? ep.season}:${ep.imdbEpisode ?? ep.episode}`),
   };
 }

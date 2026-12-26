@@ -1,0 +1,286 @@
+.christmas-surface {
+  position: absolute;
+  inset: 0 0 var(--harbor-dock-gap, 0px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-canvas);
+}
+.christmas-surface[hidden] {
+  display: none;
+}
+.christmas-invitation-shell {
+  position: relative;
+}
+.christmas-invitation,
+.christmas-invitation-chip,
+.christmas-hero {
+  --christmas-night: color-mix(in srgb, #1d4466 26%, var(--color-surface));
+  --christmas-hill: color-mix(in srgb, var(--color-ink) 16%, var(--color-surface));
+  --christmas-field: color-mix(in srgb, var(--color-ink) 26%, var(--color-surface));
+  --christmas-snow: color-mix(in srgb, var(--color-ink) 30%, var(--color-surface));
+}
+.christmas-invitation {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  position: relative;
+  isolation: isolate;
+  min-height: 118px;
+  width: 100%;
+  padding: 24px 30px;
+  border-radius: var(--radius-lg, 14px);
+  background: var(--christmas-night);
+  color: var(--color-ink);
+  text-align: start;
+}
+.christmas-invitation-landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: filter 180ms ease-out;
+}
+.christmas-invitation-landscape > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.christmas-invitation-pine {
+  position: absolute;
+  background: var(--christmas-hill);
+  clip-path: polygon(
+    50% 0,
+    78% 38%,
+    64% 38%,
+    90% 72%,
+    60% 72%,
+    60% 100%,
+    40% 100%,
+    40% 72%,
+    10% 72%,
+    36% 38%,
+    22% 38%
+  );
+}
+.christmas-invitation-pine.pine-far {
+  width: 22px;
+  height: 34px;
+  inset-inline-start: 63%;
+  top: calc(52% - 32px);
+}
+.christmas-invitation-pine.pine-near {
+  width: 30px;
+  height: 46px;
+  inset-inline-start: 76%;
+  top: calc(50% - 44px);
+}
+.christmas-invitation-tree {
+  position: relative;
+  flex: none;
+  width: 70px;
+  height: 82px;
+}
+.christmas-invitation-tree-art {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+}
+.christmas-invitation:is(:hover, :focus-visible) .christmas-invitation-tree-art {
+  animation: christmasTreeSway 760ms cubic-bezier(0.22, 0.75, 0.35, 1) both;
+}
+@keyframes christmasTreeSway {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+  57% {
+    transform: rotate(4deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+}
+.christmas-invitation:hover .christmas-invitation-landscape {
+  filter: brightness(1.12);
+}
+.christmas-invitation:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+.christmas-invitation-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.christmas-invitation-copy strong {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  color: var(--color-ink);
+}
+.christmas-invitation-copy > span {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+.christmas-invitation-action {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.christmas-invitation-dismiss-zone {
+  position: absolute;
+  inset-block-start: -16px;
+  inset-inline-end: -16px;
+  width: 64px;
+  height: 56px;
+  z-index: 2;
+}
+.christmas-invitation-dismiss {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-ink-muted);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.christmas-invitation-dismiss-zone:hover .christmas-invitation-dismiss {
+  opacity: 1;
+}
+/* Shown with the banner's keyboard focus too, so arrow keys and a remote can reach it. */
+.christmas-invitation-shell:has(:focus-visible, [data-tv-focused="true"])
+  .christmas-invitation-dismiss {
+  opacity: 1;
+}
+.christmas-invitation-dismiss:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* Without hover the reveal zone would swallow taps on the banner's corner. */
+@media (hover: none) {
+  .christmas-invitation-dismiss-zone {
+    pointer-events: none;
+  }
+  .christmas-invitation-dismiss {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .christmas-invitation {
+    gap: 15px;
+    padding: 22px;
+  }
+  .christmas-invitation-tree {
+    width: 58px;
+    height: 68px;
+  }
+  .christmas-invitation-copy strong {
+    font-size: 30px;
+  }
+  .christmas-invitation-action {
+    font-size: 0;
+    gap: 0;
+  }
+  .christmas-invitation-action svg {
+    width: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-invitation-tree-art {
+    animation: none !important;
+  }
+}
+
+/* Hero corner slot: over the backdrop the invitation is a compact card, not a full band. */
+[data-hero-overlay-slot="seasonal"] .christmas-invitation {
+  min-height: 0;
+  gap: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.55);
+}
+[data-hero-overlay-slot="seasonal"] .christmas-invitation-pine {
+  display: none;
+}
+[data-hero-overlay-slot="seasonal"] .christmas-invitation-tree {
+  width: 40px;
+  height: 47px;
+}
+[data-hero-overlay-slot="seasonal"] .christmas-invitation-copy strong {
+  font-size: 24px;
+}
+[data-hero-overlay-slot="seasonal"] .christmas-invitation-copy > span {
+  font-size: 12px;
+}
+[data-hero-overlay-slot="seasonal"] .christmas-invitation-action {
+  font-size: 12px;
+  gap: 8px;
+}
+
+/* A small window leaves little hero, so the card keeps only its name. */
+@media (max-width: 1180px), (max-height: 760px) {
+  [data-hero-overlay-slot="seasonal"] {
+    width: auto;
+  }
+  [data-hero-overlay-slot="seasonal"] .christmas-invitation {
+    gap: 10px;
+    padding: 6px 14px 6px 10px;
+  }
+  [data-hero-overlay-slot="seasonal"] .christmas-invitation-tree {
+    width: 26px;
+    height: 30px;
+  }
+  [data-hero-overlay-slot="seasonal"] .christmas-invitation-copy strong {
+    font-size: 17px;
+  }
+  [data-hero-overlay-slot="seasonal"] .christmas-invitation-copy > span,
+  [data-hero-overlay-slot="seasonal"] .christmas-invitation-action {
+    display: none;
+  }
+}
+
+/* Collapsed chip: what dismissal leaves behind, so the section stays reachable. */
+.christmas-invitation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 7px;
+  padding-inline: 8px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-canvas));
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--color-edge-soft);
+  transition:
+    color 160ms ease-out,
+    background 160ms ease-out;
+}
+.christmas-invitation-chip:is(:hover, :focus-visible) {
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+.christmas-invitation-chip-art {
+  width: 20px;
+  height: 24px;
+}

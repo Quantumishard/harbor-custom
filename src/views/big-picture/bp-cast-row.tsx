@@ -1,4 +1,7 @@
 import { User } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { SceneTracks, sceneHomeEnabled } from "../home/scene-home";
+import type { SceneRow } from "../home/scene-model";
 import type { CastEntry } from "@/lib/providers/tmdb/tmdb-details";
 import { pushBigPicture } from "@/lib/big-picture";
 import { useRankings } from "@/lib/rankings";
@@ -27,22 +30,95 @@ function profileUrl(path: string | null): string | undefined {
   return path.startsWith("http") ? path : `${TMDB_IMG}${path}`;
 }
 
-function BpCastBody({ person, rank }: { person: CastEntry; rank?: number }) {
-  const src = useProxiedImageSrc(bpCardArt(profileUrl(person.profilePath), bpBoxPx(BOX)));
+function openPerson(person: CastEntry) {
+  pushBigPicture({ kind: "person", personId: person.id, name: person.name });
+}
+
+export function useCastShelf(cast?: CastEntry[], anime = false) {
+  const title = useBpT()("Cast");
+  const rankings = useRankings();
+  return useMemo<SceneRow | null>(() => {
+    if (!cast?.length) return null;
+    const people = cast.slice(0, 20);
+    // Custom sources can require the DOM image proxy.
+    if (
+      people.some(
+        (p) =>
+          p.profilePath?.startsWith("http") &&
+          !/^https:\/\/(image\.tmdb\.org|media\.kitsu\.app)\//.test(p.profilePath),
+      )
+    )
+      return null;
+    return {
+      key: "cast",
+      title,
+      cast: true,
+      wide: false,
+      ranked: false,
+      items: people.map((person) => ({
+        meta: {
+          id: "cast:" + person.id + ":" + person.order,
+          type: "other",
+          name: person.name,
+          poster: profileUrl(person.profilePath),
+          description: person.character || undefined,
+        },
+        rank: !anime && person.id > 0 ? rankings.rank(person.id, "Acting") : undefined,
+        template(item, loaded) {
+          return castTile(
+            person,
+            item.rank,
+            loaded ? (
+              <img alt="" className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <span className="text-ink-subtle">{person.name.slice(0, 1)}</span>
+            ),
+          );
+        },
+        activate() {
+          if (anime || person.id <= 0) return;
+          SFX.click();
+          openPerson(person);
+        },
+      })),
+    };
+  }, [cast, rankings, title, anime]);
+}
+
+function castTile(
+  person: CastEntry,
+  rank: number | undefined,
+  art: ReactNode,
+  onOpen?: () => void,
+) {
+  const label = person.character ? `${person.name}, ${person.character}` : person.name;
   return (
-    <>
+    <button
+      type="button"
+      data-bp-focusable
+      data-bp-tile
+      data-bp-restore-key={`bp-cast:${person.id}`}
+      onClick={
+        onOpen
+          ? () => {
+              SFX.click();
+              onOpen();
+            }
+          : undefined
+      }
+      aria-label={label}
+      className={SHELL}
+      style={{ width: CELL }}
+    >
       <span
         className="relative flex w-full items-center justify-center overflow-hidden bg-[var(--bp-panel-2)]"
         style={{ aspectRatio: "2 / 3" }}
       >
-        {src ? (
-          <BpArt src={src} className="object-cover" />
-        ) : (
-          <User size={26} className="text-ink-subtle" strokeWidth={1.7} />
-        )}
+        {art}
         {rank != null && (
           <span
             data-bp-cell-rank
+            data-scene-intrinsic
             className="pointer-events-none absolute start-2 top-2 rounded-full bg-[var(--bp-void)]/85 px-2 py-0.5 text-[clamp(9.5px,1.2vh,13px)] font-bold tabular-nums text-ink ring-1 ring-[var(--bp-edge-2)]"
           >
             {rank}
@@ -65,7 +141,7 @@ function BpCastBody({ person, rank }: { person: CastEntry; rank?: number }) {
           </span>
         )}
       </span>
-    </>
+    </button>
   );
 }
 
@@ -83,28 +159,16 @@ function BpCastCard({
   rank?: number;
   onOpen?: () => void;
 }) {
-  const label = person.character ? `${person.name}, ${person.character}` : person.name;
-
-  return (
-    <button
-      type="button"
-      data-bp-focusable
-      data-bp-tile
-      data-bp-restore-key={`bp-cast:${person.id}`}
-      onClick={
-        onOpen
-          ? () => {
-              SFX.click();
-              onOpen();
-            }
-          : undefined
-      }
-      aria-label={label}
-      className={SHELL}
-      style={{ width: CELL }}
-    >
-      <BpCastBody person={person} rank={rank} />
-    </button>
+  const src = useProxiedImageSrc(bpCardArt(profileUrl(person.profilePath), bpBoxPx(BOX)));
+  return castTile(
+    person,
+    rank,
+    src ? (
+      <BpArt src={src} className="object-cover" />
+    ) : (
+      <User size={26} className="text-ink-subtle" strokeWidth={1.7} />
+    ),
+    onOpen,
   );
 }
 
@@ -125,7 +189,7 @@ export function BpCastRow({ cast, anime = false }: { cast: CastEntry[]; anime?: 
   return (
     <section data-bp-row data-bp-row-key="cast" className="relative">
       <h2 className={BP_DETAIL_HEADING}>{t("Cast")}</h2>
-      <div data-bp-scroll-x className={BP_DETAIL_TRACK}>
+      <div data-bp-linear data-bp-scroll-x className={BP_DETAIL_TRACK}>
         {cast.slice(0, 20).map((p) => {
           const resolved = !anime && p.id > 0;
           return (
@@ -133,15 +197,32 @@ export function BpCastRow({ cast, anime = false }: { cast: CastEntry[]; anime?: 
               key={`${p.id}-${p.order}`}
               person={p}
               rank={resolved ? rank(p.id, "Acting") : undefined}
-              onOpen={
-                resolved
-                  ? () => pushBigPicture({ kind: "person", personId: p.id, name: p.name })
-                  : undefined
-              }
+              onOpen={resolved ? () => openPerson(p) : undefined}
             />
           );
         })}
       </div>
     </section>
+  );
+}
+
+// Keep Characters between Cast and recommendations even if its request
+// completes after the two neighboring rows are already navigable.
+export function BpAnimeCastRow({
+  cast,
+  anime,
+  scope,
+}: {
+  cast: CastEntry[];
+  anime: boolean;
+  scope: string;
+}) {
+  const row = useCastShelf(sceneHomeEnabled() ? cast : undefined, anime);
+  const native = <BpCastRow cast={cast} anime={anime} />;
+  if (!row) return native;
+  return (
+    <SceneTracks scope={scope + ":cast"} rows={[{ ...row, trackClass: BP_DETAIL_TRACK }]}>
+      {native}
+    </SceneTracks>
   );
 }

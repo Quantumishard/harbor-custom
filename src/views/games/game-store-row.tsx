@@ -105,7 +105,7 @@ export function GameUpcoming({
           scrollKey="games:upcoming"
           onEndReached={() => {
             if (!row.busy && !row.failed && row.nextOffset !== null)
-              void row.more(row.games.length + 12);
+              return row.more(row.games.length + 12);
           }}
         >
           {row.games.map((game) => (

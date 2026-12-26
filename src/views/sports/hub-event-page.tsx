@@ -28,6 +28,9 @@ import { gameKey } from "@/lib/sports/hub-cache";
 import "./hub-event-page.css";
 import { BackToTop } from "@/components/back-to-top";
 
+/** The name of the page in the navigation, under which it keeps its place. */
+const eventPageKey = (game: SportsGame) => `match-detail:${gameKey(game)}:event`;
+
 function StandardHubEventPage({
   game,
   games,
@@ -42,7 +45,7 @@ function StandardHubEventPage({
   const { goBack, openMatchDetail } = useView();
   const scrollRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  useScrollMemory(`sports-event:${gameKey(game)}`, scrollRef);
+  useScrollMemory(eventPageKey(game), scrollRef);
   const [watch, setWatch] = useState(false);
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
@@ -198,7 +201,7 @@ export function HubEventPage(props: {
     <LegacyEsportsEvent
       game={props.game}
       onClose={goBack}
-      page
+      page={eventPageKey(props.game)}
       shellBackAvailable={props.shellBackAvailable}
     />
   ) : (

@@ -13,6 +13,8 @@ export function resolveStreamPillVariant(input: {
   slowLoad: boolean;
   inRoom: boolean;
   streamCheckOpen: boolean;
+  /** The failure window is up and says the same. */
+  sourceFailed?: boolean;
 }): StreamPillVariant | null {
   const {
     snap,
@@ -25,7 +27,15 @@ export function resolveStreamPillVariant(input: {
     inRoom,
     streamCheckOpen,
   } = input;
-  if (dismissed || pipMode || showWaiting || snap.status === "ended" || isLocalSrc) return null;
+  if (
+    input.sourceFailed ||
+    dismissed ||
+    pipMode ||
+    showWaiting ||
+    snap.status === "ended" ||
+    isLocalSrc
+  )
+    return null;
   if (snap.errorCode != null && snap.status === "error" && !pillSuppressed) return "failed";
   if (slowLoad && !inRoom && !snap.firstFrameReady) return "stalled";
   return streamCheckOpen ? "check" : null;
@@ -40,6 +50,7 @@ export function useStreamPill(params: {
   slowLoad: boolean;
   inRoom: boolean;
   streamCheckOpen: boolean;
+  sourceFailed: boolean;
 }): { variant: StreamPillVariant | null; dismiss: () => void } {
   const { srcUrl, snap, pipMode, showWaiting, isLocalSrc, slowLoad, inRoom, streamCheckOpen } =
     params;
@@ -63,6 +74,7 @@ export function useStreamPill(params: {
     slowLoad,
     inRoom,
     streamCheckOpen,
+    sourceFailed: params.sourceFailed,
   });
   return { variant, dismiss };
 }

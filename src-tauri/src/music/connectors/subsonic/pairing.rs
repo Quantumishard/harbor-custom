@@ -32,24 +32,24 @@ pub fn load(app: &tauri::AppHandle) -> Result<Option<Pairing>, String> {
 }
 
 pub fn save(app: &tauri::AppHandle, pairing: &Pairing) -> Result<(), String> {
-    let mut items = read(app)?;
-    for (key, value) in [
-        (BASE_URL_KEY, &pairing.base_url),
-        (USERNAME_KEY, &pairing.username),
-        (SALT_KEY, &pairing.salt),
-        (TOKEN_KEY, &pairing.token),
-    ] {
-        items.insert(key.to_string(), Value::String(value.clone()));
-    }
-    write(app, items)
+    crate::settings_store::change_secrets(app, |items| {
+        for (key, value) in [
+            (BASE_URL_KEY, &pairing.base_url),
+            (USERNAME_KEY, &pairing.username),
+            (SALT_KEY, &pairing.salt),
+            (TOKEN_KEY, &pairing.token),
+        ] {
+            items.insert(key.to_string(), Value::String(value.clone()));
+        }
+    })
 }
 
 pub fn clear(app: &tauri::AppHandle) -> Result<(), String> {
-    let mut items = read(app)?;
-    for key in [BASE_URL_KEY, USERNAME_KEY, SALT_KEY, TOKEN_KEY] {
-        items.remove(key);
-    }
-    write(app, items)
+    crate::settings_store::change_secrets(app, |items| {
+        for key in [BASE_URL_KEY, USERNAME_KEY, SALT_KEY, TOKEN_KEY] {
+            items.remove(key);
+        }
+    })
 }
 
 fn read(app: &tauri::AppHandle) -> Result<Map<String, Value>, String> {
@@ -60,12 +60,6 @@ fn read(app: &tauri::AppHandle) -> Result<Map<String, Value>, String> {
         .ok()
         .and_then(|value| value.as_object().cloned())
         .unwrap_or_default())
-}
-
-fn write(app: &tauri::AppHandle, items: Map<String, Value>) -> Result<(), String> {
-    let content = serde_json::to_string(&Value::Object(items))
-        .map_err(|error| format!("Harbor could not store this music server sign in: {error}"))?;
-    crate::settings_store::secrets_write(app.clone(), content)
 }
 
 fn entry(items: &Map<String, Value>, key: &str) -> Option<String> {

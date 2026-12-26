@@ -51,7 +51,9 @@ export async function fetchAndParseXmltv(
   try {
     const res = await iptvFetch(url, ac.signal);
     armStall();
-    if (!res.ok) throw new Error(`EPG fetch failed: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+      throw Object.assign(new Error("Guide request failed"), { status: res.status });
+    }
     console.info(
       `[epg] response status=${res.status} type=${res.headers.get("content-type") ?? "?"} len=${res.headers.get("content-length") ?? "?"} enc=${res.headers.get("content-encoding") ?? "none"}`,
     );
@@ -258,9 +260,9 @@ function decode(s: string): string {
 }
 
 export function parseXmltvTime(s: string): number {
-  const m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-]\d{4})?/);
+  const m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?/);
   if (!m) return Number.NaN;
-  const [, y, mo, d, h, mi, sec, tz] = m;
+  const [, y, mo, d, h, mi, sec = "0", tz] = m;
   let offsetMin = 0;
   if (tz) {
     const sign = tz[0] === "-" ? -1 : 1;

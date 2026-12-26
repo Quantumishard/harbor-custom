@@ -4,13 +4,11 @@ import { activeProfileIsPrimary } from "./active-profile-id";
 import { getRefractKey, refractEnabled, syncRefractWatchlist } from "./refract/client";
 import type { WatchedEpisode } from "./media-context-actions";
 import { readActiveStremioAuthKey } from "./auth";
-import {
-  ANIME_CLOUD_ID,
-  cloudWriteId,
-  saveStremioBookmark,
-  removeStremioBookmark,
-} from "./stremio";
-import { withItemLock } from "./stremio-item-lock";
+import { ANIME_CLOUD_ID, cloudWriteId } from "./stremio";
+import { removeStremioBookmark, saveStremioBookmark } from "./stremio-bookmark";
+import { episodesOfRecord } from "./stremio-episode-watched";
+import { openMarks } from "./stremio-open-marks";
+import { noteUnsent, unsentMarksOf } from "./stremio-unsent-marks";
 import { markMovieWatchedStremio, setEpisodesWatchedStremio } from "./stremio-watched-sync";
 import { traktRequest } from "./trakt/client";
 import { isAuthenticated as traktConnected, getSession as getTraktSession } from "./trakt/session";
@@ -48,7 +46,7 @@ import {
 } from "./publicmetadb/watchlist";
 import type { PmdbTarget } from "./publicmetadb/types";
 import { getPmdbDefaultListId } from "./publicmetadb/lists";
-import { isNuvioSignedIn, isNuvioProviderActive } from "./nuvio/nuvio-client";
+import { getNuvioAccountId, isNuvioProviderActive } from "./nuvio/nuvio-client";
 import {
   resolveNuvioProfileIndex,
   pushWatchedItemToNuvio,
@@ -67,6 +65,9 @@ import { loadStoredSettings } from "./settings/load";
 import { pmdbDeleteResumesForTitle } from "./publicmetadb/scrobble";
 import { dropPmdbShow } from "./publicmetadb/dropped";
 
+const SIMKL_REMOVES_THE_MOVIE =
+  "Simkl can only unwatch this movie by removing it from your Simkl library and history.";
+
 export type ProviderConfirmation = "simkl-library-removal";
 
 export type ProviderPreflightResult =
@@ -79,6 +80,8 @@ export type ProviderPreflightResult =
 export type ProviderWrite = {
   provider: string;
   preflight?: (assertCurrent: () => void) => Promise<ProviderPreflightResult | undefined>;
+  /** The change stands here now. The providers before this one can still take their time. */
+  marked?: () => void;
   run: (assertCurrent: () => void) => Promise<void | string>;
 };
 type Ids = {
@@ -394,7 +397,7 @@ export function watchlistProviderWrites(input: WatchlistInput, on: boolean): Pro
         assertCurrent();
         if (!simklConnected()) throw new Error("Simkl disconnected.");
         // Simkl's whole-title removal also deletes history. A plan-to-watch
-        // entry with no watch history is the only safe removal.
+        // entry with no watch history and no rating is the only safe removal.
         if (!on) {
           if (current.status !== "plantowatch") {
             return current.status
@@ -403,6 +406,8 @@ export function watchlistProviderWrites(input: WatchlistInput, on: boolean): Pro
           }
           if (current.watched.size > 0)
             return "Unchanged: Simkl removal also deletes watched history. Manage this title in Simkl.";
+          if (current.rated)
+            return "Unchanged: Simkl removal also deletes your rating. Manage this title in Simkl.";
           const response = await simklRequest<SyncResponse>("/sync/history/remove", {
             method: "POST",
             body: { [bucket]: [{ ids }] },
@@ -506,23 +511,25 @@ export function watchlistProviderWrites(input: WatchlistInput, on: boolean): Pro
                 ),
               ),
             ];
-        for (const id of ids)
-          await withItemLock(id, async () => {
-            assertCurrent();
-            if (readActiveStremioAuthKey() !== authKey) throw new Error("Stremio account changed.");
-            if (on) await saveStremioBookmark(authKey, id, input, true);
-            else await removeStremioBookmark(authKey, id, true);
-          });
+        const validate = () => {
+          assertCurrent();
+          if (readActiveStremioAuthKey() !== authKey) throw new Error("Stremio account changed.");
+        };
+        for (const id of ids) {
+          if (on) await saveStremioBookmark(authKey, id, input, validate);
+          else await removeStremioBookmark(authKey, id, validate);
+        }
       },
     });
-  if (isNuvioProviderActive() && isNuvioSignedIn())
+  const nuvioAccount = getNuvioAccountId();
+  const slot = resolveNuvioProfileIndex();
+  if (isNuvioProviderActive() && nuvioAccount)
     writes.push({
       provider: "Nuvio",
       run: async (assertCurrent) => {
         assertCurrent();
-        if (!isNuvioSignedIn()) throw new Error("Nuvio disconnected.");
+        if (getNuvioAccountId() !== nuvioAccount) throw new Error("Nuvio disconnected.");
         if (!isNuvioProviderActive()) return;
-        const slot = resolveNuvioProfileIndex();
         const primaryId = input.imdbId || (input.id.startsWith("tt") ? input.id : input.id);
         const altId = input.id !== primaryId ? input.id : undefined;
         if (on) {
@@ -876,8 +883,7 @@ export function watchedProviderWrites(
           .find(Boolean);
         if (status !== "completed") return undefined;
         return {
-          reason:
-            "Simkl can only unwatch this movie by removing it from your Simkl library and history.",
+          reason: SIMKL_REMOVES_THE_MOVIE,
           confirmation: "simkl-library-removal" as const,
         };
       },
@@ -891,6 +897,8 @@ export function watchedProviderWrites(
         if (!simklConnected()) throw new Error("Simkl disconnected.");
         if (movie && !watched) {
           if (current.status !== "completed") return;
+          // Not every caller looks at the preflight, and only a yes makes this right.
+          if (!options.allowSimklLibraryRemoval) return SIMKL_REMOVES_THE_MOVIE;
           const response = await simklRequest<SyncResponse>("/sync/history/remove", {
             method: "POST",
             body: { movies: [{ ids }] },
@@ -923,21 +931,27 @@ export function watchedProviderWrites(
       },
     });
   const authKey = readActiveStremioAuthKey();
-  if (authKey && !isNuvioProviderActive())
+  if (authKey && !isNuvioProviderActive()) {
+    const anime = ANIME_CLOUD_ID.test(meta.id) || meta.type === "anime";
+    const idThere = () => cloudWriteId(meta.id, options.imdbId ?? null, !!options.imdbId);
+    let sent: (() => void) | undefined;
     writes.push({
       provider: "Stremio",
+      marked: () => {
+        const canonical = anime ? null : idThere();
+        if (!canonical) return;
+        // Only these episodes are sent below, so others that wait already go on waiting.
+        const alone = !unsentMarksOf(canonical);
+        const title = noteUnsent(authKey, meta, canonical, movie ? watched : undefined);
+        if (alone) sent = title.sent;
+      },
       run: async (assertCurrent) => {
-        if (ANIME_CLOUD_ID.test(meta.id) || meta.type === "anime")
-          return "Anime episode watched state is not synced to Stremio.";
-        const canonical = cloudWriteId(meta.id, options.imdbId ?? null, !!options.imdbId);
+        if (anime) return "Anime episode watched state is not synced to Stremio.";
+        const canonical = idThere();
         if (!canonical) return "No Stremio identity is available for this title.";
-        let videos = options.videos;
-        if (
-          !movie &&
-          (!videos?.length || videos.some((video) => !video.id?.startsWith(`${canonical}:`)))
-        ) {
-          videos = (await fetchMeta("series", canonical))?.videos;
-        }
+        const videos = movie
+          ? undefined
+          : await episodesOfRecord(authKey, canonical, options.videos);
         assertCurrent();
         if (readActiveStremioAuthKey() !== authKey) throw new Error("Stremio account changed.");
         if (
@@ -953,6 +967,7 @@ export function watchedProviderWrites(
         )
           return "The selected episodes could not be aligned with Stremio's episode list.";
         const selected = new Set(options.episodes.map((ep) => `${ep.season}:${ep.episode}`));
+        const { told } = openMarks(canonical, [meta.id]);
         const ok = movie
           ? await markMovieWatchedStremio(authKey, meta, canonical, watched)
           : await setEpisodesWatchedStremio(
@@ -967,16 +982,20 @@ export function watchedProviderWrites(
           throw new Error(
             "Stremio has not confirmed this change; a failed write may be queued for retry.",
           );
+        told(selected);
+        sent?.();
       },
     });
-  if (isNuvioSignedIn())
+  }
+  const nuvioAccount = getNuvioAccountId();
+  const slot = resolveNuvioProfileIndex();
+  if (nuvioAccount)
     writes.push({
       provider: "Nuvio",
       run: async (assertCurrent) => {
         assertCurrent();
-        if (!isNuvioSignedIn()) throw new Error("Nuvio disconnected.");
+        if (getNuvioAccountId() !== nuvioAccount) throw new Error("Nuvio disconnected.");
         if (!isNuvioProviderActive()) return;
-        const slot = resolveNuvioProfileIndex();
         const primaryId = options.imdbId || (meta.id.startsWith("tt") ? meta.id : meta.id);
         const altId = meta.id !== primaryId ? meta.id : undefined;
 

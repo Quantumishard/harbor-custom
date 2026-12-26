@@ -405,7 +405,6 @@ const player: Record<string, string> = {
   "{word} {n}s · hold for options": "{word} {n}s · für Optionen gedrückt halten",
   "Search audio language": "Audiosprache suchen",
   "No audio track in that language.": "Keine Tonspur in dieser Sprache.",
-  Clear: "Löschen",
   "Largest first": "Größte zuerst",
   "Smallest first": "Kleinste zuerst",
   "Default order": "Standardreihenfolge",

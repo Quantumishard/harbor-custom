@@ -33,6 +33,7 @@ import { useT } from "@/lib/i18n";
 import { Dropdown } from "@/components/dropdown";
 import { MediaServerBrand, mediaServerProviderName } from "@/components/media-server-brand";
 import { openUrl } from "@/lib/window";
+import { ofEachPerson } from "@/lib/who-is-there";
 import { useMediaServerHealth } from "@/hooks/use-media-server-health";
 import { markMediaServerInactive } from "@/lib/media-server/health";
 import { advanceFocus, tvFocus } from "@/lib/keyboard-navigation";
@@ -98,7 +99,7 @@ function BusyButton({
   );
 }
 
-export function HomeServersTab() {
+function HomeServersTabPage() {
   const t = useT();
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState<MediaServerConnection | null | "new">(null);
@@ -601,7 +602,7 @@ function TokenHelpButton({ open, setOpen }: { open: boolean; setOpen: (open: boo
               width: Math.min(340, window.innerWidth - 24),
               ...(box.below
                 ? { top: box.top, maxHeight: Math.max(120, window.innerHeight - box.top - 12) }
-                : { bottom: Math.max(12, window.innerHeight - box.top) }),
+                : { bottom: window.innerHeight - box.top, maxHeight: box.top - 12 }),
             }}
             className={`z-[10000] overflow-y-auto animate-menu-in rounded-[10px] bg-elevated p-4 text-[15.5px] leading-[22px] text-ink-muted ring-1 ring-edge ${
               box.below ? "origin-top" : "origin-bottom"
@@ -927,3 +928,5 @@ function ConnectionEditor({
     </SettingsModal>
   );
 }
+
+export const HomeServersTab = ofEachPerson(HomeServersTabPage);

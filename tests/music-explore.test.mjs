@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import ts from "typescript";
-function load(file, mocks = {}) {
+const recentFailures = () => {
+  const failed = new Set();
+  return { has: (key) => failed.has(key), add: (key) => failed.add(key) };
+};
+function load(file, listed = {}) {
+  const mocks = { "@/lib/recent-failures": { recentFailures }, ...listed };
   const source = fs.readFileSync(new URL(`../src/lib/music/${file}.ts`, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

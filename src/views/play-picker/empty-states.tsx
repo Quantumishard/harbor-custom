@@ -3,6 +3,7 @@ import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import type { Rejection } from "@/lib/streams/trust";
 import { groupRejections } from "./picker-utils";
+import { useRejectionWords } from "./use-rejection-words";
 
 export function EmptyState({
   message,
@@ -70,6 +71,25 @@ export function NoSourcesState({
   );
 }
 
+/** Nothing came, and an add-on did not answer: Harbor cannot say that there is nothing. */
+export function UnansweredState({ down, silent }: { down: string[]; silent: string[] }) {
+  const t = useT();
+  const headline =
+    down.length === 1
+      ? t("{name} could not be reached", { name: down[0] })
+      : down.length > 1
+        ? t("{n} sources couldn't be reached", { n: down.length })
+        : t("Still waiting for {names}", { names: silent.join(", ") });
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-3xl border border-edge-soft/70 bg-canvas/80 px-9 py-11 text-center">
+      <h2 className="font-display text-[28px] leading-tight text-ink">{headline}</h2>
+      <p className="max-w-md text-[13.5px] leading-relaxed text-ink-muted">
+        {t("So Harbor cannot tell whether this title has sources. Try again in a moment.")}
+      </p>
+    </div>
+  );
+}
+
 export function FilteredOutState({
   rawCount,
   rejected,
@@ -82,38 +102,7 @@ export function FilteredOutState({
   onSearchWider: () => void;
 }) {
   const t = useT();
-  const rejectionLabel = (label: string) => {
-    switch (label) {
-      case "sketchy files":
-        return t("sketchy files");
-      case "cam rips":
-        return t("cam rips");
-      case "tiny stubs":
-        return t("tiny stubs");
-      case "oversized":
-        return t("oversized");
-      case "year mismatch":
-        return t("year mismatch");
-      case "wrong episode":
-        return t("wrong episode");
-      case "season packs":
-        return t("season packs");
-      case "scam metadata":
-        return t("scam metadata");
-      case "dead torrents":
-        return t("dead torrents");
-      case "language":
-        return t("language");
-      case "trailers/extras":
-        return t("trailers/extras");
-      case "stub files":
-        return t("stub files");
-      case "wrong movie":
-        return t("wrong movie");
-      default:
-        return label;
-    }
-  };
+  const nameOf = useRejectionWords();
   const groups = groupRejections(rejected);
   return (
     <div className="relative overflow-hidden rounded-3xl border border-edge-soft/70 bg-canvas/80 px-9 py-11">
@@ -138,7 +127,7 @@ export function FilteredOutState({
                 key={g.label}
                 className="rounded-full border border-edge-soft/60 bg-canvas/60 px-3 py-1 text-[12px] font-semibold tracking-[0.06em] text-ink-muted"
               >
-                {g.count} {rejectionLabel(g.label)}
+                {g.count} {nameOf(g.label)}
               </li>
             ))}
           </ul>

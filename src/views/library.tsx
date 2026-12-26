@@ -30,6 +30,7 @@ import { useSettings } from "@/lib/settings";
 import { useContentDrag } from "@/lib/window-drag";
 import { useT } from "@/lib/i18n";
 import { watchlistHas } from "@/lib/watchlist";
+import { LIBRARY_ACTIVITY } from "./library/activity";
 import { AnilistTab } from "./library/anilist-tab";
 import { HistoryTab } from "./library/history-tab";
 import { LocalTab } from "./library/local-tab";
@@ -141,21 +142,7 @@ export function LibraryView({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (!active) return;
-    const label =
-      tab === "watchlist"
-        ? "Browsing their watchlist"
-        : tab === "history"
-          ? "Browsing their watch history"
-          : tab === "lists"
-            ? "Browsing their lists"
-            : tab === "trakt"
-              ? "Browsing their Trakt library"
-              : tab === "simkl"
-                ? "Browsing their Simkl library"
-                : tab === "mal"
-                  ? "Browsing their MyAnimeList library"
-                  : "Browsing their Stremio library";
-    return pushActivityHint({ details: label, state: "Library" });
+    return pushActivityHint({ details: LIBRARY_ACTIVITY[tab], state: "Library" });
   }, [active, tab]);
 
   return (
@@ -196,8 +183,9 @@ export function LibraryView({ active }: { active: boolean }) {
           {tab === "media-servers" && <MediaServersTab scrollRef={scrollRef} />}
           {tab === "torbox" && <TorboxTab />}
           {tab === "aiostreams" && <AiostreamsTab />}
-          {tab === "lists" && <MyListsTab />}
-          {tab === "groups" && <MyGroupsTab />}
+
+          {tab === "lists" && <MyListsTab active={active} />}
+          {tab === "groups" && <MyGroupsTab active={active} />}
           {tab === "favorites" && <FavoritesTab />}
           {tab === "trakt" && traktConnected && <TraktTab />}
           {tab === "anilist" && anilistConnected && <AnilistTab />}
@@ -357,7 +345,7 @@ function Header({
   );
   return (
     <header className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-6">
+      <div data-library-heading className="flex items-end justify-between gap-6">
         <div className="flex flex-col gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-[0.28em] text-ink-subtle">
             {t("My library")}
@@ -413,7 +401,7 @@ function Header({
           )}
         </div>
       </div>
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-edge-soft [&>button]:shrink-0">
+      <div data-css-tabs="" className="flex flex-wrap items-center gap-1 border-b border-edge-soft">
         {tabs
           .filter((entry) => isLibraryTabShown(entry.id, hidden, tab))
           .map((entry) => (

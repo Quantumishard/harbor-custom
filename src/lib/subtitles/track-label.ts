@@ -1,4 +1,4 @@
-import { languageName } from "./language";
+import { isUndeterminedLang, languageName } from "./language";
 
 type SubtitleTrackLabelInput = {
   id?: string;
@@ -6,15 +6,12 @@ type SubtitleTrackLabelInput = {
   title?: string;
   codec?: string;
   external?: boolean;
+  imported?: boolean;
 };
 
-function hasUnknownLanguage(lang: string | undefined): boolean {
-  const value = (lang ?? "").trim().toLowerCase();
-  return value === "" || value === "und" || value === "unknown" || value === "undetermined";
-}
-
 export function subtitleTrackLanguageLabel(track: SubtitleTrackLabelInput): string {
-  if (hasUnknownLanguage(track.lang)) return track.external ? "Unknown" : "Embedded";
+  if (track.imported) return "Unknown";
+  if (isUndeterminedLang(track.lang)) return track.external ? "Unknown" : "Embedded";
   return languageName(track.lang!);
 }
 
@@ -22,7 +19,7 @@ export function subtitleTrackTitle(track: SubtitleTrackLabelInput): string {
   const title = track.title?.trim();
   if (title && title !== track.lang) return title;
   if (track.external) return "External subtitle";
-  const id = track.id?.trim();
+  const id = track.id?.trim().replace(/^(?:mkv|mp4)-/, "");
   const codec = track.codec?.trim().toUpperCase();
   return [id ? `Embedded ${id}` : "Embedded track", codec].filter(Boolean).join(" · ");
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, X } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { get, IMG } from "@/lib/providers/tmdb/tmdb-client";
 import { useSettings } from "@/lib/settings";
@@ -189,6 +190,7 @@ export function IdentifyModal({
                   ? "bg-ink text-canvas"
                   : "bg-canvas/50 text-ink-muted ring-1 ring-edge-soft hover:text-ink"
               }`}
+              {...chosen(kind === k)}
             >
               {k === "movie" ? t("Movie") : t("Series")}
             </button>

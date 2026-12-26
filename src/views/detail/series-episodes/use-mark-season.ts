@@ -6,8 +6,9 @@ import { markEpisodesWatched, unmarkEpisodesWatched } from "@/lib/simkl/history"
 import { stremioIdToSimklTarget } from "@/lib/simkl/ids";
 import { markPmdbWatched, unmarkPmdbWatched } from "@/lib/publicmetadb/history";
 import { stremioIdToPmdbTarget } from "@/lib/publicmetadb/ids";
+import { syncSeriesWatchedToStremio } from "@/lib/stremio-episode-watched";
 import { usePublicMetaDb } from "@/lib/publicmetadb/provider";
-import { isNuvioSignedIn, isNuvioProviderActive } from "@/lib/nuvio/nuvio-client";
+import { getNuvioAccountId, isNuvioProviderActive } from "@/lib/nuvio/nuvio-client";
 import {
   resolveNuvioProfileIndex,
   pushWatchedItemToNuvio,
@@ -16,22 +17,26 @@ import {
   cwKeepsCaughtUpForTimer,
 } from "@/lib/nuvio/nuvio-sync";
 import { saveLocalCw, clearLocalCw, localCwEntry } from "@/lib/local-cw";
-import { saveResumeMs, readResumeMs } from "@/lib/resume";
+import { readResumeEntry, readResumeMs, saveResumeMs } from "@/lib/resume";
 import { airedOnly } from "../helpers";
 
 export function useMarkSeason({
   meta,
+  imdbId,
   active,
+  loading,
   enrichedEpisodes,
   simklConnected,
 }: {
   meta: Meta;
+  imdbId: string | null;
   active: number;
+  loading?: boolean;
   enrichedEpisodes: Episode[];
   simklConnected: boolean;
-}): (watched: boolean) => void {
+}) {
   const { isConnected: pmdbConnected } = usePublicMetaDb();
-  return useCallback(
+  const mark = useCallback(
     (watched: boolean) => {
       const airedEpisodes = watched
         ? airedOnly(enrichedEpisodes, (ep) => ep.airDate)
@@ -49,7 +54,8 @@ export function useMarkSeason({
         airedEpisodes.map((ep) => ({ season: ep.seasonNumber, episode: ep.episodeNumber })),
         watched,
       );
-      if (isNuvioSignedIn() && isNuvioProviderActive()) {
+      void syncSeriesWatchedToStremio(meta, imdbId);
+      if (getNuvioAccountId() && isNuvioProviderActive()) {
         const slot = resolveNuvioProfileIndex();
         const clean = meta.id.replace(/^(series|movie|tmdb):/, "");
         const idVariants = Array.from(
@@ -173,6 +179,9 @@ export function useMarkSeason({
                 ? existingCw.positionMs
                 : resumePos;
 
+            const placeTime =
+              readResumeEntry(meta.id, active, targetEpisode, `nuvio-${slot}`)?.t ?? existingCw?.t;
+
             const resetCw = {
               id: meta.id,
               type: "series" as const,
@@ -197,12 +206,27 @@ export function useMarkSeason({
               0,
               "nuvio",
               `nuvio-${slot}`,
+              // The place is as old as it was; with a new time it would undo "unwatched".
+              targetPos > 0 ? (placeTime ?? 1) : undefined,
             );
             window.dispatchEvent(new CustomEvent("harbor:continue-watching-updated"));
             window.dispatchEvent(new CustomEvent("harbor:watched-changed"));
             window.dispatchEvent(new CustomEvent("harbor:manual-watched-changed"));
             window.dispatchEvent(new CustomEvent("harbor:series-watched-changed"));
           })();
+        }
+      }
+      if (pmdbConnected) {
+        for (const ep of airedEpisodes) {
+          const target = stremioIdToPmdbTarget(
+            meta.id,
+            { season: ep.seasonNumber, episode: ep.episodeNumber },
+            "tv",
+          );
+          if (target) {
+            if (watched) void markPmdbWatched(target);
+            else void unmarkPmdbWatched(target);
+          }
         }
       }
       if (!simklConnected) return;
@@ -228,20 +252,14 @@ export function useMarkSeason({
           airedEpisodes.map((e) => e.episodeNumber),
         );
       }
-      if (pmdbConnected) {
-        for (const ep of airedEpisodes) {
-          const target = stremioIdToPmdbTarget(
-            meta.id,
-            { season: ep.seasonNumber, episode: ep.episodeNumber },
-            "tv",
-          );
-          if (target) {
-            if (watched) void markPmdbWatched(target);
-            else void unmarkPmdbWatched(target);
-          }
-        }
-      }
     },
-    [meta, active, enrichedEpisodes, simklConnected, pmdbConnected],
+    [meta, imdbId, active, enrichedEpisodes, simklConnected, pmdbConnected],
   );
+  if (
+    loading ||
+    !enrichedEpisodes.length ||
+    enrichedEpisodes.some((ep) => ep.seasonNumber !== active)
+  )
+    return undefined;
+  return mark;
 }

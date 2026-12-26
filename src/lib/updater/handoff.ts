@@ -1,9 +1,9 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { HARBOR_API_BASE } from "@/lib/config/endpoints";
 import { safeFetch } from "@/lib/safe-fetch";
 import type { UpdateChannel } from "./channel";
 import { githubInstallerFor } from "./github-releases";
 import { payloadVersionFor } from "./installer-plan";
+import { LATEST_MANIFEST_URL } from "./release-links";
 
 export type HandoffProbe = {
   supported: boolean;
@@ -11,6 +11,7 @@ export type HandoffProbe = {
   installDir: string;
   payloadVersion: number;
   platformKey: string;
+  appImage?: boolean;
 };
 
 export type HandoffPlan = {
@@ -57,38 +58,6 @@ export async function probeHandoff(): Promise<HandoffProbe | null> {
   } catch {
     return null;
   }
-}
-
-export async function readHandoffPlan(init?: RequestInit): Promise<HandoffPlan | null> {
-  const probe = await probeHandoff();
-  if (!probe?.supported || !probe.managed) return null;
-  const res = await safeFetch(`${HARBOR_API_BASE}/updates/latest.json`, {
-    cache: "no-store",
-    ...init,
-  });
-  if (!res.ok) return null;
-  const manifest = (await res.json()) as Manifest;
-  const entry = manifest.installer?.[probe.platformKey];
-  if (!entry?.url) return null;
-  const payloadVersion = Number(entry.payloadVersion ?? 0);
-  const { getVersion } = await import("@tauri-apps/api/app");
-  const running = await getVersion().catch(() => "");
-  const [major = 0, minor = 0, patch = 0] = running
-    .split(/[.\-+]/)
-    .map((n) => parseInt(n, 10) || 0);
-  const runningPayload = major * 1_000_000 + minor * 1_000 + patch;
-  const floor = Math.max(probe.payloadVersion, runningPayload);
-  if (!Number.isFinite(payloadVersion) || payloadVersion <= floor) return null;
-  const signature = typeof entry.signature === "string" ? entry.signature.trim() : "";
-  return {
-    version: manifest.version ?? "",
-    notes: manifest.notes ?? null,
-    url: entry.url,
-    signature,
-    size: typeof entry.size === "number" && entry.size > 0 ? entry.size : null,
-    payloadVersion,
-    verifiable: signature.length > 0,
-  };
 }
 
 export async function stageHandoff(
@@ -167,10 +136,7 @@ export async function readModifyPlan(
   const installedVersion = await getVersion();
   let manifest: Manifest | null = null;
   try {
-    const res = await safeFetch(`${HARBOR_API_BASE}/updates/latest.json`, {
-      cache: "no-store",
-      headers: { "x-harbor-channel": channel },
-    });
+    const res = await safeFetch(LATEST_MANIFEST_URL, { cache: "no-store" });
     if (res.ok) manifest = (await res.json()) as Manifest;
   } catch {
     manifest = null;

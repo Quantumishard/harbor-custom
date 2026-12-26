@@ -1,0 +1,2 @@
+# Written by the export_bindings tests in src-tauri; ts-rs output is checked byte for byte.
+src/lib/generated/

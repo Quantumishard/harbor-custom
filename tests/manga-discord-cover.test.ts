@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are outside the browser tsconfig.
 import test from "node:test";
 import ts from "typescript";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 
 type AniMedia = {
   title: { romaji: string | null; english: string | null; native: string | null } | null;
@@ -17,6 +18,7 @@ type AniMedia = {
 type Mocks = {
   requestCalls: number;
   results: AniMedia[];
+  byQuery?: Record<string, AniMedia[]>;
   disk: Map<string, string>;
   detail: { author?: string; year?: number } | null;
 };
@@ -39,9 +41,9 @@ function load(mocks: Mocks) {
   return transpile("discord/manga-cover.ts", (id) => {
     if (id === "@/lib/anilist/client") {
       return {
-        anilistRequest: async () => {
+        anilistRequest: async (_query: string, vars: { s: string }) => {
           mocks.requestCalls += 1;
-          return { m: { media: mocks.results } };
+          return { m: { media: mocks.byQuery?.[vars.s] ?? mocks.results } };
         },
       };
     }
@@ -55,6 +57,7 @@ function load(mocks: Mocks) {
       };
     }
     if (id === "@/lib/manga/title") return titleModule;
+    if (id === "@/lib/recent-failures") return { recentFailures };
     if (id === "@/lib/manga/api") return { mangaDetail: async () => mocks.detail };
     throw new Error(`Unexpected dependency: ${id}`);
   });
@@ -176,6 +179,35 @@ test("an exact AniList match resolves and flushes", async () => {
   await tick();
   assert.equal(flushed, 1, "resolved cover must notify the presence layer");
   assert.equal(cover("http://10.0.0.9/thumb.jpg", "Some Manga"), url);
+});
+
+test("a title with a comma retries the AniList query without commas", async () => {
+  const url = "https://s4.anilist.co/file/manga/cover/large/4.jpg";
+  const mocks = freshMocks({
+    byQuery: {
+      "JoJo's Bizarre Adventure Part 9: The JoJoLands": [
+        media({
+          title: {
+            romaji: "JoJo's Bizarre Adventure Part 9: The JoJoLands",
+            english: null,
+            native: null,
+          },
+          coverImage: { extraLarge: url },
+        }),
+      ],
+    },
+  });
+  const mod = load(mocks);
+  const cover = mod.mangaDiscordCover as (
+    c?: string,
+    t?: string,
+    id?: string,
+  ) => string | undefined;
+  const title = "JoJo\u2019s Bizarre Adventure, Part 9: The JoJoLands - Digital Colored Comics";
+  assert.equal(cover("http://10.0.0.9/thumb.jpg", title), undefined);
+  await tick();
+  assert.equal(mocks.requestCalls, 2);
+  assert.equal(cover("http://10.0.0.9/thumb.jpg", title), url);
 });
 
 test("a common name with no exact match shows no cover", async () => {

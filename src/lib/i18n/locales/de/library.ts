@@ -21,7 +21,6 @@ const library: Record<string, string> = {
   "Failed to load": "Laden fehlgeschlagen",
   Fri: "Fr",
   History: "Geschichte",
-  "In Watchlist": "Auf der Merkliste",
   Mon: "Mo",
   "My Library shows upcoming episodes from the shows you've saved on Stremio. Sign in to wire it up.":
     "Meine Mediathek zeigt kommende Folgen der Serien, die du auf Stremio gespeichert hast. Melde dich an, um die Verknüpfung einzurichten.",

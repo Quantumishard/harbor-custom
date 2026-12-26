@@ -269,3 +269,18 @@ test("the translation cache keeps a bounded number of entries", async () => {
   assert.equal(cachedReviewTranslation("review 0", "ar"), null, "the oldest entries go first");
   assert.equal(cachedReviewTranslation("review 519", "ar"), "ar:review 519");
 });
+
+test("explicit source language accepts flat responses and keeps auto cache separate", async () => {
+  const sent: string[] = [];
+  const { translateReviews } = loadTranslation(async (url) => {
+    const source = new URL(url).searchParams.get("sl")!;
+    sent.push(source);
+    return new Response(
+      JSON.stringify(source === "auto" ? [["auto translation", "it"]] : ["explicit translation"]),
+    );
+  });
+  assert.deepEqual(await translateReviews(["no cap"], "ar", null), ["auto translation"]);
+  assert.deepEqual(await translateReviews(["no cap"], "ar", null, "en"), ["explicit translation"]);
+  assert.deepEqual(await translateReviews(["no cap"], "ar", null, "en"), ["explicit translation"]);
+  assert.deepEqual(sent, ["auto", "en"]);
+});

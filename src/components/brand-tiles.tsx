@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { artAtWidth } from "@/lib/image-rung";
 import { useT } from "@/lib/i18n";
 import {
   tmdbBrandRanking,
@@ -49,6 +50,7 @@ export function BrandTiles({ kind, title }: { kind: BrandKind; title?: string })
       title={title ?? (kind === "studio" ? t("Top studios") : t("Top networks"))}
       min={210}
       shape="tile"
+      scrollKey={`discover:brands:${kind}`}
       onViewAll={() => openBrands(kind)}
       viewAllLabel={t("See all")}
     >
@@ -79,7 +81,7 @@ export function BrandTile({ brand, facts }: { brand: BrandSummary; facts?: strin
         {brand.art.map((src) => (
           <span key={src} className="relative min-w-0 flex-1">
             <img
-              src={src}
+              src={artAtWidth(src, 360)}
               alt=""
               draggable={false}
               loading="lazy"

@@ -3,6 +3,7 @@ import { subscribeActivity, type ActivityState } from "@/lib/discord/presence";
 import { socialPatch } from "./client";
 import { currentAuthor } from "@/lib/theme-auth";
 import { useSettings } from "@/lib/settings";
+import { useSharesWatchActivity } from "./watch-sharing";
 
 const DEBOUNCE_MS = 2500;
 const HEARTBEAT_MS = 240000;
@@ -16,7 +17,6 @@ type WatchingPayload = {
   posterUrl?: string;
   partySize?: number;
   paused?: boolean;
-  startedAt?: number;
   positionSec?: number;
   positionAt?: number;
   durationSec?: number;
@@ -28,7 +28,6 @@ function dedupeKey(p: WatchingPayload | null): string {
 
 let enabled = false;
 let current: WatchingPayload | null = null;
-let startedAt = 0;
 let lastSentKey = "";
 let hasShared = false;
 let debounceTimer: number | null = null;
@@ -65,7 +64,7 @@ async function push(payload: WatchingPayload | null): Promise<void> {
 }
 
 function send(force = false): void {
-  const payload = current ? { ...current, startedAt: startedAt || undefined } : null;
+  const payload = current;
   const key = dedupeKey(payload);
   if (!force && key === lastSentKey) return;
   if (payload === null && !hasShared) {
@@ -80,22 +79,19 @@ function send(force = false): void {
 }
 
 function onActivity(s: ActivityState): void {
-  const next = enabled ? buildPayload(s) : null;
-  if (next && !current) startedAt = Date.now();
-  if (!next) startedAt = 0;
-  current = next;
+  current = enabled ? buildPayload(s) : null;
   if (debounceTimer != null) window.clearTimeout(debounceTimer);
   debounceTimer = window.setTimeout(() => send(), DEBOUNCE_MS);
 }
 
 export function useWatchShare(): void {
   const { settings } = useSettings();
-  const on = settings.shareWatchPresence;
+  const sharing = useSharesWatchActivity();
+  const on = settings.shareWatchPresence && sharing;
   useEffect(() => {
     enabled = on;
     if (!on) {
       current = null;
-      startedAt = 0;
       if (debounceTimer != null) window.clearTimeout(debounceTimer);
       send();
       return;

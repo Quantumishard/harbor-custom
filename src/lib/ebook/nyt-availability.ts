@@ -1,10 +1,14 @@
 import { searchSourceEBooks } from "./providers";
 import type { EBook } from "./api";
 import type { NytBook } from "./nyt";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type NytMatch = { state: "unknown" | "checking" | "found" | "missing"; ebook?: EBook };
 
 const cache = new Map<string, NytMatch>();
+/** Books that are missing only because a source did not answer. */
+const unsure = new Set<string>();
+const failures = recentFailures();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -66,17 +70,25 @@ export function readNytMatch(book: NytBook): NytMatch {
 export async function resolveNytBook(book: NytBook): Promise<NytMatch> {
   const key = nytBookKey(book);
   const existing = cache.get(key);
-  if (existing && existing.state !== "unknown") return existing;
+  const again = existing?.state === "missing" && unsure.has(key) && !failures.has(key);
+  if (existing && existing.state !== "unknown" && !again) return existing;
+  unsure.delete(key);
   cache.set(key, { state: "checking" });
   emit();
   let result: NytMatch = { state: "missing" };
   try {
-    const hits = await searchSourceEBooks(book.title);
+    let answered = true;
+    const onUnanswered = () => (answered = false);
+    const hits = await searchSourceEBooks(book.title, undefined, 0, { onUnanswered });
     const wantTitle = normalize(book.title);
     const match = hits.find(
       (hit) => titleMatches(wantTitle, normalize(hit.title)) && authorMatches(book, hit),
     );
     if (match) result = { state: "found", ebook: match };
+    else if (!answered) {
+      unsure.add(key);
+      failures.add(key);
+    }
   } catch {
     result = { state: "unknown" };
   }
@@ -86,8 +98,5 @@ export async function resolveNytBook(book: NytBook): Promise<NytMatch> {
 }
 
 export async function resolveNytBooks(books: NytBook[]): Promise<void> {
-  for (const book of books) {
-    if (readNytMatch(book).state !== "unknown") continue;
-    await resolveNytBook(book);
-  }
+  for (const book of books) await resolveNytBook(book);
 }

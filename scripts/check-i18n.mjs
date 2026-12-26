@@ -135,7 +135,7 @@ function tokenize(sourceRaw) {
       i = j + 1;
       continue;
     }
-    if (c === "{" || c === "}" || c === ":" || c === "," || c === ".") {
+    if (c === "{" || c === "}" || c === "[" || c === ":" || c === "," || c === ".") {
       tokens.push({ t: c, line });
       i += 1;
       continue;
@@ -244,9 +244,14 @@ async function loadLanguage(lang) {
   return { lang, table, duplicates, declared, unresolved };
 }
 
+// Shared catalogs such as ui-fallback.ts sit beside the language barrels but are not languages.
+export function isLanguageBarrel(name) {
+  return name.endsWith(".ts") && !name.endsWith("-fallback.ts");
+}
+
 async function discoverLanguages() {
   const names = (await readdir(LOCALES_DIR, { withFileTypes: true }))
-    .filter((e) => e.isFile() && e.name.endsWith(".ts") && e.name !== "ui-fallback.ts")
+    .filter((e) => e.isFile() && isLanguageBarrel(e.name))
     .map((e) => e.name.slice(0, -3));
   return names.sort((a, b) =>
     a === SOURCE_LANG ? -1 : b === SOURCE_LANG ? 1 : a.localeCompare(b),

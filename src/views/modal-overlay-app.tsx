@@ -102,6 +102,7 @@ function ModalRouter() {
         state={payload.state as AudioModalState}
         onSelect={(id) => modalOverlayEmitAction("modal://audio/select", { id })}
         onDelay={(sec) => modalOverlayEmitAction("modal://audio/delay", { sec })}
+        onExternal={(action) => modalOverlayEmitAction("modal://audio/external", action)}
         onClose={close}
       />
     );

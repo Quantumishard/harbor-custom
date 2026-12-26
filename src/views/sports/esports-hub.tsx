@@ -358,7 +358,7 @@ export function EsportsHub({ active, refresh = 0 }: { active: boolean; refresh?:
     <section className="esports-arena" aria-label={t("Esports arena")}>
       <div className="ea-heading">
         <div>
-          <span className="ea-kicker">HARBOR ESPORTS</span>
+          <span className="ea-kicker">{t("HARBOR ESPORTS")}</span>
           <h2>{t("Pick your game. Find your people.")}</h2>
         </div>
         <span className="ea-free">

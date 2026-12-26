@@ -6,9 +6,9 @@ import {
   useMetadataSourceValues,
   type MetadataSourceValues,
 } from "@/hooks/use-metadata-source-values";
-import { peekBpEnrich } from "./use-bp-enrich";
+import { useBpEnrichment } from "./use-bp-enrich";
 import { resolveMeta } from "@/lib/meta-resource";
-import { tmdbDetails, type TmdbDetail } from "@/lib/providers/tmdb/tmdb-details";
+import type { TmdbDetail } from "@/lib/providers/tmdb/tmdb-details";
 import { cinemetaDetails } from "@/lib/providers/cinemeta-details";
 import { tmdbCollection } from "@/lib/providers/tmdb/tmdb-collection";
 import { tmdbWatchProviders, type WatchProvider } from "@/lib/providers/tmdb/tmdb-watch";
@@ -77,19 +77,35 @@ export type BpDetailData = {
   sourceRatings?: MetadataSourceValues["sourceRatings"];
 };
 
+// Titles opened in this session. Going Back to one finds a different title in
+// readBpMeta, and an anime id cannot be looked up again without its first card.
+const RECENT_LIMIT = 24;
+const recentMetas = new Map<string, Meta>();
+
+function rememberMeta(id: string, meta: Meta): void {
+  recentMetas.delete(id);
+  recentMetas.set(id, meta);
+  if (recentMetas.size > RECENT_LIMIT) recentMetas.delete(recentMetas.keys().next().value!);
+}
+
+function openedMeta(id: string): Meta | null {
+  const current = readBpMeta();
+  return current?.id === id ? current : (recentMetas.get(id) ?? null);
+}
+
 export function useBpDetail(metaId: string): BpDetailData {
   const { authKey } = useAuth();
   const { settings } = useSettings();
   const prioritizeAddons = settings.addonOnlyMetadata;
   const { type, id } = parseId(metaId);
-  const seed = readBpMeta();
-  const [meta, setMeta] = useState<Meta | null>(seed?.id === id ? seed : null);
+  const enrichment = useBpEnrichment();
+  const [meta, setMeta] = useState<Meta | null>(() => openedMeta(id));
   // Seeded from the dwell prefetch the spotlight already ran for this card, so
   // the page opens with its cast, ratings and tagline on it rather than filling
   // them in once the duplicate request comes back. A miss is null, which is
   // exactly what this used to start as.
   const [detail, setDetail] = useState<TmdbDetail | null>(() =>
-    prioritizeAddons ? null : peekBpEnrich(id),
+    prioritizeAddons ? null : (enrichment.peek({ type, id }) ?? null),
   );
   const [collection, setCollection] = useState<{ name: string; parts: Meta[] } | null>(null);
   const [providers, setProviders] = useState<WatchProvider[]>(NO_PROVIDERS);
@@ -147,15 +163,19 @@ export function useBpDetail(metaId: string): BpDetailData {
   );
 
   useEffect(() => {
+    if (meta?.name) rememberMeta(id, meta);
+  }, [id, meta]);
+
+  useEffect(() => {
     let alive = true;
     setLoading(true);
-    setDetail(prioritizeAddons ? null : peekBpEnrich(id));
+    setDetail(prioritizeAddons ? null : (enrichment.peek({ type, id }) ?? null));
     setCollection(null);
     setProviders(NO_PROVIDERS);
 
-    const base = readBpMeta();
-    const start: Meta = base?.id === id ? base : { id, type, name: "" };
-    if (base?.id === id) setMeta(base);
+    const base = openedMeta(id);
+    const start: Meta = base ?? { id, type, name: "" };
+    if (base) setMeta(base);
 
     (async () => {
       const fullP = resolveMeta(authKey, type, id, {
@@ -163,7 +183,7 @@ export function useBpDetail(metaId: string): BpDetailData {
         requireVideos: type === "series",
       }).catch(() => null);
       const richP = (
-        prioritizeAddons ? cinemetaDetails(start) : tmdbDetails(settings.tmdbKey, start)
+        prioritizeAddons ? cinemetaDetails(start) : enrichment.load(start, true)
       ).catch(() => null);
       void fullP.then((m) => {
         if (alive && m) setMeta((prev) => ({ ...(prev ?? start), ...m }));
@@ -208,6 +228,7 @@ export function useBpDetail(metaId: string): BpDetailData {
     };
   }, [
     metaId,
+    enrichment,
     authKey,
     settings.tmdbKey,
     settings.region,

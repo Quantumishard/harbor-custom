@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { DEFAULT_THEME } from "../src/lib/theme.ts";
+import { DEFAULT_THEME, resolveTokens } from "../src/lib/theme.ts";
 
 const colorStyle = new JSDOM().window.document.createElement("span").style;
 const supportsColor = (value: string) => {
@@ -70,7 +70,7 @@ test("invalid custom colors use Harbor's real defaults rather than an empty popu
     supportsColor,
   );
   assert.equal(tokens["--color-canvas"], "oklch(0.18 0.004 260)");
-  assert.equal(tokens["--color-surface"], "oklch(0.22 0.004 260)");
+  assert.equal(tokens["--color-surface"], resolveTokens(DEFAULT_THEME)["--color-surface"]);
   assert.equal(Object.keys(tokens).length, 12);
 });
 
@@ -141,7 +141,6 @@ test("tray row highlight stays visible when a theme's elevated tone matches the 
 test("main tray bridge publishes theme and CSS changes, syncs custom themes, and disposes observers", async (context) => {
   const { startTrayMenuBridge } = await import("../src/lib/tray-menu-bridge.ts");
   const { saveCustomTheme, removeCustomTheme } = await import("../src/lib/custom-themes.ts");
-  const { resolveTokens } = await import("../src/lib/theme.ts");
   const dom = new JSDOM("<!doctype html><html dir='ltr'><head></head><body></body></html>", {
     url: "https://harbor.test",
   });

@@ -153,6 +153,7 @@ export const WatchlistCard = memo(function WatchlistCard({
         tabIndex={0}
         onClick={open}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             open();

@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import { FileJson, FolderInput, FolderPlus, Images, ShieldCheck, X } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 
 export function AvatarPackHelp({ onClose }: { onClose: () => void }) {
@@ -52,12 +53,21 @@ export function AvatarPackHelp({ onClose }: { onClose: () => void }) {
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[310] flex items-center justify-center p-4" onClick={onClose}>
+    <div
+      data-back-layer
+      className="fixed inset-0 z-[310] flex items-center justify-center p-4"
+      onClick={onClose}
+    >
       <div className="absolute inset-0 animate-in fade-in bg-black/60 duration-150" />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("About avatar packs")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="relative flex w-full max-w-[440px] animate-in fade-in zoom-in-95 flex-col overflow-hidden rounded-[16px] border border-edge bg-surface shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] duration-150"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-display text-[18px] font-semibold tracking-tight text-ink">

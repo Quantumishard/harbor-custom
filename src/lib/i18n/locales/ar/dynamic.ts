@@ -89,7 +89,6 @@ const dynamic: Record<string, string> = {
     "تم حفظ {n} إدخال في {path}. أرسل إلينا هذا الملف.",
   "Saves a .txt of your watched anime + series entries so we can see the exact shape and finish the fix. Just titles, ids, and episode numbers.":
     "يحفظ ملف .txt بإدخالات الأنمي والمسلسلات التي شاهدتها كي نرى بنيتها الدقيقة ونكمل الإصلاح. لا يتضمن سوى العناوين والمعرّفات وأرقام الحلقات.",
-  Score: "التقييم",
   Short: "قصير",
   "Showing {shown} of {total}.": "يُعرض {shown} من {total}.",
   "Sign in to Stremio first. This reads the active profile's library.":

@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "プロジェクトのファイル",
-  "games.hub.videoUnavailable": "プレイ動画を読み込めませんでした。",
-  "games.hub.noVideos": "これらのROMハックにはまだ動画が登録されていません。",
   "games.media.exploreNote": "ゲームの世界から生まれた映画やシリーズ。",
   "games.hub.search": "ROMハックを検索…",
   "games.hub.allOriginals": "すべての元ゲーム",
@@ -18,9 +16,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "ファイルを確認中…",
   "games.hub.creatorNotes": "作者の導入手順",
   "games.hub.fromLibrary": "ライブラリ内の元ゲーム",
-  "games.hub.originalNote": "ゲームを選ぶと、そのハックを表示します。",
-  "games.hub.resources": "ROMハックのコミュニティ",
-  "games.hub.toolkitNote": "元のゲームに適用するパッチをダウンロード。",
   "games.hub.communityMade": "コミュニティ制作",
   "games.hub.title": "ROMハック",
   "games.hub.note":
@@ -29,8 +24,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "このゲームから生まれたコミュニティ作品を見つけましょう。",
   "games.hub.how": "ROMハックの遊び方",
   "games.hub.stepFind": "ハックの詳細を開くと、プロジェクトのサイトと必要な原作を確認できます。",
-  "games.hub.stepPatch":
-    "元のROMとBPSまたはIPSパッチを選びます。Harborが確認し、別のコピーとして保存します。",
   "games.hub.stepPlay":
     "コピーをライブラリに追加します。対応機種はHarborで、それ以外は設定したエミュレーターで遊べます。",
   "games.hub.byOriginal": "元のゲームからハックを探す",

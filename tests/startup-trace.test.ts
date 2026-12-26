@@ -127,3 +127,26 @@ test("an enabled trace is persisted", async () => {
     Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
+
+test("the trace shows how long the launch animation held Home back", () => {
+  const value = (marks: [string, number][]) =>
+    computeStartupMeasures(new Map(marks), null, 0).find(
+      (measure) => measure.name === "reveal-called→root-revealed",
+    )?.ms;
+  // The sail-in docks first and reveals Home when it lands.
+  assert.equal(
+    value([
+      ["splash.reveal-called", 400],
+      ["root.revealed", 1_170.04],
+    ]),
+    770,
+  );
+  // Today's fade reveals Home first and then calls the splash: nothing held.
+  assert.equal(
+    value([
+      ["root.revealed", 400],
+      ["splash.reveal-called", 400.3],
+    ]),
+    0,
+  );
+});

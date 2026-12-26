@@ -8,7 +8,7 @@ import {
   Server,
   Tv,
 } from "lucide-react";
-import type { Ref } from "react";
+import { useRef, type Ref } from "react";
 import { NavGlyph } from "@/components/icons/nav-glyph";
 import { useT } from "@/lib/i18n";
 import "./media-start-page.css";
@@ -21,12 +21,15 @@ export function MediaStartPage({
   onSetup,
   actionLabel,
   actionRef,
+  onRadio,
 }: {
   kind: MediaStartKind;
   onSetup: () => void;
   actionLabel?: string;
   actionRef?: Ref<HTMLButtonElement>;
+  onRadio?: () => void;
 }) {
+  const root = useRef<HTMLElement>(null);
   const t = useT();
   const routes =
     kind === "live"
@@ -73,6 +76,7 @@ export function MediaStartPage({
 
   return (
     <section
+      ref={root}
       className="media-start-page"
       data-media-start={kind}
       aria-labelledby={`media-start-${kind}-title`}
@@ -100,6 +104,16 @@ export function MediaStartPage({
               )}
             <ArrowRight size={19} className="dir-icon" aria-hidden="true" />
           </button>
+          {onRadio && (
+            <button
+              type="button"
+              className="media-start-primary ms-2 rounded-lg bg-elevated text-ink"
+              onClick={onRadio}
+            >
+              <Radio size={19} aria-hidden />
+              {t("music.tab.radio")}
+            </button>
+          )}
         </header>
         <div className="media-start-paths">
           <h2>{t("start.ways")}</h2>

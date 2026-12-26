@@ -220,13 +220,14 @@ export type BpQueuePeek = {
 // It reports the same four-way status the surface does, because total 0 alone
 // cannot tell "still fetching" from "TMDB is down", and a band that can only say
 // the first sits on Discover pulsing forever with the network off.
-export function useBpQueuePeek(count: number): BpQueuePeek {
+export function useBpQueuePeek(count: number, enabled = true): BpQueuePeek {
   const { settings } = useSettings();
   const key = settings.tmdbKey;
   const [entries, setEntries] = useState<FeedItem[]>([]);
   const [rawLength, setRawLength] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     setRawLength(null);
     getPool(key)
@@ -243,7 +244,7 @@ export function useBpQueuePeek(count: number): BpQueuePeek {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, enabled]);
 
   return useMemo(
     () => ({

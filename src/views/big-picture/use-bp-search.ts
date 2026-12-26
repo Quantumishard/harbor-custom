@@ -3,6 +3,7 @@ import type { Meta } from "@/lib/cinemeta";
 import { useSearch } from "@/lib/search-context";
 import { getSearchDisplayState } from "@/lib/search-display-state";
 import { useSettings } from "@/lib/settings";
+import { useInstallFeatures, useInstallFeaturesReady } from "@/lib/features/install";
 import { usePlaylists } from "@/lib/iptv/playlists-store";
 import { useParental } from "@/lib/parental";
 import { useUiLanguage } from "@/lib/i18n";
@@ -26,6 +27,8 @@ export type BpSearchFilter =
   | "people"
   | "anime"
   | "manga"
+  | "music"
+  | "ebooks"
   | "livetv"
   | "collections"
   | "characters"
@@ -60,6 +63,8 @@ export type BpSearchSection = BpSectionBase &
     | { kind: "people"; people: SearchPerson[] }
     | { kind: "anime"; anime: AnimeHit[] }
     | { kind: "manga"; manga: MangaSummary[] }
+    | { kind: "music"; music: SearchResults["music"] }
+    | { kind: "ebooks"; ebooks: SearchResults["ebooks"] }
     | { kind: "livetv"; channels: LiveTvHit[] }
     | { kind: "collections"; collections: TvdbCollectionHit[] }
     | { kind: "addonIndex"; addons: AddonHit[] }
@@ -69,7 +74,7 @@ export type BpSearchChip = { id: BpSearchFilter; label: string; count: number };
 
 export type BpSearchState = {
   query: string;
-  setQuery: (q: string) => void;
+  setQuery: ReturnType<typeof useSearch>["setQuery"];
   clear: () => void;
   busy: boolean;
   settled: boolean;
@@ -91,6 +96,8 @@ const GROUP_ORDER: Array<Exclude<BpSearchFilter, "all" | "top">> = [
   "people",
   "anime",
   "manga",
+  "music",
+  "ebooks",
   "livetv",
   "collections",
   "characters",
@@ -103,31 +110,41 @@ const GROUP_LABEL: Record<Exclude<BpSearchFilter, "all" | "top">, string> = {
   people: "People",
   anime: "Anime",
   manga: "Manga",
+  music: "Music",
+  ebooks: "eBooks",
   livetv: "Live TV",
   collections: "Collections",
   characters: "Franchise",
   addons: "Addons",
 };
 
-export function bpSectionCount(s: BpSearchSection): number {
+export function bpSectionItems(s: BpSearchSection): readonly unknown[] {
   switch (s.kind) {
     case "top":
-      return s.meta ? 1 : 0;
+      return s.meta ? [s.meta] : [];
     case "titles":
-      return s.metas.length;
+      return s.metas;
     case "people":
-      return s.people.length;
+      return s.people;
     case "anime":
-      return s.anime.length;
+      return s.anime;
     case "manga":
-      return s.manga.length;
+      return s.manga;
+    case "music":
+      return s.music;
+    case "ebooks":
+      return s.ebooks;
     case "livetv":
-      return s.channels.length;
+      return s.channels;
     case "collections":
-      return s.collections.length;
+      return s.collections;
     case "addonIndex":
-      return s.addons.length;
+      return s.addons;
   }
+}
+
+export function bpSectionCount(s: BpSearchSection): number {
+  return bpSectionItems(s).length;
 }
 
 // A manga ref carries an AniList id, and openManga is keyed by manga source id, so a
@@ -174,7 +191,13 @@ function bpDistinctCount(sections: BpSearchSection[]): number {
 // never queried must not pulse: search-context resolves manga, anime and live TV
 // to a synchronous [] when they are switched off, so a skeleton there promises,
 // in a designed loading state, content no request was ever issued for.
-type BpSourceGates = { anime: boolean; manga: boolean; liveTv: boolean };
+type BpSourceGates = {
+  anime: boolean;
+  manga: boolean;
+  music: boolean;
+  ebooks: boolean;
+  liveTv: boolean;
+};
 
 type SlotInput = {
   t: BpT;
@@ -256,6 +279,29 @@ function buildBpSearchSlots(input: SlotInput): BpSearchSection[] {
     kind: "manga",
     manga,
   });
+
+  if (gates.music) {
+    const music = r?.music ?? [];
+    out.push({
+      key: "music",
+      label: t("Music"),
+      group: "music",
+      kind: "music",
+      pending: filling(music.length, true),
+      music,
+    });
+  }
+  if (gates.ebooks) {
+    const ebooks = r?.ebooks ?? [];
+    out.push({
+      key: "ebooks",
+      label: t("eBooks"),
+      group: "ebooks",
+      kind: "ebooks",
+      pending: filling(ebooks.length, true),
+      ebooks,
+    });
+  }
 
   const channels = r?.liveTv ?? [];
   out.push({
@@ -340,13 +386,15 @@ export function useBpSearch(filter: BpSearchFilter): BpSearchState {
   const t = useBpT();
   const lang = useUiLanguage();
   const { query, setQuery, results, addonQueries, status, clear, setAiHold, retry } = useSearch();
-  const { currentResults, hasResults, tmdbUnavailable } = getSearchDisplayState(
+  const { currentResults, hasTitleResults, tmdbUnavailable } = getSearchDisplayState(
     results,
     query,
     status,
   );
   const collections = useCollectionHits(query.trim());
   const { settings } = useSettings();
+  const installFeatures = useInstallFeatures();
+  const installed = useInstallFeaturesReady();
   const playlists = usePlaylists();
   const { hiddenTabs } = useParental();
 
@@ -356,7 +404,9 @@ export function useBpSearch(filter: BpSearchFilter): BpSearchState {
   const gates = useMemo<BpSourceGates>(
     () => ({
       anime: !hiddenTabs.anime && !settings.hideContent.anime,
-      manga: settings.mangaEnabled,
+      manga: settings.mangaEnabled && installed && installFeatures.manga,
+      music: installed && installFeatures.music,
+      ebooks: installed && installFeatures.ebook,
       liveTv: !hiddenTabs.liveTv && playlists.some((p) => (p.kind ?? "m3u") !== "epg"),
     }),
     // The dedicated playlist store publishes only when IPTV sources change, so
@@ -366,6 +416,10 @@ export function useBpSearch(filter: BpSearchFilter): BpSearchState {
       hiddenTabs.liveTv,
       settings.hideContent.anime,
       settings.mangaEnabled,
+      installed,
+      installFeatures.manga,
+      installFeatures.music,
+      installFeatures.ebook,
       playlists,
     ],
   );
@@ -457,7 +511,9 @@ export function useBpSearch(filter: BpSearchFilter): BpSearchState {
   const total = bpDistinctCount(sections);
 
   const anyAddonHit = addonQueries.some((q) => q.metas.length > 0);
-  const anything = hasResults || anyAddonHit;
+  // These two have a row only where they are installed; sports have none.
+  const anything =
+    hasTitleResults || !!counts.get("music") || !!counts.get("ebooks") || anyAddonHit;
 
   return {
     query,

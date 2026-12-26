@@ -39,6 +39,7 @@ function fixture() {
   const requests: string[] = [];
   const store = compile("src/lib/simkl/activities/store.ts", {
     "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
+    "@/lib/storage-recovery": { wasCacheEvicted: () => false },
   });
   const api = compile("src/lib/simkl/activities/sync.ts", {
     "../session": { getSession: () => session },

@@ -1,5 +1,5 @@
 import { isNuvioProviderActive } from "@/lib/nuvio/nuvio-client";
-import { useCallback, type RefObject } from "react";
+import { useCallback, useEffect, type RefObject } from "react";
 import { clearOnePickerCache } from "@/lib/picker-cache";
 import {
   clearPlayback,
@@ -8,10 +8,15 @@ import {
   streamMatchesEntry,
 } from "@/lib/playback-history";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import { useJustCame } from "@/lib/player/just-came";
+import { closeLeaveConfirm } from "@/lib/player/leave-confirm";
+import { playerLoadIdentity } from "@/lib/player/load-identity";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { isPlaybackFinished } from "@/lib/player/playback-end";
 import { saveResumeMs } from "@/lib/resume";
 import { useProfiles } from "@/lib/profiles";
+import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 import { exitWindowFullscreenOnPlayerClose } from "@/lib/fullscreen-state";
 import type { PartialSyncState } from "@/lib/together/provider";
 import { useView, type PlayerSrc, type PlayerStreamRef } from "@/lib/view";
@@ -34,6 +39,8 @@ export function usePlayerExit(params: {
   exitPip: () => Promise<void>;
   castActiveRef: RefObject<boolean>;
   stopCast: () => Promise<void>;
+  /** True while the host closes the player to move the room to another title. */
+  stayInRoomRef?: RefObject<boolean>;
   publishState: (state: PartialSyncState) => void;
   notifyHostLeaving: () => void;
   clearInvite: () => void;
@@ -63,16 +70,26 @@ export function usePlayerExit(params: {
   } = params;
 
   const { activeProfile } = useProfiles();
+  const { settings } = useSettings();
+  const finishRatio = watchedThreshold(settings, isAnimePlayback(src), 85) / 100;
+  const justCame = useJustCame(
+    playerLoadIdentity(src, src.url, season, episode),
+    activeProfile?.id,
+    snap.durationSec * finishRatio,
+  );
+
+  // The question whether to leave holds the closePlayer of this film, which would note the place
+  // of the next one here.
+  useEffect(() => closeLeaveConfirm, [src.url]);
 
   const closePlayer = useCallback(async () => {
-    await captureExitSnapshot();
     const pos = getPlaybackPosition();
-    if (Number.isFinite(pos) && pos > 0) {
+    if (!justCame && Number.isFinite(pos) && pos > 0) {
       // The autosave clears resume on completion; writing it again here would
       // resurrect a finished episode as resumable (and could beat newer
       // progress in ordering). Resume ownership stays with the autosave on a
       // finished close, and only in-progress closes preserve the position.
-      if (!isPlaybackFinished(snap, pos)) {
+      if (!isPlaybackFinished(snap, pos, finishRatio)) {
         saveResumeMs(
           src.meta.id,
           pos * 1000,
@@ -94,10 +111,12 @@ export function usePlayerExit(params: {
         );
       }
     }
+    // Only after the place is kept: somebody else may be there once the picture is taken.
+    await captureExitSnapshot();
     await exitPip();
     if (castActiveRef.current) await stopCast().catch(() => {});
     await exitWindowFullscreenOnPlayerClose();
-    if (inRoom && isHost) {
+    if (inRoom && isHost && !params.stayInRoomRef?.current) {
       publishState({
         mediaId: null,
         mediaTitle: null,
@@ -115,6 +134,8 @@ export function usePlayerExit(params: {
     }
   }, [
     captureExitSnapshot,
+    finishRatio,
+    justCame,
     exitPlayback,
     src.meta.id,
     src.meta.name,
@@ -154,16 +175,18 @@ export function usePlayerExit(params: {
       return;
     }
     if (nextAttempt >= 2) clearOnePickerCache(src.meta, src.episode);
-    openPicker(
-      src.meta,
-      src.episode,
-      instantPlay || inRoom ? { autoPlay: true, attempt: nextAttempt } : { autoPlay: false },
-    );
+    openPicker(src.meta, src.episode, {
+      ...(instantPlay || inRoom ? { autoPlay: true, attempt: nextAttempt } : { autoPlay: false }),
+      startPositionMs: src.startPositionMs,
+      queueItemId: src.queueItemId,
+    });
   }, [
     src.attempt,
     src.meta,
     src.episode,
     src.streamRef,
+    src.startPositionMs,
+    src.queueItemId,
     season,
     episode,
     openPicker,

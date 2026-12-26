@@ -1,9 +1,10 @@
 import { createHtml5Bridge } from "@/lib/player/html5";
 import { createMpvBridge, probeMpv, type MpvRect } from "@/lib/player/mpv";
 import { createExternalMpvBridge, type ExternalMpvOptions } from "@/lib/player/external-mpv";
+import type { MpvDiskCache } from "@/lib/player/disk-cache";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import type { MonitorInfo } from "@/lib/monitors";
-import { isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
+import { usesAndroidMpv, isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
 
 export const SYNC_DRIFT_TOLERANCE_S = 0.6;
 export const SYNC_SUPPRESS_MS = 1400;
@@ -42,12 +43,23 @@ export function embedFlags(
   const linuxShowing = embedOn && isLinuxDesktop() && hasFrame;
   return {
     mpvEmbedWindowsActive,
-    stageBg: mpvEmbedWindowsActive || macShowing || linuxShowing ? "" : "bg-black",
+    stageBg:
+      (engine === "mpv" && usesAndroidMpv()) || mpvEmbedWindowsActive || macShowing || linuxShowing
+        ? ""
+        : "bg-black",
   };
 }
 
-export function formatNames(names: string[]): string {
+/** "Sam", "Sam and Alex", "Sam, Alex and Kai" in the viewer's language. */
+export function formatNames(names: string[], language?: string): string {
   if (names.length === 0) return "";
+  if (language) {
+    try {
+      return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
+    } catch {
+      /* an unknown tag falls back to English */
+    }
+  }
   if (names.length === 1) return names[0];
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
   return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
@@ -59,6 +71,7 @@ export async function pickBridge(
   mpvOpts: {
     anime4k: boolean;
     hdrToSdr: boolean;
+    linuxEmbeddedHdr?: boolean;
     rtxHdr?: boolean;
     rtxVsr?: boolean;
     embed?: boolean;
@@ -66,8 +79,11 @@ export async function pickBridge(
     d3d11Flip?: boolean;
     macEdr?: boolean;
     renderer?: "gpu-next" | "gpu";
+    volumeBoostMax?: number;
     forceYuv420p?: boolean;
     extraOptions?: string;
+    advancedOptions?: string;
+    diskCache?: MpvDiskCache | null;
     separateDisplay?: MonitorInfo | null;
     separateCoverTaskbar?: boolean;
     getEmbedRect?: () => Promise<MpvRect | null> | MpvRect | null;
@@ -75,6 +91,10 @@ export async function pickBridge(
     external?: ExternalMpvOptions | null;
   },
 ): Promise<{ bridge: PlayerBridge; engine: "html5" | "mpv" }> {
+  if (usesAndroidMpv() && want !== "html5") {
+    const { createAndroidMpvBridge } = await import("@/lib/player/android-mpv");
+    return { bridge: createAndroidMpvBridge(mpvOpts), engine: "mpv" };
+  }
   // Set html5 so Harbor does not use any of the embedded-mpv window handling.
   if (mpvOpts.external)
     return { bridge: createExternalMpvBridge(mpvOpts.external), engine: "html5" };

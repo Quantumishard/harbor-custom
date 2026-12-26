@@ -42,7 +42,7 @@ export function DiagnosticsCard({ diag }: { diag: Diagnostics | null }) {
       />
     );
   }
-  const compact = `Harbor ${diag.appVersion} · ${diag.os}${diag.osVersion ? ` ${diag.osVersion}` : ""} · ${diag.viewport} · ${diag.locale}`;
+  const compact = `Harbor ${diag.appVersion} · ${diag.os}${diag.osVersion ? ` ${diag.osVersion}` : ""} · ${diag.locale}`;
   const mpv = diag.mpvProbe;
   const mpvLine = !mpv
     ? t("not probed")
@@ -80,7 +80,7 @@ export function DiagnosticsCard({ diag }: { diag: Diagnostics | null }) {
           <dl className="m-0 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-5 gap-y-2 text-[15.5px] leading-[22px]">
             <Pair k={t("App")} v={diag.appVersion} />
             <Pair k={t("OS")} v={`${diag.os} ${diag.osVersion}`} />
-            <Pair k={t("Viewport")} v={diag.viewport} />
+            <Pair k={t("WebView")} v={diag.webview} />
             <Pair k={t("Locale")} v={diag.locale} />
             <Pair k={t("Player")} v={diag.flags.playerEngine} />
             <Pair k="libmpv" v={mpvLine} />
@@ -97,12 +97,6 @@ export function DiagnosticsCard({ diag }: { diag: Diagnostics | null }) {
             <Pair k={t("IPTV lists")} v={String(diag.flags.iptvCount)} />
             <Pair k={t("Recent errors")} v={String(diag.recentErrors.length)} />
           </dl>
-          <details className="mt-5 border-t border-edge-soft pt-4">
-            <summary className="cursor-pointer text-[15px] font-medium text-ink">
-              {t("Browser details")}
-            </summary>
-            <p className="mt-3 break-words text-[13px] leading-5 text-ink-muted">{diag.ua}</p>
-          </details>
           {diag.recentErrors.length > 0 && (
             <details className="mt-5 border-t border-edge-soft pt-4">
               <summary className="cursor-pointer text-[15px] font-medium text-ink">

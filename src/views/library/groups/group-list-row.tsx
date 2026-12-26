@@ -94,7 +94,7 @@ export function GroupListRow({
           </div>
         </>
       ) : (
-        <Row title={list.name} onViewAll={onExpand}>
+        <Row title={list.name} scrollKey={`library:list:${list.id}`} onViewAll={onExpand}>
           {page.items.slice(0, 20).map((meta) => (
             <PickCard key={`${meta.type}:${meta.id}`} meta={meta} />
           ))}

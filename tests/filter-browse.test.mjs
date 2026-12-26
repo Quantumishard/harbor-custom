@@ -50,6 +50,7 @@ test("See all uses the last complete page, including after horizontal scrolling"
   };
   let grid, effect, cursor, slots;
   const mocks = {
+    "./filter-key": { filterKey: (f) => f.iso },
     react: {
       useRef: (value) => (slots[cursor++] ??= { current: value }),
       useState: (value) => {

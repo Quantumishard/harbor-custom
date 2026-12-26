@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/views/profile/profile-bits";
 import { ListHeart } from "@/views/profile/list-heart";
@@ -17,6 +18,7 @@ export function SharedListHero({
   signedIn: boolean;
   onOpenProfile?: (handle: string) => void;
 }) {
+  const t = useT();
   const openMaker = onOpenProfile ? () => onOpenProfile(summary.handle) : undefined;
   const count = list.items.length;
   return (
@@ -38,13 +40,13 @@ export function SharedListHero({
 
       <div className="flex flex-col items-center gap-3">
         <h1 className="font-display text-[36px] leading-[1.04] text-ink sm:text-[46px]">
-          {list.name || "Untitled list"}
+          {list.name || t("Untitled list")}
         </h1>
         {list.description && (
           <p className="max-w-2xl text-[14px] leading-relaxed text-ink-muted">{list.description}</p>
         )}
         <span className="text-[13px] tabular-nums text-ink-subtle">
-          {count} {count === 1 ? "title" : "titles"}
+          {count === 1 ? t("{n} title", { n: count }) : t("{n} titles", { n: count })}
         </span>
       </div>
 
@@ -64,7 +66,7 @@ export function SharedListHero({
             onClick={openMaker}
             className="group inline-flex h-8 items-center gap-1 rounded-full bg-surface px-3.5 text-[12.5px] font-semibold text-ink ring-1 ring-edge transition-colors hover:bg-raised"
           >
-            View all
+            {t("View all")}
             <ChevronRight
               size={15}
               strokeWidth={2.2}

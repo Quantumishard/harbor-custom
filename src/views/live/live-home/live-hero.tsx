@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { usePageVisible } from "@/lib/visibility";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
 import { RotateCcw, Tv } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
@@ -25,6 +26,7 @@ export function LiveHero({
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const ref = useRef<HTMLElement>(null);
   const key = items.map((i) => i.channel.id).join("|");
   const resetRef = useRef(key);
   if (resetRef.current !== key) {
@@ -39,12 +41,14 @@ export function LiveHero({
     ? hydrated?.background || active.current?.iconUrl || active.channel.logo || null
     : null;
 
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   useEffect(() => {
-    if (paused || playing || items.length < 2 || !pageVisible) return;
-    const t = window.setInterval(() => setIdx((i) => (i + 1) % items.length), 9000);
+    if (paused || playing || items.length < 2 || !pageInSight) return;
+    const t = window.setInterval(() => {
+      if (!keysAreIn(ref.current)) setIdx((i) => (i + 1) % items.length);
+    }, 9000);
     return () => window.clearInterval(t);
-  }, [paused, playing, items.length, pageVisible]);
+  }, [paused, playing, items.length, pageInSight]);
 
   useEffect(() => {
     setPlaying(false);
@@ -62,6 +66,7 @@ export function LiveHero({
 
   return (
     <section
+      ref={ref}
       onClick={() => onPlay(channel)}
       className="group relative h-[420px] min-w-0 flex-1 cursor-pointer overflow-hidden rounded-lg bg-canvas"
       style={{ isolation: "isolate" }}
@@ -134,7 +139,7 @@ export function LiveHero({
                 setIdx(i);
               }}
               aria-label={t("Spotlight {n}", { n: i + 1 })}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`relative h-1.5 rounded-full transition-all duration-300 before:absolute before:-inset-x-1 before:-inset-y-2.5 ${
                 i === activeIdx ? "w-8 bg-ink" : "w-4 bg-ink-muted/60 hover:bg-ink-muted"
               }`}
             />

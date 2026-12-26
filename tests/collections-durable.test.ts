@@ -10,8 +10,10 @@ import {
 import {
   addToCollection,
   createCollection,
+  discardUntouchedCollection,
   hydrateCollectionsFromDurable,
   readCollections,
+  renameCollection,
   resetCollectionsSessionCache,
 } from "../src/lib/collections.ts";
 
@@ -59,6 +61,21 @@ test("a collection kept in memory during a full localStorage survives reopening"
 
   assert.equal(readCollections()[0]?.name, "Survives the restart");
   assert.equal(JSON.parse(reopened.get(COLLECTIONS)!)[0].name, "Survives the restart");
+});
+
+test("closing the editor drops a new collection nobody changed, and nothing else", async () => {
+  installStorage();
+  resetCollectionsSessionCache();
+  const untouched = createCollection("Untitled collection")!;
+  const renamed = createCollection("Untitled collection")!;
+  await waitForMirror();
+  renameCollection(renamed, "Rainy days");
+  discardUntouchedCollection(untouched);
+  discardUntouchedCollection(renamed);
+  assert.deepEqual(
+    readCollections().map((c) => c.name),
+    ["Rainy days"],
+  );
 });
 
 test("an immediate close after creating and renaming a collection keeps the name", () => {

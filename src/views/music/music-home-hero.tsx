@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
-  Library,
   ListMusic,
   Pause,
   Play,
@@ -22,11 +21,11 @@ import { MusicNowPlayingMark } from "@/components/music/music-now-playing-mark";
 import { useMusicSourcePicker } from "@/components/music/music-source-picker";
 import { nowPlayingMatches } from "@/lib/music/now-playing-key";
 import { useMusicNowPlaying } from "@/lib/music/use-now-playing";
-import { MusicServiceLogo } from "@/components/music/music-service-logo";
 import { MusicHomeHeroSkeleton } from "@/components/music/music-skeletons";
 import { useT } from "@/lib/i18n";
 import type { MusicCatalogItem, MusicCatalogRow, MusicTrack } from "@/lib/music/types";
 import "./music-home.css";
+import { usePageInSight } from "@/lib/page-in-sight";
 
 export function MusicHomeHero({
   rows,
@@ -34,9 +33,7 @@ export function MusicHomeHero({
   loading,
   active = true,
   onOpen,
-  onLibrary,
   onConnect,
-  onYouTube,
   onPlaylists,
   onTastes,
 }: {
@@ -45,9 +42,7 @@ export function MusicHomeHero({
   loading: boolean;
   active?: boolean;
   onOpen: (item: MusicCatalogItem, siblings: MusicCatalogItem[]) => void;
-  onLibrary: () => void;
   onConnect: (id?: string) => void;
-  onYouTube: () => void;
   onPlaylists: () => void;
   onTastes: () => void;
 }) {
@@ -64,7 +59,7 @@ export function MusicHomeHero({
   const [heroFocus, setHeroFocus] = useState(false);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [pageVisible, setPageVisible] = useState(!document.hidden);
+  const pageInSight = usePageInSight();
   const local = rows.filter((row) => row.source === "local").flatMap((row) => row.items);
   const charts = rows.filter(
     (row) => row.source !== "local" && classifyHomeRow(row, []) === "charts",
@@ -117,18 +112,13 @@ export function MusicHomeHero({
       threshold: 0.2,
     });
     observer.observe(el);
-    const visibility = () => setPageVisible(!document.hidden);
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", visibility);
-    };
+    return () => observer.disconnect();
   }, []);
   useEffect(() => {
     if (
       !active ||
       !visible ||
-      !pageVisible ||
+      !pageInSight ||
       reduce ||
       paused ||
       hovering ||
@@ -141,7 +131,7 @@ export function MusicHomeHero({
       8000,
     );
     return () => clearTimeout(timer);
-  }, [active, visible, pageVisible, reduce, paused, hovering, focused, candidates, selected]);
+  }, [active, visible, pageInSight, reduce, paused, hovering, focused, candidates, selected]);
   const artwork = feature?.artwork;
   const backdrops = useHeroLayers(artwork);
   const title = feature?.title;
@@ -160,6 +150,7 @@ export function MusicHomeHero({
       }}
     >
       <section
+        data-music-has-feature={feature ? "" : undefined}
         className="music-home-feature"
         onPointerEnter={() => setHeroHover(true)}
         onPointerLeave={() => setHeroHover(false)}
@@ -252,7 +243,7 @@ export function MusicHomeHero({
         </div>
         <MusicHeroMedia
           item={feature}
-          hovering={active && pageVisible && visible && (heroHover || heroFocus)}
+          hovering={active && pageInSight && visible && (heroHover || heroFocus)}
           onMenu={feature ? itemMenu.openFor(feature, selected) : undefined}
         />
         {feature?.kind === "track" && (
@@ -335,26 +326,6 @@ export function MusicHomeHero({
           {t(imported ? "music.home.manageFolders" : "music.home.addFolder")}
         </button>
       </section>
-      <nav className="music-home-services" aria-label={t("music.hero.startCta")}>
-        <button type="button" onClick={onLibrary}>
-          <Library size={17} />
-          {t("music.library")}
-        </button>
-        <button type="button" onClick={() => onConnect("spotify")}>
-          <MusicServiceLogo source="spotify" />
-          Spotify
-          <ArrowUpRight size={14} />
-        </button>
-        <button type="button" onClick={onYouTube}>
-          <MusicServiceLogo source="youtube_music" />
-          YouTube Music
-          <ArrowUpRight size={14} />
-        </button>
-        <button type="button" onClick={() => onConnect()}>
-          <Plus size={19} />
-          {t("music.hero.startCta")}
-        </button>
-      </nav>
       {itemMenu.menu}
     </div>
   );

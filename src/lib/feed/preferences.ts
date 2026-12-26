@@ -1,4 +1,5 @@
 import type { MetaType } from "@/lib/cinemeta";
+import { durableSetItem } from "@/lib/durable-store";
 
 const STORAGE_KEY = "harbor.feed-prefs.v2";
 const LEGACY_KEY = "harbor.feed-prefs.v1";
@@ -58,7 +59,7 @@ function load(): Stored {
 function persist() {
   if (!cache) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+    durableSetItem(STORAGE_KEY, JSON.stringify(cache));
   } catch {}
   listeners.forEach((l) => l());
 }

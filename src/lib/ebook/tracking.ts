@@ -1,6 +1,8 @@
 import { anilistRequest } from "@/lib/anilist/client";
+import { activeProfileId } from "@/lib/active-profile-id";
 import { getSession } from "@/lib/anilist/session";
 import type { MediaListStatus } from "@/lib/anilist/types";
+import { setItemOrThrow } from "@/lib/storage-recovery";
 import type { EBook, RawEBook } from "./api";
 import { mapEBook } from "./api";
 
@@ -10,6 +12,9 @@ export type EBookTracking = {
   progress: number;
   progressVolumes: number;
   sync: "local" | "pending" | "synced";
+  /** Who made a change that waits, and for which AniList account if they were signed in. */
+  by?: string;
+  account?: number;
 };
 
 export type EBookListGroup = {
@@ -68,7 +73,7 @@ function all(): Record<string, EBookTracking> {
 }
 
 function persist(id: string, value: EBookTracking): EBookTracking {
-  localStorage.setItem(KEY, JSON.stringify({ ...all(), [id]: value }));
+  setItemOrThrow(KEY, JSON.stringify({ ...all(), [id]: value }));
   window.dispatchEvent(new CustomEvent("harbor:ebook-tracking", { detail: id }));
   return value;
 }
@@ -92,8 +97,14 @@ export async function saveEBookTracking(
 ): Promise<EBookTracking> {
   const next = { ...getEBookTracking(ebook.id), ...patch };
   if (!ebook.anilistId) return persist(ebook.id, { ...next, sync: "local" });
-  if (!getSession()) return persist(ebook.id, { ...next, sync: "pending" });
-  persist(ebook.id, { ...next, sync: "pending" });
+  const waiting: EBookTracking = {
+    ...next,
+    sync: "pending",
+    by: activeProfileId(),
+    account: getSession()?.userId,
+  };
+  if (!getSession()) return persist(ebook.id, waiting);
+  persist(ebook.id, waiting);
   const data = await anilistRequest<{ SaveMediaListEntry: Omit<EBookTracking, "sync"> }>(SAVE, {
     mediaId: ebook.anilistId,
     status: next.status,
@@ -104,9 +115,13 @@ export async function saveEBookTracking(
 }
 
 export async function flushPendingEBookTracking(): Promise<void> {
-  if (!getSession()) return;
+  const profile = activeProfileId();
+  const account = getSession()?.userId;
+  if (!account) return;
   for (const [id, tracking] of Object.entries(all())) {
     if (tracking.sync !== "pending" || !id.startsWith("anilist:")) continue;
+    if ((tracking.by ?? profile) !== profile || (tracking.account ?? account) !== account) continue;
+    if (activeProfileId() !== profile || getSession()?.userId !== account) return;
     const anilistId = Number(id.slice(8));
     if (!anilistId) continue;
     try {
@@ -153,11 +168,11 @@ export async function fetchEBookListCollection(userId: number): Promise<EBookLis
             progressVolumes: entry.progressVolumes,
             sync: "synced",
           };
-          tracked[ebook.id] = tracking;
+          if (tracked[ebook.id]?.sync !== "pending") tracked[ebook.id] = tracking;
           return { ebook, tracking };
         }),
     }))
     .filter((group) => group.entries.length > 0);
-  localStorage.setItem(KEY, JSON.stringify(tracked));
+  setItemOrThrow(KEY, JSON.stringify(tracked));
   return groups;
 }

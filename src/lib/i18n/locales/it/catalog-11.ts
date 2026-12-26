@@ -138,7 +138,6 @@ const catalog11: Record<string, string> = {
   "Getting around the TV": "Come navigare sulla TV",
   "Go to host": "Vai all'host",
   "Got one a friend shared? Drop it in.": "Ne hai uno condiviso da un amico? Inseriscilo qui.",
-  HOME: "HOME",
   "Harbor couldn't reach MyAnimeList or AniList. Check your connection and try again.":
     "Harbor non riesce a raggiungere MyAnimeList o AniList. Controlla la connessione e riprova.",
   "Harbor couldn't reach the catalog servers. Check your connection and try again.":
@@ -344,12 +343,10 @@ const catalog11: Record<string, string> = {
   "Uses the directdl endpoint, which skips queueing for anything already cached.":
     "Usa l'endpoint directdl, che evita la coda per tutto ciò che è già nella cache.",
   "Uses up to 150 MB": "Utilizza fino a 150 MB",
-  VS: "VS",
   "Verified Harbor Staff": "Membro verificato dello staff di Harbor",
   Versions: "Versioni",
   "Versions ({count})": "Versioni ({count})",
   "View {title}": "Visualizza {title}",
-  Viewport: "Area visibile",
   "Voice search": "Ricerca vocale",
   "Wait {seconds}s": "Attendi {seconds} s",
   "Waiting for": "In attesa di",

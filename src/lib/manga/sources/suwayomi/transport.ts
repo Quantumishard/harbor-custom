@@ -1,3 +1,4 @@
+import { adultContentHidden } from "@/lib/addons-store/adult-filter";
 import type { MangaSummary } from "@/lib/manga/types";
 import {
   makeClient,
@@ -81,11 +82,42 @@ export async function loadSources(client: SuwayomiClient, t: Transport): Promise
     (transport) => (transport === "rest" ? restSources(client) : gqlSources(client)),
     t,
   );
-  if (list.length) {
-    sourceCache.set(client.server.base, new Map(list.map((s) => [s.id, s])));
-    for (const s of list) registerSuwayomiSourceBase(s.id, client.server.base);
-  }
+  if (list.length) sourceCache.set(client.server.base, new Map(list.map((s) => [s.id, s])));
+  for (const s of list) registerSuwayomiSourceBase(s.id, client.server.base);
   return list;
+}
+
+export function visibleSuwayomiSources(sources: SuwayomiSource[]): SuwayomiSource[] {
+  return adultContentHidden() ? sources.filter((source) => !source.isNsfw) : sources;
+}
+
+export async function suwayomiSourceFilter(
+  client: SuwayomiClient,
+  sourceIds: string[],
+): Promise<(id: string) => boolean> {
+  if (!adultContentHidden()) return () => true;
+  const cached = sourceCache.get(client.server.base);
+  if (sourceIds.some((id) => id && id !== "0" && !cached?.has(id))) {
+    try {
+      await loadSources(client, await pickTransport(client));
+    } catch {
+      // Only sources verified by a previous successful listing may still run.
+    }
+  }
+  const sources = sourceCache.get(client.server.base);
+  return (id) => {
+    const source = sources?.get(id);
+    // Older saved references have no source ID. Suwayomi reserves 0 for local files.
+    return !id || (source ? !source.isNsfw : id === "0");
+  };
+}
+
+export async function suwayomiSourceHidden(
+  client: SuwayomiClient,
+  sourceId: string,
+): Promise<boolean> {
+  const allowed = await suwayomiSourceFilter(client, [sourceId]);
+  return !allowed(sourceId);
 }
 
 export async function sourceLang(

@@ -95,6 +95,16 @@ for (const [index, url] of urls.entries()) {
   });
 }
 
+test("a resumed source keeps the file hash and size subtitle addons match on", () => {
+  configure();
+  const src = source();
+  src.streamRef = { ...src.streamRef, videoHash: "8e245d9679d31e12", videoSize: 652_174_912 };
+  assert.equal(history.recordActualPlayback(recorded(src)), true);
+  const saved = history.readLastActualPlayback()?.src.streamRef;
+  assert.equal(saved?.videoHash, "8e245d9679d31e12");
+  assert.equal(saved?.videoSize, 652_174_912);
+});
+
 test("an ordinary-looking HTTP URL is not evidence of public provenance", () => {
   configure();
   const src = source("https://media.example/movies/a-film.mp4");

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { setItemWithRecovery, freeStorageSpace } from "@/lib/storage-recovery";
+import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { randomUuid } from "@/lib/uuid";
 import { persistableAddonOrigin, persistableVideos, type Meta } from "@/lib/cinemeta";
 
@@ -93,6 +93,8 @@ export type ListStore = {
   ) => MembershipResult;
   removeListMembership: (request: RemoveMembershipRequest) => MembershipResult;
   readLists: () => CustomList[];
+  /** Replaces the lists stored under a key with ones from the account. */
+  replaceStored: (key: string, lists: unknown[]) => boolean;
   reorderLists: (orderedIds: string[]) => void;
   reorderListItems: (listId: string, orderedIds: string[]) => void;
   subscribeLists: (fn: () => void) => () => void;
@@ -222,20 +224,19 @@ export function createListStore(storageKey: string): ListStore {
   function write(lists: CustomList[]): void {
     const key = activeKey();
     const payload = JSON.stringify(lists);
-    const ok = setItemWithRecovery(key, payload);
-    if (!ok) {
-      freeStorageSpace();
-      const retry = setItemWithRecovery(key, payload);
-      if (!retry) {
-        memoryFallback = lists;
-        console.warn("[custom-lists] localStorage exhausted, holding lists in memory only");
-      } else {
-        memoryFallback = null;
-      }
-    } else {
+    if (setItemWithRecovery(key, payload)) {
       memoryFallback = null;
+    } else {
+      memoryFallback = lists;
+      console.warn("[custom-lists] localStorage exhausted, holding lists in memory only");
     }
     for (const s of subs) s();
+  }
+
+  function replaceStored(key: string, lists: unknown[]): boolean {
+    if (memoryFallback || !setItemWithRecovery(key, JSON.stringify(lists))) return false;
+    for (const s of subs) s();
+    return true;
   }
 
   function readLists(): CustomList[] {
@@ -554,6 +555,7 @@ export function createListStore(storageKey: string): ListStore {
     moveBetweenLists,
     setListMembership,
     removeListMembership,
+    replaceStored,
     readLists,
     reorderLists,
     reorderListItems,

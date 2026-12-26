@@ -1,0 +1,84 @@
+/* Rendering costs that every platform can avoid without changing how a page looks. */
+
+[data-bp-gradient-layers][data-gradient-ready] [data-css-gradient],
+[data-bp-gradient-layers]:not([data-gradient-ready]) > [data-css-stack] {
+  visibility: hidden;
+}
+
+/* Isolate layout work in the moving track and hero without clipping
+   the focus ring or the shadow outside a card. */
+[data-bp-rail-row],
+[data-bp-home-hero] {
+  contain: layout style;
+}
+
+[data-bp-ambient] {
+  contain: strict;
+}
+
+/* Recalculating the entire hero on every new burst can take longer
+   than one frame. Only its drifting images need a play-state change. */
+[data-bp-ambient][data-bp-paused] [data-bp-drift],
+[data-bp-mosaic][data-bp-mosaic-paused] * {
+  animation-play-state: paused !important;
+}
+
+[data-row-preparing] .harbor-poster > .harbor-shimmer {
+  display: none;
+}
+
+.harbor-row-track > [data-row-placeholder] {
+  height: var(--row-poster-height);
+  margin-bottom: var(--row-placeholder-space);
+  border-radius: var(--row-placeholder-radius);
+  background: var(--color-elevated);
+  opacity: 0.4;
+}
+
+/* Match RowSkeletonCard without mounting a second element in every empty column. */
+.harbor-row-track[data-row-shape="rank"] > [data-row-placeholder] {
+  height: calc(var(--row-cell-width) * 246 / 228);
+  opacity: 0.3;
+}
+
+.harbor-row-track[data-row-shape="tile"] > [data-row-placeholder] {
+  height: calc(var(--row-cell-width) * 4 / 5);
+  border-radius: var(--radius-2xl, 1rem);
+  opacity: 0.3;
+}
+
+.harbor-row-track[data-row-shape="service"] > [data-row-placeholder] {
+  height: 5rem;
+  border-radius: var(--radius-xl, 0.75rem);
+}
+
+.harbor-row-track[data-row-shape="cta"] > [data-row-placeholder] {
+  height: 108px;
+  border-radius: 14px;
+}
+
+/* The placeholders in each group pulse in sync. Animate their parent
+   once instead of compositing a separate layer for every line. */
+[data-calendar-placeholders] .animate-pulse,
+.games-loading-posters .games-skeleton,
+.games-loading-active .games-skeleton,
+.games-showcase-loading .games-skeleton {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-calendar-placeholders] {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+  }
+  .games-loading-posters,
+  .games-loading-active,
+  .games-showcase-loading .games-showcase-content,
+  .games-showcase-loading .games-showcase-footer {
+    animation: games-skeleton-breathe 2s ease-in-out infinite !important;
+  }
+}
+
+.harbor-search-body {
+  will-change: scroll-position;
+  contain: layout style paint;
+}

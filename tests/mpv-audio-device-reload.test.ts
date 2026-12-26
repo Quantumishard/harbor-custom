@@ -90,13 +90,9 @@ test("Windows validates the effective selected output before first media load", 
 test("missing-device fallback does not alter healthy audio reload paths", () => {
   assert.match(mpvRs, /!devices\.is_empty\(\)/);
   assert.match(mpvRs, /devices\.iter\(\)\.any\(\|device\| device\.name == selected\)/);
-  assert.doesNotMatch(
-    mpvRs.slice(
-      mpvRs.indexOf("fn fallback_missing_audio_device("),
-      mpvRs.indexOf("fn mpv_header_field("),
-    ),
-    /ao-reload|["']pause["']|["']seek["']/,
-  );
+  const fallback = mpvRs.match(/fn fallback_missing_audio_device\([\s\S]*?\n\}/)?.[0];
+  assert.ok(fallback);
+  assert.doesNotMatch(fallback, /ao-reload|["']pause["']|["']seek["']/);
   assert.match(schedule, /if \(!isWindowsDesktop\(\)\) return;/);
 });
 

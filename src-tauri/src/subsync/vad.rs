@@ -6,9 +6,6 @@ use crate::transcode::locate_ffmpeg;
 
 #[path = "vad_dsp.rs"]
 mod dsp;
-#[cfg(feature = "silero-vad")]
-#[path = "vad_silero.rs"]
-mod silero;
 
 pub const SR: u32 = 16000;
 pub const HOP: usize = 160;
@@ -75,8 +72,8 @@ impl Default for VadConfig {
 }
 
 pub enum Backend {
+    #[allow(dead_code)]
     Heuristic,
-    #[cfg(feature = "silero-vad")]
     Silero,
 }
 
@@ -131,8 +128,7 @@ pub(super) fn speech_report_pcm(
             let (p, g) = dsp::heuristic_probs(pcm, cfg);
             (p, HOP as f32 * 1000.0 / SR as f32, g)
         }
-        #[cfg(feature = "silero-vad")]
-        Backend::Silero => (silero::probs(pcm)?, WIN as f32 * 1000.0 / SR as f32, 0.0),
+        Backend::Silero => (super::vad_silero::probs(pcm), WIN as f32 * 1000.0 / SR as f32, 0.0),
     };
     let speech_frac = if probs.is_empty() {
         0.0
@@ -170,7 +166,7 @@ fn user_agent(headers: &HashMap<String, String>) -> Option<String> {
         .map(|(_, v)| v.clone())
 }
 
-async fn decode_pcm(
+pub(super) async fn decode_pcm(
     url: &str,
     headers: &HashMap<String, String>,
     start_sec: f32,
@@ -219,7 +215,7 @@ async fn decode_pcm(
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000 | 0x0000_4000);
 
-    let output = tokio::time::timeout(Duration::from_secs(HARD_TIMEOUT_SECS), cmd.output())
+    let output = tokio::time::timeout(Duration::from_secs(HARD_TIMEOUT_SECS), crate::child_pipe::output(&mut cmd))
         .await
         .map_err(|_| "ffmpeg-timeout".to_string())?
         .map_err(|error| format!("run ffmpeg: {}", error))?;

@@ -21,8 +21,15 @@ export function emaVel(previous: number, sample: number, alpha = 0.3): number {
   return alpha * sample + (1 - alpha) * previous;
 }
 
-export function readingDir(dx: number, _rtl: boolean): TurnDir {
-  return dx < 0 ? "next" : "prev";
+export function readingDir(dx: number, rtl: boolean): TurnDir {
+  return (rtl ? dx > 0 : dx < 0) ? "next" : "prev";
+}
+
+/** Same physical tap zones as the desktop single/double-page reader. */
+export function tapTurnDirection(fraction: number, rtl: boolean): TurnDir | null {
+  if (fraction < 0.35) return rtl ? "next" : "prev";
+  if (fraction > 0.65) return rtl ? "prev" : "next";
+  return null;
 }
 
 export function clampZoom(z: number): number {

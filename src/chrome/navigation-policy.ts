@@ -34,6 +34,40 @@ export const PRIMARY_NAV_IDS = new Set([
   "vod",
 ]);
 
+export const PHONE_BAR_IDS = ["home", "manga", "ebook", "music"];
+
+/** The phone bar's sections, and the ones behind More. `order` comes from the More menu's Reorder. */
+export function splitPhoneNavigation<T extends { item: { id: string } }>(
+  entries: T[],
+  order: string[],
+): { bar: T[]; more: T[] } {
+  const byId = new Map(entries.map((entry) => [entry.item.id, entry]));
+  const named = [...new Set(order.length ? order : PHONE_BAR_IDS)];
+  const first = named.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+  const rest = entries.filter((entry) => !named.includes(entry.item.id));
+  if (!order.length) return { bar: first, more: rest };
+  const all = first.concat(rest);
+  return { bar: all.slice(0, PHONE_BAR_IDS.length), more: all.slice(PHONE_BAR_IDS.length) };
+}
+
+/** Moves one visible section a step. Sections that are switched off keep their saved place. */
+export function movePhoneSection(
+  shown: string[],
+  order: string[],
+  id: string,
+  by: 1 | -1,
+): string[] {
+  const from = shown.indexOf(id);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= shown.length) return order;
+  const next = [...shown];
+  [next[from], next[to]] = [next[to], next[from]];
+  const visible = new Set(shown);
+  const queue = [...next];
+  const saved = order.map((entry) => (visible.has(entry) ? queue.shift()! : entry));
+  return [...new Set(saved.concat(queue))];
+}
+
 export function customizeNavigation<T extends NavigationItem>(
   items: T[],
   config: NavigationCustomization,

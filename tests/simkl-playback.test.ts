@@ -37,7 +37,7 @@ class StubSimklApiError extends Error {
 }
 
 function playback(
-  sessions: unknown[],
+  sessions: unknown,
   existing?: { ms: number; t: number },
   options: { storage?: Map<string, string> } = {},
 ) {
@@ -46,6 +46,7 @@ function playback(
   let failure: Error | null = null;
   let session = {};
   let onRequest: (() => void) | null = null;
+  let loadProgress: () => Promise<unknown> = async () => ({ completedSeries: [] });
   const storage = options.storage ?? new Map<string, string>();
   const storageApi = {
     getItem: (key: string) => storage.get(key) ?? null,
@@ -58,6 +59,7 @@ function playback(
   };
   const source = readFileSync(new URL("../src/lib/simkl/playback.ts", import.meta.url), "utf8");
   const mocks: Record<string, unknown> = {
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "./session": { getSession: () => session },
     "./ids": idsModule,
     "./client": {
@@ -75,7 +77,7 @@ function playback(
       saveResumeBatch: (entries: unknown[]) => writes.push(entries),
     },
     "./list-status": {
-      loadSimklProgress: async () => ({ completedSeries: [] }),
+      loadSimklProgress: () => loadProgress(),
     },
   };
   const module = { exports: {} };
@@ -107,8 +109,241 @@ function playback(
     setOnRequest: (fn: (() => void) | null) => {
       onRequest = fn;
     },
+    setProgress: (fn: () => Promise<unknown>) => {
+      loadProgress = fn;
+    },
   };
 }
+
+const now = () => new Date().toISOString();
+const row = (episode = 1, paused = now(), progress = 45) => ({
+  progress,
+  paused_at: paused,
+  show: { title: "Show", ids: { imdb: "tt1234567", tmdb: 1234 } },
+  episode: { season: 1, number: episode },
+});
+const anchor = (episode: number, when = now()) => ({
+  _id: "tmdb:tv:1234",
+  type: "series",
+  name: "Show",
+  external: "simkl",
+  removed: false,
+  temp: false,
+  _ctime: when,
+  _mtime: when,
+  state: { season: 1, episode, lastWatched: when, timeOffset: 0, duration: 0 },
+});
+
+test("progress failures preserve cached snapshot and never backfill", async () => {
+  const h = playback([row()], undefined, { storage: new Map() });
+  h.setSession({ username: "account", accessToken: "a" });
+  const cached = (await h.api.fetchSimklPlaybackItems()).items;
+  h.writes.length = 0;
+  const before = new Map(h.storage);
+  h.setProgress(async () => {
+    throw new Error("history failed");
+  });
+  await assert.rejects(() => h.api.fetchSimklPlaybackItems(true), /history failed/);
+  assert.deepEqual(await h.api.fetchSimklPlaybackItems(), { items: cached, fresh: false });
+  assert.deepEqual(h.storage, before);
+  assert.deepEqual(h.writes, []);
+});
+
+test("playback 404 still loads and caches history anchors", async () => {
+  const h = playback([], undefined, { storage: new Map() });
+  h.setSession({ username: "account", accessToken: "a" });
+  h.failRequests(new h.StubSimklApiError(404));
+  h.setProgress(async () => ({
+    statuses: new Map([["tmdb:tv:1234", "watching"]]),
+    completedSeries: [anchor(3)],
+  }));
+  const result = await h.api.fetchSimklPlaybackItems();
+  assert.equal(result.fresh, true);
+  assert.equal(result.items[0].upNext, true);
+  assert.deepEqual(h.api.readCachedSimklPlaybackItems(), result.items);
+});
+
+test("malformed playback falls back without replacing cache", async () => {
+  const storage = new Map<string, string>();
+  const seed = playback([row()], undefined, { storage });
+  seed.setSession({ username: "account", accessToken: "a" });
+  const cached = (await seed.api.fetchSimklPlaybackItems()).items;
+  const before = new Map(storage);
+  const h = playback({ invalid: true }, undefined, { storage });
+  h.setSession({ username: "account", accessToken: "a" });
+  assert.deepEqual(await h.api.fetchSimklPlaybackItems(), { items: cached, fresh: false });
+  await assert.rejects(() => h.api.fetchSimklPlaybackItems(true), /not a list/);
+  assert.deepEqual(storage, before);
+  assert.deepEqual(h.writes, []);
+});
+
+test("switching accounts while history loads rejects without writes", async () => {
+  const h = playback([row()], undefined, { storage: new Map() });
+  h.setSession({ username: "account-a", accessToken: "a" });
+  let release!: (value: unknown) => void;
+  let started!: () => void;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  h.setProgress(() => {
+    started();
+    return pending;
+  });
+  const result = h.api.fetchSimklPlaybackItems();
+  await ready;
+  h.setSession({ username: "account-b", accessToken: "b" });
+  release({ completedSeries: [] });
+  await assert.rejects(result, /SIMKL session changed/);
+  assert.deepEqual(h.writes, []);
+  assert.equal(h.storage.size, 0);
+});
+
+test("refreshed sessions for the same username retain ownership", async () => {
+  const h = playback([row()], undefined, { storage: new Map() });
+  h.setSession({ username: "Account", accessToken: "old" });
+  h.setOnRequest(() => h.setSession({ username: "account", accessToken: "new" }));
+  assert.equal((await h.api.fetchSimklPlaybackItems()).fresh, true);
+  assert.equal(h.writes.length, 1);
+});
+
+test("an account switch takes precedence over a rejected history request", async () => {
+  const h = playback([row()], undefined, { storage: new Map() });
+  h.setSession({ username: "account-a", accessToken: "a" });
+  h.setProgress(async () => {
+    h.setSession({ username: "account-b", accessToken: "b" });
+    throw new Error("offline");
+  });
+  await assert.rejects(() => h.api.fetchSimklPlaybackItems(), /SIMKL session changed/);
+  assert.deepEqual(h.writes, []);
+  assert.equal(h.storage.size, 0);
+});
+
+test("hold and dropped rows are not backfilled, including completed movies", async () => {
+  const h = playback([row(), { progress: 100, movie: { ids: { imdb: "tt9999999" } } }]);
+  h.setProgress(async () => ({
+    statuses: new Map([
+      ["tmdb:tv:1234", "hold"],
+      ["tt9999999", "dropped"],
+    ]),
+    completedSeries: [],
+  }));
+  assert.deepEqual((await h.api.fetchSimklPlaybackItems()).items, []);
+  assert.deepEqual(h.writes, []);
+});
+
+test("same and later watched episodes supersede stale pauses but not newer rewatches", async () => {
+  const pause = "2026-09-29T10:00:00Z";
+  const newer = "2026-09-29T11:00:00Z";
+  for (const watchedEpisode of [2, 3]) {
+    for (const [paused, expected] of [
+      [pause, 0],
+      [newer, 1],
+    ] as const) {
+      const h = playback([row(2, paused)]);
+      h.setProgress(async () => ({
+        watchedAt: new Map([
+          ["tmdb:tv:1234", new Map([[`1:${watchedEpisode}`, Date.parse(pause)]])],
+        ]),
+        completedSeries: [],
+      }));
+      assert.equal((await h.api.fetchSimklPlaybackItems()).items.length, expected);
+      assert.equal(h.writes.length, expected);
+    }
+  }
+});
+
+test("earlier playback does not suppress a newer anchor, matching playback does", async () => {
+  for (const [episode, expected] of [
+    [2, 2],
+    [3, 1],
+    [4, 1],
+  ] as const) {
+    const h = playback([row(episode)]);
+    h.setProgress(async () => ({
+      statuses: new Map([["tmdb:tv:1234", "watching"]]),
+      completedSeries: [anchor(3)],
+    }));
+    const items = (await h.api.fetchSimklPlaybackItems()).items;
+    assert.equal(items.length, expected);
+    assert.equal(items.filter((item) => item.upNext).length, expected - 1);
+  }
+});
+
+test("missing playback timestamps and earlier completed anchors cannot drop a pause", async () => {
+  const h = playback([
+    {
+      progress: 45,
+      paused_at: "2026-09-29T10:00:00Z",
+      show: { title: "Show", ids: { imdb: "tt1234567", tmdb: 1234 } },
+      episode: { season: 1, number: 4 },
+    },
+  ]);
+  h.setProgress(async () => ({
+    statuses: new Map([["tmdb:tv:1234", "completed"]]),
+    completedSeries: [anchor(3, "2026-09-29T11:00:00Z")],
+  }));
+  const items = (await h.api.fetchSimklPlaybackItems()).items;
+  assert.equal(items.length, 1, "a later pause supersedes the earlier completed anchor");
+  assert.equal(items[0].upNext, undefined);
+  assert.equal(items[0].state?.episode, 4);
+  assert.equal(h.writes.length, 1, "the surviving pause keeps its resume backfill");
+
+  const unknownRank = playback([
+    {
+      progress: 45,
+      paused_at: "2026-09-29T10:00:00Z",
+      show: { title: "Show", ids: { imdb: "tt1234567", tmdb: 1234 } },
+    },
+  ]);
+  unknownRank.setProgress(async () => ({
+    statuses: new Map([["tmdb:tv:1234", "completed"]]),
+    completedSeries: [anchor(3, "2026-09-29T11:00:00Z")],
+  }));
+  const unranked = (await unknownRank.api.fetchSimklPlaybackItems()).items;
+  assert.ok(
+    unranked.some(
+      (item) => item.type === "series" && !item.upNext && item.state?.episode === undefined,
+    ),
+    "a pause without episode coordinates is kept when rank is incomparable",
+  );
+
+  const missing = playback([
+    {
+      progress: 45,
+      show: { title: "Show", ids: { imdb: "tt1234567", tmdb: 1234 } },
+      episode: { season: 1, number: 3 },
+    },
+  ]);
+  missing.setProgress(async () => ({
+    watchedAt: new Map([["tmdb:tv:1234", new Map([["1:3", Date.parse("2026-09-29T10:00:00Z")]])]]),
+    completedSeries: [],
+  }));
+  assert.equal((await missing.api.fetchSimklPlaybackItems()).items.length, 1);
+});
+
+test("completed series anchors supersede stale playback while completed movies remain", async () => {
+  const when = now();
+  const h = playback([
+    row(2, when, 100),
+    { progress: 100, paused_at: when, movie: { ids: { imdb: "tt9999999" } } },
+  ]);
+  h.setProgress(async () => ({
+    statuses: new Map([
+      ["tt1234567", "completed"],
+      ["tmdb:tv:1234", "completed"],
+      ["tt9999999", "completed"],
+    ]),
+    completedSeries: [anchor(2, when)],
+  }));
+  const items = (await h.api.fetchSimklPlaybackItems()).items;
+  assert.equal(items.length, 2);
+  assert.ok(items.some((item) => item.upNext));
+  assert.ok(items.some((item) => item.type === "movie"));
+  assert.equal(h.writes.length, 1);
+});
 
 test("Simkl paused episodes retain timestamp, episode identity and resume progress", async () => {
   // Simkl's response example uses episode.episode; its item guide uses number.
@@ -199,7 +434,7 @@ test("Simkl prefers paused_at while retaining legacy watched_at compatibility", 
   );
 });
 
-test("Simkl still excludes unstarted and finished sessions", async () => {
+test("Simkl excludes only unstarted sessions; completed items stay as evidence", async () => {
   const h = playback(
     [0, 45, 99, 100].map((progress, index) => ({
       progress,
@@ -210,9 +445,56 @@ test("Simkl still excludes unstarted and finished sessions", async () => {
   const items = (await h.api.fetchSimklPlaybackItems()).items;
   assert.deepEqual(
     items.map((item) => item._id),
-    ["tt1234561"],
+    ["tt1234561", "tt1234562", "tt1234563"],
+    "a completed movie is completion evidence, not a display card",
   );
-  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes.length, 3);
+});
+
+test("Simkl keeps a finished series checkpoint as an advancement input", async () => {
+  const storage = new Map<string, string>();
+  const pausedAt = "2026-09-29T10:30:00.000Z";
+  const h = playback(
+    [
+      {
+        progress: 100,
+        paused_at: pausedAt,
+        show: { title: "Finished show", ids: { imdb: "tt1234567" } },
+        episode: { season: 1, episode: 4 },
+      },
+      {
+        progress: 95,
+        paused_at: pausedAt,
+        show: { title: "Nearly finished show", ids: { imdb: "tt7654321" } },
+        episode: { season: 2, episode: 6 },
+      },
+      {
+        progress: 100,
+        paused_at: pausedAt,
+        movie: { title: "Finished movie", ids: { imdb: "tt9999999" } },
+      },
+    ],
+    undefined,
+    { storage },
+  );
+  h.setSession({ username: "acct-a", accessToken: "a" });
+  const items = (await h.api.fetchSimklPlaybackItems()).items;
+  assert.deepEqual(
+    items.filter((item) => item.type === "series").map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "finished series stay for advancement",
+  );
+  assert.ok(
+    items.some((item) => item.type === "movie" && item._id === "tt9999999"),
+    "a finished movie stays as completion evidence",
+  );
+  const cached = h.api.readCachedSimklPlaybackItems();
+  assert.deepEqual(
+    cached.filter((item) => item.type === "series").map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "the offline cache must keep the same advancement inputs",
+  );
+  assert.ok(cached.some((item) => item.type === "movie" && item._id === "tt9999999"));
 });
 
 test("Simkl keeps the anime-native id and entry-relative coords for a mal-only node", async () => {

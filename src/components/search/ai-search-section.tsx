@@ -78,7 +78,7 @@ export function AiSearchSection({
           </span>
           <span className="flex items-center gap-1.5 text-[12.5px] text-ink-subtle">
             <kbd className="rounded-md border border-edge-soft bg-canvas/60 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-              Enter
+              {t("Enter")}
             </kbd>
             {t("to search now")}
           </span>

@@ -1,8 +1,11 @@
+import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import { recentFailures } from "../src/lib/recent-failures.ts";
+import * as tmdbSeason from "../src/lib/providers/tmdb/tmdb-season.ts";
 
 function load(file, dependencies, globals = {}) {
   const module = { exports: {} };
@@ -19,6 +22,7 @@ function load(file, dependencies, globals = {}) {
     setTimeout,
     clearTimeout,
     require(name) {
+      if (name === "./addons-store/adult-filter") return adultFilter;
       assert.ok(name in dependencies, `Unexpected import ${name}`);
       return dependencies[name];
     },
@@ -41,6 +45,7 @@ function fixture({ only = true, addons = [], results = {}, order = [] } = {}) {
     "cinemeta.ts",
     {
       "./metadata-policy": policy,
+      "./providers/tmdb/tmdb-imdb-resolve": { rememberTmdbImdbPair: () => {} },
       "./addon-configuration-key": { persistableAddonOrigin: () => undefined },
       "@/lib/cinemeta-cache": { withMetaCache: async (_type, _id, work) => (await work()).value },
       "@/lib/addon-configuration-key": { addonConfigurationKey: () => undefined },
@@ -92,6 +97,7 @@ function fixture({ only = true, addons = [], results = {}, order = [] } = {}) {
       "./addon-store": { filterEnabled: (items) => items, loadInstalled: () => addons },
       "./auth": { readActiveStremioAuthKey: () => null },
       "./cache": { lruSet: (cache, key, value) => cache.set(key, value) },
+      "./recent-failures": { recentFailures },
     },
     { localStorage: storage },
   );
@@ -181,6 +187,8 @@ test("addon-only mode allows a configured TMDB key but blocks an empty one", asy
     "@/lib/metadata-policy": { addonOnlyMetadata: () => true },
     "@/lib/safe-fetch": { safeFetch: unexpected },
     "@/lib/request-scheduler": { createRequestScheduler: () => ({ schedule: unexpected }) },
+    "./refused-key": { noteTmdbAnswer() {} },
+    "./tmdb-season": tmdbSeason,
     "./tmdb-catalog-cache": {
       createCatalogCache: () => ({ get: unexpected }),
       isCatalogPath: unexpected,
@@ -190,6 +198,12 @@ test("addon-only mode allows a configured TMDB key but blocks an empty one", asy
   });
   assert.equal(await client.get("", "movie/123"), null);
 });
+
+const texts = async (entries) => entries.map((entry) => entry.text);
+const untranslated = {
+  "@/lib/providers/tmdb/tmdb-title-fallback": { shouldUseEnglishTitle: () => false },
+  "@/lib/metadata-ai-translation": { aiTranslateTitles: texts, aiTranslateOverviews: texts },
+};
 
 test("search distinguishes addon-only mode from an actual TMDB outage with a saved key", async () => {
   let only = true;
@@ -214,7 +228,9 @@ test("search distinguishes addon-only mode from an actual TMDB outage with a sav
     "@/lib/iptv/rtl": {},
     "@/lib/settings/load": { loadStoredSettings: () => ({ translateTitles: false }) },
     "@/lib/safe-fetch": {},
+    "@/lib/html-text": {},
     "@/lib/anilist/browse": {},
+    ...untranslated,
   });
   const disabled = await search.searchAll("saved-key", "Batman");
   assert.equal(requests, 0);
@@ -260,7 +276,9 @@ test("translated TMDB search starts both language lookups before either can fini
     "@/lib/iptv/rtl": {},
     "@/lib/settings/load": { loadStoredSettings: () => ({ translateTitles: true }) },
     "@/lib/safe-fetch": {},
+    "@/lib/html-text": {},
     "@/lib/anilist/browse": {},
+    ...untranslated,
   });
   const pending = search.searchAll("fixture", "Batman");
   assert.deepEqual(requests, [
@@ -298,6 +316,8 @@ test("a cancelled queued TMDB search does not send a request or cancel a repeat 
             }),
         }),
       },
+      "./refused-key": { noteTmdbAnswer() {} },
+      "./tmdb-season": tmdbSeason,
       "./tmdb-catalog-cache": { createCatalogCache: () => ({}) },
       "@/lib/cache": {},
       "@/lib/media-cache": {},
@@ -329,6 +349,37 @@ const completeMeta = (name) => ({
 const metaAddon = (id, resources = ["meta"]) => ({
   manifest: { id, name: id, resources },
   transportUrl: `https://${id}.test/manifest.json`,
+});
+
+test("metadata ranking derives keys once per installed configuration and follows edits", () => {
+  let calls = 0;
+  const { orderedMetadataAddons, metadataAddonKey } = load("metadata-addons.ts", {
+    "./addon-configuration-key": {
+      addonConfigurationKey: (url) => {
+        calls++;
+        return url.startsWith("https://") ? url : undefined;
+      },
+    },
+    "./addons-store/reorder": {
+      applyOrderToItems: (items) => [...items],
+      loadDisplayOrder: () => [],
+    },
+  });
+  const first = metaAddon("one");
+  const second = metaAddon("two");
+  second.manifest.id = first.manifest.id;
+  const sort = () => orderedMetadataAddons([first, second], [second.transportUrl]);
+  assert.equal(sort()[0], second);
+  assert.equal(sort()[0], second);
+  assert.equal(calls, 2);
+  first.transportUrl = second.transportUrl;
+  assert.equal(sort().length, 1);
+  assert.equal(calls, 3);
+  first.transportUrl = "harbor-plugin://local";
+  assert.equal(metadataAddonKey(first), "one");
+  first.manifest.id = "updated";
+  assert.equal(metadataAddonKey(first), "updated");
+  assert.equal(calls, 4);
 });
 
 test("metadata order ignores non-meta addons and recognizes custom ID namespaces", () => {
@@ -394,6 +445,7 @@ test("addon Top Match follows metadata priority and matches the configured insta
   const { addonsBeforeTmdb, addonTopMatch, prioritizedTopMatch } = load("search-top-match.ts", {
     "./addon-configuration-key": { addonConfigurationKey: key },
     "./metadata-addons": metadata,
+    "./music/search-normalize": {},
     "./search-query": { normalizeSearchQuery: (q) => q.trim().toLowerCase() },
   });
   const first = metaAddon("first"),
@@ -528,6 +580,8 @@ test("a configured TMDB key reaches the network in addon-only mode", async () =>
       "@/lib/request-scheduler": {
         createRequestScheduler: () => ({ schedule: (_key, work) => work() }),
       },
+      "./refused-key": { noteTmdbAnswer() {} },
+      "./tmdb-season": tmdbSeason,
       "./tmdb-catalog-cache": { createCatalogCache: () => ({}), isCatalogPath: () => false },
       "@/lib/cache": { lruSet() {} },
       "@/lib/media-cache": { cachedMedia: (_kind, _key, work) => work() },

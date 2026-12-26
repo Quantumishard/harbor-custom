@@ -1,12 +1,10 @@
 const addons: Record<string, string> = {
-  Discover: "اكتشاف",
   Installed: "مثبّتة",
   Install: "تثبيت",
   Installing: "جارٍ التثبيت",
   "Installing…": "جارٍ التثبيت…",
   Uninstalling: "جارٍ إلغاء التثبيت",
   "Installed locally": "مثبّتة محليًا",
-  Updated: "تم التحديث",
   Update: "تحديث",
   Removed: "تمت الإزالة",
   "Install failed.": "فشل التثبيت.",
@@ -59,7 +57,6 @@ const addons: Record<string, string> = {
   "Where your video comes from": "من أين يأتي الفيديو الخاص بك",
   Catalogs: "الكتالوجات",
   "Posters, ratings, lists": "الملصقات والتقييمات والقوائم",
-  Subtitles: "الترجمات",
   "Captions in your language": "ترجمات بلغتك",
   "Kitsu, MAL, season-aware": "Kitsu وMAL، مدركة للمواسم",
   Torrents: "التورنت",
@@ -153,9 +150,6 @@ const addons: Record<string, string> = {
   "Recommended for you": "موصى به لك",
 
   "Catalogs & metadata": "الكتالوجات والبيانات الوصفية",
-  Streams: "البثوث",
-  Sports: "الرياضة",
-  Tools: "الأدوات",
 
   Documentation: "الوثائق",
   "From stremio-addons.net": "من stremio-addons.net",
@@ -172,7 +166,6 @@ const addons: Record<string, string> = {
   "Back to addons": "العودة إلى الإضافات",
   "This order drives your catalog rows and the default stream order. A stream priority set in Settings overrides it for streams.":
     "يحدّد هذا الترتيب صفوف الكتالوج لديك وترتيب البث الافتراضي. وتتجاوزه أولوية البث المضبوطة في الإعدادات بالنسبة للبثوث.",
-  Backups: "النسخ الاحتياطية",
   "Save order": "حفظ الترتيب",
   "Couldn't load your Stremio collection. Nothing can be reordered safely without it.":
     "تعذّر تحميل مجموعة Stremio الخاصة بك. لا يمكن إعادة ترتيب أي شيء بأمان دونها.",
@@ -234,8 +227,6 @@ const addons: Record<string, string> = {
   "{names} +{n} more": "{names} +{n} أخرى",
   Restore: "استعادة",
 
-  Cancel: "إلغاء",
-  Close: "إغلاق",
   Done: "تم",
   Copied: "تم النسخ",
   "Copy URL": "نسخ الرابط",

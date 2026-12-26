@@ -64,18 +64,21 @@ export function useCategoryFeed(params: {
   hits: CategoryHit[];
   done: boolean;
   loading: boolean;
+  failed: boolean;
+  retry: () => void;
   sentinelRef: React.RefObject<HTMLDivElement | null>;
 } {
   const { tmdbKey, category, active, excludeNames, stripSuffix } = params;
   const [hits, setHits] = useState<CategoryHit[]>([]);
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const pageRef = useRef(0);
   const seenRef = useRef<Set<number>>(new Set());
   const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
-  doneRef.current = done;
+  doneRef.current = done || failed;
   const runRef = useRef(0);
   const nearRef = useRef(false);
   const autoRef = useRef(0);
@@ -89,13 +92,14 @@ export function useCategoryFeed(params: {
     runRef.current += 1;
     setHits([]);
     setDone(!active);
+    setFailed(false);
     setLoading(false);
     pageRef.current = 0;
     seenRef.current = new Set();
     loadingRef.current = false;
     autoRef.current = 0;
     return () => window.clearTimeout(timerRef.current);
-  }, [category, active]);
+  }, [category, active, tmdbKey]);
 
   const pull = useCallback(async () => {
     if (loadingRef.current || doneRef.current) return;
@@ -104,13 +108,16 @@ export function useCategoryFeed(params: {
     setLoading(true);
     const found: CategoryHit[] = [];
     let exhausted = false;
+    let unavailable = false;
     for (let i = 0; i < PAGES_PER_PULL && found.length < MIN_MATCHES_PER_PULL; i++) {
       const next = pageRef.current + 1;
-      const { hits: batch, totalPages } = await tmdbSearchCollections(
-        tmdbKey,
-        FEED_QUERY,
-        next,
-      ).catch(() => ({ hits: [], totalPages: 0 }));
+      const result = await tmdbSearchCollections(tmdbKey, FEED_QUERY, next).catch(() => null);
+      if (runRef.current !== run) return;
+      if (!result) {
+        unavailable = true;
+        break;
+      }
+      const { hits: batch, totalPages } = result;
       pageRef.current = next;
       if (batch.length === 0 || next >= totalPages) {
         exhausted = true;
@@ -123,6 +130,7 @@ export function useCategoryFeed(params: {
             : tmdbCollection(tmdbKey, h.id).catch(() => null),
         ),
       );
+      if (runRef.current !== run) return;
       for (const c of cols) {
         if (!c || seenRef.current.has(c.id)) continue;
         seenRef.current.add(c.id);
@@ -145,6 +153,11 @@ export function useCategoryFeed(params: {
     if (exhausted) setDone(true);
     loadingRef.current = false;
     setLoading(false);
+    if (unavailable) {
+      doneRef.current = true;
+      setFailed(true);
+      return;
+    }
     if (exhausted) return;
     // A pull that matched nothing leaves the page the same height, so the
     // sentinel never crosses a threshold again and the feed would stall. This
@@ -198,5 +211,5 @@ export function useCategoryFeed(params: {
 
   useEffect(() => () => ioRef.current?.disconnect(), []);
 
-  return { hits, done, loading, sentinelRef };
+  return { hits, done, loading, failed, retry: () => setFailed(false), sentinelRef };
 }

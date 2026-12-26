@@ -1,5 +1,14 @@
 import { REMOTE_PROTO, REMOTE_WS_PATH, WEB_PORT } from "@/lib/remote/protocol";
-import { pairedHarbors, readTrustFrame, speaksTrust, trustTokenFor } from "@/lib/lan-trust";
+import {
+  pairedHarbor,
+  pairedHarbors,
+  readTrustFrame,
+  rememberPairing,
+  speaksTrust,
+  trustTokenFor,
+  validChallenge,
+} from "@/lib/lan-trust";
+import { hashToken, playOnProof } from "@/lib/lan-trust-host";
 import { harborIdentity, isTauri, type HarborInstance } from "./play-on-lan";
 
 export type PlayOnPayload = {
@@ -54,7 +63,7 @@ function socketUrl(instance: HarborInstance): string {
 }
 
 type Dispatch = {
-  build: (token: string | null, id: string) => Record<string, unknown>;
+  command: Record<string, unknown>;
   onAck: (frame: Record<string, unknown>) => PlayOnResult | PlayOnConfigResult;
   onLegacy: () => PlayOnResult | PlayOnConfigResult | null;
 };
@@ -70,6 +79,7 @@ function run(instance: HarborInstance, plan: Dispatch): Promise<PlayOnResult | P
     let settled = false;
     let guard = 0;
     let waitingFor = "";
+    let proven = false;
     const finish = (result: PlayOnResult | PlayOnConfigResult) => {
       if (settled) return;
       settled = true;
@@ -92,10 +102,16 @@ function run(instance: HarborInstance, plan: Dispatch): Promise<PlayOnResult | P
     };
     arm(HANDSHAKE_MS, "no-response");
 
-    const dispatch = (token: string | null) => {
+    const dispatch = (id: string, trust: { token?: string; proof?: string } = {}) => {
+      waitingFor = id;
+      socket.send(JSON.stringify({ t: "cmd", id, command: plan.command, ...trust }));
+    };
+    const prove = async (token: string, challenge: string) => {
       const id = nextNonce();
       waitingFor = id;
-      socket.send(JSON.stringify(plan.build(token, id)));
+      const proof = await playOnProof(await hashToken(token), challenge, id, plan.command);
+      proven = true;
+      if (!settled) dispatch(id, { proof });
     };
 
     socket.onerror = () => finish({ ok: false, reason: "unreachable" });
@@ -109,11 +125,16 @@ function run(instance: HarborInstance, plan: Dispatch): Promise<PlayOnResult | P
       if (!frame) return;
       if (frame.t === "ack") {
         if (frame.id !== waitingFor) return;
+        // A Harbor that has been updated since it was paired: from here on it only gets proofs.
+        const peer = proven && frame.ok ? pairedHarbor(instance.id) : null;
+        if (peer && !peer.proofs && !peer.synced) rememberPairing({ ...peer, proofs: true });
         return finish(plan.onAck(frame as unknown as Record<string, unknown>));
       }
       if (waitingFor) return;
       if (!speaksTrust(frame)) {
-        dispatch(null);
+        // Without a pairing to speak of there is no token to leak here.
+        if (pairedHarbor(instance.id)?.proofs) return finish({ ok: false, reason: "untrusted" });
+        dispatch(nextNonce());
         const early = plan.onLegacy();
         if (early) return finish(early);
         arm(ACK_MS, "no-ack");
@@ -121,8 +142,16 @@ function run(instance: HarborInstance, plan: Dispatch): Promise<PlayOnResult | P
       }
       const token = trustTokenFor(instance.id);
       if (!token) return finish({ ok: false, reason: "not-paired" });
-      dispatch(token);
       arm(ACK_MS, "no-ack");
+      if (validChallenge(frame.challenge)) {
+        prove(token, frame.challenge).catch(() => finish({ ok: false, reason: "closed" }));
+        return;
+      }
+      // An older Harbor compares the token itself. One known to take proofs is never sent it:
+      // something else is answering under its name.
+      const peer = pairedHarbor(instance.id);
+      if (peer?.proofs || peer?.synced) return finish({ ok: false, reason: "untrusted" });
+      dispatch(nextNonce(), { token });
     };
   });
 }
@@ -136,11 +165,7 @@ export function sendToInstance(
     return Promise.resolve({ ok: false, reason: "remote-off" });
   }
   return run(instance, {
-    build: (token, id) => {
-      const frame: Record<string, unknown> = { t: "cmd", id, command: { action, ...payload } };
-      if (token) frame.token = token;
-      return frame;
-    },
+    command: { action, ...payload },
     onAck: (frame) =>
       frame.ok ? { ok: true } : { ok: false, reason: String(frame.code || "refused") },
     onLegacy: () => ({ ok: true }),
@@ -163,18 +188,14 @@ export function sendConfigToInstance(
   config: PlayOnConfig,
   self?: { id?: string; name?: string } | null,
 ): Promise<PlayOnConfigResult> {
+  const command: Record<string, unknown> = { action: "setConfig" };
+  if (self?.id) command.fromInstance = self.id;
+  if (self?.name) command.fromName = self.name;
+  if (Object.keys(config.settings).length > 0) command.settings = config.settings;
+  if (Object.keys(config.playerlayout).length > 0) command.playerlayout = config.playerlayout;
+  if (config.theme) command.theme = config.theme;
   return run(instance, {
-    build: (token, id) => {
-      const command: Record<string, unknown> = { action: "setConfig" };
-      if (self?.id) command.fromInstance = self.id;
-      if (self?.name) command.fromName = self.name;
-      if (Object.keys(config.settings).length > 0) command.settings = config.settings;
-      if (Object.keys(config.playerlayout).length > 0) command.playerlayout = config.playerlayout;
-      if (config.theme) command.theme = config.theme;
-      const frame: Record<string, unknown> = { t: "cmd", id, command };
-      if (token) frame.token = token;
-      return frame;
-    },
+    command,
     onAck: (frame) =>
       frame.ok
         ? { ok: true, applied: appliedOf(frame), skipped: skipsOf(frame) }
@@ -212,7 +233,7 @@ async function flushConfig(): Promise<PlayOnConfigReport[]> {
   const config = pendingConfig;
   pendingConfig = null;
   if (!config) return [];
-  const peers = pairedHarbors();
+  const peers = pairedHarbors().filter((peer) => !peer.streamingOnly);
   if (peers.length === 0) return [];
   const self = await selfIdentity();
   const jobs = peers.map(async (peer): Promise<PlayOnConfigReport> => {

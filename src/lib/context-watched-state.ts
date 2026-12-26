@@ -1,3 +1,5 @@
+import { lruSet } from "./cache";
+import { activeScopedProfileId } from "./active-profile-id";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { meta as fetchMeta, type Meta } from "./cinemeta";
 import type { PlayEpisode } from "./view";
@@ -43,6 +45,8 @@ import { isMovieWatchedLocal, movieWatchedVersion, subscribeMovieWatched } from 
 import { isWatchedFlagged } from "./watched-flag";
 import { getEpisodeProgress } from "./episode-progress";
 import { fetchEpisodeList } from "./series-episodes";
+import { useSettings } from "./settings";
+import { isAnimePlayback, watchedThreshold } from "./watched-threshold";
 
 type ProviderState = { provider: string; watched: Set<string> | null };
 export type ContextWatchedInput = {
@@ -456,6 +460,10 @@ export function localWatched(input: ContextWatchedInput, key: string): boolean |
     undefined,
     mappedSeason,
     mappedEpisode,
+    undefined,
+    undefined,
+    undefined,
+    isAnimePlayback({ meta: input.meta, episode: input.episode }),
   ).watched
     ? true
     : undefined;
@@ -469,6 +477,24 @@ function subscribeLocal(listener: () => void) {
     offMovie();
   };
 }
+
+/** What Harbor knows without asking anybody. */
+function localSnapshot(input: ContextWatchedInput): WatchedSnapshot {
+  const { episode, meta } = input;
+  const keys =
+    meta.type === "movie"
+      ? ["movie"]
+      : episode
+        ? [episodeKey(episode.season, episode.episode)]
+        : input.episodeScope
+          ? null
+          : releasedKeys(meta, meta.videos);
+  return { keys, providers: [] };
+}
+
+/** The last answers, so that a menu that is opened again is complete at once. */
+const answered = new Map<string, WatchedSnapshot>();
+const ANSWERED_MAX = 200;
 
 let accountVersion = 0;
 function subscribeAccounts(listener: () => void) {
@@ -493,6 +519,14 @@ function subscribeAccounts(listener: () => void) {
 }
 
 export function useContextWatchedState(input: ContextWatchedInput | null, session?: number) {
+  const { settings } = useSettings();
+  const thresholdRatio = input
+    ? watchedThreshold(
+        settings,
+        isAnimePlayback({ meta: input.meta, episode: input.episode }),
+        85,
+      ) / 100
+    : 0.85;
   const { user, authKey } = useAuth();
   useSyncExternalStore(subscribeLocal, () => `${manualWatchedVersion()}:${movieWatchedVersion()}`);
   const accounts = useSyncExternalStore(subscribeAccounts, () => accountVersion);
@@ -500,9 +534,9 @@ export function useContextWatchedState(input: ContextWatchedInput | null, sessio
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
   const inputRef = useRef(input);
   inputRef.current = input;
-  const key = input
+  const title = input
     ? JSON.stringify([
-        session,
+        activeScopedProfileId(),
         sourceId(input),
         input.meta.type,
         input.imdbId,
@@ -510,12 +544,13 @@ export function useContextWatchedState(input: ContextWatchedInput | null, sessio
         input.episode,
         input.episodeScope,
         input.episodeProjection,
-        revision,
+        thresholdRatio,
         accounts,
         user?._id,
         !!authKey,
       ])
     : "";
+  const key = input ? JSON.stringify([session, revision, title]) : "";
   const [loaded, setLoaded] = useState<{ key: string; snapshot: WatchedSnapshot } | null>(null);
   useEffect(() => {
     const target = inputRef.current;
@@ -523,7 +558,9 @@ export function useContextWatchedState(input: ContextWatchedInput | null, sessio
     let cancelled = false;
     void readContextWatchedSnapshot(target, () => !cancelled).then(
       (snapshot) => {
-        if (!cancelled) setLoaded({ key, snapshot });
+        if (cancelled) return;
+        lruSet(answered, title, snapshot, ANSWERED_MAX);
+        setLoaded({ key, snapshot });
       },
       () => {
         if (!cancelled) setLoaded({ key, snapshot: { keys: null, providers: [] } });
@@ -540,5 +577,21 @@ export function useContextWatchedState(input: ContextWatchedInput | null, sessio
           local: (value) => localWatched(input, value),
         })
       : null;
-  return { summary, loading: !!input && !summary, refresh };
+  const loading = !!input && !summary;
+  const before = loading ? answered.get(title) : undefined;
+  const expected = loading
+    ? summarizeContextWatched({
+        ...(before ?? localSnapshot(input)),
+        local: (value) => localWatched(input, value),
+      })
+    : null;
+  return {
+    summary,
+    loading,
+    /** While the services are asked: their last answer, or else what Harbor itself knows. */
+    expected,
+    /** `expected` is only what Harbor itself knows. */
+    guessed: loading && !before,
+    refresh,
+  };
 }

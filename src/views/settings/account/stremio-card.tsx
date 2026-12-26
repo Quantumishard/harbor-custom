@@ -3,15 +3,15 @@ import { SButton } from "../ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Fingerprint, LogIn, LogOut, UserRound } from "../icons";
 import { AuthModal } from "@/components/auth-modal";
-import { useAuth, readPrimaryStremioSession } from "@/lib/auth";
+import { useAuth, useStremioUser } from "@/lib/auth";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { navOwnsFocus } from "@/lib/keyboard-navigation/geometry";
 import { useT } from "@/lib/i18n";
 
 export function StremioCard() {
   const t = useT();
-  const { user, signOut } = useAuth();
-  const stremioUser = user ?? readPrimaryStremioSession()?.user ?? null;
+  const { signOut } = useAuth();
+  const stremioUser = useStremioUser();
   const [reveal, setReveal] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const signInRef = useRef<HTMLButtonElement>(null);

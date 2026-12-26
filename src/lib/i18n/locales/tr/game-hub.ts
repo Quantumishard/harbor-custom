@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "Proje dosyaları",
-  "games.hub.videoUnavailable": "Oynanış videoları yüklenemedi.",
-  "games.hub.noVideos": "Bu ROM hackleri için henüz video listelenmiyor.",
   "games.media.exploreNote": "Oynadığın dünyalardan filmler ve diziler.",
   "games.hub.search": "ROM hack ara…",
   "games.hub.allOriginals": "Tüm orijinal oyunlar",
@@ -18,9 +16,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Dosyalar kontrol ediliyor…",
   "games.hub.creatorNotes": "Yapımcının talimatları",
   "games.hub.fromLibrary": "Kitaplığınızdaki orijinaller",
-  "games.hub.originalNote": "Hacklerini görmek için bir oyun seçin.",
-  "games.hub.resources": "ROM hack toplulukları",
-  "games.hub.toolkitNote": "Orijinal oyununuz için bir yama indirin.",
   "games.hub.communityMade": "Topluluk tarafından yapıldı",
   "games.hub.title": "ROM hackleri",
   "games.hub.note":
@@ -29,8 +24,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "Topluluğun bu oyundan neler ürettiğini keşfet.",
   "games.hub.how": "ROM hacki nasıl oynanır?",
   "games.hub.stepFind": "Proje sitesini ve gerekli orijinal oyunu bulmak için bir hack aç.",
-  "games.hub.stepPatch":
-    "Orijinal ROM’unu ve BPS veya IPS yamasını seç. Harbor dosyaları denetler ve ayrı bir kopya kaydeder.",
   "games.hub.stepPlay":
     "Kopyayı kitaplığına ekle. Desteklenen sistemleri Harbor’da veya ayarladığın emülatörde oyna.",
   "games.hub.byOriginal": "Orijinal oyuna göre hackler",

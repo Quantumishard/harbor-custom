@@ -174,6 +174,9 @@ async function getJson<T>(apiKey: string, path: string): Promise<T | null> {
   });
 }
 
+/** Paths whose last request got no answer, to tell a null for that from a null for "no such". */
+const unanswered = new Set<string>();
+
 async function fetchJson<T>(apiKey: string, path: string): Promise<T | null> {
   if (addonOnlyMetadata() && !apiKey.trim()) return null;
   const generation = mediaCacheGeneration();
@@ -183,6 +186,7 @@ async function fetchJson<T>(apiKey: string, path: string): Promise<T | null> {
   if (hit && Date.now() - hit.t < RESPONSE_TTL_MS) return hit.v as T;
   const existing = responseInflight.get(key);
   if (existing) return existing as Promise<T | null>;
+  unanswered.add(path);
   const p = (async (): Promise<T | null> => {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       let url: string;
@@ -212,8 +216,10 @@ async function fetchJson<T>(apiKey: string, path: string): Promise<T | null> {
           await new Promise((r) => setTimeout(r, 350));
           continue;
         }
+        if (res.status === 404) unanswered.delete(path);
         if (!res.ok) return null;
         const j = (await res.json()) as { data?: T };
+        unanswered.delete(path);
         const data = (j?.data ?? null) as T | null;
         if (data !== null)
           if (generation === mediaCacheGeneration())
@@ -341,6 +347,11 @@ export type TvdbSeasonInfo = {
   image?: string;
 };
 
+function seasonsPath(apiKey: string, seriesId: number, lang?: string): string {
+  const overviewLang = !apiKey.trim() && lang ? `&overviewLang=${encodeURIComponent(lang)}` : "";
+  return `/series/${seriesId}/extended?short=true${overviewLang}`;
+}
+
 export async function tvdbSeasons(
   apiKey: string,
   seriesId: number,
@@ -349,8 +360,7 @@ export async function tvdbSeasons(
 ): Promise<Map<number, TvdbSeasonInfo>> {
   const map = new Map<number, TvdbSeasonInfo>();
   if (!seriesId) return map;
-  const overviewLang = !apiKey.trim() && lang ? `&overviewLang=${encodeURIComponent(lang)}` : "";
-  const data = await getJson<any>(apiKey, `/series/${seriesId}/extended?short=true${overviewLang}`);
+  const data = await getJson<any>(apiKey, seasonsPath(apiKey, seriesId, lang));
   const seasons = (data?.seasons ?? []) as any[];
   for (const s of seasons) {
     if (s?.type?.type !== typeSlug) continue;
@@ -390,6 +400,9 @@ export async function tvdbSeasons(
 
 export type TvdbSeasonText = { name?: string; overview?: string };
 
+const translationPath = (seasonId: number, lang: string) =>
+  `/seasons/${seasonId}/translations/${lang}`;
+
 export async function tvdbSeasonText(
   apiKey: string,
   seasonId: number,
@@ -398,7 +411,7 @@ export async function tvdbSeasonText(
   if (!seasonId || !lang) return null;
   const data = await getJson<{ name?: unknown; overview?: unknown }>(
     apiKey,
-    `/seasons/${seasonId}/translations/${lang}`,
+    translationPath(seasonId, lang),
   );
   if (!data) return null;
   return {
@@ -426,13 +439,16 @@ export function tvdbBaseSeasonNames(
   return names;
 }
 
+/** `onMissing` is told when a name is absent because TVDB did not answer. */
 export async function tvdbSeasonNames(
   apiKey: string,
   seriesId: number,
   typeSlug: string,
   lang?: string,
+  onMissing?: () => void,
 ): Promise<Map<number, string>> {
   const infos = await tvdbSeasons(apiKey, seriesId, typeSlug, lang);
+  if (infos.size === 0 && unanswered.has(seasonsPath(apiKey, seriesId, lang))) onMissing?.();
   // The proxy does not expose /seasons/*; it already enriches
   // /series/extended with the English season names.
   if (!apiKey.trim()) return tvdbBaseSeasonNames(infos);
@@ -446,6 +462,7 @@ export async function tvdbSeasonNames(
         const info = pending[next++];
         const name = await tvdbSeasonTranslation(apiKey, info.id!, "eng").catch(() => null);
         if (name && isDisplayableName(name)) names.set(info.number, name);
+        else if (!name && unanswered.has(translationPath(info.id!, "eng"))) onMissing?.();
       }
     }),
   );

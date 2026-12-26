@@ -1,4 +1,8 @@
 export default {
+  "player.noAudioDetected":
+    "Audio tidak terdeteksi. Video mungkin tidak bersuara atau menggunakan format audio yang tidak didukung.",
+  "player.mayNotPlay":
+    "Streaming ini mungkin tidak dapat diputar di perangkat ini. Coba streaming lain.",
   "floatingPlayer.playbackSettings": "Pengaturan pemutaran",
   "floatingPlayer.restoreVideo": "Kembali ke Harbor",
   "floatingPlayer.closeVideo": "Hentikan dan tutup",

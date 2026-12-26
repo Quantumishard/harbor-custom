@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "Trang tác giả",
   "games.modHub.filesPending": "Đang tải tệp dự án…",
   "games.modHub.picked": "Lựa chọn của MTS",
+  "common.refresh": "Làm mới",
 };

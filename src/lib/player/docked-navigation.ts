@@ -7,6 +7,23 @@ export function withoutTrailingPlayers(stack: Frame[]): Frame[] {
   return stack.slice(0, end);
 }
 
+/** The pages below a film: neither it nor the page that looked for its source. */
+export function withoutPlayback(stack: Frame[]): Frame[] {
+  let end = stack.length;
+  while (end > 1 && (stack[end - 1].kind === "player" || stack[end - 1].kind === "picker")) end--;
+  return stack.slice(0, end);
+}
+
+/** Whether a film has Harbor's window and keys. One in a window of its own leaves both to the page. */
+export function playsInHarbor(player: PlayerSrc | null): boolean {
+  return !!player && !player.pipDocked;
+}
+
+/** What has another key gets a player of its own. All live channels share one. */
+export function playerKey({ meta }: PlayerSrc): string {
+  return meta.id.startsWith("iptv:") ? "player-live" : `player-${meta.id}`;
+}
+
 /** Channel navigation changes the stream, not the preview's current presentation. */
 export function preservePreviewMode(previous: PlayerSrc, next: PlayerSrc): PlayerSrc {
   if (previous.sportsDocked === undefined && previous.pipDocked === undefined) return next;

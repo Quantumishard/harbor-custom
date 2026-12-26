@@ -1,11 +1,12 @@
 import type { DebridSlug } from "@/lib/streams/types";
 import type { EpisodeHint } from "@/lib/streams/episode-file";
+import type { FileIdentity, SelectionContext } from "@/lib/streams/selection";
 
 export type { DebridSlug };
 
 export type DebridResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: string; status: number; raw?: unknown };
+  | { ok: false; code: string; status: number; raw?: unknown; cause?: string };
 
 export type Account = {
   slug: DebridSlug;
@@ -28,6 +29,8 @@ export type DirectLink = {
   headers?: Record<string, string>;
   notWebReady?: boolean;
   subtitles?: Array<{ url: string; lang?: string; id?: string; trustedSource?: boolean }>;
+  /** The provider's own listing entry for the file this link serves. */
+  fileIdentity?: FileIdentity;
 };
 
 export type DebridFile = {
@@ -70,6 +73,9 @@ export type DebridStore = {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    /** The addon's declared file name, used to find fileIdx's file in this provider's listing. */
+    fileName?: string,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>>;
   queueCache?(magnet: string, signal: AbortSignal): Promise<DebridResult<{ id: string }>>;
   listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>>;

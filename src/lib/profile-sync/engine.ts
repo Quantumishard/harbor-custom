@@ -1,4 +1,4 @@
-import { currentAuthor } from "@/lib/theme-auth";
+import { captureSessionScope, currentAuthor, primaryAccountId } from "@/lib/theme-auth";
 import {
   fetchSyncState,
   isAuthFailure,
@@ -9,8 +9,9 @@ import {
   resultKey,
   syncArm,
 } from "./client";
-import { ACCOUNT_KEY, removeKey } from "./keys";
-import { knownSyncIds, localIdFor } from "./id-map";
+import { clearBases, readBase, saveBase } from "./base-store";
+import { ACCOUNT_KEY, REMOTE_PREFIX, removeKey, removeKeysWithPrefix } from "./keys";
+import { knownSyncIds, localIdFor, syncIdFor } from "./id-map";
 import { clearAllParked, clearParked, park } from "./parked";
 import { MAX_PUSH_BYTES, MAX_WRITES_PER_PUSH, byteLength, sectionLimit } from "./limits";
 import {
@@ -63,13 +64,23 @@ export type PushOutcome =
   | { ok: false; reason: SyncErrorKind };
 
 let rateLimitedUntil = 0;
+/** Sections too long to send, with the value that was, so they are not retried until it changes. */
+const oversized = new Map<string, string>();
+/** Sections the server refused, with the value it refused. Sent again once that changes. */
+const refused = new Map<string, string>();
+/** Record sections sent without their oldest entries, which stay here only. */
+const shortened = new Set<string>();
 
 export function rateLimitRemaining(now: number): number {
   return Math.max(0, rateLimitedUntil - now);
 }
 
 export function syncAccountId(): string {
-  return currentAuthor()?.id ?? "";
+  // Requests carry the active profile's sign-in, so sync waits while another account is active.
+  // Reading the sign-in afresh first keeps this answer true for the request that follows it.
+  captureSessionScope();
+  const active = currentAuthor()?.id ?? "";
+  return active === primaryAccountId() ? active : "";
 }
 
 export function resetSyncState(): void {
@@ -77,6 +88,8 @@ export function resetSyncState(): void {
   clearQueue();
   clearAllParked();
   clearRosterSectionState();
+  clearBases();
+  removeKeysWithPrefix(REMOTE_PREFIX);
   removeKey(ACCOUNT_KEY);
   patchSyncStatus({
     everPulled: false,
@@ -154,10 +167,15 @@ function applyDocs(docs: SyncDoc[], adopting: boolean): Set<string> {
       markHydrated(doc.key);
       continue;
     }
-    const before = adopting && !adapter.merge ? safeRead(adapter.read, profileId) : undefined;
-    const next = adapter.merge ? adapter.merge(adapter.read(profileId), doc.value) : doc.value;
+    const before =
+      adopting && (!adapter.merge || adapter.parkOnAdopt)
+        ? safeRead(adapter.read, profileId)
+        : undefined;
     let outcome: void | boolean;
     try {
+      const next = adapter.merge
+        ? adapter.merge(adapter.read(profileId), doc.value, readBase(doc.key))
+        : doc.value;
       outcome = adapter.write(profileId, next);
     } catch {
       continue;
@@ -175,6 +193,7 @@ function applyDocs(docs: SyncDoc[], adopting: boolean): Set<string> {
     // and will not be re-pushed; a merge section deliberately does not match, so the
     // merged result goes back up on the next flush.
     markSent(doc.key, serialize(doc.value));
+    if (adapter.merge) saveBase(doc.key, doc.value);
     applied.add(doc.key);
   }
   return applied;
@@ -219,13 +238,20 @@ function settleRoster(docs: SyncDoc[]): void {
   if (rosterWired()) enqueueDirty(key);
 }
 
-export async function runPull(signal?: AbortSignal): Promise<PullOutcome> {
+/** The account state the last full pull saw. */
+let seen: { account: string; rev: number } | null = null;
+
+/**
+ * `quick` only asks whether anything is new. A full pull also retries documents that could not be
+ * applied before and serves sections registered since, so it still has to run now and then.
+ */
+export async function runPull(signal?: AbortSignal, quick = false): Promise<PullOutcome> {
+  const account = syncAccountId();
   const arm = syncArm();
   if (arm !== "ok") {
     patchSyncStatus({ armed: false, phase: arm === "signed-out" ? "signed-out" : "no-refresh" });
     return { ok: false, reason: "auth" };
   }
-  const account = syncAccountId();
   if (!account) {
     patchSyncStatus({ armed: false, phase: "signed-out" });
     return { ok: false, reason: "auth" };
@@ -235,17 +261,24 @@ export async function runPull(signal?: AbortSignal): Promise<PullOutcome> {
   patchSyncStatus({
     armed: true,
     rosterWired: rosterWired(),
-    phase: firstPull ? "first-pull" : "pulling",
+    phase: firstPull ? "first-pull" : quick ? "idle" : "pulling",
   });
 
   let state;
   try {
-    state = await fetchSyncState(signal);
+    const since = quick && !firstPull && seen?.account === account ? seen.rev : undefined;
+    state = await fetchSyncState(signal, since);
   } catch (e) {
     const reason = classify(e);
     if (reason === "rate-limited") rateLimitedUntil = Date.now() + RATE_LIMIT_BACKOFF_MS;
     patchSyncStatus({ phase: firstPull ? "first-pull-failed" : "idle", lastError: reason });
     return { ok: false, reason };
+  }
+
+  if (state.unchanged) {
+    markPulledNow();
+    patchSyncStatus({ phase: "idle", lastPullAt: Date.now(), lastError: null });
+    return { ok: true, firstPull };
   }
 
   // AFTER the request, never before it. This used to run at the top of runPull on every
@@ -271,6 +304,7 @@ export async function runPull(signal?: AbortSignal): Promise<PullOutcome> {
   settleRoster(state.docs);
   markHydrationAfterPull(state.docs, applied);
   bindAccount(account);
+  seen = { account, rev: state.rev };
   markPulledNow();
   if (firstPull) setRosterFirstPull(false);
   patchSyncStatus({
@@ -290,6 +324,11 @@ type Prepared = {
   profileId: string;
   bytes?: number;
 };
+
+/** Whether the profile was removed while this was on its way: then nothing of it is kept here. */
+function wasRemoved(entry: Prepared): boolean {
+  return !isAccountSection(entry.section) && !syncIdFor(entry.profileId);
+}
 
 function prepareWrites(): Prepared[] {
   const out: Prepared[] = [];
@@ -338,10 +377,19 @@ function prepareWrites(): Prepared[] {
     }
     const bytes = byteLength(serialized);
     if (bytes > sectionLimit(parsed.section)) {
-      park(key, value, revOf(key));
+      if (!oversized.has(key) && !adapter.parkOnAdopt) park(key, value, revOf(key));
+      oversized.set(key, serialized);
       dropFromQueue(key);
       continue;
     }
+    oversized.delete(key);
+    if (refused.get(key) === serialized) {
+      dropFromQueue(key);
+      continue;
+    }
+    refused.delete(key);
+    if ((value as { partial?: unknown } | null)?.partial === true) shortened.add(key);
+    else shortened.delete(key);
     out.push({
       write: { key, baseRev, value },
       serialized,
@@ -350,6 +398,7 @@ function prepareWrites(): Prepared[] {
       bytes,
     });
   }
+  patchSyncStatus({ tooLarge: oversized.size + shortened.size > 0 });
   return capPush(out);
 }
 
@@ -379,11 +428,11 @@ function onRejected(prepared: Prepared, current: SyncDoc): void {
   if (!adapter) return;
   const key = prepared.write.key;
   const mine = "value" in prepared.write ? prepared.write.value : undefined;
-  const next = adapter.merge
-    ? adapter.merge(adapter.read(prepared.profileId), current.value)
-    : current.value;
   let outcome: void | boolean;
   try {
+    const next = adapter.merge
+      ? adapter.merge(adapter.read(prepared.profileId), current.value, readBase(key))
+      : current.value;
     outcome = adapter.write(prepared.profileId, next);
   } catch {
     dropFromQueue(key);
@@ -397,6 +446,7 @@ function onRejected(prepared: Prepared, current: SyncDoc): void {
   }
   setRev(key, current.rev);
   markSent(key, serialize(current.value));
+  if (adapter.merge) saveBase(key, current.value);
   dropFromQueue(key);
   if (prepared.section === "profiles" || adapter.merge) {
     enqueueDirty(key);
@@ -409,11 +459,14 @@ function onRejected(prepared: Prepared, current: SyncDoc): void {
 }
 
 export async function runPush(): Promise<PushOutcome> {
+  const account = syncAccountId();
   const arm = syncArm();
   if (arm !== "ok") {
     patchSyncStatus({ armed: false, phase: arm === "signed-out" ? "signed-out" : "no-refresh" });
     return { ok: false, reason: "auth" };
   }
+  // What waits belongs to the account that was pulled last, until the pull of another one is through.
+  if (!account || account !== boundAccount()) return { ok: false, reason: "auth" };
   if (Date.now() < rateLimitedUntil) return { ok: false, reason: "rate-limited" };
 
   const prepared = prepareWrites();
@@ -438,8 +491,10 @@ export async function runPush(): Promise<PushOutcome> {
           (entry.bytes ?? 0) > (worst.bytes ?? 0) ? entry : worst,
         );
       if (victim) {
+        if (victim.serialized) refused.set(victim.write.key, victim.serialized);
         const mine = "value" in victim.write ? victim.write.value : undefined;
-        if (mine !== undefined) park(victim.write.key, mine, revOf(victim.write.key));
+        if (mine !== undefined && !wasRemoved(victim))
+          park(victim.write.key, mine, revOf(victim.write.key));
         dropFromQueue(victim.write.key);
         refreshQueueStatus();
       }
@@ -458,10 +513,18 @@ export async function runPush(): Promise<PushOutcome> {
     const entry = byKey.get(resultKey(result)) ?? prepared[index];
     if (!entry) continue;
     const key = entry.write.key;
+    if (wasRemoved(entry)) {
+      dropFromQueue(key);
+      continue;
+    }
     if (result.ok) {
       setRev(key, result.rev);
       if (entry.serialized) markSent(key, entry.serialized);
-      clearParked(key);
+      if ("value" in entry.write && sectionAdapter(entry.section)?.merge) {
+        saveBase(key, entry.write.value);
+      }
+      // The settings a device had before joining stay restorable until they are used or replaced.
+      if (!sectionAdapter(entry.section)?.parkOnAdopt) clearParked(key);
       dropFromQueue(key);
       accepted += 1;
       continue;
@@ -472,4 +535,28 @@ export async function runPush(): Promise<PushOutcome> {
   patchSyncStatus({ phase: "idle", lastPushAt: Date.now(), lastError: null });
   refreshQueueStatus();
   return { ok: true, accepted, rejected };
+}
+
+/** Queues every hydrated section whose local value is no longer the one last sent or received. */
+export function queueChangedSections(): boolean {
+  let changed = false;
+  const check = (section: SectionKey, scope: string) => {
+    const key = docKey(section, scope);
+    if (!isHydrated(key)) return;
+    const adapter = sectionAdapter(section);
+    const profileId = resolveProfileId(scope, section);
+    if (!adapter || profileId == null) return;
+    const value = safeRead(adapter.read, profileId);
+    if (isStructurallyEmpty(value)) return;
+    const serialized = serialize(value);
+    if (matchesSent(key, serialized)) return;
+    if (oversized.get(key) === serialized || refused.get(key) === serialized) return;
+    enqueueDirty(key);
+    changed = true;
+  };
+  for (const section of registeredAccountSections()) check(section, ACCOUNT_SCOPE);
+  for (const scope of knownSyncIds()) {
+    for (const section of registeredProfileSections()) check(section, scope);
+  }
+  return changed;
 }

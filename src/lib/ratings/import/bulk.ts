@@ -1,7 +1,16 @@
 import { t } from "@/lib/i18n";
-import { setRatingsLocalBulk } from "@/lib/ratings/store";
+import { changedRating, inRatingTurn } from "@/lib/ratings/actions";
+import {
+  markRatingsSent,
+  mergeServerRatings,
+  putBackRatings,
+  readRatings,
+  setRatingsLocalBulk,
+  stillUnsent,
+} from "@/lib/ratings/store";
 import { socialPost } from "@/lib/social/client";
-import { upsertRating } from "@/lib/social/ratings-api";
+import { fetchMyRatings, RATING_REQUEST_MS, upsertRating } from "@/lib/social/ratings-api";
+import { captureSessionScope } from "@/lib/theme-auth";
 import type { MyRating, RatingMediaType, RatingTarget } from "@/lib/ratings/types";
 
 export type BulkRatingItem = RatingTarget & { score: number; review?: string };
@@ -27,6 +36,7 @@ type Wire = {
   mediaType: RatingMediaType;
   score: number;
   review?: string;
+  spoiler?: boolean;
   title: string;
   poster?: string;
 };
@@ -81,34 +91,47 @@ function prepare(items: BulkRatingItem[]): { wire: Wire[]; rejected: number } {
   return { wire: [...byKey.values()], rejected };
 }
 
-function toLocal(w: Wire, at: number): MyRating {
-  return { ...w, updatedAt: at };
+function bodyOf(r: MyRating): Wire {
+  const { itemKey, mediaType, score, review, spoiler, title } = r;
+  return { itemKey, mediaType, score, review, spoiler, title, poster: cleanPoster(r.poster) };
 }
 
-async function sendChunk(chunk: Wire[], acc: Acc): Promise<void> {
-  const reply = await socialPost<BulkReply>("/social/ratings/bulk", { items: chunk });
-  const written = Math.max(0, Math.min(chunk.length, Number(reply.written) || 0));
-  const rejects = Array.isArray(reply.failed) ? reply.failed : [];
-  if (rejects.length > 0) console.warn("[ratings-import] server rejected", rejects.slice(0, 5));
-  acc.written += written;
-  acc.failed += chunk.length - written;
+async function sendChunk(chunk: MyRating[], acc: Acc): Promise<void> {
+  const list = stillUnsent(chunk);
+  let written = 0;
+  if (list.length > 0) {
+    const reply = await socialPost<BulkReply>(
+      "/social/ratings/bulk",
+      { items: list.map(bodyOf) },
+      AbortSignal.timeout(RATING_REQUEST_MS),
+    );
+    written = Math.max(0, Math.min(list.length, Number(reply.written) || 0));
+    const rejects = Array.isArray(reply.failed) ? reply.failed : [];
+    if (rejects.length > 0) console.warn("[ratings-import] server rejected", rejects.slice(0, 5));
+    const refused = new Set(rejects.map((r) => r.itemKey));
+    const taken = list.filter((r) => !refused.has(r.itemKey));
+    if (taken.length === written) markRatingsSent(taken);
+  }
+  // What was changed here in the meantime is sent with that change.
+  acc.written += chunk.length - list.length + written;
+  acc.failed += list.length - written;
 }
 
 async function bulkPhase(
-  list: Wire[],
+  list: MyRating[],
   acc: Acc,
   report: () => void,
-  signal?: AbortSignal,
+  stopped: () => boolean,
 ): Promise<{ next: number; fallback: boolean }> {
   let i = 0;
   let size = MAX_CHUNK;
   let tries = 0;
   let dead = 0;
   while (i < list.length) {
-    if (signal?.aborted) return { next: list.length, fallback: false };
+    if (stopped()) return { next: list.length, fallback: false };
     const chunk = list.slice(i, i + size);
     try {
-      await sendChunk(chunk, acc);
+      await inRatingTurn(() => sendChunk(chunk, acc));
       i += chunk.length;
       tries = 0;
       dead = 0;
@@ -148,10 +171,17 @@ async function bulkPhase(
   return { next: list.length, fallback: false };
 }
 
-async function sendOne(w: Wire): Promise<"ok" | "rejected" | "unreachable"> {
-  for (let tries = 0; tries < 3; tries += 1) {
+async function sendOne(
+  r: MyRating,
+  stopped: () => boolean,
+): Promise<"ok" | "rejected" | "unreachable"> {
+  for (let tries = 0; tries < 3 && !stopped(); tries += 1) {
     try {
-      await upsertRating(w);
+      await inRatingTurn(async () => {
+        if (stillUnsent([r]).length === 0) return;
+        await upsertRating(r);
+        markRatingsSent([r]);
+      });
       return "ok";
     } catch (e) {
       const status = statusOf(e);
@@ -167,16 +197,15 @@ async function sendOne(w: Wire): Promise<"ok" | "rejected" | "unreachable"> {
 }
 
 async function singlePhase(
-  list: Wire[],
-  from: number,
+  list: MyRating[],
   acc: Acc,
   report: () => void,
-  signal?: AbortSignal,
+  stopped: () => boolean,
 ): Promise<void> {
   let dead = 0;
-  for (let i = from; i < list.length; i += 1) {
-    if (signal?.aborted) return;
-    const outcome = await sendOne(list[i]);
+  for (let i = 0; i < list.length; i += 1) {
+    if (stopped()) return;
+    const outcome = await sendOne(list[i], stopped);
     if (outcome === "ok") acc.written += 1;
     else acc.failed += 1;
     dead = outcome === "unreachable" ? dead + 1 : 0;
@@ -189,6 +218,56 @@ async function singlePhase(
     }
     if (i < list.length - 1) await sleep(SINGLE_GAP_MS);
   }
+}
+
+/**
+ * Of many ratings at once the account takes all, and leaves out a review it refuses without a word.
+ * So the reviews that are `written` in Harbor go one by one: a refused one stays where it is.
+ */
+async function send(
+  list: MyRating[],
+  written: (r: MyRating) => boolean,
+  acc: Acc,
+  report: () => void,
+  stopped: () => boolean,
+): Promise<void> {
+  const many = list.filter((r) => !written(r));
+  const phase = await bulkPhase(many, acc, report, stopped);
+  if (phase.fallback) {
+    addNote(acc, t("Bulk upload is not live yet, sending one rating per second."));
+    report();
+  }
+  const singles = phase.fallback ? many.slice(phase.next) : [];
+  await singlePhase([...singles, ...list.filter(written)], acc, report, stopped);
+}
+
+/** Brings the ratings of the account and of this PC together. */
+export function matchRatings(): Promise<{ toSend: MyRating[] }> {
+  return inRatingTurn(async () => mergeServerRatings(await fetchMyRatings()));
+}
+
+export function sendRatings(list: MyRating[], stopped: () => boolean): Promise<void> {
+  const acc = { written: 0, failed: 0 };
+  return send(
+    list,
+    (r) => !!r.review,
+    acc,
+    () => {},
+    stopped,
+  );
+}
+
+async function reachAccount(stopped: () => boolean): Promise<boolean> {
+  for (let tries = 0; tries < 3 && !stopped(); tries += 1) {
+    if (tries > 0) await sleep(RETRY_WAIT_MS);
+    try {
+      await matchRatings();
+      return true;
+    } catch {
+      /* A short trouble on the way does not end the import. */
+    }
+  }
+  return false;
 }
 
 export async function importRatingsBulk(
@@ -204,17 +283,29 @@ export async function importRatingsBulk(
     return { written: acc.written, failed: acc.failed };
   }
 
-  const at = Date.now();
-  const persisted = setRatingsLocalBulk(wire.map((w) => toLocal(w, at)));
+  const isCurrent = captureSessionScope();
+  const stopped = () => !!signal?.aborted || !isCurrent();
+  // A list from elsewhere seldom brings reviews: those of the account stay with the new scores.
+  const reached = await reachAccount(stopped);
+  if (stopped()) return { written: acc.written, failed: acc.failed };
+  const before = new Map(readRatings().map((r) => [r.itemKey, r]));
+  const brought = new Set(wire.filter((w) => w.review).map((w) => w.itemKey));
+  const list = wire.map((w) =>
+    changedRating(w, w.score, w.review ? { review: w.review } : undefined, before.get(w.itemKey)),
+  );
+  const persisted = setRatingsLocalBulk(list);
   if (!persisted)
     addNote(acc, t("Local storage is full, these ratings live on your account only."));
   report();
 
-  const phase = await bulkPhase(wire, acc, report, signal);
-  if (phase.fallback) {
-    addNote(acc, t("Bulk upload is not live yet, sending one rating per second."));
+  if (!reached) {
+    acc.failed += list.length;
+    addNote(acc, t("The server stopped responding, the rest stayed on this device."));
     report();
-    await singlePhase(wire, phase.next, acc, report, signal);
+    return { written: acc.written, failed: acc.failed };
   }
+  await send(list, (r) => !!r.review && !brought.has(r.itemKey), acc, report, stopped);
+  // Cancelled: the next start would send the rest.
+  if (signal?.aborted) putBackRatings(stillUnsent(list), before);
   return { written: acc.written, failed: acc.failed };
 }

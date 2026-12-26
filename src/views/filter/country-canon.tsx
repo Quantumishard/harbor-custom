@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { PickCard } from "@/components/pick-card";
-import { Row, usePosterRow } from "@/components/row";
+import { Row, RowSkeletonCard, usePosterRow } from "@/components/row";
 import { useT } from "@/lib/i18n";
 import { canonMeta, MIN_CANON, type CanonTitle } from "@/lib/providers/wikidata-canon";
 import { RailHeading } from "./brand-rails";
@@ -29,15 +29,12 @@ export function CountryCanon({
     <Row
       {...posterRow}
       title={<RailHeading title={t("The canon")} kicker={kicker} />}
-      scrollKey={`country:canon:${mediaType}:${name}`}
+      scrollKey={`filter:country:${mediaType}:${name}:canon`}
     >
       {metas.length > 0
         ? metas.map((meta) => <PickCard key={meta.id} meta={meta} />)
         : Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className={`${posterRow.shape === "landscape" ? "aspect-[16/9]" : "aspect-[2/3]"} animate-pulse rounded-xl bg-elevated/40`}
-            />
+            <RowSkeletonCard key={i} shape={posterRow.shape} />
           ))}
     </Row>
   );

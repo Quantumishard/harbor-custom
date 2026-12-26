@@ -1,35 +1,27 @@
 #Requires -Version 5.1
 <#
-  Harbor beta release, end to end.
+  Build, verify and sign a Harbor Shipyard installer locally, for testing a release before tagging.
 
     pwsh -File scripts/release-beta.ps1                  # build + verify + sign + stage
-    pwsh -File scripts/release-beta.ps1 -Publish         # ... and publish to the beta channel
     pwsh -File scripts/release-beta.ps1 -SkipApp         # reuse the existing harbor.exe
-    pwsh -File scripts/release-beta.ps1 -Channel stable -Publish   # publish to the stable channel
+    pwsh -File scripts/release-beta.ps1 -Channel stable  # stamp the build as stable
 
-  Or through pnpm for a plain run:  pnpm release:beta  /  pnpm release:stable.
-  For -Publish or other switches call the script directly, so no literal "--" can reach
-  PowerShell:  pwsh -File scripts/release-beta.ps1 -Publish
+  Or through pnpm:  pnpm release:beta  /  pnpm release:stable.
+  Nothing is uploaded. A maintainer publishes a release by pushing a v<version> tag, and
+  .github/workflows/tauri-build.yml builds, signs and attaches every platform's files.
 
   If the updater key is protected by a password, set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
   first; without it the signer stops and prompts interactively, which hangs a script.
 
-  The Shipyard installer is staged twice: as Harbor_<version>_x64-installer.exe, the name the
-  release API parses, and as harbor-shipyard-v<version>-<channel>-windows.exe for
-  identification.
+  The Shipyard installer is staged as harbor-shipyard-v<version>-<channel>-windows.exe, the
+  name the release workflow publishes, with its updater signature beside it.
   installer/changelog/<version>-changelog.json must exist with this channel's notes, or the
   script refuses to build the release.
-
-  Mac artifacts are optional. Drop Harbor_<version>_[channel_]macos-apple-silicon-aarch64.dmg
-  and/or Harbor_<version>_[channel_]macos-intel-x64.dmg into the staging folder before
-  -Publish to include them. The matching .app.tar.gz(.sig) uses the same platform name.
 #>
 param(
-  [switch]$Publish,
   [switch]$SkipApp,
   [string]$Channel = 'beta',
-  [string]$StageRoot = 'D:\harbor-release',
-  [string]$NotesFile
+  [string]$StageRoot = 'D:\harbor-release'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -158,10 +150,6 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 $shipyard = 'installer/src-tauri/target/release/harbor-shipyard.exe'
 if (-not (Test-Path -LiteralPath $shipyard)) { Fail "Missing $shipyard" }
 $staged = @{
-  # The release API reads version and platform from this name, so the upload keeps it.
-  "Harbor_${version}_x64-installer.exe"            = $shipyard
-  # The channel-named copy marks the channel the folder was cut for and names the GitHub
-  # asset. publish-release.mjs only uploads the Harbor_<version>_* name.
   "harbor-shipyard-v${version}-${nameChannel}-windows.exe" = $namedShipyard
 }
 foreach ($name in $staged.Keys) {
@@ -194,31 +182,4 @@ foreach ($name in $staged.Keys) {
 Step 'Staging folder'
 Get-ChildItem -LiteralPath $stage | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
 
-if (-not $Publish) {
-  Write-Host "`nBuilt and signed. Nothing was published." -ForegroundColor Yellow
-  Write-Host "To publish:  pwsh -File scripts/release-beta.ps1 -SkipApp -Publish" -ForegroundColor Yellow
-  exit 0
-}
-
-Step "Publish to $Channel"
-$envFile = Join-Path $env:USERPROFILE '.harbor\harbor-themes.env'
-if (-not $env:HARBOR_THEMES_ADMIN_TOKEN) {
-  if (-not (Test-Path -LiteralPath $envFile)) { Fail "No admin token: set HARBOR_THEMES_ADMIN_TOKEN or create $envFile" }
-  foreach ($line in Get-Content -LiteralPath $envFile) {
-    if ($line -match '^\s*([A-Z0-9_]+)\s*=\s*(.*)$') {
-      Set-Item -Path "env:$($Matches[1])" -Value $Matches[2].Trim()
-    }
-  }
-}
-if (-not $env:HARBOR_THEMES_ADMIN_TOKEN) { Fail 'HARBOR_THEMES_ADMIN_TOKEN is empty' }
-
-$publishArgs = @('scripts/publish-release.mjs', '--dir', $stage, '--version', $version, '--channel', $Channel)
-if (-not $NotesFile) {
-  $candidate = Join-Path $stage 'notes.txt'
-  if (Test-Path -LiteralPath $candidate) { $NotesFile = $candidate }
-}
-if ($NotesFile) { $publishArgs += @('--notes-file', $NotesFile) }
-Run 'node' $publishArgs
-
-Step 'Done'
-Write-Host "Harbor $version is live on $Channel." -ForegroundColor Green
+Write-Host "`nBuilt and signed in $stage. Releases are published by pushing a v$version tag; see AGENTS.md." -ForegroundColor Green

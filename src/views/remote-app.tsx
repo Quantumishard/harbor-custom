@@ -769,8 +769,19 @@ function RemoteBody({
 const DISCONNECT_OVERLAY_MS = 1200;
 
 export function RemoteApp() {
+  const client = useRemoteClient();
+  return <RemoteSurface client={client} />;
+}
+
+export function RemoteSurface({
+  client,
+  onLeave,
+}: {
+  client: Pick<ReturnType<typeof useRemoteClient>, "status" | "snapshot" | "sendCommand">;
+  onLeave?: () => void;
+}) {
   const t = useT();
-  const { status, snapshot, sendCommand } = useRemoteClient();
+  const { status, snapshot, sendCommand } = client;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [wasConnected, setWasConnected] = useState(false);
   const [showDisconnected, setShowDisconnected] = useState(false);
@@ -794,8 +805,9 @@ export function RemoteApp() {
 
   const closeSheet = useCallback(() => setSheetOpen(false), []);
   const goHome = useCallback(() => {
-    window.location.assign("/");
-  }, []);
+    if (onLeave) onLeave();
+    else window.location.assign("/");
+  }, [onLeave]);
 
   const onBack = useCallback(() => {
     if (sheetOpen) {

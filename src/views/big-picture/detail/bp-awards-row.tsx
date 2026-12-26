@@ -46,9 +46,7 @@ export function useBpTitleAwards(meta: Meta, imdbId: string | null): BpAwardGrou
   }, [awardsV, isAnime, live, meta.name, meta.releaseInfo]);
 }
 
-// Real award photography at real size, never a trophy glyph beside a number.
-// BpAwardMark carries all eighteen bodies and the laurel is the only place a
-// tint is allowed, because it is the body's own colour and not UI accent.
+// Only the laurel takes the award body's tint. Keep the original art inside.
 export function BpAwardsRow({
   groups,
   onOpen,
@@ -68,6 +66,7 @@ export function BpAwardsRow({
     >
       <h2 className={BP_DETAIL_HEADING}>{t("Awards & Recognition")}</h2>
       <div
+        data-bp-linear
         data-bp-scroll-x
         className="flex items-stretch gap-[clamp(12px,1vw,22px)] overflow-x-auto px-[var(--bp-gutter)] pt-[clamp(18px,2.2vh,34px)] pb-[54px] -mb-[34px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
@@ -87,13 +86,19 @@ export function BpAwardsRow({
             style={{ width: "clamp(150px, 12.5vw, 244px)" }}
           >
             <BpAwardMark type={g.type} size="clamp(56px, 7.2vh, 106px)" />
-            <span className="line-clamp-2 text-[clamp(11.5px,1.55vh,17.5px)] font-semibold leading-tight text-ink">
+            <span
+              data-bp-cell-name
+              className="line-clamp-2 text-[clamp(11.5px,1.55vh,17.5px)] font-semibold leading-tight text-ink"
+            >
               {AWARD_CATALOG[g.type]?.title ?? g.type}
             </span>
-            <span className="text-[clamp(10px,1.3vh,14.5px)] font-medium tabular-nums text-ink-subtle">
+            <span
+              data-bp-cell-sub
+              className="text-[clamp(10px,1.3vh,14.5px)] font-medium tabular-nums text-ink-subtle"
+            >
               {g.wins > 0
-                ? t("{n} wins", { n: g.wins })
-                : t("{n} nominations", { n: g.nominations })}
+                ? t(g.wins === 1 ? "{n} win" : "{n} wins", { n: g.wins })
+                : t(g.nominations === 1 ? "{n} nom" : "{n} nominations", { n: g.nominations })}
             </span>
           </button>
         ))}

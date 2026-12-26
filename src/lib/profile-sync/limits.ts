@@ -2,11 +2,17 @@ import { ACCOUNT_SECTIONS, PROFILE_SECTIONS, type SectionKey } from "./types";
 
 const KB = 1024;
 const DEFAULT_LIMIT = 96 * KB;
+export const RECORD_LIMIT = 160 * KB;
 
 const SECTION_LIMIT: Partial<Record<SectionKey, number>> = {
   settings: 32 * KB,
   theme: 8 * KB,
   playerlayout: 16 * KB,
+  lists: RECORD_LIMIT,
+  collections: RECORD_LIMIT,
+  mangalists: RECORD_LIMIT,
+  mangafav: RECORD_LIMIT,
+  manga: RECORD_LIMIT,
 };
 
 export const MAX_WRITES_PER_PUSH = 16;

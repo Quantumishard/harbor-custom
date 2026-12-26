@@ -64,6 +64,7 @@ function harness(respond: () => Promise<Response>) {
     "./session": sessionMock,
     "@/lib/cw-dismiss": { isCwDismissed: () => false },
     "@/lib/resume": { readResumeEntry: () => undefined, saveResumeMs: () => {} },
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
   });
   return {
     playback,

@@ -115,7 +115,8 @@
   max-height: 74px;
   object-fit: contain;
   object-position: left center;
-  filter: drop-shadow(0 3px 7px rgb(0 0 0 / 20%));
+  --tw-drop-shadow: drop-shadow(0 3px 7px rgb(0 0 0 / 20%));
+  filter: var(--tw-drop-shadow);
 }
 [dir="rtl"] .context-download-logo {
   object-position: right center;

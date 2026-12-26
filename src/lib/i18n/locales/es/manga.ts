@@ -24,7 +24,6 @@ const manga: Record<string, string> = {
   "About this series": "Acerca de esta serie",
   "Add {name}": "Agregar {name}",
   "Add a local folder": "Agregar una carpeta local",
-  "Add a repository": "Agregar un repositorio",
   "Add chapter folders of images, or .cbz / .zip files.":
     "Agrega carpetas de imágenes por capítulo o archivos .cbz / .zip.",
   "Add favorite": "Agregar a favoritos",
@@ -226,7 +225,6 @@ const manga: Record<string, string> = {
   "reads the attribute off the item itself.": "lee el atributo del propio elemento.",
   "reads the text inside the first match.": "lee el texto dentro de la primera coincidencia.",
   "Related series": "Series relacionadas",
-  "Remove all": "Eliminar todo",
   "Remove favorite": "Eliminar de favoritos",
   "Remove from continue reading": "Quitar de Seguir leyendo",
   "Remove repository": "Eliminar repositorio",
@@ -285,7 +283,6 @@ const manga: Record<string, string> = {
   "This only takes a moment the first time.": "La primera vez, esto solo tarda un momento.",
   "This reads pages a browser can already load. It does not, and must not be made to, bypass a login, password, paywall, or any access control.":
     "Esto lee páginas que un navegador ya puede cargar. No elude ni debe modificarse para eludir un inicio de sesión, una contraseña, un muro de pago ni ningún control de acceso.",
-  "This repository lists no plugins.": "Este repositorio no incluye plugins.",
   "This source did not respond": "Esta fuente no respondió",
   "This source returned nothing": "Esta fuente no devolvió nada",
   "This title would not open": "Este título no se pudo abrir",
@@ -322,6 +319,7 @@ const manga: Record<string, string> = {
   "Your sources": "Tus fuentes",
   "Your sources are saved, we just could not load their details. Check your connection and try again.":
     "Tus fuentes están guardadas, pero no pudimos cargar sus detalles. Revisa tu conexión e inténtalo de nuevo.",
+  "This item is no longer available.": "Este elemento ya no está disponible.",
 };
 
 export default manga;

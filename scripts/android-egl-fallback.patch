@@ -1,0 +1,24 @@
+diff --git a/src/opengl/swapchain.c b/src/opengl/swapchain.c
+index 3cc22e8..1a96e05 100644
+--- a/src/opengl/swapchain.c
++++ b/src/opengl/swapchain.c
+@@ -40,6 +40,7 @@ struct priv {
+     struct pl_color_space csp;
+     // last requested EGL colorspace, including failed attempts
+     EGLint colorspace;
++    bool surface_applied;
+ 
+     // vsync fences
+     int swapchain_depth;
+@@ -246,9 +247,10 @@ static void gl_sw_colorspace_hint(pl_swapchain sw, const struct pl_color_space *
+     pl_mutex_lock(&p->lock);
+ 
+     bool recreate = colorspace != p->colorspace;
+-    bool ok = true;
++    bool ok = p->surface_applied;
+     if (recreate) {
+         ok = p->params.recreate_surface(p->params.priv, attribs);
++        p->surface_applied = ok;
+         p->colorspace = colorspace;
+     }
+ 

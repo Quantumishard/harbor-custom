@@ -1,20 +1,10 @@
 const profileFill: Record<string, string> = {
-  General: "Geral",
-  Look: "Aparência",
-  optional: "opcional",
   "Your name and the details shown at the top of your profile.":
     "Seu nome e os detalhes exibidos no topo do seu perfil.",
-  "Your avatar, banner, and how the whole profile is styled.":
-    "Seu avatar, banner e o estilo de todo o perfil.",
-  "Pick what appears on your profile, and the order it shows in.":
-    "Escolha o que aparece no seu perfil e em que ordem.",
-  "Control who can see your friends, activity, and stats.":
-    "Controle quem pode ver seus amigos, atividade e estatísticas.",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Mostre um cartão do Minecraft no seu perfil. Deixe o nome de usuário em branco para ocultá-lo.",
   "Show a Minecraft card with your username":
     "Mostre um cartão do Minecraft com seu nome de usuário",
-  "Showing {name}": "Mostrando {name}",
   "Manage connection": "Gerenciar conexão",
   "Show your Simkl card": "Mostrar seu cartão do Simkl",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
@@ -26,7 +16,6 @@ const profileFill: Record<string, string> = {
   "Link Simkl and everything you watch shows up right here.":
     "Conecte o Simkl e tudo o que você assistir aparecerá aqui.",
   "Could not reach Simkl.": "Não foi possível acessar o Simkl.",
-  "Your rating": "Sua avaliação",
   "Tap the heart on any movie, show, manga, or character to save it here.":
     "Toque no coração de qualquer filme, série, mangá ou personagem para salvá-lo aqui.",
   "Your rating {n}/10": "Sua nota {n}/10",
@@ -43,7 +32,6 @@ const profileFill: Record<string, string> = {
   "Rate this": "Avaliar",
   "Write a review": "Escrever uma crítica",
   "Edit review": "Editar crítica",
-  "Remove rating": "Remover avaliação",
   "Share your thoughts (optional)": "Compartilhe sua opinião (opcional)",
   "Contains spoilers": "Contém spoilers",
   "Save review": "Salvar crítica",
@@ -61,11 +49,8 @@ const profileFill: Record<string, string> = {
     "Não foi possível conectar ao Harbor, verifique sua conexão",
   "Harbor is having trouble, try again in a moment":
     "O Harbor está com problemas, tente novamente em um momento",
-  Ratings: "Avaliações",
   "Move or hide your cards": "Mova ou oculte seus cartões",
   "Watch time": "Tempo assistido",
-  Showcase: "Vitrine",
-  Lists: "Listas",
   "Hero stats": "Estatísticas do perfil",
   "Choose which stats show in the row at the top of your profile":
     "Escolha quais estatísticas aparecem na linha no topo do seu perfil",
@@ -80,19 +65,13 @@ const profileFill: Record<string, string> = {
   "Rate movies, shows, anime, and manga to build your ratings":
     "Avalie filmes, séries, animes e mangás para montar suas avaliações",
   avg: "média",
-  rating: "avaliação",
-  ratings: "avaliações",
   "{name}'s ratings": "Avaliações de {name}",
   "No ratings yet": "Nenhuma avaliação ainda",
   "Show spoiler": "Mostrar spoiler",
   "Add friends to see them here.": "Adicione amigos para vê-los aqui.",
   "No friends to show yet": "Nenhum amigo para mostrar ainda",
   "Online now": "Online agora",
-  Offline: "Offline",
   "Show {count} more": "Mostrar mais {count}",
-  member: "membro",
-  members: "membros",
-  Owner: "Proprietário",
   "Remove {alias}": "Remover {alias}",
   "Could not join.": "Não foi possível entrar.",
   "Could not leave.": "Não foi possível sair.",
@@ -102,14 +81,11 @@ const profileFill: Record<string, string> = {
   "Change group photo": "Alterar foto do grupo",
   "Add group photo": "Adicionar foto do grupo",
   "This group could not be loaded.": "Não foi possível carregar este grupo.",
-  Members: "Membros",
   "Invite member": "Convidar membro",
   "Delete this group for everyone?": "Excluir este grupo para todos?",
-  Keep: "Manter",
   "Delete group": "Excluir grupo",
   "Leave group": "Sair do grupo",
   "Join group": "Entrar no grupo",
-  Groups: "Grupos",
   "Loading groups": "Carregando grupos",
   "Could not load your groups.": "Não foi possível carregar seus grupos.",
   "Create a group to watch and share together.":
@@ -117,8 +93,6 @@ const profileFill: Record<string, string> = {
   "Could not add member.": "Não foi possível adicionar o membro.",
   "Search by handle or name to add people to this group.":
     "Pesquise por nome de usuário ou nome para adicionar pessoas a este grupo.",
-  Member: "Membro",
-  Added: "Adicionado",
   "Unlike list": "Descurtir lista",
   "Like list": "Curtir lista",
   "Harbor list": "Lista do Harbor",
@@ -134,14 +108,12 @@ const profileFill: Record<string, string> = {
   "Create lists in your library to feature them here":
     "Crie listas na sua biblioteca para destacá-las aqui",
   "{selected}/{max} selected": "{selected}/{max} selecionadas",
-  "Recent activity": "Atividade recente",
   "This user has chosen to keep activity private":
     "Este usuário optou por manter a atividade privada",
   "No recent activity yet": "Ainda não há atividade recente",
   "Save to my lists": "Salvar nas minhas listas",
   "List full": "Lista cheia",
   "Link and social": "Link e redes sociais",
-  Embed: "Incorporar",
   "Copied for Discord": "Copiado para o Discord",
   "Copy for Discord": "Copiar para o Discord",
   "Shown badges": "Emblemas exibidos",
@@ -169,15 +141,10 @@ const profileFill: Record<string, string> = {
   "Searching...": "Pesquisando...",
   "No one found by that name.": "Ninguém encontrado com esse nome.",
   "Open {alias} profile": "Abrir perfil de {alias}",
-  You: "Você",
-  Requested: "Solicitado",
-  Badges: "Emblemas",
   "No badges earned yet": "Nenhum emblema conquistado ainda",
   "Sign in to leave a comment": "Faça login para deixar um comentário",
   "Leave a comment. No links.": "Deixe um comentário. Sem links.",
   "{count} left": "{count} restantes",
-  Posting: "Publicando",
-  Post: "Publicar",
   "Say something first": "Escreva algo primeiro",
   "Links are not allowed in comments": "Links não são permitidos nos comentários",
   "That looks like spam, try rephrasing": "Isso parece spam, tente reformular",
@@ -196,12 +163,9 @@ const profileFill: Record<string, string> = {
   "Change photo": "Alterar foto",
   "Add photo": "Adicionar foto",
   "Late-night sci-fi crew": "Galera da ficção científica da madrugada",
-  Description: "Descrição",
   "What this group is about (optional)": "Sobre o que é este grupo (opcional)",
-  Creating: "Criando",
   "Your links": "Seus links",
   "No links added yet.": "Nenhum link adicionado ainda.",
-  Socials: "Redes sociais",
   "Add your social links": "Adicione seus links sociais",
   "Copy {label} handle": "Copiar identificador de {label}",
   "What's on your mind?": "No que você está pensando?",
@@ -211,7 +175,6 @@ const profileFill: Record<string, string> = {
   "No status": "Sem status",
   "Add status": "Adicionar status",
   "Open @{handle} profile": "Abrir perfil de @{handle}",
-  Online: "Online",
   "Preview unavailable. Click to open profile.":
     "Pré-visualização indisponível. Clique para abrir o perfil.",
   "My lists": "Minhas listas",
@@ -224,8 +187,6 @@ const profileFill: Record<string, string> = {
   "Add background": "Adicionar plano de fundo",
   "In a watch party": "Em uma sessão do Assistir Juntos",
   "{count} aboard": "{count} a bordo",
-  something: "algo",
-  Share: "Compartilhar",
   "Share profile": "Compartilhar perfil",
   "Profile link": "Link do perfil",
   "{name} on Harbor": "{name} no Harbor",
@@ -255,8 +216,6 @@ const profileFill: Record<string, string> = {
   "{alias} keeps this private": "{alias} mantém isto privado",
   "This member has hidden their showcase, activity and friends from public view.":
     "Este membro ocultou sua vitrine, atividade e amigos da visualização pública.",
-  Finished: "Concluído",
-  Rated: "Avaliado",
   "not in your library": "não está na sua biblioteca",
   "1 friend in common": "1 amigo em comum",
   "{count} friends in common": "{count} amigos em comum",
@@ -304,23 +263,16 @@ const profileFill: Record<string, string> = {
     "Verifique a ortografia ou tente uma pesquisa mais curta.",
   "Something went wrong on the way there.": "Algo deu errado no caminho.",
   "An API key is needed": "É necessária uma chave de API",
-  Favourites: "Favoritos",
   "Add favourite games": "Adicionar jogos favoritos",
   "Add favourite books": "Adicionar livros favoritos",
   "Add favourite artists": "Adicionar artistas favoritos",
-  Games: "Jogos",
-  Books: "Livros",
   "Show your favourite games, books and music on your profile":
     "Mostre seus jogos, livros e música favoritos no seu perfil",
-  "On Letterboxd": "No Letterboxd",
   "Open Letterboxd profile": "Abrir perfil do Letterboxd",
-  "Connect Letterboxd": "Conectar Letterboxd",
   "No Letterboxd lists shared yet": "Ainda não há listas do Letterboxd compartilhadas",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "Conecte o Letterboxd e os filmes e as listas que você mantém lá aparecerão aqui.",
   "Show your Letterboxd card": "Mostrar seu cartão do Letterboxd",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "Desativado por padrão. Mostra seu nome, listas e contagem de filmes do Letterboxd no perfil para quem o visitar. Gerencie a conexão em Configurações, Letterboxd.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "Desativado por padrão. Mostra seu nome, listas e contagem de filmes do Letterboxd no perfil. Só você pode vê-los. Gerencie a conexão em Configurações, Letterboxd.",
 };
 
 export default profileFill;

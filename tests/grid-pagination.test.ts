@@ -244,7 +244,11 @@ for (const path of [
     );
     const calls: ts.CallExpression[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isCallExpression(node) && node.expression.getText(source) === "openGrid")
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.getText(source) === "openGrid" &&
+        node.arguments[0].getText(source).includes("row.fetcher")
+      )
         calls.push(node);
       ts.forEachChild(node, visit);
     };

@@ -25,14 +25,12 @@ const catalog10: Record<string, string> = {
   Strict: "엄격",
   "Strict filters dropped everything": "엄격한 필터로 모든 결과가 제외됨",
   Strikeouts: "삼진",
-  Strikes: "스트라이크",
   Strikethrough: "취소선",
   "Strips the source list back to name and size.":
     "소스 목록을 이름과 크기만 표시하도록 간소화합니다.",
   Strong: "강함",
   "Strong desktops with a dedicated graphics card": "전용 그래픽 카드가 있는 고성능 데스크톱",
   Structured: "구조화",
-  Studio: "스튜디오",
   "Stunts & Spies": "스턴트와 스파이",
   "Style name": "스타일 이름",
   "Style the timeline at the bottom of the player. Swap the dot for a sticker, change the bar height, recolor it. Settings live-preview right here.":
@@ -513,7 +511,6 @@ const catalog10: Record<string, string> = {
   "The host did not respond. The URL may have expired (many providers rotate domains), the server is down, or your network is blocking it. Contact your provider for an updated URL.":
     "호스트가 응답하지 않았습니다. URL이 만료되었거나(많은 제공업체가 도메인을 주기적으로 변경함), 서버가 다운되었거나, 네트워크에서 차단하고 있을 수 있습니다. 제공업체에 최신 URL을 요청하세요.",
   "The host starts playback for the whole room.": "호스트가 전체 방의 재생을 시작합니다.",
-  "The key is saved on this device only.": "키는 이 기기에만 저장됩니다.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "표시된 화질은 높지만(1080p / 4K) 예상 파일 크기나 공개 시점과 맞지 않습니다. CAM 또는 TS를 바꿔 표시한 경우가 많습니다. 재생하기 전에 극장 촬영 스트림을 사용하거나 소스 목록을 확인하세요.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -748,7 +745,6 @@ const catalog10: Record<string, string> = {
   "This is a metadata-based release estimate, not a measured timing score.":
     "측정된 타이밍 점수가 아닌 메타데이터 기반 릴리스 추정치입니다.",
   "This is how a subtitle will look.": "자막은 이렇게 표시됩니다.",
-  "This is how your subtitles will look.": "내 자막은 이렇게 표시됩니다.",
   "This is in your local library": "로컬 라이브러리에 있는 항목입니다",
   "This is the only time you'll see it. If you ever forget your password, this code is the only way back into your account. Store it somewhere safe.":
     "이 코드는 지금만 볼 수 있습니다. 비밀번호를 잊은 경우 계정에 다시 액세스할 수 있는 유일한 수단입니다. 안전한 곳에 보관하세요.",
@@ -799,7 +795,6 @@ const catalog10: Record<string, string> = {
   "This replaces your current Harbor setup (theme, home layout, settings, addons, profiles, and more) with the {n} saved entries in this file. Your Stremio sign-in stays as is. Harbor reloads when it finishes.":
     "현재 Harbor 설정(테마, 홈 레이아웃, 설정, 애드온, 프로필 등)을 이 파일에 저장된 항목 {n}개로 대체합니다. Stremio 로그인 정보는 그대로 유지됩니다. 완료되면 Harbor가 다시 로드됩니다.",
   "This repository lists no eBook extensions.": "이 저장소에는 eBook 확장 프로그램이 없습니다.",
-  "This repository lists no plugins.": "이 저장소에 등록된 플러그인이 없습니다.",
   "This score only appears on cards.": "이 평점은 카드에만 표시됩니다.",
   "This screen stopped. Going back to Home usually clears it.":
     "이 화면이 중지되었습니다. 홈으로 돌아가면 대부분 해결됩니다.",
@@ -966,7 +961,6 @@ const catalog10: Record<string, string> = {
   "Top 100 Writer": "작가 Top 100",
   "Top 100 Writers": "작가 인기 순위 100",
   "Top 100 on AniList": "AniList 인기 100선",
-  "Top 250": "Top 250",
   "Top Action": "인기 액션",
   "Top Adventure": "인기 어드벤처",
   "Top Airing on MAL": "MAL 방영작 인기 순위",

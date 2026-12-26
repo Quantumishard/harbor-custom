@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Heart } from "lucide-react";
 import { Poster } from "@/components/poster";
 import type { AnimeCharacter } from "@/lib/providers/anime-characters";
@@ -17,6 +18,7 @@ export function CharacterCard({
   character: AnimeCharacter;
   onOpen?: (c: AnimeCharacter) => void;
 }) {
+  const t = useT();
   const favKey = String(character.id);
   const isFav = useIsCharacterFavorite(favKey);
   const { toggle } = useCharacterFavorites();
@@ -45,7 +47,7 @@ export function CharacterCard({
             e.preventDefault();
             toggle({ id: favKey, name: character.name, image: character.image });
           }}
-          aria-label={isFav ? "Unfavorite" : "Favorite"}
+          aria-label={isFav ? t("Unfavorite") : t("Favorite")}
           aria-pressed={isFav}
           className="absolute end-2 top-2 rounded-full bg-canvas/70 p-1.5 backdrop-blur-md transition-colors hover:bg-canvas/85"
         >

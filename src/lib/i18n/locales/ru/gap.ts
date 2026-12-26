@@ -43,7 +43,6 @@ const gap: Record<string, string> = {
   GL: "GL",
   Girl: "Девушка",
   "Hall of Fame": "Зал славы",
-  Harbor: "Harbor",
   "Harbor Rank": "Harbor Rank",
   Heartstrings: "Струны души",
   Heartwarming: "Трогательное",
@@ -75,7 +74,6 @@ const gap: Record<string, string> = {
   Rewatching: "Пересмотр",
   SCORE: "БАЛЛ",
   Sat: "Сб",
-  Score: "Музыка",
   Short: "Короткометражка",
   "Showing last synced ranking": "Показан последний синхронизированный рейтинг",
   Slice: "Повседневность",
@@ -99,7 +97,6 @@ const gap: Record<string, string> = {
   "Trending now": "Сейчас в тренде",
   Tue: "Вт",
   Unraveling: "На грани срыва",
-  "Up {n} spots this week": "Вверх на {n} позиций за неделю",
   "Up {n} this week": "Вверх на {n} за неделю",
   VA: "Озвучка",
   "View {name}": "Открыть {name}",
@@ -123,13 +120,11 @@ const gap: Record<string, string> = {
   right: "справа",
   service: "сервис",
   services: "сервисы",
-  "{avg} avg · {n} rated": "{avg} средн. · {n} оценок",
   "{noms} noms": "{noms} номинаций",
   "{n} of {total}": "{n} из {total}",
   "{v} avg": "{v} средн.",
   "{wins} major award wins, {noms} nominations":
     "{wins} побед на крупных премиях, {noms} номинаций",
-  "{wins} wins": "{wins} побед",
 };
 
 export default gap;

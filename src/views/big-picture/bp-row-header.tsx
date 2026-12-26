@@ -1,3 +1,5 @@
+/** @jsxImportSource @/lib/scene */
+import { seeAllKey, seeAllLabel } from "./bp-scene-shelf";
 import { ChevronRight } from "lucide-react";
 import { goBigPictureTab, type BigPictureTabKind } from "@/lib/big-picture";
 import { SFX } from "@/lib/sfx";
@@ -116,7 +118,7 @@ const SEE_ALL =
 // over it if the visibility gate above is ever loosened. It is never written to
 // the position memory: use-bp-focus refuses to remember a see-all, because a way
 // out of a row is not a position in it.
-function BpRowSeeAll({
+export function BpRowSeeAll({
   rowKey,
   title,
   action,
@@ -135,7 +137,7 @@ function BpRowSeeAll({
       data-bp-focusable
       data-bp-chip
       data-bp-row-see-all
-      data-bp-restore-key={`bp-lead:see-all:${rowKey}`}
+      data-bp-restore-key={seeAllKey(rowKey)}
       onClick={() => {
         SFX.click();
         if (open) {
@@ -144,7 +146,7 @@ function BpRowSeeAll({
         }
         if (tab) goBigPictureTab(tab);
       }}
-      aria-label={`${title}, ${action}`}
+      aria-label={seeAllLabel(title, action)}
       className={SEE_ALL}
     >
       <span className="truncate">{action}</span>
@@ -152,6 +154,11 @@ function BpRowSeeAll({
     </button>
   );
 }
+
+export const BP_ROW_HEADER =
+  "mb-[clamp(4px,0.5vh,10px)] flex items-center justify-between gap-[clamp(10px,1vw,20px)] px-[var(--bp-gutter)]";
+export const BP_ROW_TRACK =
+  "flex gap-[var(--bp-track-gap)] overflow-x-auto px-[var(--bp-gutter)] pt-[clamp(12px,1.5vh,24px)] pb-[60px] -mb-[38px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 export function BpRowHeader({ title, lead }: { title: string; lead?: BpRowLead }) {
   return (
@@ -166,7 +173,7 @@ export function BpRowHeader({ title, lead }: { title: string; lead?: BpRowLead }
     // band read twice: at the old clamp(10px,1.3vh,18px) the heading sat 32px off
     // the posters unfocused and the row cost 38.5px of a 641px panel for a 19px
     // word. 4px here leaves 8px between the heading and a grown card's ring.
-    <div className="mb-[clamp(4px,0.5vh,10px)] flex items-center justify-between gap-[clamp(10px,1vw,20px)] px-[var(--bp-gutter)]">
+    <div className={BP_ROW_HEADER}>
       <h2 className={BP_ROW_TITLE}>{title}</h2>
       {/* A label AND somewhere to go, never one. A label with no destination
           would be a focus stop that does nothing on Enter, which is the exact

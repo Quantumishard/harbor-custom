@@ -14,5 +14,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "Setelah itu",
   "music.videos.more": "Video musik lainnya",
   "music.videos.playbackError": "Video ini tidak dapat dimuat. Coba lagi atau buka di YouTube.",
+  "music.videos.rateLimited":
+    "YouTube membatasi permintaan video. Tunggu beberapa menit sebelum mencoba lagi.",
+  "music.videos.browserVerification":
+    "YouTube memerlukan verifikasi browser. Coba lagi nanti atau buka video di YouTube.",
+  "music.videos.restricted":
+    "YouTube membatasi permintaan atau memerlukan verifikasi browser. Coba lagi nanti.",
+  "music.videos.expand": "Perbesar pemutar mini",
+  "music.videos.collapse": "Perkecil pemutar mini",
 };
 export default musicVideos;

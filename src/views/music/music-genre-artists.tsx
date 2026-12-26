@@ -94,13 +94,7 @@ export function MusicGenreArtists({
           items,
         }}
         status={!rows.length && !error && !exhausted ? "loading" : "ready"}
-        onEndReached={
-          !busy && !error && !exhausted
-            ? () => {
-                void more();
-              }
-            : undefined
-        }
+        onEndReached={!busy && !error && !exhausted ? more : undefined}
         onOpen={(item) => onOpen(item, items)}
       />
       {(!exhausted || error) && (

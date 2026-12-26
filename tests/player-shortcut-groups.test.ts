@@ -51,7 +51,15 @@ test("the shortcuts list shows the user's own bindings", () => {
 });
 
 test("new player hotkeys do not collide with existing default bindings", () => {
-  const added = ["playerShortcuts", "playerAudioCycle", "playerSubSizeDown", "playerSubSizeUp"];
+  const added = [
+    "playerShortcuts",
+    "playerAudioCycle",
+    "playerAudioCycleBack",
+    "playerDownload",
+    "playerCast",
+    "playerSubSizeDown",
+    "playerSubSizeUp",
+  ];
   for (const id of added) {
     const def = HOTKEYS.find((entry) => entry.id === id);
     assert.ok(def, id);
@@ -78,6 +86,13 @@ test("audio cycling wraps and needs a second track", () => {
   assert.equal(nextAudioTrack(tracks)?.id, "3");
   assert.equal(nextAudioTrack([audio("1"), audio("2"), audio("3", true)])?.id, "1");
   assert.equal(nextAudioTrack([audio("1"), audio("2")])?.id, "1");
+});
+
+test("audio cycling backward wraps the other way", () => {
+  assert.equal(nextAudioTrack([audio("1", true)], -1), null);
+  assert.equal(nextAudioTrack([audio("1"), audio("2", true), audio("3")], -1)?.id, "1");
+  assert.equal(nextAudioTrack([audio("1", true), audio("2"), audio("3")], -1)?.id, "3");
+  assert.equal(nextAudioTrack([audio("1"), audio("2")], -1)?.id, "2");
 });
 
 test("track names prefer the title, then label and language", () => {

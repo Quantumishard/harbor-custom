@@ -3,10 +3,13 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { JSDOM } from "jsdom";
+import { NoSizes, titleLogoParts } from "./helpers/title-logo.ts";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as icons from "lucide-react";
 import { createRoot } from "react-dom/client";
+
+Object.assign(globalThis, { ResizeObserver: NoSizes });
 
 function harness(
   actual: unknown = null,
@@ -14,6 +17,9 @@ function harness(
     settings?: Record<string, unknown>;
     item?: Record<string, unknown>;
     seasonEpisodes?: unknown[];
+    animeMeta?: Promise<unknown>;
+    localCw?: Record<string, unknown>;
+    noHover?: boolean;
   } = {},
 ) {
   const dom = new JSDOM("<!doctype html><body><div id='app'></div>", { url: "http://localhost/" });
@@ -23,6 +29,10 @@ function harness(
     HTMLElement: dom.window.HTMLElement,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
+  if (opts.noHover)
+    dom.window.matchMedia = ((query: string) => ({
+      matches: query === "(hover: none)",
+    })) as typeof dom.window.matchMedia;
   const empty = () => {};
   let animeDetected = false;
   let detectionVersion = 0;
@@ -51,6 +61,7 @@ function harness(
   const playbackQueries: unknown[][] = [];
   const noopProvider = {
     pickEpisodeTitle: () => null,
+    episodeTitleMap: () => null,
     aniZipByAnidb: async () => null,
     aniZipByAnilist: async () => null,
     aniZipByKitsu: async () => null,
@@ -59,6 +70,7 @@ function harness(
   const t = (key: string) => key;
   let profile = "fixture-a";
   const deps: Record<string, any> = {
+    ...titleLogoParts(),
     react: React,
     "react/jsx-runtime": jsx,
     "lucide-react": icons,
@@ -74,7 +86,9 @@ function harness(
       canReuseRecentRemotePlayback: () => false,
     },
     "@/lib/resume": { readResumeEntry: () => null },
-    "@/lib/providers/anime-kitsu-addon": { animeKitsuMeta: async () => null },
+    "@/lib/providers/anime-kitsu-addon": {
+      animeKitsuMeta: async () => opts.animeMeta ?? null,
+    },
     "@/lib/providers/anime-franchise-root": { isSplitFranchiseKitsu: () => false },
     "@/lib/providers/kitsu": {
       parseKitsuId: (id: string) => {
@@ -83,6 +97,7 @@ function harness(
       },
     },
     "@/lib/streams/anime-identity-core": {
+      aniZipEntryEpisode: () => undefined,
       isForeignSplitSeason: () => false,
       splitFranchiseDisplaySeason: () => undefined,
     },
@@ -115,8 +130,13 @@ function harness(
     "@/lib/settings": {
       useSettings: () => ({ settings: { liquidGlass: false, ...opts.settings } }),
     },
+    "@/lib/platform": { isTvBuild: () => false },
+    "./catalog-artwork": {
+      CatalogArtworkImage: "img",
+      catalogLookahead: (_el: unknown, rootMargin: string) => ({ rootMargin }),
+    },
     "@/lib/view": {
-      useView: () => ({
+      useViewActions: () => ({
         openMeta: (meta: any) => starts.push({ details: meta }),
         openPicker: (meta: any, episode: any, mode: any) => starts.push({ meta, episode, mode }),
         openPlayer: (src: any) => starts.push({ src }),
@@ -138,6 +158,7 @@ function harness(
     },
     "@/lib/series-episodes": { fetchSeasonEpisodes: async () => opts.seasonEpisodes ?? [] },
     "@/lib/providers/anizip": noopProvider,
+    "@/lib/providers/anime-episode-build": { isGenericEpisodeName: (n: unknown) => !n },
     "@/lib/providers/anime-mapping": { animeMappingByKitsu: async () => null },
     "@/lib/logo": { peekCachedLogo: () => null, resolveLogo: async () => null },
     "@/lib/anime-title": {
@@ -194,7 +215,10 @@ function harness(
     "@/lib/cw-dismiss": {
       isCwDismissed: (item: any) => removed.some((entry) => entry._id === item._id),
     },
-    "@/lib/local-cw": { localCwEntry: () => ({}) },
+    "@/lib/local-cw": opts.localCw ?? {
+      localCwEntry: () => ({}),
+      localCwEntryMerged: () => ({}),
+    },
     "@/lib/manual-watched": { isManualWatchedDismissed: () => false },
     "@/lib/active-profile-id": { isNuvioProviderActive: () => false },
   };
@@ -214,6 +238,7 @@ function harness(
       (name: string) => {
         if (name === "@/lib/continue-card-actions") return load("src/lib/continue-card-actions.ts");
         if (name === "@/lib/cw-anime-play") return load("src/lib/cw-anime-play.ts");
+        if (name === "@/lib/touch-tap") return load("src/lib/touch-tap.ts");
         if (name.startsWith("@/assets/")) return "fixture-art";
         assert.ok(name in deps, `Unexpected dependency ${name}`);
         return deps[name];
@@ -308,11 +333,11 @@ function harness(
           ),
       );
     },
-    async click(selector: string) {
+    async click(selector: string, pointerType = "mouse") {
       await React.act(async () => {
-        document
-          .querySelector(selector)!
-          .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+        const event = new dom.window.MouseEvent("click", { bubbles: true, cancelable: true });
+        Object.defineProperty(event, "pointerType", { value: pointerType });
+        document.querySelector(selector)!.dispatchEvent(event);
         await Promise.resolve();
       });
     },
@@ -354,6 +379,41 @@ test("real ContinueCard keeps original playback while its menu groups sources an
     assert.equal(h.target.isValid(), false);
   } finally {
     await h.dispose();
+  }
+});
+
+test("tapping the picture plays when Instant play is on, since a phone never shows the play button", async () => {
+  const phone = harness(null, { noHover: true, settings: { instantPlay: true } });
+  try {
+    await phone.render();
+    const card = document.querySelector("[data-continue-card-trigger]")!;
+    assert.equal(card.getAttribute("title"), "Play");
+    await phone.click("[data-continue-card-trigger]", "touch");
+    assert.deepEqual(phone.starts.at(-1).mode, { autoPlay: true, resume: true });
+    await phone.context("[data-continue-card-trigger]");
+    assert.equal(phone.target.primary.actions()[0].label, "Choose another source");
+  } finally {
+    await phone.dispose();
+  }
+
+  const laptop = harness(null, { settings: { instantPlay: true } });
+  try {
+    await laptop.render();
+    await laptop.click("[data-continue-card-trigger]");
+    assert.deepEqual(laptop.starts.at(-1).mode, { autoPlay: false, resume: false });
+    await laptop.click("[data-continue-card-trigger]", "touch");
+    assert.deepEqual(laptop.starts.at(-1).mode, { autoPlay: true, resume: true });
+  } finally {
+    await laptop.dispose();
+  }
+
+  const manual = harness(null, { noHover: true, settings: { instantPlay: false } });
+  try {
+    await manual.render();
+    await manual.click("[data-continue-card-trigger]", "touch");
+    assert.deepEqual(manual.starts.at(-1).mode, { autoPlay: false, resume: false });
+  } finally {
+    await manual.dispose();
   }
 });
 
@@ -775,13 +835,17 @@ test("a hydration reset without a key change re-resolves the cour", async () => 
   }
 });
 
-
 test("a repaired anime card plays the verified native stream while resuming its original source", async () => {
   const source = {
-    _id: "mal:14719", type: "series", name: "JoJo's Bizarre Adventure (2012)",
+    _id: "mal:14719",
+    type: "series",
+    name: "JoJo's Bizarre Adventure (2012)",
     state: {
-      season: 6, episode: 1, video_id: "kitsu:49847:1",
-      timeOffset: 240_000, duration: 1_440_000,
+      season: 6,
+      episode: 1,
+      video_id: "kitsu:49847:1",
+      timeOffset: 240_000,
+      duration: 1_440_000,
     },
   };
   const card = {
@@ -823,15 +887,21 @@ test("a repaired anime card plays the verified native stream while resuming its 
 
 test("an offline repaired IMDb catalog card uses the verified native stream but keeps catalog resume", async () => {
   const source = {
-    _id: "tt2359704", type: "series", name: "JoJo's Bizarre Adventure",
+    _id: "tt2359704",
+    type: "series",
+    name: "JoJo's Bizarre Adventure",
     isAnime: true,
     state: {
-      season: 6, episode: 1, video_id: "tt2359704:6:1",
-      timeOffset: 360_000, duration: 1_440_000,
+      season: 6,
+      episode: 1,
+      video_id: "tt2359704:6:1",
+      timeOffset: 360_000,
+      duration: 1_440_000,
     },
   };
   const card = {
-    ...source, _id: "kitsu:49847",
+    ...source,
+    _id: "kitsu:49847",
     cwRepairSourceId: source._id,
     cwRepairNativeStreamId: "kitsu:49847:1",
     cwMembers: [source],
@@ -854,15 +924,21 @@ test("an offline repaired IMDb catalog card uses the verified native stream but 
 
 test("split-cour repairs preserve original provider episode 13 for resume and native episode 1 for trackers", async () => {
   const source = {
-    _id: "tt13706018", type: "series", name: "Spy x Family",
+    _id: "tt13706018",
+    type: "series",
+    name: "Spy x Family",
     isAnime: true,
     state: {
-      season: 1, episode: 13, video_id: "tt13706018:1:13",
-      timeOffset: 480_000, duration: 1_440_000,
+      season: 1,
+      episode: 13,
+      video_id: "tt13706018:1:13",
+      timeOffset: 480_000,
+      duration: 1_440_000,
     },
   };
   const card = {
-    ...source, _id: "kitsu:45619",
+    ...source,
+    _id: "kitsu:45619",
     cwRepairSourceId: source._id,
     cwRepairNativeStreamId: "kitsu:45619:1",
     cwMembers: [source],
@@ -881,5 +957,264 @@ test("split-cour repairs preserve original provider episode 13 for resume and na
     assert.deepEqual(h.playbackQueries.at(-1), ["tt13706018", 1, 13]);
   } finally {
     await h.dispose();
+  }
+});
+
+// The real local store module over a fake localStorage, so a card is checked against the same
+// two stores (shared and the profile's private one) the pages build their rows from.
+function realLocalCw(
+  stores: { shared?: string[]; private?: string[] },
+  scope: { privateOnly?: boolean } = {},
+) {
+  const data = new Map<string, string>();
+  const checkpoints = (ids: string[] = []) =>
+    JSON.stringify(
+      Object.fromEntries(
+        ids.map((id) => [
+          id,
+          {
+            id,
+            type: "series",
+            name: id,
+            season: 1,
+            episode: 16,
+            positionMs: 60000,
+            durationMs: 1400000,
+            t: 1,
+          },
+        ]),
+      ),
+    );
+  data.set("harbor.localcw.v1.fixture-a", checkpoints(stores.shared));
+  data.set("harbor.localcw.private.v1.fixture-a", checkpoints(stores.private));
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  };
+  const output = ts.transpileModule(
+    readFileSync(new URL("../src/lib/local-cw.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+  const exports = {} as any;
+  new Function("require", "exports", "localStorage", "window", output)(
+    (name: string) => {
+      if (name === "./cw-profile")
+        return {
+          privateCwProfileId: () => (scope.privateOnly ? "fixture-a" : null),
+          cwProfileScope: () => ({
+            profileId: "fixture-a",
+            sharedId: "fixture-a",
+            private: !!scope.privateOnly,
+          }),
+        };
+      if (name === "./active-profile-id")
+        return { isNuvioProviderActive: () => false, getNuvioActiveSlot: () => 1 };
+      if (name === "./durable-store")
+        return {
+          durableSetItem: (key: string, value: string) => localStorage.setItem(key, value),
+          syncDurableStore: () => {},
+        };
+      throw new Error(`Unexpected dependency ${name}`);
+    },
+    exports,
+    storage,
+    { addEventListener: () => {} },
+  );
+  return exports;
+}
+
+const localCard = {
+  _id: "tt-local",
+  type: "series",
+  name: "Local Show",
+  local: true,
+  state: {
+    season: 1,
+    episode: 16,
+    video_id: "tt-local:1:16",
+    duration: 1400000,
+    timeOffset: 60000,
+  },
+};
+
+test("a local card listed from the profile's private store plays and keeps its menu", async () => {
+  // Playback saves a cloud-capable title to the private store only, and the pages list that store
+  // too. The card has to find the checkpoint where the page found it.
+  const localCw = realLocalCw({ private: ["tt-local"] });
+  assert.deepEqual(
+    localCw.listLocalCwMerged(false).map((entry: any) => entry.id),
+    ["tt-local"],
+    "the page lists the private checkpoint",
+  );
+  const h = harness(null, { item: localCard, localCw });
+  try {
+    await h.render();
+    await h.context("button[title='Play']");
+    assert.equal(h.target.isValid(), true, "the right-click menu belongs to a live entry");
+    await h.click("button[title='Play']");
+    assert.equal(h.starts.length, 1, "Play starts playback");
+    assert.equal(h.starts[0].meta.id, "tt-local");
+    assert.deepEqual(h.starts[0].mode, { autoPlay: true, resume: true });
+    await React.act(() => h.target.primary.actions()[0].run());
+    assert.deepEqual(h.starts.at(-1).mode, { autoPlay: false, resume: false });
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("a local card whose checkpoint is in neither store stays refused", async () => {
+  const h = harness(null, { item: localCard, localCw: realLocalCw({}) });
+  try {
+    await h.render();
+    await h.context("button[title='Play']");
+    assert.equal(h.target.isValid(), false);
+    await h.click("button[title='Play']");
+    assert.equal(h.starts.length, 0);
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("a private scope does not accept a checkpoint that only the shared store holds", async () => {
+  const localCw = realLocalCw({ shared: ["tt-local"] }, { privateOnly: true });
+  assert.deepEqual(localCw.listLocalCwMerged(true), [], "a private scope does not list it either");
+  const h = harness(null, { item: localCard, localCw });
+  try {
+    await h.render();
+    await h.context("button[title='Play']");
+    assert.equal(h.target.isValid(), false);
+    await h.click("button[title='Play']");
+    assert.equal(h.starts.length, 0);
+  } finally {
+    await h.dispose();
+  }
+});
+
+const pill = () => document.querySelector("#app")!.textContent ?? "";
+
+test("the time left never turns into the title of the episode in front of the user", async () => {
+  let answer: (episodes: unknown[]) => void = () => {};
+  const waiting = new Promise<unknown[]>((resolve) => (answer = resolve));
+  const h = harness(null, { seasonEpisodes: waiting as unknown as unknown[] });
+  try {
+    await h.render();
+    assert.ok(!pill().includes("m left"), "the title is still being looked up");
+    await React.act(async () => answer([{ episode: 3, name: "The Fly" }]));
+    await h.flush();
+    assert.ok(pill().includes("The Fly"));
+    assert.ok(!pill().includes("m left"));
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("an episode without a title shows the time left once that is known", async () => {
+  const h = harness(null, { seasonEpisodes: [{ episode: 3 }] });
+  try {
+    await h.render();
+    await h.flush();
+    assert.ok(pill().includes("m left"));
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("a film shows the time left at once", async () => {
+  const h = harness(null, {
+    item: {
+      _id: "film",
+      type: "movie",
+      name: "Film",
+      state: { duration: 600000, timeOffset: 90000 },
+    },
+    seasonEpisodes: new Promise(() => {}) as unknown as unknown[],
+  });
+  try {
+    await h.render();
+    assert.ok(pill().includes("m left"));
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("a card that comes back shows the title it already knows", async () => {
+  const item = {
+    _id: "returning",
+    type: "series",
+    name: "Returning",
+    state: { season: 1, episode: 1, duration: 600000, timeOffset: 90000 },
+  };
+  const answers: { item: typeof item; seasonEpisodes: unknown } = {
+    item,
+    seasonEpisodes: [{ episode: 1, name: "Pilot" }],
+  };
+  const h = harness(null, answers as Parameters<typeof harness>[1]);
+  try {
+    await h.render();
+    await h.flush();
+    answers.seasonEpisodes = new Promise(() => {});
+    h.setItem({ ...item, _id: "other" });
+    await h.render();
+    await h.flush();
+    assert.ok(!pill().includes("Pilot"), "another card does not get this title");
+    h.setItem(item);
+    await h.render();
+    assert.ok(pill().includes("Pilot"), "known before the lookup answers again");
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("an anime episode without a title shows the time left as soon as that is known", async () => {
+  let answer: (meta: unknown) => void = () => {};
+  const h = harness(null, {
+    item: {
+      _id: "kitsu:901",
+      type: "series",
+      name: "Anime",
+      state: { video_id: "kitsu:901:4", duration: 600000, timeOffset: 90000 },
+    },
+    animeMeta: new Promise((resolve) => (answer = resolve)),
+  });
+  try {
+    await h.render();
+    await h.intersect();
+    assert.ok(!pill().includes("m left"), "the title is still being looked up");
+    await React.act(async () => answer({ name: "Anime", videos: [] }));
+    await h.flush();
+    assert.ok(pill().includes("m left"));
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("a title in another language is not taken for the one that is known", async () => {
+  const opts = {
+    item: {
+      _id: "translated",
+      type: "series",
+      name: "Translated",
+      state: { season: 1, episode: 1, duration: 600000, timeOffset: 90000 },
+    },
+    settings: { tmdbLanguage: "en" },
+    seasonEpisodes: [{ episode: 1, name: "The Fly" }] as unknown,
+  };
+  const first = harness(null, opts as Parameters<typeof harness>[1]);
+  try {
+    await first.render();
+    await first.flush();
+    assert.ok(pill().includes("The Fly"));
+    const other = { ...opts.item, _id: "elsewhere" };
+    first.setItem(other);
+    await first.render();
+    await first.flush();
+    opts.settings = { tmdbLanguage: "de" };
+    opts.seasonEpisodes = new Promise(() => {});
+    first.setItem(opts.item);
+    await first.render();
+    assert.ok(!pill().includes("The Fly"));
+  } finally {
+    await first.dispose();
   }
 });

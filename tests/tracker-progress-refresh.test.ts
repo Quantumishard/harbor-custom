@@ -52,8 +52,11 @@ test("confirmed tracker writes notify and Continue Watching listens", () => {
 test("player close does not resurrect a finished episode's resume", () => {
   const exit = readFileSync(resolve("src/views/player/hooks/use-player-exit.ts"), "utf8");
   assert.match(exit, /isPlaybackFinished/);
-  assert.match(exit, /if \(!isPlaybackFinished\(snap, pos\)\) \{[\s\S]*saveResumeMs\(/);
+  assert.match(
+    exit,
+    /if \(!isPlaybackFinished\(snap, pos, finishRatio\)\) \{[\s\S]*saveResumeMs\(/,
+  );
 
   const autosave = readFileSync(resolve("src/views/player/hooks/use-resume-autosave.ts"), "utf8");
-  assert.match(autosave, /const finished = isPlaybackFinished\(sn, pos\);/);
+  assert.match(autosave, /const finished = isPlaybackFinished\(sn, pos, finishRatio\);/);
 });

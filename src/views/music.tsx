@@ -1,3 +1,6 @@
+import { musicVideosAvailable } from "@/lib/music/phone-limits";
+import { usesAndroidMpv, isWeb, isWebOsTv } from "@/lib/platform";
+import { MusicPreview } from "./music/music-preview";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { MusicQuickListenIcon } from "@/components/music/music-quick-listen-icon";
 import { MusicSurpriseButton } from "@/components/music/music-surprise-button";
@@ -13,6 +16,7 @@ import { MusicSpeakers } from "@/components/music/music-speakers";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, LoaderCircle, Music2, X } from "@/components/icons/music-icons";
 import { BackToTop } from "@/components/back-to-top";
+import { ofEachPerson } from "@/lib/who-is-there";
 import { MediaStartPage } from "@/components/media-start-page";
 import { MusicGlyph } from "@/components/icons/music-glyph";
 import { CatalogCustomizeBar } from "@/components/catalog/customize-bar";
@@ -87,6 +91,7 @@ import {
   type QueryRung,
 } from "@/lib/music/search-fallback";
 import {
+  getMusicState,
   musicSimilarTracks,
   playMusicOnSpeaker,
   returnMusicToComputer,
@@ -115,12 +120,15 @@ import { newReleaseCtaBand } from "./music/music-new-release-ctas";
 import { personalBands } from "./music/music-personal-bands";
 import { spotifyBands } from "./music/music-spotify-band";
 import { MusicTopPlaylists } from "./music/music-top-playlists";
+import { MusicRadio } from "./music/music-radio";
 import { MusicSearchPanel } from "./music/music-search-panel";
 import { rememberMusicSearchItem } from "@/lib/music/search-history";
 import { useMusicData } from "./music/use-music-data";
 
 import { MusicDetail, type MusicDetailState } from "./music/music-detail";
 import { registerMusicCatalogOrigin } from "@/lib/music/playback-origin";
+import { searchPlaybackQueue } from "@/lib/music/search-playback-queue";
+import { queueTrackKey } from "@/lib/music/queue-order";
 import { loadDetailRows, loadDetailTracks } from "./music/music-detail-data";
 
 type SearchState = {
@@ -142,7 +150,12 @@ const MusicQuickListen = lazy(() =>
   })),
 );
 
-export function MusicView({ active }: { active: boolean; shellBackAvailable?: boolean }) {
+const AndroidSources = lazy(() => import("./music/android-sources"));
+
+export const MusicView = ofEachPerson(MusicPage);
+
+function MusicPage({ active }: { active: boolean; shellBackAvailable?: boolean }) {
+  if (isWebOsTv()) return <MusicPreview active={active} />;
   return (
     <MusicConnectionsProvider active={active}>
       <MusicSourcePickerProvider active={active}>
@@ -156,6 +169,7 @@ export function MusicView({ active }: { active: boolean; shellBackAvailable?: bo
 
 function MusicViewContent({ active }: { active: boolean }) {
   const t = useT();
+  const browserPreview = isWeb();
   useMusicSourceConsent();
   const player = useMusicPlayback();
   const { openSourcePicker } = useMusicSourcePicker();
@@ -183,11 +197,6 @@ function MusicViewContent({ active }: { active: boolean }) {
   const tasteRows = useMusicTasteRows(tastes);
 
   const scrollRef = useRef<HTMLElement>(null);
-  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
-  const scrollCb = useCallback((el: HTMLElement | null) => {
-    (scrollRef as { current: HTMLElement | null }).current = el;
-    setScrollEl(el);
-  }, []);
   useScrollMemory("music", scrollRef, active);
 
   const [genre, setGenre] = useSessionState<MusicGenreEntry | null>("music.genre", null);
@@ -197,10 +206,14 @@ function MusicViewContent({ active }: { active: boolean }) {
   const [billboardChart, setBillboardChart] = useSessionState("music.billboardChart", "hot-100");
   const [videoQuery, setVideoQuery] = useSessionState("music.videoQuery", "music videos");
   const discoveryOrigin = useRef<{ text: string | null } | null>(null);
+  // Retain the Up Next song that requested a video search. The search results
+  // are source choices, not the playlist to replace the listener's queue with.
+  const videoSelectionTarget = useRef<MusicTrack | null>(null);
   const openDiscovery = (
     page: "tastes" | "playlists" | "videos" | "billboard" | "rollingStone",
   ) => {
     discoveryOrigin.current = { text: document.activeElement?.textContent ?? null };
+    videoSelectionTarget.current = null;
     setDiscoveryPage(page);
   };
   const openBillboard = (chartId = "hot-100") => {
@@ -209,6 +222,7 @@ function MusicViewContent({ active }: { active: boolean }) {
   };
   const closeDiscovery = useCallback(() => {
     setDiscoveryPage(null);
+    videoSelectionTarget.current = null;
     const origin = discoveryOrigin.current;
     requestAnimationFrame(() => {
       [...(scrollRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])]
@@ -250,10 +264,23 @@ function MusicViewContent({ active }: { active: boolean }) {
     if (!active) setQuickListen(null);
   }, [active]);
   const [tab, setTab] = useSessionState<MusicTabId>("music.tab", "forYou");
+  // Source-specific setup requests use the Sources tab, while retaining their
+  // origin for Back. Audio settings and speakers remain separate inner pages.
+  const sourceRequest =
+    connectionsPage &&
+    connectionsPage.focusId !== "__audio" &&
+    connectionsPage.focusId !== "__speakers"
+      ? connectionsPage
+      : null;
+  const visibleTab: MusicTabId = sourceRequest ? "sources" : tab;
   const [search, setSearch] = useState<SearchState | null>(null);
   const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [watch, setWatch] = useState<{ track: MusicTrack; queue: MusicTrack[] } | null>(null);
+  const [watch, setWatch] = useState<{
+    track: MusicTrack;
+    queue: MusicTrack[];
+    queueTarget?: MusicTrack;
+  } | null>(null);
   const [similar, setSimilar] = useState<{
     seed: MusicTrack;
     tracks: MusicTrack[];
@@ -266,8 +293,12 @@ function MusicViewContent({ active }: { active: boolean }) {
   const openVideo = useCallback(
     (track: MusicTrack, queue: MusicTrack[]) => {
       watchFromVideos.current = discoveryPage === "videos";
+      const queueTarget = watchFromVideos.current
+        ? (videoSelectionTarget.current ?? undefined)
+        : undefined;
+      videoSelectionTarget.current = null;
       if (watchFromVideos.current) setDiscoveryPage(null);
-      setWatch({ track, queue });
+      setWatch({ track, queue, queueTarget });
     },
     [discoveryPage],
   );
@@ -298,7 +329,7 @@ function MusicViewContent({ active }: { active: boolean }) {
   const [openingDetail, setOpeningDetail] = useState<number | null>(null);
   const loadPendingDetail = useCallback((snapshot: MusicDetailState, generation: number) => {
     if (snapshot.loading)
-      void loadDetailTracks(snapshot.item)
+      void loadDetailTracks(snapshot.item, () => generation === resolveGeneration.current)
         .then((result) => {
           if (generation === resolveGeneration.current)
             setDetail((current) =>
@@ -357,7 +388,15 @@ function MusicViewContent({ active }: { active: boolean }) {
 
   const runSearch = useCallback(
     (query: string, connector: string | null) => {
-      if (watch) {
+      if (sourceRequest) {
+        connectionOrigin.current = null;
+        closeConnections();
+        setWatch(null);
+        setYtm(false);
+        setDiscoveryPage(null);
+        setCollectionPage(null);
+      }
+      if (watch && !sourceRequest) {
         setVideoQuery(query.trim() || "music videos");
         setWatch(null);
         setDiscoveryPage("videos");
@@ -385,7 +424,7 @@ function MusicViewContent({ active }: { active: boolean }) {
           if (searchGeneration.current === generation) setSearching(false);
         });
     },
-    [watch],
+    [watch, sourceRequest, closeConnections],
   );
 
   const openLabel = useCallback((id: string, name: string) => {
@@ -552,24 +591,56 @@ function MusicViewContent({ active }: { active: boolean }) {
       !watch &&
       !ytm,
   );
-  const layerKey = connectionsPage
-    ? `connections:${connectionsPage.focusId ?? "all"}`
-    : discoveryPage === "videos"
-      ? `videos:${videoQuery}`
-      : ytm
-        ? "ytm"
-        : watch
-          ? "watch"
-          : similar
-            ? `similar:${similar.seed.id}`
-            : detail
-              ? `detail:${detailTrail.current.length}|${detail.item.connectorId ?? ""}:${detail.item.kind}:${detail.item.id}`
-              : search
-                ? `search:${search.mode ?? "search"}:${search.query}`
-                : discoveryPage
-                  ? `discovery:${discoveryPage}`
-                  : `tab:${tab}`;
+  const layerKey = sourceRequest
+    ? `sources:${sourceRequest.focusId ?? "all"}`
+    : connectionsPage
+      ? `connections:${connectionsPage.focusId ?? "all"}`
+      : discoveryPage === "videos"
+        ? `videos:${videoQuery}`
+        : ytm
+          ? "ytm"
+          : watch
+            ? "watch"
+            : similar
+              ? `similar:${similar.seed.id}`
+              : detail
+                ? `detail:${detailTrail.current.length}|${detail.item.connectorId ?? ""}:${detail.item.kind}:${detail.item.id}`
+                : search
+                  ? `search:${search.mode ?? "search"}:${search.query}`
+                  : discoveryPage
+                    ? `discovery:${discoveryPage}`
+                    : `tab:${tab}`;
   useMusicScrollContinuity(scrollRef, layerKey);
+
+  const changeTab = (next: MusicTabId) => {
+    if (next === visibleTab) return;
+    if (sourceRequest) {
+      // Explicit tab selection leaves the setup shortcut instead of reopening
+      // the nested page that originally requested it.
+      connectionOrigin.current = null;
+      closeConnections();
+      searchGeneration.current += 1;
+      resolveGeneration.current += 1;
+      similarRun.current += 1;
+      searchOrigin.current = null;
+      detailTrail.current = [];
+      discoveryOrigin.current = null;
+      videoSelectionTarget.current = null;
+      watchFromVideos.current = false;
+      setOpeningDetail(null);
+      setNotice(null);
+      setSearching(false);
+      setSearch(null);
+      setDetail(null);
+      setSimilar(null);
+      setWatch(null);
+      setYtm(false);
+      setDiscoveryPage(null);
+      setCollectionPage(null);
+    }
+    setTab(next);
+    if (next === "sources") reloadConnections();
+  };
 
   const retry = useCallback(() => {
     reloadConnections();
@@ -590,7 +661,12 @@ function MusicViewContent({ active }: { active: boolean }) {
   );
 
   const openItem = useCallback(
-    (item: MusicCatalogItem, _siblings: MusicCatalogItem[], remember = true) => {
+    (
+      item: MusicCatalogItem,
+      _siblings: MusicCatalogItem[],
+      remember = true,
+      fromSearch = false,
+    ) => {
       similarRun.current += 1;
       searchGeneration.current += 1;
       const generation = ++resolveGeneration.current;
@@ -627,6 +703,18 @@ function MusicViewContent({ active }: { active: boolean }) {
         rowsLoading: item.kind === "artist" || item.kind === "track",
         rowsError: "",
         view,
+        searchQueue:
+          item.kind === "track" && fromSearch
+            ? searchPlaybackQueue(
+                item,
+                _siblings.filter(
+                  (entry): entry is Extract<MusicCatalogItem, { kind: "track" }> =>
+                    entry.kind === "track",
+                ),
+              )
+            : !remember
+              ? detailRef.current?.searchQueue
+              : undefined,
       };
       const commit = (resolved: MusicDetailState) => {
         if (generation !== resolveGeneration.current) return;
@@ -1042,6 +1130,14 @@ function MusicViewContent({ active }: { active: boolean }) {
             request.track,
           );
       } else {
+        // "Music video" from Up Next opens a source search for that queue
+        // entry. Remember the entry, not the search results as a playlist.
+        const requestedKey = queueTrackKey(request.track);
+        videoSelectionTarget.current = getMusicState().queue.some(
+          (entry) => queueTrackKey(entry) === requestedKey,
+        )
+          ? request.track
+          : null;
         setVideoQuery(`${request.track.artist} ${request.track.title}`);
         discoveryOrigin.current = { text: null };
         setDiscoveryPage("videos");
@@ -1126,7 +1222,10 @@ function MusicViewContent({ active }: { active: boolean }) {
     player,
     connections,
     connectionsStatus,
-    connectionsError,
+    connectionsError:
+      browserPreview && connectionsError
+        ? t("Music sources require the desktop app in this preview.")
+        : connectionsError,
     reloadConnections,
     slots,
     chartsInFresh: player.recents.length === 0 && chartsTracks > 0,
@@ -1253,21 +1352,22 @@ function MusicViewContent({ active }: { active: boolean }) {
   // YouTube Music's own shelves sit together above the video discovery instead of in the
   // page's extras tail, where they were buried behind every Harbor row.
   bands.push(...ytMusicBands(context, youtubeRows));
-  bands.push({
-    key: "music:videos",
-    title: t("music.now.videos"),
-    catalog: true,
-    render: () => (
-      <MusicVideoDiscovery
-        controlsInHeader
-        active={active}
-        query={
-          player.recents[0]?.artist ? `${player.recents[0].artist} music videos` : "music videos"
-        }
-        onWatch={openVideo}
-      />
-    ),
-  });
+  if (musicVideosAvailable)
+    bands.push({
+      key: "music:videos",
+      title: t("music.now.videos"),
+      catalog: true,
+      render: () => (
+        <MusicVideoDiscovery
+          controlsInHeader
+          active={active}
+          query={
+            player.recents[0]?.artist ? `${player.recents[0].artist} music videos` : "music videos"
+          }
+          onWatch={openVideo}
+        />
+      ),
+    });
   if (player.likedTracks.length || player.queue.length) bands.push(personal.queue);
   if (data.homeStatus !== "ready" || slots.stations.length) bands.push(...catalog.stations);
   bands.push({
@@ -1296,10 +1396,20 @@ function MusicViewContent({ active }: { active: boolean }) {
 
   // First run has nothing to play from, so the music home would be an empty shell.
   // Opening connections keeps the full page mounted while a source is being added.
-  if (connectionsStatus === "ready" && !connectionsPage && !hasUsableMusicSource(connections)) {
+  if (
+    connectionsStatus === "ready" &&
+    !connectionsPage &&
+    tab !== "sources" &&
+    tab !== "radio" &&
+    !hasUsableMusicSource(connections)
+  ) {
     return (
       <main className="media-start-scroll pt-24">
-        <MediaStartPage kind="music" onSetup={() => openConnections()} />
+        <MediaStartPage
+          kind="music"
+          onSetup={() => openConnections()}
+          onRadio={() => changeTab("radio")}
+        />
       </main>
     );
   }
@@ -1307,7 +1417,8 @@ function MusicViewContent({ active }: { active: boolean }) {
   return (
     <MusicNavigateProvider value={navigate}>
       <main
-        ref={scrollCb}
+        data-catalog-page
+        ref={scrollRef}
         data-music-view
         data-music-opening={openingDetail === resolveGeneration.current || undefined}
         aria-busy={openingDetail === resolveGeneration.current || undefined}
@@ -1317,20 +1428,32 @@ function MusicViewContent({ active }: { active: boolean }) {
         // The shared video surface cuts its native aperture through this painted page.
         className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden px-5 pt-28 pb-14 text-ink bg-canvas sm:px-8 lg:px-12 ${ytm && discoveryPage !== "videos" ? "overflow-y-hidden" : "overflow-y-auto"}`}
       >
-        <ScrollRootContext.Provider value={scrollEl}>
+        <ScrollRootContext.Provider value={scrollRef}>
           <div
             data-music-consolidated-back
             className="mx-auto flex w-full max-w-[1480px] flex-col gap-6 pb-24 [&_[data-music-inner-back]]:hidden"
           >
             <section data-scroll-anchor="mast">
-              <MusicMast
-                initialQuery={search && search.mode !== "genre" ? search.query : ""}
-                videoSearch={watch !== null}
-                onSubmit={runSearch}
-                onClear={clearSearch}
-                onPick={(item) => openItem(item, [item])}
-                searching={searching}
-              />
+              {layerKey === "tab:radio" ? (
+                <h1 className="text-[32px] font-bold leading-tight tracking-tight text-ink">
+                  {t("music.title")}
+                </h1>
+              ) : (
+                <MusicMast
+                  initialQuery={search && search.mode !== "genre" ? search.query : ""}
+                  videoSearch={watch !== null && !sourceRequest}
+                  onSubmit={runSearch}
+                  onClear={clearSearch}
+                  onPick={(item, siblings) => {
+                    if (sourceRequest) {
+                      connectionOrigin.current = null;
+                      closeConnections();
+                    }
+                    openItem(item, siblings, true, true);
+                  }}
+                  searching={searching}
+                />
+              )}
             </section>
 
             {notice && <MusicNotice notice={notice} onDismiss={() => setNotice(null)} />}
@@ -1346,13 +1469,7 @@ function MusicViewContent({ active }: { active: boolean }) {
                   onReturn={returnMusicToComputer}
                   onClose={closeConnections}
                 />
-              ) : (
-                <MusicConnections
-                  key={connectionsPage.focusId ?? "all"}
-                  focusId={connectionsPage.focusId}
-                  onClose={closeConnections}
-                />
-              )
+              ) : null
             ) : discoveryPage === "videos" ? (
               <section>
                 <button
@@ -1384,6 +1501,7 @@ function MusicViewContent({ active }: { active: boolean }) {
                 active={active}
                 track={watch.track}
                 queue={watch.queue}
+                queueTarget={watch.queueTarget}
                 onClose={closeWatch}
               />
             ) : similar ? (
@@ -1412,6 +1530,16 @@ function MusicViewContent({ active }: { active: boolean }) {
                 detail={detail}
                 onBack={closeDetail}
                 onPlay={(track, queue) => {
+                  if (
+                    detail.item.kind === "track" &&
+                    track.mediaKind !== "video" &&
+                    queueTrackKey(track) === queueTrackKey(detail.item)
+                  ) {
+                    const seedQueue = [track];
+                    registerMusicCatalogOrigin(detail.item, seedQueue);
+                    openSourcePicker(track, seedQueue, undefined, { singleSong: true });
+                    return;
+                  }
                   if (track.mediaKind !== "video") registerMusicCatalogOrigin(detail.item, queue);
                   playTrack(track, queue);
                 }}
@@ -1430,11 +1558,15 @@ function MusicViewContent({ active }: { active: boolean }) {
                 onClear={clearSearch}
                 onOpenItem={(item, siblings) => {
                   rememberMusicSearchItem(item);
-                  openItem(item, siblings);
+                  openItem(item, siblings, true, true);
                 }}
                 onPlayTrack={(track, queue) => {
                   rememberMusicSearchItem({ ...track, kind: "track" });
-                  playTrack(track, queue);
+                  if ((!search.mode || search.mode === "search") && track.mediaKind !== "video") {
+                    const seedQueue = [track];
+                    registerMusicCatalogOrigin({ ...track, kind: "track" }, seedQueue);
+                    openSourcePicker(track, seedQueue, undefined, { singleSong: true });
+                  } else playTrack(track, queue);
                 }}
               />
             ) : discoveryPage === "tastes" ? (
@@ -1476,28 +1608,30 @@ function MusicViewContent({ active }: { active: boolean }) {
                 onBack={closeCollectionPage}
               />
             ) : null}
-            {(!(
-              connectionsPage ||
-              ytm ||
-              watch ||
-              similar ||
-              detail ||
-              search ||
-              discoveryPage ||
-              collectionPage
-            ) ||
+            {(sourceRequest ||
+              !(
+                connectionsPage ||
+                ytm ||
+                watch ||
+                similar ||
+                detail ||
+                search ||
+                discoveryPage ||
+                collectionPage
+              ) ||
               tab === "library") && (
               <div
                 style={{
                   display:
-                    connectionsPage ||
-                    ytm ||
-                    watch ||
-                    similar ||
-                    detail ||
-                    search ||
-                    discoveryPage ||
-                    collectionPage
+                    !sourceRequest &&
+                    (connectionsPage ||
+                      ytm ||
+                      watch ||
+                      similar ||
+                      detail ||
+                      search ||
+                      discoveryPage ||
+                      collectionPage)
                       ? "none"
                       : "contents",
                 }}
@@ -1506,8 +1640,8 @@ function MusicViewContent({ active }: { active: boolean }) {
                   data-scroll-anchor="tabs"
                   className="music-navigation flex flex-wrap items-center justify-between gap-3"
                 >
-                  <MusicTabs className="min-w-0 flex-1" value={tab} onChange={setTab} />
-                  {tab === "forYou" && (
+                  <MusicTabs className="min-w-0 flex-1" value={visibleTab} onChange={changeTab} />
+                  {visibleTab === "forYou" && (
                     <HoverTooltip label={t("music.quickListen.title")}>
                       <button
                         type="button"
@@ -1531,7 +1665,7 @@ function MusicViewContent({ active }: { active: boolean }) {
                       </button>
                     </HoverTooltip>
                   )}
-                  {tab === "forYou" && (
+                  {visibleTab === "forYou" && (
                     <MusicSurpriseButton
                       genres={tastes}
                       homeRows={data.homeRows}
@@ -1552,7 +1686,7 @@ function MusicViewContent({ active }: { active: boolean }) {
                       <MusicGlyph name="audio-settings" size={20} aria-hidden="true" />
                     </button>
                   </HoverTooltip>
-                  {tab === "forYou" && (
+                  {visibleTab === "forYou" && (
                     <CatalogCustomizeBar
                       editMode={pageRows.editMode}
                       hasChanges={hasPageRowChanges(pageRows.custom)}
@@ -1563,13 +1697,13 @@ function MusicViewContent({ active }: { active: boolean }) {
                 </section>
 
                 <div
-                  id={musicTabPanelId(tab)}
+                  id={musicTabPanelId(visibleTab)}
                   role="tabpanel"
-                  aria-labelledby={musicTabButtonId(tab)}
+                  aria-labelledby={musicTabButtonId(visibleTab)}
                   tabIndex={0}
                   className="flex flex-col gap-8 outline-none"
                 >
-                  {tab === "forYou" && (
+                  {visibleTab === "forYou" && (
                     <section data-scroll-anchor="hero">
                       <MusicHomeHero
                         rows={data.homeRows}
@@ -1577,15 +1711,14 @@ function MusicViewContent({ active }: { active: boolean }) {
                         loading={data.homeStatus === "loading"}
                         active={active}
                         onOpen={openItem}
-                        onLibrary={openLibrary}
                         onConnect={openConnections}
-                        onYouTube={() => setYtm(true)}
                         onPlaylists={() => openDiscovery("playlists")}
                         onTastes={() => openDiscovery("tastes")}
                       />
                     </section>
                   )}
-                  {tab === "explore" && (
+                  {visibleTab === "radio" && <MusicRadio />}
+                  {visibleTab === "explore" && (
                     <>
                       <MusicGenres
                         genre={genre}
@@ -1607,35 +1740,56 @@ function MusicViewContent({ active }: { active: boolean }) {
                       />
                     </>
                   )}
-                  {tab === "library" ? (
-                    <MusicLibrary
-                      active={
-                        active &&
-                        !(
-                          connectionsPage ||
-                          ytm ||
-                          watch ||
-                          similar ||
-                          detail ||
-                          search ||
-                          discoveryPage ||
-                          collectionPage
-                        )
+                  {visibleTab === "sources" ? (
+                    <>
+                      {usesAndroidMpv() && (
+                        <AndroidSources local={sourceRequest?.focusId === "local"} />
+                      )}
+                      <MusicConnections
+                        key={sourceRequest?.focusId ?? "all"}
+                        focusId={sourceRequest?.focusId}
+                      />
+                    </>
+                  ) : null}
+                  {tab === "library" && (
+                    <div style={{ display: visibleTab === "library" ? "contents" : "none" }}>
+                      <MusicLibrary
+                        active={
+                          active &&
+                          !(
+                            connectionsPage ||
+                            ytm ||
+                            watch ||
+                            similar ||
+                            detail ||
+                            search ||
+                            discoveryPage ||
+                            collectionPage
+                          )
+                        }
+                        onOpen={openItem}
+                        onCollection={openCollection}
+                        onTastes={() => openDiscovery("tastes")}
+                        initialView={libraryTarget?.view}
+                        initialSpotifyKind={libraryTarget?.spotifyKind}
+                        initialSpotifyPlaylistId={libraryTarget?.playlistId}
+                        onSpotifyFocused={() =>
+                          setLibraryTarget((current) =>
+                            current?.playlistId ? { ...current, playlistId: undefined } : current,
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                  {visibleTab !== "forYou" ? null : stalled ? (
+                    <MusicStalled
+                      message={
+                        browserPreview
+                          ? t("Music playback is available in the desktop app.")
+                          : data.homeError
                       }
-                      onOpen={openItem}
-                      onCollection={openCollection}
-                      onTastes={() => openDiscovery("tastes")}
-                      initialView={libraryTarget?.view}
-                      initialSpotifyKind={libraryTarget?.spotifyKind}
-                      initialSpotifyPlaylistId={libraryTarget?.playlistId}
-                      onSpotifyFocused={() =>
-                        setLibraryTarget((current) =>
-                          current?.playlistId ? { ...current, playlistId: undefined } : current,
-                        )
-                      }
+                      onRetry={retry}
                     />
-                  ) : tab === "explore" ? null : stalled ? (
-                    <MusicStalled message={data.homeError} onRetry={retry} />
                   ) : (
                     <MusicBandStack
                       bands={visible}

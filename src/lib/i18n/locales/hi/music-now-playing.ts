@@ -38,6 +38,9 @@ const musicNowPlaying: Record<string, string> = {
   "music.dock.part.quality": "गुणवत्ता बैज",
   "music.dock.part.source": "स्रोत",
   "music.dock.part.time": "समय",
+  "Full-page lyrics": "पूरे पृष्ठ पर गीत के बोल",
+  "Follow lyrics": "गीत के बोल का अनुसरण करें",
+  "Compact lyrics": "कॉम्पैक्ट गीत के बोल",
   "music.dock.part.queue": "सुनने की कतार",
   "music.dock.part.like": "पसंद",
 

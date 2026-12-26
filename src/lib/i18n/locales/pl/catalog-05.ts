@@ -180,7 +180,6 @@ const catalog05: Record<string, string> = {
   "Failed to load match details.": "Nie udało się wczytać szczegółów meczu.",
   "Failed to read session: {message}": "Nie udało się odczytać sesji: {message}",
   "Failed to save": "Nie udało się zapisać",
-  "Failed: {error}": "Błąd: {error}",
   "Failed: {message}": "Niepowodzenie: {message}",
   Fair: "Przeciętne",
   "Falls back to the TMDB rating only when a title has no IMDb score yet (mostly brand-new or unreleased). Off by default so cards prefer IMDb.":
@@ -291,7 +290,6 @@ const catalog05: Record<string, string> = {
   "Filters off · still empty": "Filtry wyłączone · nadal brak wyników",
   "Filters out streams from adult catalogs and addons. On by default.":
     "Odfiltrowuje strumienie z katalogów i dodatków dla dorosłych. Domyślnie włączone.",
-  Final: "Zakończony",
   "Find a group": "Znajdź grupę",
   "Find a movie, show, or person and jump straight to it without leaving the player.":
     "Znajdź film, serial lub osobę i przejdź bezpośrednio do wyniku bez opuszczania odtwarzacza.",
@@ -328,7 +326,6 @@ const catalog05: Record<string, string> = {
   "Finishing an anime episode updates your MyAnimeList progress. Forward only: it never lowers a count you already have.":
     "Ukończenie odcinka anime aktualizuje postęp w MyAnimeList. Tylko do przodu: liczba już obejrzanych odcinków nigdy nie zostanie zmniejszona.",
   Finnish: "fiński",
-  "First aired": "Pierwsza emisja",
   "First anchor": "Pierwszy punkt synchronizacji",
   "First match wins. Most people need only one.":
     "Liczy się pierwsze dopasowanie. Większości osób wystarczy jedno.",
@@ -477,8 +474,8 @@ const catalog05: Record<string, string> = {
     "Bezpłatnie, około dwóch minut. Odblokowuje sekcje Popularne, W kinach i Najwyżej oceniane oraz rzędy wszystkich serwisów streamingowych.",
   "Free, two minutes. Unlocks Trending, In Theaters, Top Rated and every service rail.":
     "Bezpłatnie, dwie minuty. Odblokowuje sekcje Popularne, W kinach i Najwyżej oceniane oraz rzędy wszystkich serwisów.",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Bezpłatna rejestracja w dwie minuty. Odblokowuje sekcje Popularne, Teraz w kinach, Najwyżej oceniane oraz katalogi poszczególnych serwisów streamingowych (Netflix, Disney+, Hulu, …). Twój klucz pozostaje na tym urządzeniu.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Bezpłatna rejestracja w dwie minuty. Odblokowuje sekcje Popularne, Teraz w kinach, Najwyżej oceniane oraz katalogi poszczególnych serwisów streamingowych (Netflix, Disney+, Hulu, …).",
   "French Films": "Filmy francuskie",
   "French cinema": "Kino francuskie",
   "Frequent Collaborators": "Najczęstsi współpracownicy",
@@ -547,7 +544,6 @@ const catalog05: Record<string, string> = {
     "Shadery GPU, które podczas odtwarzania anime wyostrzają linie i wygładzają gradienty. Wybierz tryb, a Harbor zajmie się shaderami.",
   Gallery: "Galeria",
   "Game search needs an API key before it can run.": "Wyszukiwanie gier wymaga klucza API.",
-  Games: "Gry",
   "Games, coloring and ocean wonders": "Gry, kolorowanki i cuda oceanu",
   Gamma: "Gamma",
   "Gamma (midtones)": "Gamma (półtony)",
@@ -583,6 +579,7 @@ const catalog05: Record<string, string> = {
   "Get Harbor for desktop": "Pobierz Harbor na komputer",
   "Get SVP (free)": "Pobierz SVP (bezpłatnie)",
   "Get Started": "Rozpocznij",
+  "Get a free key at sub.wyzie.io/redeem": "Uzyskaj bezpłatny klucz na sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Uzyskaj bezpłatny klucz na opensubtitles.com",
   "Get a free key at subdl.com": "Uzyskaj bezpłatny klucz na subdl.com",
   "Get a free key at themoviedb.org": "Uzyskaj bezpłatny klucz na themoviedb.org",
@@ -680,6 +677,9 @@ const catalog05: Record<string, string> = {
   "Grown-ups only": "Tylko dla dorosłych",
   Guest: "Gość",
   "Guests pick their own source": "Goście wybierają własne źródło",
+  "Chat history": "Historia czatu",
+  "Keep chat history open": "Pozostaw historię czatu otwartą",
+  "Shows earlier messages over the video": "Pokazuje wcześniejsze wiadomości nad filmem",
   Guide: "Przewodnik",
   "Guide address": "Adres przewodnika",
   "Guide data only": "Tylko dane przewodnika",

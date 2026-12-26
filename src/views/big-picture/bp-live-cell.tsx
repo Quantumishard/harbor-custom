@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { SceneItem } from "../home/scene-model";
 import { Tv } from "lucide-react";
 import { detectCountry, flagUrl } from "@/lib/iptv/country-detect";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
@@ -93,15 +94,7 @@ function BpTimeLeft({ endMs, t }: { endMs: number; t: BpT }) {
   return <span ref={ref} />;
 }
 
-export function BpGuideCell({
-  item,
-  sourceId,
-  art,
-  onPlay,
-  onHot,
-  autofocus,
-  fluid,
-}: {
+type GuideProps = {
   item: NowItem;
   sourceId: string;
   art?: string;
@@ -109,9 +102,13 @@ export function BpGuideCell({
   onHot?: (item: NowItem | null) => void;
   autofocus?: boolean;
   fluid?: boolean;
-}) {
+};
+
+export function BpGuideCell(props: GuideProps) {
+  const { item, art } = props;
+
   const t = useBpT();
-  const { channel, current, next } = item;
+  const { channel } = item;
 
   // Both of these hold the url that failed rather than a boolean, so hydration
   // arriving with a second, working image is not locked out by an earlier miss.
@@ -130,14 +127,79 @@ export function BpGuideCell({
   const showLogo = Boolean(logoSrc) && logoSrc !== brokenLogo;
   const showArt = Boolean(artSrc) && artSrc !== brokenArt;
 
+  return guideFace(props, t, {
+    art: showArt ? artSrc : undefined,
+    logo: showLogo ? logoSrc : undefined,
+    flag: channelFlag(item),
+    logoError: () => setBrokenLogo(logoSrc ?? null),
+    artError: () => setBrokenArt(artSrc ?? null),
+  });
+}
+
+function channelFlag(item: NowItem) {
+  const c = detectCountry(item.channel);
+  return c ? (flagUrl(c.code) ?? undefined) : undefined;
+}
+
+export function guideSceneItem(props: GuideProps, t: BpT, now: number): SceneItem {
+  const { item, sourceId, art, onHot, onPlay } = props;
+  const { channel, current, next } = item;
+  const flag = !current ? channelFlag(item) : undefined;
+  const name = current ? `${channel.name}, ${current.title}` : bpCleanChannelName(channel.name);
+  const urls = [art ?? "", channel.logo ?? "", flag ?? ""];
+  return {
+    meta: { id: `iptv:${sourceId}:${channel.id}`, type: "other", name, background: art },
+    paintKey: [
+      channel.logo,
+      flag,
+      channel.group,
+      current?.startMs,
+      current?.endMs,
+      next?.title,
+      current ? now : 0,
+    ].join("|"),
+    artwork: async () => urls,
+    focus: () => {
+      publishBpBandArt("live", bpLiveBandArt(item, sourceId, art, t));
+      onHot?.(item);
+    },
+    activate: () => onPlay(item),
+    template: ({ layers: images }) =>
+      guideFace(props, t, {
+        art: images?.[0] ? art : undefined,
+        logo: images?.[1] ? (channel.logo ?? undefined) : undefined,
+        flag: images?.[2] ? flag : undefined,
+        now,
+      }),
+  };
+}
+
+function guideFace(
+  { item, sourceId, art, onPlay, onHot, autofocus, fluid }: GuideProps,
+  t: BpT,
+  media: {
+    logo?: string;
+    art?: string;
+    flag?: string;
+    now?: number;
+    logoError?: () => void;
+    artError?: () => void;
+  },
+) {
+  const { channel, current, next } = item;
+  const { logo: logoSrc, art: artSrc, flag, now } = media;
   const chno = channelNumber(channel.attrs);
-  const name = useMemo(() => bpCleanChannelName(channel.name), [channel.name]);
-  const group = useMemo(() => bpCleanGroup(channel.group), [channel.group]);
-  const flag = useMemo(() => {
-    const c = detectCountry(channel);
-    return c ? flagUrl(c.code) : null;
-  }, [channel]);
+  const name = bpCleanChannelName(channel.name);
+  const group = bpCleanGroup(channel.group);
   const sub = group && !bpSameText(group, name) ? group : "";
+  const left = current && now != null ? fmtLeft(current.endMs, now, t) : "";
+  const ratio =
+    current && now != null
+      ? Math.max(
+          0,
+          Math.min(1, (now - current.startMs) / Math.max(1, current.endMs - current.startMs)),
+        )
+      : 0;
 
   // onHot fires off raw focus and blur, never off the settled band. bp-home
   // publishes the band on focusin but BpAmbient reads it through an 180ms
@@ -160,13 +222,14 @@ export function BpGuideCell({
       className={`${SHELL} ${fluid ? "w-full" : ""}`}
       style={{ width: fluid ? undefined : BP_LIVE_CELL_WIDTH, minHeight: CELL_MIN_HEIGHT }}
     >
-      {showArt && (
+      {artSrc && (
         <img
+          data-scene-image={0}
           src={artSrc}
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setBrokenArt(artSrc ?? null)}
+          onError={media.artError}
           className="absolute inset-0 h-full w-full object-cover opacity-55"
         />
       )}
@@ -178,15 +241,18 @@ export function BpGuideCell({
             className="flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--bp-r-sm)] bg-[var(--bp-panel-2)]"
             style={PLATE_SIZE}
           >
-            {showLogo ? (
+            {logoSrc ? (
               <img
+                data-scene-image={1}
                 src={logoSrc}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                onError={() => setBrokenLogo(logoSrc ?? null)}
-                className="max-h-[78%] max-w-[82%] object-contain"
+                onError={media.logoError}
+                className="h-[78%] w-[82%] object-contain"
               />
+            ) : now != null ? (
+              <span className="text-ink-subtle font-bold">{name.slice(0, 2)}</span>
             ) : (
               <Tv size={19} strokeWidth={1.8} className="text-ink-subtle" />
             )}
@@ -198,6 +264,7 @@ export function BpGuideCell({
             ) : (
               flag && (
                 <img
+                  data-scene-image={2}
                   src={flag}
                   alt=""
                   loading="lazy"
@@ -234,7 +301,7 @@ export function BpGuideCell({
         {current ? (
           <span dir="auto" className={META}>
             {t("Started at {time}", { time: formatTimeLabel(current.startMs) })}
-            <BpTimeLeft endMs={current.endMs} t={t} />
+            {now != null ? left ? ` · ${left}` : "" : <BpTimeLeft endMs={current.endMs} t={t} />}
           </span>
         ) : (
           sub && (
@@ -246,9 +313,17 @@ export function BpGuideCell({
 
         {current ? (
           <span className="mt-auto flex flex-col gap-[clamp(6px,0.7vh,11px)]">
-            {item.progress != null && (
-              <BpLiveProgress startMs={current.startMs} endMs={current.endMs} />
-            )}
+            {item.progress != null &&
+              (now != null ? (
+                <span className="block h-[4px] w-full overflow-hidden rounded-full bg-[var(--bp-edge-2)]">
+                  <span
+                    style={{ width: (ratio * 100).toFixed(2) + "%" }}
+                    className="block h-full rounded-full bg-[var(--bp-live)]"
+                  />
+                </span>
+              ) : (
+                <BpLiveProgress startMs={current.startMs} endMs={current.endMs} />
+              ))}
             {next && (
               <span
                 dir="auto"

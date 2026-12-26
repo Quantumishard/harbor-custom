@@ -1,18 +1,17 @@
 export type ConfirmActionOptions = {
-  title: string;
+  title?: string;
   message: string;
-  confirmLabel: string;
+  confirmLabel?: string;
   destructive?: boolean;
+  /** Something to read, with nothing to decide. */
+  notice?: boolean;
 };
 
 export type ConfirmActionState = ConfirmActionOptions & { open: boolean };
 
 const closed: ConfirmActionState = {
   open: false,
-  title: "",
   message: "",
-  confirmLabel: "",
-  destructive: false,
 };
 
 let state = closed;
@@ -28,7 +27,7 @@ export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
   const previous = resolveCurrent;
   resolveCurrent = null;
   previous?.(false);
-  publish({ open: true, destructive: false, ...options });
+  publish({ open: true, ...options });
   return new Promise<boolean>((resolve) => {
     resolveCurrent = resolve;
   });
@@ -44,6 +43,11 @@ export function resolveConfirmAction(confirmed: boolean): void {
 
 export function getConfirmActionState(): ConfirmActionState {
   return state;
+}
+
+/** Whether this window has a dialog that would show the question. Companion windows have none. */
+export function canConfirmAction(): boolean {
+  return listeners.size > 0;
 }
 
 export function subscribeConfirmAction(listener: () => void): () => void {

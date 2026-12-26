@@ -6,7 +6,7 @@ import {
   type MediaActionResult,
   type UnsafeProviderPolicy,
 } from "./media-context-actions";
-import { clearWatchlistAggregate, type WatchlistInput } from "./watchlist";
+import { prepareAggregateRemoval, type WatchlistInput } from "./watchlist";
 import { isAuthenticated as anilistConnected } from "./anilist/session";
 import { resolveAnilistMediaId } from "./anilist/sync";
 import {
@@ -65,10 +65,14 @@ export function subscribeLibraryAddScope(listener: () => void): () => void {
   };
 }
 
-export function setLibraryAddScope(scope: LibraryAddScope): void {
+export function setLibraryAddScope(
+  scope: LibraryAddScope,
+  profile = activeScopedProfileId(),
+): void {
   try {
-    localStorage.setItem(scopeKey(), scope);
-    scopeCache = { key: scopeKey(), value: scope };
+    const key = SCOPE_PREFIX + profile;
+    localStorage.setItem(key, scope);
+    scopeCache = { key, value: scope };
     notifyScope();
   } catch {
     // A preference write failure should not block the action.
@@ -166,11 +170,12 @@ export async function setLibraryMembership(
   scope: LibraryAddScope,
   policy: UnsafeProviderPolicy = "skip",
 ): Promise<LibraryActionResult> {
+  const clearAggregate = prepareAggregateRemoval(input);
   const base = await setContextWatchlist(input, on, policy);
   const localUpdated = base.outcomes.some(
     (outcome) => outcome.provider === "Harbor" && outcome.status === "updated",
   );
-  if (!on && localUpdated) clearWatchlistAggregate(input);
+  if (!on && localUpdated) clearAggregate();
   const localFailed = base.outcomes.some(
     (outcome) => outcome.provider === "Harbor" && outcome.status === "failed",
   );

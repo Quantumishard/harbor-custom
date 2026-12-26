@@ -1,4 +1,15 @@
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { TitleLogo } from "@/components/title-logo";
+import { CatalogArtworkImage, catalogLookahead } from "./catalog-artwork";
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react";
+import { isTvBuild } from "@/lib/platform";
 import {
   isPlaybackRedirectCandidate,
   resolvePlaybackRedirect,
@@ -27,7 +38,8 @@ import { Tooltip } from "@/views/detail/tooltip";
 import { useProfiles, sharesStremioStorage } from "@/lib/profiles";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
-import { useView, type PlayEpisode } from "@/lib/view";
+import { cannotHover, isTouchTap } from "@/lib/touch-tap";
+import { useViewActions, type PlayEpisode } from "@/lib/view";
 import { getWatchedBy } from "@/lib/watched-by";
 import { resolveLocalPlayVersions } from "@/lib/local-library/playback";
 import { localPlayerSrc } from "@/lib/local-library/player-src";
@@ -80,7 +92,7 @@ import {
 import { continuationFor, canReuseRecentRemotePlayback } from "@/lib/player/continue-playback";
 import { readResumeEntry } from "@/lib/resume";
 import { isCwDismissed } from "@/lib/cw-dismiss";
-import { localCwEntry } from "@/lib/local-cw";
+import { localCwEntryMerged } from "@/lib/local-cw";
 import { isManualWatchedDismissed } from "@/lib/manual-watched";
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 
@@ -110,6 +122,7 @@ function escapeRegExp(s: string): string {
 type Props = {
   item: LibraryItem;
   watched?: boolean;
+  animeRevision?: number;
   onDismiss?: ContinueDismiss;
   /**
    * Overrides the default play behaviour. The local library row passes this
@@ -121,13 +134,28 @@ type Props = {
   ) => void | Promise<void>;
 };
 
+// Titles looked up before, so that a card that comes back has its title from the start.
+const knownEpisodeTitles = new Map<string, string>();
+// How long an episode's title may take before the card shows the time left in its place.
+const TITLE_WAIT_MS = 2500;
+// A page managing its own history can pause the entire row while hidden.
+const noSubscription = () => () => {};
+
+/** On TV the picture waits its turn with those of the other cards. */
+function CardLogo({ keep, onDark, ...props }: ComponentProps<typeof TitleLogo>) {
+  if (isTvBuild())
+    return <CatalogArtworkImage {...(props as ComponentProps<typeof CatalogArtworkImage>)} />;
+  return <TitleLogo keep={keep} onDark={onDark} {...props} />;
+}
+
 export const ContinueCard = memo(function ContinueCard({
   item,
   watched = false,
+  animeRevision,
   onDismiss,
   onPlayOverride,
 }: Props) {
-  const { openMeta, openPicker, openPlayer } = useView();
+  const { openMeta, openPicker, openPlayer } = useViewActions();
   const t = useT();
   const { settings } = useSettings();
   const { authKey } = useAuth();
@@ -219,6 +247,7 @@ export const ContinueCard = memo(function ContinueCard({
   const [observedKey, setObservedKey] = useState<string | null>(null);
   const [absoluteNumber, setAbsoluteNumber] = useState<number | null>(null);
   const [epTitle, setEpTitle] = useState<string | null>(null);
+  const [titleSettledFor, setTitleSettledFor] = useState("");
   const [epStill, setEpStill] = useState<string | null>(null);
   const [translated, setTranslated] = useState<{
     key: string;
@@ -231,7 +260,10 @@ export const ContinueCard = memo(function ContinueCard({
   const mountedRef = useRef(true);
   const attemptRef = useRef<{ successKey: string; cancel: () => void } | null>(null);
   const inFlightRef = useRef<{ successKey: string } | null>(null);
-  const animeIdsVersion = useSyncExternalStore(subscribeAnimeCwIds, animeCwIdsVersion);
+  const animeIdsVersion = useSyncExternalStore(
+    animeRevision === undefined ? subscribeAnimeCwIds : noSubscription,
+    animeRevision === undefined ? animeCwIdsVersion : () => animeRevision,
+  );
   const detectedVersion = useDetectedAnimeVersion();
   const nativeRow = /^(kitsu|mal|anilist|anidb):/.test(item._id);
   const requestKey = [
@@ -380,7 +412,10 @@ export const ContinueCard = memo(function ContinueCard({
                 .catch(() => {});
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            if (!cancelled) setTitleSettledFor(titleSlot);
+          });
         return;
       }
       if (item._id.startsWith("tmdb:")) {
@@ -436,7 +471,7 @@ export const ContinueCard = memo(function ContinueCard({
           io.disconnect();
         }
       },
-      { rootMargin: "200px 0px" },
+      catalogLookahead(el, "200px 0px"),
     );
     io.observe(el);
     return () => {
@@ -569,6 +604,13 @@ export const ContinueCard = memo(function ContinueCard({
     sourceIdentity,
   ]);
 
+  const titleSlot = [
+    item._id,
+    ep?.season,
+    ep?.episode,
+    item.state?.video_id,
+    settings.tmdbLanguage,
+  ].join("|");
   useEffect(() => {
     setEpTitle(null);
     setEpStill(null);
@@ -581,18 +623,38 @@ export const ContinueCard = memo(function ContinueCard({
       .then((eps) => {
         if (cancelled) return;
         const found = eps.find((e) => e.episode === ep.episode);
-        if (found?.name) setEpTitle(found.name);
+        if (found?.name) {
+          setEpTitle(found.name);
+          knownEpisodeTitles.set(titleSlot, found.name);
+        }
         if (found?.still) setEpStill(found.still);
         if (found?.airDate) setEpAirDate(found.airDate);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setTitleSettledFor(titleSlot);
+      });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item._id, ep?.season, ep?.episode, kitsuThreeSeg]);
 
-  const episodeTitle = epTitle ?? effectiveKitsuVideo?.title ?? null;
+  const animeTitle = effectiveKitsuVideo?.title;
+  const episodeTitle = epTitle ?? animeTitle ?? knownEpisodeTitles.get(titleSlot) ?? null;
+  useEffect(() => {
+    if (animeTitle && !knownEpisodeTitles.has(titleSlot))
+      knownEpisodeTitles.set(titleSlot, animeTitle);
+  }, [animeTitle, titleSlot]);
+  // The title takes the place of the time left. While it is being looked up neither is shown, so
+  // that the words do not change while one reads them.
+  const titlePending =
+    (ep != null || animeEp != null) && !episodeTitle && titleSettledFor !== titleSlot;
+  useEffect(() => {
+    if (!titlePending) return;
+    const timer = window.setTimeout(() => setTitleSettledFor(titleSlot), TITLE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [titlePending, titleSlot]);
 
   const isAnimeItem = /^(kitsu|mal|anilist|anidb):/.test(item._id);
   const cardKitsuId =
@@ -943,7 +1005,9 @@ export const ContinueCard = memo(function ContinueCard({
         if (isNuvioProviderActive() || current.external === "nuvio") {
           return true;
         }
-        return !current.local || !!localCwEntry(current._id);
+        // The rows list a local card from the merged shared and private view, so its
+        // checkpoint has to be looked up in that same view.
+        return !current.local || !!localCwEntryMerged(current._id);
       },
       t,
       allowUnreleased: settings.cwPlayUnreleased,
@@ -987,9 +1051,17 @@ export const ContinueCard = memo(function ContinueCard({
     // Shared commands report errors for both original controls and context-menu execution.
     void command().catch(() => {});
   };
+  // The play button only shows on hover, so a tap on the picture has to start playback itself.
+  const tapPlays = settings.instantPlay && cannotHover();
+  const onCardActivate = (event: React.MouseEvent) =>
+    runControl(
+      event,
+      settings.instantPlay && isTouchTap(event.nativeEvent) ? commands.play : commands.chooseSource,
+    );
   const onCardContext = (e: React.MouseEvent) =>
     openContextMenu(e, {
       kind: "meta",
+      hidePosterPicker: true,
       meta,
       isValid: commands.isValid,
       watchScope: item.type === "series" ? "episode" : "title",
@@ -1015,16 +1087,20 @@ export const ContinueCard = memo(function ContinueCard({
         ref={cardRef}
         type="button"
         data-continue-card-trigger
-        onClick={(event) => runControl(event, commands.chooseSource)}
+        onClick={onCardActivate}
         disabled={pending || playbackBlocked}
-        aria-label={`${t("Choose another source")}: ${displayTitle}`}
-        title={t("Choose another source")}
+        aria-label={
+          tapPlays
+            ? t("Play {name}", { name: displayTitle })
+            : `${t("Choose another source")}: ${displayTitle}`
+        }
+        title={t(tapPlays ? "Play" : "Choose another source")}
         className="block w-full min-w-0 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <div className="harbor-poster relative aspect-[16/9] overflow-hidden rounded-xl bg-elevated shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] will-change-transform [transform:translate3d(0,0,0)] transition-transform duration-[220ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:scale-[1.02]">
           <div className="absolute inset-0 bg-gradient-to-br from-raised via-elevated to-surface" />
           {src && (
-            <img
+            <CatalogArtworkImage
               key={src}
               src={src}
               alt=""
@@ -1060,12 +1136,14 @@ export const ContinueCard = memo(function ContinueCard({
           )}
           {logo && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
-              <img
+              <CardLogo
+                keep={item._id}
                 src={logo}
                 alt=""
                 loading="lazy"
                 decoding="async"
                 className="max-h-[55%] w-auto max-w-[78%] object-contain opacity-80 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:opacity-25"
+                onDark
               />
             </div>
           )}
@@ -1104,7 +1182,8 @@ export const ContinueCard = memo(function ContinueCard({
                   <span className="min-w-0 truncate text-ink-muted">{episodeTitle}</span>
                 </>
               ) : (
-                remaining && (
+                remaining &&
+                !titlePending && (
                   <>
                     {sub && <span className="shrink-0 text-ink-subtle">·</span>}
                     <span className="shrink-0 text-ink-muted">{remaining}</span>

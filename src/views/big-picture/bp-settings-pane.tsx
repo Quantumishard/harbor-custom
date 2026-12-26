@@ -1,4 +1,7 @@
+import { useDevices } from "@/lib/devices/network";
 import { useEffect, useState } from "react";
+import { DeviceReleaseQr } from "@/components/update/device-release-qr";
+import type { useDeviceUpdate } from "@/lib/updater/device-updates";
 import { flagSrc } from "@/components/flag";
 import { ServiceLogo } from "@/components/service-logo";
 import { LANGUAGES } from "@/lib/i18n";
@@ -89,6 +92,27 @@ function PicturePreview({ overscan, t }: { overscan: number; t: BpT }) {
           {bpOverscanLabel(t, overscan)}
         </span>
       </span>
+    </Screen>
+  );
+}
+
+// Drawn from the live theme variables, so it always shows what is applied.
+function ThemePreview() {
+  return (
+    <Screen>
+      <div className="flex h-full flex-col justify-end gap-[5%] bg-canvas p-[6%]">
+        <span className="h-[9%] w-[38%] rounded-full bg-ink" />
+        <span className="h-[5%] w-[56%] rounded-full bg-ink-subtle" />
+        <span className="h-[13%] w-[18%] rounded-[var(--bp-r-md)] bg-accent" />
+        <span className="flex h-[36%] gap-[2.5%]">
+          {["bg-elevated", "bg-raised", "bg-elevated", "bg-raised"].map((tone, i) => (
+            <span
+              key={i}
+              className={`flex-1 rounded-[var(--bp-r-md)] border border-edge-soft ${tone}`}
+            />
+          ))}
+        </span>
+      </div>
     </Screen>
   );
 }
@@ -210,7 +234,33 @@ function ServicesPreview({ s, t }: { s: Settings; t: BpT }) {
   );
 }
 
+function DevicesPreview({ t }: { t: BpT }) {
+  const { options, links } = useDevices();
+  const processing = options.process && options.processingPeers.length > 0;
+  const online =
+    processing &&
+    links.some(
+      ([link, cap]) => link.host && cap.processor && options.processingPeers.includes(link.id),
+    );
+  return (
+    <Lines
+      rows={[
+        [t("devices.allowRemote"), t(options.remote ? "On" : "Off")],
+        [t("Let paired devices edit settings"), t(options.manage ? "On" : "Off")],
+        [t("Video processing"), t(!processing ? "Off" : online ? "On" : "Processor offline")],
+        [
+          t("devices.engine"),
+          t(
+            !options.process && options.engine === "auto" ? "devices.autoEngine" : "devices.prefer",
+          ),
+        ],
+      ]}
+    />
+  );
+}
+
 export function BpSettingsPane({
+  updates,
   cat,
   title,
   s,
@@ -219,6 +269,7 @@ export function BpSettingsPane({
   connected,
 }: {
   cat: BpCatId;
+  updates: ReturnType<typeof useDeviceUpdate>;
   title: string;
   s: Settings;
   t: BpT;
@@ -230,7 +281,7 @@ export function BpSettingsPane({
 
   return (
     <section
-      aria-hidden
+      aria-hidden={cat !== "updates"}
       className="pointer-events-none flex min-w-0 flex-1 flex-col justify-center gap-[clamp(10px,1.6vh,24px)]"
     >
       <h2 className="font-display text-[clamp(20px,3.2vh,42px)] font-semibold leading-tight text-ink">
@@ -238,8 +289,29 @@ export function BpSettingsPane({
       </h2>
 
       {cat === "picture" && <PicturePreview overscan={overscan} t={t} />}
+      {cat === "devices" && <DevicesPreview t={t} />}
+      {cat === "updates" && (
+        <div role="status" className="flex flex-col gap-4 text-[clamp(16px,2vh,24px)]">
+          <span className="font-bold text-ink">{updates.label}</span>
+          <span className="text-ink-muted">{updates.description}</span>
+          {updates.update && <DeviceReleaseQr update={updates.update} />}
+        </div>
+      )}
+      {cat === "sync" && (
+        <p className="max-w-[56ch] text-[clamp(14px,1.9vh,21px)] text-ink-muted">
+          {t("sync.deviceHint")}
+        </p>
+      )}
+      {cat === "discord" && (
+        <p className="max-w-[56ch] text-[clamp(14px,1.9vh,21px)] text-ink-muted">
+          {t(
+            "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.",
+          )}
+        </p>
+      )}
       {cat === "subtitles" && <SubtitlePreview s={s} t={t} />}
       {cat === "home" && <HomePreview mode={s.homeMode} />}
+      {cat === "theme" && <ThemePreview />}
       {cat === "services" && <ServicesPreview s={s} t={t} />}
 
       {cat === "language" && language && (

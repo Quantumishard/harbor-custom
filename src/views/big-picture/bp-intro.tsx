@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Poster } from "@/components/poster";
 import { CustomArtwork } from "@/components/custom-artwork";
+import { dockTvMark } from "@/lib/boot-splash/tv-dock";
 import type { Meta } from "@/lib/cinemeta";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { bpBoxPx, bpCardArt, bpViewportWidth, type BpArtBox } from "./bp-art";
@@ -72,6 +73,13 @@ export function BpIntro({ pool, leaving }: { pool: Meta[]; leaving: boolean }) {
     bpBootSplashDismiss(false);
   }, []);
 
+  // The still logo flies into the top bar's while the wall fades. The drawn animation that plays
+  // without a boot splash has no still logo, and keeps fading with the wall.
+  const still = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    if (leaving && still.current) dockTvMark(still.current);
+  }, [leaving]);
+
   if (!frozen.current) {
     const live = pool.map((m) => m.poster).filter((p): p is string => !!p);
     const urls = live.length >= COLUMNS * 2 ? live : remembered.current;
@@ -113,7 +121,7 @@ export function BpIntro({ pool, leaving }: { pool: Meta[]; leaving: boolean }) {
         <CustomArtwork
           role="launch"
           className="h-[min(22vh,200px)] w-[min(24vw,200px)]"
-          fallback={<BpIntroMark settled={handoff.current} />}
+          fallback={<BpIntroMark settled={handoff.current} still={still} />}
         />
         <BpIntroSpinner settled={handoff.current} />
       </div>
@@ -128,9 +136,10 @@ const LOTTIE_LAST_FRAME = 146;
 // Static twin of the animation's resting pose, and the same art index-tv.html
 // inlines. Used whenever the boot splash already played the arrival, so the
 // viewer is not shown the logo assembling itself a second time.
-function BpIntroStaticMark() {
+function BpIntroStaticMark({ still }: { still: RefObject<SVGSVGElement | null> }) {
   return (
     <svg
+      ref={still}
       viewBox="0 0 700 642.88"
       fill="currentColor"
       aria-hidden
@@ -145,7 +154,13 @@ function BpIntroStaticMark() {
   );
 }
 
-function BpIntroMark({ settled }: { settled: boolean }) {
+function BpIntroMark({
+  settled,
+  still,
+}: {
+  settled: boolean;
+  still: RefObject<SVGSVGElement | null>;
+}) {
   const host = useRef<HTMLDivElement | null>(null);
 
   // lottie-web and its 200KB of animation data are imported here rather than at
@@ -185,7 +200,7 @@ function BpIntroMark({ settled }: { settled: boolean }) {
   if (settled) {
     return (
       <div className="h-[min(22vh,200px)] w-[min(24vw,200px)]">
-        <BpIntroStaticMark />
+        <BpIntroStaticMark still={still} />
       </div>
     );
   }

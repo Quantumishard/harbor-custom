@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/dialog";
 import {
   Activity,
   AlertTriangle,
@@ -73,6 +74,7 @@ export function LocalEngineSection() {
   const [running, setRunning] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
   const [result, setResult] = useState<SelfTestResult | null>(null);
   const busy = running || restarting || clearing;
 
@@ -92,6 +94,7 @@ export function LocalEngineSection() {
 
   const runTest = async () => {
     setRunning(true);
+    setResetFailed(false);
     setResult(null);
     try {
       const r = await Promise.race([
@@ -111,6 +114,7 @@ export function LocalEngineSection() {
 
   const restart = async () => {
     setRestarting(true);
+    setResetFailed(false);
     setResult(null);
     try {
       const s = await torrentEngineRestart();
@@ -121,11 +125,21 @@ export function LocalEngineSection() {
   };
 
   const clearAll = async () => {
+    if (
+      !(await confirmDialog(
+        t("Clear saved stream files and connection data, then restart the engine?"),
+      ))
+    )
+      return;
     setClearing(true);
+    setResetFailed(false);
     setResult(null);
     try {
       const s = await torrentEngineHardReset();
       if (s) setStatus(s);
+      else setResetFailed(true);
+    } catch {
+      setResetFailed(true);
     } finally {
       setClearing(false);
     }
@@ -297,6 +311,11 @@ export function LocalEngineSection() {
           </button>
         </SettingRow>
 
+        {resetFailed && (
+          <p role="alert" className="rounded-[10px] bg-elevated px-4 py-3 text-danger">
+            {t("The engine could not be reset. Try again.")}
+          </p>
+        )}
         {result && (
           <div className="flex flex-col gap-2.5 rounded-[10px] bg-elevated px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">

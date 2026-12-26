@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
+import { BadgeImage } from "@/components/badge-image";
 import { CatAvatar } from "@/components/icons/cat-avatar";
 import { BADGE_ICON_BASE } from "./badge-catalog";
 import { t, useT } from "@/lib/i18n";
@@ -62,14 +63,13 @@ export function VerifiedCheck({ size = 20 }: { size?: number }) {
   const tr = useT();
   return (
     <span className="group relative inline-flex">
-      <img
-        src={`${BADGE_ICON_BASE}/verified.webp`}
-        width={size}
-        height={size}
-        className="inline-block"
-        draggable={false}
-        alt={tr("Verified")}
-      />
+      <span className="inline-block" style={{ width: size, height: size }}>
+        <BadgeImage
+          src={`${BADGE_ICON_BASE}/verified.webp`}
+          alt={tr("Verified")}
+          className="h-full w-full"
+        />
+      </span>
       <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-elevated px-2 py-1 text-[11px] font-medium text-ink opacity-0 shadow-lg ring-1 ring-edge-soft transition-opacity duration-150 group-hover:opacity-100">
         {tr("Verified")}
       </span>

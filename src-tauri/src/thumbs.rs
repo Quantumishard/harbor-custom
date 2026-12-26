@@ -33,6 +33,7 @@ const THUMB_CACHE_MAX_BYTES: usize = 48 * 1024 * 1024;
 const THUMB_CACHE_MAX_ENTRIES: usize = 512;
 const PREFETCH_MAX_ATTEMPTS: usize = 512;
 const PREFETCH_MAX_QUEUED: usize = 8;
+const PINNED_MAX_QUEUED: usize = 16;
 
 type Pending = Arc<Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>>;
 
@@ -144,6 +145,8 @@ struct Inner {
     wanted_notify: Arc<Notify>,
     active_worker: Option<u64>,
     prefetch: VecDeque<u32>,
+    // Frames the player shows as set targets (the 0-9 jump points); a refreshed warm-up window never clears them.
+    pinned: VecDeque<u32>,
     prefetched: HashSet<u32>,
     speculative: bool,
     prefetch_allowed: bool,
@@ -184,6 +187,7 @@ impl ThumbsState {
                 wanted_notify: Arc::new(Notify::new()),
                 active_worker: None,
                 prefetch: VecDeque::new(),
+                pinned: VecDeque::new(),
                 prefetched: HashSet::new(),
                 speculative: false,
                 prefetch_allowed: false,
@@ -254,12 +258,14 @@ pub(crate) fn locate_mpv() -> Option<PathBuf> {
     None
 }
 
+// The owner pid lets proc_guard::reap_orphans tell a live Harbor's helper from an orphan.
 fn shadow_pipe(session: &str) -> String {
+    let name = format!("harbor-thumbs-{}-{}", std::process::id(), session);
     if cfg!(windows) {
-        format!("\\\\.\\pipe\\harbor-thumbs-{}", session)
+        format!("\\\\.\\pipe\\{name}")
     } else {
         std::env::temp_dir()
-            .join(format!("harbor-thumbs-{}.sock", session))
+            .join(format!("{name}.sock"))
             .to_string_lossy()
             .into_owned()
     }
@@ -314,6 +320,7 @@ pub async fn thumbs_set_url(
         inner.session = Some(session.clone());
         inner.cache.clear();
         inner.prefetch.clear();
+        inner.pinned.clear();
         inner.prefetch_allowed = false;
         inner.timeline.clear();
         inner.timeline_initialized = false;
@@ -449,7 +456,7 @@ pub async fn thumbs_prefetch(
     }
     if inner.prefetch_allowed
         && inner.active_worker.is_none()
-        && (!inner.prefetch.is_empty() || !inner.timeline.is_empty())
+        && (!inner.prefetch.is_empty() || !inner.pinned.is_empty() || !inner.timeline.is_empty())
         && inner.prefetched.len() < PREFETCH_MAX_ATTEMPTS
     {
         let worker_id = inner.next_worker_id;
@@ -463,6 +470,51 @@ pub async fn thumbs_prefetch(
         ));
     }
     Ok(())
+}
+
+/// Queues set frames such as the 0-9 jump points; they render first whenever background warm-up is allowed.
+#[tauri::command]
+pub async fn thumbs_pin(
+    app: tauri::AppHandle,
+    state: State<'_, ThumbsState>,
+    session: String,
+    times: Vec<f64>,
+) -> Result<(), String> {
+    let mut inner = state.inner.lock().await;
+    if inner.session.as_deref() != Some(session.as_str()) {
+        return Ok(());
+    }
+    pin_buckets(&mut inner, &times);
+    if inner.prefetch_allowed
+        && inner.active_worker.is_none()
+        && !inner.pinned.is_empty()
+        && inner.prefetched.len() < PREFETCH_MAX_ATTEMPTS
+    {
+        let worker_id = inner.next_worker_id;
+        inner.next_worker_id = inner.next_worker_id.wrapping_add(1);
+        inner.active_worker = Some(worker_id);
+        tokio::spawn(worker(
+            state.inner.clone(),
+            state.spawn_lock.clone(),
+            worker_id,
+            app,
+        ));
+    }
+    Ok(())
+}
+
+fn pin_buckets(inner: &mut Inner, times: &[f64]) {
+    let mut pinned = VecDeque::new();
+    for time in times.iter().take(PINNED_MAX_QUEUED) {
+        if !time.is_finite() || *time < 0.0 {
+            continue;
+        }
+        let bucket = (time / BUCKET_SECONDS).round() as u32;
+        if !inner.cache.contains(bucket) && !pinned.contains(&bucket) {
+            pinned.push_back(bucket);
+        }
+    }
+    inner.pinned = pinned;
 }
 
 // Fill the largest uncovered intervals first, rather than spending minutes
@@ -499,6 +551,13 @@ fn next_bucket(inner: &mut Inner) -> Option<u32> {
         return Some(bucket);
     }
     while inner.prefetch_allowed && inner.prefetched.len() < PREFETCH_MAX_ATTEMPTS {
+        if let Some(bucket) = inner.pinned.pop_front() {
+            if inner.cache.contains(bucket) || !inner.prefetched.insert(bucket) {
+                continue;
+            }
+            inner.speculative = true;
+            return Some(bucket);
+        }
         let bucket = if inner.timeline_turn {
             inner
                 .timeline
@@ -909,6 +968,7 @@ impl ThumbsState {
             inner.session = None;
             inner.cache.clear();
             inner.prefetch.clear();
+            inner.pinned.clear();
             inner.prefetch_allowed = false;
             inner.timeline.clear();
             inner.timeline_initialized = false;
@@ -961,12 +1021,13 @@ async fn spawn_shadow(
 
     // Use the same HTTP identity as the player. Some hosts serve a signed URL
     // differently (or much slower) for a header-less, mpv-user-agent request.
-    let (user_agent, header_fields) = crate::mpv::stream_http_options(headers);
+    let (user_agent, header_fields) = crate::stream_headers::stream_http_options(headers);
 
     let mut args: Vec<String> = vec![
         format!("--input-ipc-server={}", pipe),
         format!("--user-agent={}", user_agent),
         "--no-config".into(),
+        "--media-controls=no".into(),
         "--no-audio".into(),
         "--no-sub".into(),
         "--vo=null".into(),
@@ -1194,11 +1255,22 @@ fn spawn_ipc(
 #[cfg(test)]
 mod cache_tests {
     use super::{
-        handle_line, ipc_request, next_bucket, send_ipc_message, should_cancel, timeline_buckets,
-        ThumbCache, ThumbsState, PREFETCH_MAX_ATTEMPTS,
+        handle_line, ipc_request, next_bucket, pin_buckets, send_ipc_message, shadow_pipe,
+        should_cancel, timeline_buckets, ThumbCache, ThumbsState, PREFETCH_MAX_ATTEMPTS,
     };
+    use std::collections::VecDeque;
+    use crate::proc_guard::{helper_owner, HelperOwner};
     use serde_json::json;
     use std::time::Duration;
+
+    #[test]
+    fn shadow_pipe_names_this_process_as_its_owner() {
+        let session = uuid::Uuid::new_v4().simple().to_string();
+        assert_eq!(
+            helper_owner(&format!("--input-ipc-server={}", shadow_pipe(&session))),
+            Some(HelperOwner::Pid(std::process::id()))
+        );
+    }
 
     #[tokio::test]
     async fn ipc_metadata_response_preserves_data_and_reports_errors() {
@@ -1329,6 +1401,39 @@ mod cache_tests {
         inner.prefetch.extend([10, 12]);
         assert_eq!(next_bucket(&mut inner), Some(12));
         assert_eq!(next_bucket(&mut inner), None);
+    }
+
+    #[tokio::test]
+    async fn pinned_frames_render_first_and_outlast_a_refreshed_window() {
+        let state = ThumbsState::new();
+        let mut inner = state.inner.lock().await;
+        inner.cache.insert(0, "cached".into());
+        pin_buckets(&mut inner, &[0.0, 20.0, 40.0, 40.4, f64::NAN]);
+        assert_eq!(inner.pinned, VecDeque::from([10, 20]));
+        assert_eq!(next_bucket(&mut inner), None, "pinned frames wait for the warm-up gate");
+        inner.prefetch_allowed = true;
+        inner.prefetch.extend([1, 2]);
+        inner.timeline.extend([100]);
+        assert_eq!(next_bucket(&mut inner), Some(10));
+        assert!(inner.speculative);
+        inner.prefetch.clear();
+        assert_eq!(next_bucket(&mut inner), Some(20));
+        assert_eq!(next_bucket(&mut inner), Some(100));
+        inner.wanted = Some(7);
+        pin_buckets(&mut inner, &[60.0]);
+        assert_eq!(next_bucket(&mut inner), Some(7), "a hovered frame still comes first");
+        assert_eq!(next_bucket(&mut inner), Some(30));
+    }
+
+    #[tokio::test]
+    async fn stop_and_a_new_source_drop_pinned_frames() {
+        let state = ThumbsState::new();
+        {
+            let mut inner = state.inner.lock().await;
+            pin_buckets(&mut inner, &[10.0, 20.0]);
+        }
+        state.stop().await;
+        assert!(state.inner.lock().await.pinned.is_empty());
     }
 
     #[test]

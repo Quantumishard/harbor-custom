@@ -140,27 +140,27 @@ impl TrayDisplay {
 fn default_display() -> TrayDisplay {
     let mut tokens = BTreeMap::new();
     for (key, value) in [
-        ("--color-canvas", "oklch(0.18 0.004 260)"),
-        ("--color-surface", "oklch(0.22 0.004 260)"),
-        ("--color-elevated", "oklch(0.27 0.004 260)"),
-        ("--color-raised", "oklch(0.32 0.004 260)"),
-        ("--color-ink", "oklch(0.97 0.003 260)"),
-        ("--color-ink-muted", "oklch(0.72 0.003 260)"),
-        ("--color-ink-subtle", "oklch(0.50 0.003 260)"),
-        ("--color-edge", "oklch(0.36 0.004 260 / 0.55)"),
-        ("--color-edge-soft", "oklch(0.36 0.004 260 / 0.25)"),
-        ("--color-accent", "oklch(0.78 0.13 60)"),
-        ("--color-accent-soft", "oklch(0.78 0.13 60 / 0.18)"),
-        ("--color-danger", "oklch(0.55 0.18 25)"),
-        ("--tray-row-hover", "oklch(0.27 0.004 260)"),
+        ("--color-canvas", "#060607"),
+        ("--color-surface", "#0d0d0f"),
+        ("--color-elevated", "#141416"),
+        ("--color-raised", "#1c1c1f"),
+        ("--color-ink", "#f3f3f5"),
+        ("--color-ink-muted", "#b4b4ba"),
+        ("--color-ink-subtle", "#7c7c84"),
+        ("--color-edge", "#ffffff22"),
+        ("--color-edge-soft", "#ffffff10"),
+        ("--color-accent", "#ececf0"),
+        ("--color-accent-soft", "#ececf026"),
+        ("--color-danger", "#ff6b6b"),
+        ("--tray-row-hover", "#141416"),
     ] {
         tokens.insert(key.to_string(), value.to_string());
     }
     TrayDisplay {
-        theme_id: "cool-grey".to_string(),
+        theme_id: "harbor".to_string(),
         themes: vec![ThemeEntry {
-            id: "cool-grey".to_string(),
-            name: "Harbor default".to_string(),
+            id: "harbor".to_string(),
+            name: "Harbor".to_string(),
         }],
         tokens,
         labels: Labels {
@@ -1148,10 +1148,10 @@ mod tests {
             error: "Try again".into(),
         };
         TrayDisplay {
-            theme_id: "cool-grey".into(),
+            theme_id: "harbor".into(),
             themes: vec![ThemeEntry {
-                id: "cool-grey".into(),
-                name: "Harbor default".into(),
+                id: "harbor".into(),
+                name: "Harbor".into(),
             }],
             tokens: TOKEN_KEYS
                 .iter()
@@ -1226,7 +1226,7 @@ mod tests {
         assert!(data.validate().is_ok());
         assert!(data.tokens.contains_key("--tray-row-hover"));
         assert_eq!(data.themes.len(), 1);
-        assert_eq!(data.theme_id, "cool-grey");
+        assert_eq!(data.theme_id, "harbor");
     }
 
     #[test]
@@ -1298,7 +1298,7 @@ mod tests {
         assert!(!data.has_theme("user:unpublished"));
         data.theme_id = "user:unpublished".into();
         assert!(data.validate().is_err());
-        data.theme_id = "cool-grey".into();
+        data.theme_id = "harbor".into();
         data.themes.push(data.themes[0].clone());
         assert!(data.validate().is_err());
     }

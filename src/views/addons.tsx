@@ -1,14 +1,17 @@
 import { Check, ChevronRight, Library, Sparkles, Star, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AgeGateModal } from "@/components/age-gate-modal";
+import { chosen } from "@/lib/chosen";
 import { HarborLoader } from "@/components/harbor-loader";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { AddonsMosaicBackdrop } from "@/components/addons-mosaic-backdrop";
-import { useAddonsCatalog, type ResolvedAddon } from "@/lib/addons-store/store";
-import { useCategories } from "@/lib/providers/stremio-addons";
+import { isAdultAddon, useAddonsCatalog, type ResolvedAddon } from "@/lib/addons-store/store";
+import {
+  isAdultAddon as isAdultCommunityAddon,
+  useCategories,
+} from "@/lib/providers/stremio-addons";
 import { prefetchTopAddonLogos } from "@/lib/providers/addon-logo-prefetch";
 import { relatedAddons, recommendedAddons } from "@/lib/addons-store/recommend";
 import { loadDisplayOrder } from "@/lib/addons-store/reorder";
@@ -17,6 +20,7 @@ import {
   installAddon,
   installFromUrl,
   loadInstalled,
+  ManifestRateLimitError,
   uninstallAddon,
 } from "@/lib/addon-store";
 import { useAuth } from "@/lib/auth";
@@ -68,11 +72,10 @@ void Library;
 
 export function AddonsView({ active = true }: { active?: boolean }) {
   const t = useT();
-  const { settings, update } = useSettings();
+  const { settings } = useSettings();
+  const allowAdult = settings.hideContent.adult === false;
   const { authKey } = useAuth();
-  const { byId, installedIds, installedAddons, loading, refetch } = useAddonsCatalog(
-    settings.showAdultAddons,
-  );
+  const { byId, installedIds, installedAddons, loading, refetch } = useAddonsCatalog(allowAdult);
   const { addonDetailId, openAddonDetail, goBack } = useView();
   const [tab, setTab] = useState<Tab>(() => consumeAddonsTab() ?? "discover");
 
@@ -82,10 +85,11 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       m.ensureCommunityIndex().catch(() => undefined),
     );
   }, []);
-  const [categoryFilter, setCategoryFilter] = useSessionState<string | null>(
+  const [savedCategory, setCategoryFilter] = useSessionState<string | null>(
     "addons.category",
     null,
   );
+  const categoryFilter = !allowAdult && savedCategory === "nsfw" ? null : savedCategory;
   const [browseMode, setBrowseMode] = useSessionState<BrowseModeId>("addons.browseMode", "top");
   const saCategories = useCategories();
   const [filtersOpen, setFiltersOpen] = useSessionState("addons.filtersOpen", true);
@@ -101,8 +105,8 @@ export function AddonsView({ active = true }: { active?: boolean }) {
     scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [tab, categoryFilter]);
   useEffect(() => {
-    if (!settings.showAdultAddons && categoryFilter === "nsfw") setCategoryFilter(null);
-  }, [settings.showAdultAddons, categoryFilter]);
+    if (!allowAdult && savedCategory === "nsfw") setCategoryFilter(null);
+  }, [allowAdult, savedCategory]);
   const [query, setQuery] = useSessionState("addons.query", "");
   useEffect(() => {
     if (!active) return;
@@ -118,7 +122,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
     setCategoryFilter(cat);
     setTab("browse");
   };
-  const [ageGateOpen, setAgeGateOpen] = useState(false);
   const [toast, setToast] = useState<ToastInfo | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [installModal, setInstallModal] = useState<
@@ -132,9 +135,11 @@ export function AddonsView({ active = true }: { active?: boolean }) {
   const [reorderOpen, setReorderOpen] = useState(false);
 
   useEffect(() => {
+    let gone = false;
     let unlisten: (() => void) | null = null;
     void import("@/lib/deep-link").then(
       ({ onDeepLinkInstall, consumePendingDeepLink, clearPendingDeepLink }) => {
+        if (gone) return;
         const pending = consumePendingDeepLink();
         if (pending && !window.__harborInstallerOpen) {
           setInstallModal({ kind: "install", url: pending });
@@ -147,6 +152,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       },
     );
     return () => {
+      gone = true;
       unlisten?.();
     };
   }, []);
@@ -192,6 +198,13 @@ export function AddonsView({ active = true }: { active?: boolean }) {
     if (trimmedQuery.length > 0 && tab !== "installed") setTab("browse");
   }, [trimmedQuery, tab]);
 
+  const installError = (error: unknown) => {
+    if (error instanceof ManifestRateLimitError) {
+      return t("games.guides.rateLimit", { seconds: Math.ceil((error.until - Date.now()) / 1000) });
+    }
+    return error instanceof Error ? error.message : t("Install failed.");
+  };
+
   const onInstall = async (r: ResolvedAddon) => {
     try {
       let manifest = r.manifest ?? null;
@@ -207,11 +220,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
         manifest?.id ?? r.manifest?.id ?? r.curated?.id ?? "",
         r.transportUrl,
       );
-      window.dispatchEvent(
-        new CustomEvent("harbor:addons-changed", {
-          detail: { id: addon.manifest.id, installed: true },
-        }),
-      );
       refetch();
       showToast("ok", t("Installed"), {
         id: addon.manifest.id,
@@ -219,7 +227,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
         logo: addon.manifest.logo ?? r.manifest?.logo ?? null,
       });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : t("Install failed.");
+      const msg = installError(e);
       console.warn("[addons] install failed", e);
       showToast("error", msg);
     }
@@ -227,11 +235,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
   const onInstallUrl = async (rawUrl: string): Promise<string | null> => {
     try {
       const result = await installFromUrl(rawUrl);
-      window.dispatchEvent(
-        new CustomEvent("harbor:addons-changed", {
-          detail: { id: result.addon.manifest.id, installed: true },
-        }),
-      );
       refetch();
       showToast(
         "ok",
@@ -248,7 +251,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       );
       return result.addon.manifest.id;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : t("Install failed.");
+      const msg = installError(e);
       console.warn("[addons] installFromUrl failed", e);
       showToast("error", msg);
       return null;
@@ -259,11 +262,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
     if (!id) return;
     try {
       await uninstallAddon(id, r.transportUrl);
-      window.dispatchEvent(
-        new CustomEvent("harbor:addons-changed", {
-          detail: { id, installed: false },
-        }),
-      );
       refetch();
       showToast("ok", t("Removed"), {
         id,
@@ -272,6 +270,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       });
     } catch (e) {
       console.warn("[addons] uninstall failed", e);
+      refetch();
       showToast("error", t("Couldn't remove. Try again."));
     }
   };
@@ -282,6 +281,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       <RemoteOrLocalDetail
         addonDetailId={addonDetailId}
         local={local}
+        allowAdult={allowAdult}
         installedIds={installedIds}
         allAddons={allAddons}
         onOpen={openAddonDetail}
@@ -298,11 +298,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
   return (
     <main data-tv-chrome-offset className="relative flex h-full flex-col overflow-hidden">
       {tab === "discover" && <AddonsMosaicBackdrop />}
-      <AgeGateModal
-        open={ageGateOpen}
-        onClose={() => setAgeGateOpen(false)}
-        onPass={() => update({ showAdultAddons: true })}
-      />
       <header className="shrink-0 px-12 pt-20 pb-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <nav className="flex flex-wrap items-center gap-1">
@@ -318,6 +313,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                         ? "bg-ink text-canvas"
                         : "text-ink-muted hover:bg-elevated hover:text-ink"
                     }`}
+                    {...chosen(active)}
                   >
                     <Check size={15} strokeWidth={2.6} className={active ? "" : "text-accent"} />
                     <span>{t("Installed")}</span>
@@ -342,6 +338,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                       ? "bg-ink text-canvas"
                       : "text-ink-muted hover:bg-elevated hover:text-ink"
                   }`}
+                  {...chosen(active)}
                 >
                   {tabId === "discover" ? t("Discover") : t("Browse")}
                 </button>
@@ -373,43 +370,6 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                 compact
               />
             </div>
-            <button
-              onClick={() => {
-                if (settings.showAdultAddons) {
-                  update({ showAdultAddons: false });
-                } else {
-                  setAgeGateOpen(true);
-                }
-              }}
-              title={settings.showAdultAddons ? t("Hide adult addons") : t("Show adult addons")}
-              className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-semibold uppercase tracking-[0.14em] transition-colors ${
-                settings.showAdultAddons
-                  ? "border-ink bg-ink/10 text-ink"
-                  : "border-edge-soft text-ink-subtle hover:border-edge hover:text-ink-muted"
-              }`}
-            >
-              <span
-                className={`flex h-3 w-3 items-center justify-center rounded-sm border ${
-                  settings.showAdultAddons ? "border-ink bg-ink" : "border-edge"
-                }`}
-              >
-                {settings.showAdultAddons && (
-                  <svg
-                    width="8"
-                    height="8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    className="text-canvas"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-              </span>
-              <span>{t("Adult")}</span>
-            </button>
             {tab === "browse" && (
               <button
                 onClick={() => setFiltersOpen((v) => !v)}
@@ -444,7 +404,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                   {t("All")}
                 </button>
                 {saCategories
-                  .filter((c) => settings.showAdultAddons || c.slug !== "nsfw")
+                  .filter((c) => allowAdult || c.slug !== "nsfw")
                   .map((c) => {
                     const active = categoryFilter === c.slug;
                     return (
@@ -456,6 +416,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                             ? "bg-ink text-canvas"
                             : "bg-elevated/40 text-ink-muted ring-1 ring-edge-soft/60 hover:bg-elevated/70 hover:text-ink"
                         }`}
+                        {...chosen(active)}
                       >
                         <span>{c.name}</span>
                       </button>
@@ -475,6 +436,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
                           ? "bg-ink text-canvas"
                           : "bg-elevated/40 text-ink-muted ring-1 ring-edge-soft/60 hover:bg-elevated/70 hover:text-ink"
                       }`}
+                      {...chosen(active)}
                     >
                       <m.Icon size={13} strokeWidth={2.4} className={active ? "" : "text-accent"} />
                       {t(m.label)}
@@ -496,6 +458,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
           </div>
         ) : tab === "discover" ? (
           <DiscoverPane
+            active={active}
             installedIds={installedIds}
             onOpen={openAddonDetail}
             onCategorySelect={goToCategory}
@@ -507,7 +470,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
             mode={browseMode}
             category={trimmedQuery ? null : categoryFilter}
             search={trimmedQuery || null}
-            allowAdult={settings.showAdultAddons}
+            allowAdult={allowAdult}
             installedIds={installedIds}
             onOpen={openAddonDetail}
             onRefetch={refetch}
@@ -559,6 +522,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
               );
               return { replaced: result.replaced, addon: result.addon };
             } catch (e) {
+              if (e instanceof ManifestRateLimitError) throw e;
               const msg = e instanceof Error ? e.message : t("Install failed.");
               showToast("error", msg);
               return null;
@@ -591,6 +555,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
 function RemoteOrLocalDetail({
   addonDetailId,
   local,
+  allowAdult,
   installedIds,
   allAddons,
   onOpen,
@@ -603,6 +568,7 @@ function RemoteOrLocalDetail({
 }: {
   addonDetailId: string;
   local: ResolvedAddon | undefined;
+  allowAdult: boolean;
   installedIds: Set<string>;
   allAddons: ResolvedAddon[];
   onOpen: (id: string) => void;
@@ -633,7 +599,7 @@ function RemoteOrLocalDetail({
         if (cancelled) return;
         if (manifest) {
           setRemote({
-            manifest,
+            manifest: carried.adult ? { ...manifest, adult: true } : manifest,
             transportUrl: carried.manifestUrl,
             source: "community",
             installed: installedIds.has(addonDetailId),
@@ -654,7 +620,7 @@ function RemoteOrLocalDetail({
         const d = await getAddon(community.slug);
         if (cancelled) return;
         const synthetic: ResolvedAddon = {
-          manifest: d.manifest as ResolvedAddon["manifest"],
+          manifest: isAdultCommunityAddon(d) ? { ...d.manifest, adult: true } : d.manifest,
           transportUrl: d.manifestUrl,
           source: "community",
           installed: installedIds.has(addonDetailId),
@@ -669,11 +635,13 @@ function RemoteOrLocalDetail({
     };
   }, [addonDetailId, local, installedIds]);
 
+  const candidate = local ?? remote;
+  const blocked = !allowAdult && candidate !== null && isAdultAddon(candidate);
   useEffect(() => {
-    if (!local && failed) onCancel();
-  }, [local, failed, onCancel]);
+    if (blocked || (!local && failed)) onCancel();
+  }, [blocked, local, failed, onCancel]);
 
-  const resolved = local ?? remote;
+  const resolved = blocked ? null : candidate;
   const recs = useMemo(() => {
     if (!resolved) return { related: [] as ResolvedAddon[], recommended: [] as ResolvedAddon[] };
     const related = relatedAddons(resolved, allAddons, 8);

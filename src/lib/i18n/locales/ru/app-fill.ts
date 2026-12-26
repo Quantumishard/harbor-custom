@@ -1,8 +1,4 @@
 const appFill: Record<string, string> = {
-  "Only turn this off if you already have a metadata addon installed, such as AIOMetadata or AIOStreams. Without one, titles and collections can open completely blank. Cinemeta can go stale and show released episodes as TBA, which is the reason to replace it.":
-    "\u041e\u0442\u043a\u043b\u044e\u0447\u0430\u0439\u0442\u0435 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0443 \u0432\u0430\u0441 \u0443\u0436\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d \u0430\u0434\u0434\u043e\u043d \u043c\u0435\u0442\u0430\u0434\u0430\u043d\u043d\u044b\u0445, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 AIOMetadata \u0438\u043b\u0438 AIOStreams. \u0411\u0435\u0437 \u043d\u0435\u0433\u043e \u0440\u0430\u0437\u0434\u0435\u043b\u044b \u0438 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438 \u043c\u043e\u0433\u0443\u0442 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c\u0441\u044f \u043f\u043e\u043b\u043d\u043e\u0441\u0442\u044c\u044e \u043f\u0443\u0441\u0442\u044b\u043c\u0438. Cinemeta \u043c\u043e\u0436\u0435\u0442 \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0430\u0442\u044c \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432\u044b\u0448\u0435\u0434\u0448\u0438\u0435 \u0441\u0435\u0440\u0438\u0438 \u043a\u0430\u043a TBA, \u0440\u0430\u0434\u0438 \u044d\u0442\u043e\u0433\u043e \u0435\u0433\u043e \u0438 \u0437\u0430\u043c\u0435\u043d\u044f\u044e\u0442.",
-  "No metadata addon detected. Harbor is falling back to Cinemeta so titles still load, but turn this back on unless you are installing one.":
-    "\u0410\u0434\u0434\u043e\u043d \u043c\u0435\u0442\u0430\u0434\u0430\u043d\u043d\u044b\u0445 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d. Harbor \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442\u0441\u044f \u043a Cinemeta, \u0447\u0442\u043e\u0431\u044b \u043a\u043e\u043d\u0442\u0435\u043d\u0442 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u043b\u0441\u044f, \u043d\u043e \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u044d\u0442\u043e\u0442 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u043e\u0431\u0440\u0430\u0442\u043d\u043e, \u0435\u0441\u043b\u0438 \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442\u0435 \u0430\u0434\u0434\u043e\u043d.",
   "Checking sources and audio": "Проверка источников и звука",
   "Downloading speech model {pct}%": "Загрузка речевой модели {pct}%",
   "Downloading speech model": "Загрузка речевой модели",
@@ -12,7 +8,6 @@ const appFill: Record<string, string> = {
   "Subtitles may be off": "Субтитры могут не совпадать",
   "Different subtitle version": "Другая версия субтитров",
   "Couldn't auto-sync": "Не удалось синхронизировать",
-  Thanks: "Спасибо",
   "Not right?": "Что-то не так?",
   "Sync manually": "Синхронизировать вручную",
   "Adjusted timing by": "Тайминг сдвинут на",
@@ -46,7 +41,6 @@ const appFill: Record<string, string> = {
   "Apply it, then nudge if it's off.": "Примените, а потом подстройте, если не совпадёт.",
   "All episodes & details": "Все серии и подробности",
   "Full details": "Все подробности",
-  Queued: "В очереди",
   "Add a TMDB key in Settings to see the cast, crew and recommendations for every title.":
     "Добавьте ключ TMDB в Настройках, чтобы видеть актёров, съёмочную группу и рекомендации для каждого названия.",
   "Current show": "Текущий сериал",
@@ -67,7 +61,6 @@ const appFill: Record<string, string> = {
   "Know More": "Подробнее",
   "Maybe later": "Позже",
   "More options": "Другие параметры",
-  Both: "Оба",
   Format: "Формат",
   "{n} uncached hidden": "Скрыто без кэша: {n}",
   "Show flagged": "Показать помеченные",
@@ -76,16 +69,11 @@ const appFill: Record<string, string> = {
   "Couldn't line up these subtitles automatically.":
     "Не удалось выровнять эти субтитры автоматически.",
   "No episodes found.": "Серии не найдены.",
-  "Remove from queue": "Убрать из очереди",
-  "Add to queue": "Добавить в очередь",
-  "In your queue": "В вашей очереди",
   "Exit this video?": "Выйти из видео?",
   "You'll leave the player and open the full details page.":
     "Плеер закроется, откроется страница с подробностями.",
   Exit: "Выйти",
   "No titles match these filters.": "Нет названий по этим фильтрам.",
-  Refine: "Уточнить",
-  Born: "Дата рождения",
   "Read more": "Читать далее",
   "No details available for this person.": "Нет данных об этом человеке.",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
@@ -100,7 +88,6 @@ const appFill: Record<string, string> = {
   "Trending shows": "Сериалы в тренде",
   "Find a movie, show, or person and jump straight to it without leaving the player.":
     "Найдите фильм, сериал или человека и перейдите к ним, не выходя из плеера.",
-  Searching: "Поиск",
   "No results found.": "Ничего не найдено.",
   "Create new list": "Создать список",
   "Added to new list": "Добавлено в новый список",
@@ -150,8 +137,6 @@ const appFill: Record<string, string> = {
     "Субтитры не найдены. Попробуйте другое название выше или измените сезон и серию.",
   "Searching titles…": "Поиск названий…",
   "Back to what's playing": "Назад к воспроизведению",
-  Season: "Сезон",
-  Ep: "Серия",
   "Set as default speed": "Сделать скоростью по умолчанию",
   "Back to results": "Назад к результатам",
   "TMDB is temporarily unavailable, so these results may be incomplete.":
@@ -179,9 +164,6 @@ const appFill: Record<string, string> = {
   "Remind me": "Напомнить",
   "Edit reminder": "Изменить напоминание",
   Chime: "Звук",
-  Pulse: "Пульс",
-  Silent: "Без звука",
-  Reminders: "Напоминания",
   "No reminders yet. Use the clock on a show's page to get told about new episodes and seasons.":
     "Пока нет напоминаний. Нажмите значок часов на странице сериала, чтобы узнавать о новых сериях и сезонах.",
   "Remove reminder": "Удалить напоминание",
@@ -204,7 +186,6 @@ const appFill: Record<string, string> = {
   "Almost there": "Почти готово",
   "Searches when you stop typing": "Поиск запускается, когда вы перестаёте печатать",
   "to search now": "чтобы искать сразу",
-  Franchise: "Франшиза",
   "Couldn't load this collection right now.": "Не удалось загрузить эту коллекцию.",
   "Weekend watchlist": "Список к просмотру на выходные",
   "You have reached {max} lists. Remove one to make room.":
@@ -241,7 +222,6 @@ const appFill: Record<string, string> = {
   "Choose 1 of 3": "Выберите 1 из 3",
   "End voyage": "Завершить плавание",
   "Show me 3 others": "Показать другие 3",
-  "Your queue": "Ваша очередь",
   of: "из",
   "Voyage complete": "Плавание завершено",
   "You saw the whole run through.": "Вы прошли весь путь до конца.",
@@ -251,7 +231,6 @@ const appFill: Record<string, string> = {
   "You've sailed these waters dry.": "Эти воды вы уже обошли.",
   "Wrap up here": "Закончить здесь",
   "Browse groups": "Обзор групп",
-  Activity: "Активность",
   "Row card style": "Стиль карточек в рядах",
   "TV uses wide rounded cards with the logo on the art, like a TV home screen. Poster is the classic grid.":
     "«ТВ»: широкие скруглённые карточки с логотипом на постере, как на главном экране телевизора. «Постер»: классическая сетка.",
@@ -275,8 +254,6 @@ const appFill: Record<string, string> = {
     "{sharing} из {total} друзей делятся тем, что смотрят.",
   watched: "посмотрено",
   finished: "досмотрено",
-  favorited: "в избранном",
-  rated: "оценено",
   "Make it yours": "Настройте под себя",
   "Edit your profile and reorder it your way: pick a font, a background, and drag your cards into the order you like.":
     "Отредактируйте профиль на свой вкус: выберите шрифт и фон, перетащите карточки в нужном порядке.",
@@ -302,7 +279,6 @@ const appFill: Record<string, string> = {
   "Public group": "Открытая группа",
   "Your groups": "Ваши группы",
   "Discover more": "Найти ещё",
-  Results: "Результаты",
   "Create a group": "Создать группу",
   "Search groups by name or tag": "Поиск групп по названию или тегу",
   "Find people who watch what you watch. Join a group to share lists, post, and watch together.":
@@ -318,9 +294,6 @@ const appFill: Record<string, string> = {
   "It may be invite only, or it no longer exists.":
     "Возможно, она только по приглашению или больше не существует.",
   Posts: "Посты",
-  Announcement: "Объявление",
-  Pin: "Закрепить",
-  Someone: "Кто-то",
   "Could not post.": "Не удалось опубликовать.",
   "Share something with {group}": "Поделитесь чем-нибудь с {group}",
   "Start the conversation": "Начните разговор",
@@ -334,8 +307,6 @@ const appFill: Record<string, string> = {
     "Не удалось загрузить ленту группы. Попробуйте чуть позже.",
   "Invite a member": "Пригласить участника",
   "Add someone by their handle": "Добавьте человека по имени пользователя",
-  Tags: "Теги",
-  Created: "Создано",
   "Who can join": "Кто может вступить",
   "What is this group about?": "О чём эта группа?",
   "This group has not written a description yet.": "У группы пока нет описания.",
@@ -348,8 +319,6 @@ const appFill: Record<string, string> = {
   "Film {n} of {total}": "Фильм {n} из {total}",
   "Start over": "Начать заново",
   "Your voyage is ready": "Плавание готово",
-  "{count} films, in the order you picked them. Nothing plays until you start.":
-    "{count} фильмов в выбранном вами порядке. Ничего не запустится, пока вы не начнёте.",
   "Start voyage": "Начать плавание",
   "Continue your voyage": "Продолжить плавание",
   "Keep picking": "Выбирать дальше",
@@ -417,33 +386,26 @@ const appFill: Record<string, string> = {
   "List renamed": "Список переименован",
   "View my profile": "Открыть мой профиль",
   "Manage profiles": "Управление профилями",
-  Reload: "Перезагрузить",
   "Quit Harbor": "Выйти из Harbor",
   View: "Вид",
   "Toggle Fullscreen": "Полноэкранный режим",
   "Zoom In": "Увеличить",
   "Zoom Out": "Уменьшить",
   "Reset Zoom": "Сбросить масштаб",
-  Manga: "Манга",
   "Check for Updates": "Проверить обновления",
   "Report a Bug": "Сообщить об ошибке",
   "Set status": "Задать статус",
   "Pausing in {time}": "Пауза через {time}",
   "Pausing when this one ends": "Пауза после текущего",
   "Pausing after {n} more": "Пауза ещё через {n}",
-  Time: "Время",
   "After the one playing ends": "После текущего",
-  "After {n} episodes": "После {n} серий",
   "Fewer episodes": "Меньше серий",
   "More episodes": "Больше серий",
   "Playback pauses when the timer runs out. Works for movies too: one movie counts as one episode.":
     "Воспроизведение встанет на паузу, когда закончится таймер. Работает и с фильмами: один фильм считается за одну серию.",
-  Characters: "Персонажи",
   "Characters · {n}": "Персонажи · {n}",
   "Related Anime": "Связанное аниме",
   "Sequels & Prequels": "Сиквелы и приквелы",
-  Adaptations: "Адаптации",
-  Statistics: "Статистика",
   "Deletes every episode cached for this source": "Удаляет все серии в кэше для этого источника",
   "Delete all": "Удалить все",
   "Remove cached source (all episodes)": "Удалить источник из кэша (все серии)",
@@ -475,8 +437,6 @@ const appFill: Record<string, string> = {
   "Top genres": "Топ жанров",
   "Your watch year": "Ваш год просмотров",
   "Nothing to show yet": "Пока нечего показать",
-  "Connect Trakt or Simkl, or start watching, and your stats will build themselves.":
-    "Подключите Trakt или Simkl либо просто начните смотреть – статистика соберётся сама.",
   'No movies match "{query}".': 'Нет фильмов по запросу "{query}".',
   'No shows match "{query}".': 'Нет сериалов по запросу "{query}".',
   "Backdrop reset to default": "Возвращён стандартный фон",
@@ -494,15 +454,12 @@ const appFill: Record<string, string> = {
   Ongoing: "Продолжается",
   "Hide hidden episodes": "Скрыть скрытые серии",
   "Show hidden episodes": "Показать скрытые серии",
-  Trailer: "Трейлер",
   "Average time": "Среднее время",
   Airing: "Выходит",
   "No catalogs match your search.": "Нет каталогов по вашему запросу.",
   "You've hidden the one catalog that matched.": "Единственный подходящий каталог скрыт.",
   "You've hidden every catalog that matched.": "Все подходящие каталоги скрыты.",
   "No catalogs yet": "Каталогов пока нет",
-  "Install a Stremio addon and its catalogs show up here as poster rails, ready to browse.":
-    "Установите дополнение Stremio – его каталоги появятся здесь рядами постеров, готовые к просмотру.",
   "Episode {n} airs {when}": "Серия {n} выходит {when}",
   "in {time}": "через {time}",
   "Exit AI mode": "Выйти из режима ИИ",
@@ -521,7 +478,6 @@ const appFill: Record<string, string> = {
   "Extension repositories": "Репозитории расширений",
   "Action failed": "Не удалось выполнить действие",
   "update available": "доступно обновление",
-  obsolete: "устарело",
   "Update {name}": "Обновить {name}",
   "Refresh extensions": "Обновить список расширений",
   "Search extensions": "Поиск расширений",
@@ -530,7 +486,6 @@ const appFill: Record<string, string> = {
   "No extensions match your search": "Нет расширений по вашему запросу",
   "This server lists no extensions": "На этом сервере нет расширений",
   "Update available": "Доступно обновление",
-  Available: "Доступно",
   "Wrong username or password": "Неверное имя пользователя или пароль",
   "No Suwayomi server at this address": "По этому адресу нет сервера Suwayomi",
   "This server responded but is not supported": "Сервер ответил, но не поддерживается",
@@ -544,18 +499,11 @@ const appFill: Record<string, string> = {
   "Connect a Suwayomi server": "Подключить сервер Suwayomi",
   "Point Harbor at your self-hosted library to browse and install sources":
     "Укажите Harbor адрес своей библиотеки, чтобы просматривать и устанавливать источники",
-  Servers: "Серверы",
   "{n} / {max} lists": "{n} / {max} списков",
   "Create your first list": "Создайте первый список",
-  "Group the movies and shows you love. Rewatch shelf, weekend picks, whatever keeps them close.":
-    "Соберите любимые фильмы и сериалы. Полка для пересмотра, подборка на выходные – что угодно, лишь бы они были под рукой.",
-  "Library is everything from Stremio, Trakt, and this device. Watchlist is only titles you haven't watched yet. History is what you've watched. Local is files on your computer.":
-    "Библиотека – это всё из Stremio, Trakt и с этого устройства. Список к просмотру – только названия, которые вы ещё не смотрели. История – то, что уже просмотрено. Локальные – файлы на вашем компьютере.",
-  Stats: "Статистика",
   "My Lists": "Мои списки",
   "Heads up: most IPTV providers cap how many streams an account can run at the same time. If other devices or players are using these credentials, close them and try again.":
     "Учтите: большинство IPTV-провайдеров ограничивают число одновременных потоков на аккаунт. Если эти данные используются на других устройствах или в плеерах, закройте их и повторите попытку.",
-  'Remove playlist "{name}"?': 'Удалить плейлист "{name}"?',
   'Deleted "{name}"': 'Удалено: "{name}"',
   "Delete this list?": "Удалить этот список?",
   '"{name}" and everything in it will be removed. This cannot be undone.':
@@ -569,12 +517,8 @@ const appFill: Record<string, string> = {
   "Folders Harbor imported your movies and shows from. Rescan to pick up new files.":
     "Папки, из которых Harbor импортировал ваши фильмы и сериалы. Пересканируйте, чтобы найти новые файлы.",
   "1 file": "1 файл",
-  "{n} files": "{n} файлов",
   "Remove folder": "Удалить папку",
-  "Remove this folder and its {n} items? Files on your disk are not deleted.":
-    "Удалить эту папку и её {n} элементов? Файлы на диске не удаляются.",
   "Removed folder from your library": "Папка удалена из библиотеки",
-  Folders: "Папки",
   "Remove from MyAnimeList": "Удалить из MyAnimeList",
   "Loading your MyAnimeList…": "Загрузка MyAnimeList…",
   "Couldn't reach MyAnimeList. Try refreshing.":
@@ -590,7 +534,6 @@ const appFill: Record<string, string> = {
     "Ваш ник в Harbor и статус подтверждения.",
   Titles: "Названия",
   "No titles found in this collection.": "В этой коллекции нет названий.",
-  ID: "ID",
   "Trending on {site}": "В тренде на {site}",
   "Top rated on {site}": "Лучшие по рейтингу на {site}",
   "Two columns": "Две колонки",
@@ -643,7 +586,6 @@ const appFill: Record<string, string> = {
   "Finding subtitles…": "Поиск субтитров…",
   "No streams match": "Нет подходящих потоков",
   "Showing all sources.": "Показаны все источники.",
-  Preferring: "Предпочтение",
   "Fix a section": "Исправить фрагмент",
   "{n} section fixes. Reset all": "Исправлений фрагментов: {n}. Сбросить все",
   "For reliable HDR on this display, switch to True HDR, separate window in Settings.":
@@ -663,7 +605,6 @@ const appFill: Record<string, string> = {
   "Feature a theme": "Показать тему в профиле",
   "Could not load your themes": "Не удалось загрузить ваши темы",
   "No approved themes yet": "Пока нет одобренных тем",
-  downloads: "загрузок",
   "Because you watched": "Потому что вы смотрели",
   "Keep going in the manga behind the anime you've been watching":
     "Продолжите чтение манги по аниме, которое вы смотрите",
@@ -675,7 +616,6 @@ const appFill: Record<string, string> = {
     "Откройте эту ссылку на телефоне в той же сети Wi-Fi, чтобы листать страницы, менять масштаб и выбирать главы жестами. Оставьте читалку открытой.",
   "Couldn't detect your Wi-Fi address. Connect this computer to Wi-Fi, or find the phone remote link under Settings, Playback.":
     "Не удалось определить адрес Wi-Fi. Подключите компьютер к Wi-Fi или найдите ссылку для телефона в Настройках, Воспроизведение.",
-  Horizontal: "Горизонтально",
   "Chapter finished": "Глава дочитана",
   "Hidden sections": "Скрытые разделы",
   "This is a Mangayomi repo, but its sources use Dart or are not manga, so Harbor can't import them.":
@@ -687,7 +627,6 @@ const appFill: Record<string, string> = {
   "Imported {n} sources": "Импортировано источников: {n}",
   "Import failed, try again": "Импорт не удался, попробуйте снова",
   "Importing {done} of {total}": "Импорт {done} из {total}",
-  "Import {n} JavaScript sources": "Импортировать {n} источников JavaScript",
   "Import JavaScript sources": "Импортировать источники JavaScript",
   "This is a Tachiyomi / Mihon repo. Those are Android (APK) extensions, so Harbor can't run them directly. To use these sources on desktop, run a Suwayomi server and connect Harbor to it from the Servers section.":
     "Это репозиторий Tachiyomi / Mihon. Это расширения для Android (APK), поэтому Harbor не может запускать их напрямую. Чтобы использовать эти источники на компьютере, запустите сервер Suwayomi и подключите к нему Harbor в разделе «Серверы».",
@@ -704,19 +643,15 @@ const appFill: Record<string, string> = {
   Latest: "Новинки",
   "Could not load results": "Не удалось загрузить результаты",
   Tune: "Настроить",
-  Filter: "Фильтр",
   "No people found": "Никого не найдено",
   "Show filters": "Показать фильтры",
   "No filters yet": "Фильтров пока нет",
   "Nothing yet": "Пока пусто",
-  result: "результат",
-  results: "результатов",
   "Pin the catalogs you want up top, hide the ones you never open, and reorder your pinned rails. Your browse view updates instantly.":
     "Закрепите нужные каталоги вверху, скройте те, что не открываете, и измените порядок закреплённых рядов. Обзор обновится сразу.",
   "Pinned to top": "Закреплено вверху",
   "Show this catalog": "Показывать этот каталог",
   "Hide this catalog": "Скрыть этот каталог",
-  Unpin: "Открепить",
   "Choose what shows, what stays hidden, and what sits up top.":
     "Выберите, что показывать, что скрыть и что закрепить вверху.",
   "Everything your addons offer, shown as posters. Scroll, search, or filter to what you want.":
@@ -764,8 +699,6 @@ const appFill: Record<string, string> = {
     "Подключите контроллер: каждое нажатие и движение стика отображается здесь в реальном времени.",
   "Press buttons and move the sticks. This mirrors your controller in real time.":
     "Нажимайте кнопки и двигайте стики. Здесь всё отображается в реальном времени.",
-  Xbox: "Xbox",
-  PlayStation: "PlayStation",
   "Styled (ASS) subs keep their own font, color, and size. Truest to the release, but the size can vary a lot between files.":
     "Стилизованные субтитры (ASS) сохраняют свой шрифт, цвет и размер. Ближе всего к оригиналу, но размер сильно меняется от файла к файлу.",
   "Keep the original look, scaled by your size. It multiplies the built-in size, so different releases can still differ.":
@@ -805,7 +738,6 @@ const appFill: Record<string, string> = {
     "Harbor закрывается. Harbor Shipyard завершит установку и откроет его снова.",
   "Harbor Shipyard did not finish updating Harbor. Nothing was changed.":
     "Harbor Shipyard не завершил обновление Harbor. Ничего не изменилось.",
-  Dismiss: "Скрыть",
 };
 
 export default appFill;

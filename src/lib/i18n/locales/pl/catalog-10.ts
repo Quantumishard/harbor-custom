@@ -193,7 +193,6 @@ const catalog10: Record<string, string> = {
     "Udogodnienia. Synchronizacja, oceny i zwiastuny.",
   "Queens & Icons": "Królowe i ikony",
   "Question {current} of {total}": "Pytanie {current} z {total}",
-  Queue: "Dodaj do kolejki",
   "Queue drives Next/Previous": "Kolejka steruje funkcjami Następny/Poprzedni",
   Queued: "W kolejce",
   "Queued on {provider}": "W kolejce w {provider}",
@@ -254,14 +253,12 @@ const catalog10: Record<string, string> = {
   "Rate on stremio-addons.net": "Oceń na stremio-addons.net",
   "Rate this": "Oceń",
   "Rate this build": "Oceń tę kompilację",
-  "Rate this film": "Oceń ten film",
   "Rate this pack": "Oceń ten pakiet",
   "Rate this theme": "Oceń ten motyw",
   "Rate {count} stars": "Oceń na {count} gwiazdek",
   Rated: "Ocenione",
   "Rated {r}+": "Ocena {r}+",
   "Rather not set any of this up?": "Wolisz tego wszystkiego nie konfigurować?",
-  Rating: "Ocena",
   "Rating /10": "Ocena /10",
   "Rating removed": "Ocena została usunięta",
   "Rating saved": "Ocena została zapisana",
@@ -283,7 +280,6 @@ const catalog10: Record<string, string> = {
   "Re-sync from your Harbor profile picture":
     "Zsynchronizuj ponownie ze zdjęciem profilowym Harbor",
   "Re-test": "Przetestuj ponownie",
-  Reach: "Zasięg ramion",
   "Reach HTTP sources with harbor.http(url, opts), binary gRPC sources with harbor.grpc(url, protobufBytes, opts), and parse HTML with harbor.parseHtml(html). There is no fetch, DOM, or storage in the sandbox.":
     "Korzystaj ze źródeł HTTP za pomocą harbor.http(url, opts), z binarnych źródeł gRPC za pomocą harbor.grpc(url, protobufBytes, opts), a kod HTML analizuj za pomocą harbor.parseHtml(html). W piaskownicy nie są dostępne fetch, DOM ani pamięć masowa.",
   "Reach the network with harbor.http(url, opts) and parse HTML with harbor.parseHtml(html). There is no fetch, DOM, or storage in the sandbox.":
@@ -355,7 +351,6 @@ const catalog10: Record<string, string> = {
   "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.":
     "Otrzymuj wcześniej kompilacje z najnowszymi poprawkami, zanim trafią do wydania stabilnego. Wersje beta mogą mieć pewne niedociągnięcia. Wyłącz tę opcję, aby przy następnej aktualizacji wrócić do wersji stabilnej.",
   Recent: "Ostatnie",
-  "Recent activity": "Ostatnia aktywność",
   "Recent errors": "Ostatnie błędy",
   "Recent picks": "Ostatnie propozycje",
   "Recent releases": "Ostatnie premiery",
@@ -367,7 +362,6 @@ const catalog10: Record<string, string> = {
   "Recommendations are temporarily unavailable.": "Rekomendacje są tymczasowo niedostępne.",
   Recommended: "Polecane",
   "Recommended eBooks": "Polecane e-booki",
-  "Recommended for You": "Polecane dla Ciebie",
   "Recommended for you": "Polecane dla Ciebie",
   Reconfigure: "Skonfiguruj ponownie",
   Reconnecting: "Ponowne łączenie",
@@ -377,7 +371,6 @@ const catalog10: Record<string, string> = {
   "Record GIF": "Nagraj GIF",
   "Record from TV (DVR)": "Nagraj z telewizji (DVR)",
   "Record from live TV": "Nagraj z telewizji na żywo",
-  Recording: "Nagrywanie",
   "Recording finished": "Nagrywanie zakończone",
   "Recording now": "Trwa nagrywanie",
   "Recording · {pct}% · {remaining} · click to manage":
@@ -478,7 +471,6 @@ const catalog10: Record<string, string> = {
   Remotes: "Piloty",
   "Remotes are served by the desktop app. Open these settings on your computer's Harbor to get the links.":
     "Piloty są udostępniane przez aplikację komputerową. Otwórz te ustawienia w Harbor na komputerze, aby uzyskać łącza.",
-  "Remove all": "Usuń wszystko",
   "Remove all extensions ({n})": "Usuń wszystkie rozszerzenia ({n})",
   "Remove bookmark": "Usuń zakładkę",
   "Remove cached source (all episodes)": "Usuń źródło z pamięci podręcznej (wszystkie odcinki)",
@@ -499,7 +491,6 @@ const catalog10: Record<string, string> = {
   "Remove from history": "Usuń z historii",
   "Remove from library": "Usuń z biblioteki",
   "Remove from list": "Usuń z listy",
-  "Remove from queue": "Usuń z kolejki",
   "Remove from showcase": "Usuń z wyróżnionych",
   "Remove from watchlist": "Usuń z listy do obejrzenia",
   "Remove from {service}": "Usuń z {service}",
@@ -585,7 +576,6 @@ const catalog10: Record<string, string> = {
   "Report this pack": "Zgłoś ten pakiet",
   Reported: "Zgłoszono",
   "Reportedly real": "Podobno prawdziwe",
-  Repositories: "Repozytoria",
   "Repository update failed.": "Aktualizacja repozytorium nie powiodła się.",
   "Request a key": "Poproś o klucz",
   Requested: "Wysłano żądanie",
@@ -683,7 +673,6 @@ const catalog10: Record<string, string> = {
   "Restoring...": "Przywracanie...",
   "Result order": "Kolejność wyników",
   "Result order (ranking / addon order)": "Kolejność wyników (ranking / kolejność dodatków)",
-  Results: "Wyniki",
   'Results for "{query}"': "Wyniki dla „{query}”",
   "Results from addons higher in this list come first. If one finds nothing, the next fills in.":
     "Wyniki z dodatków znajdujących się wyżej na tej liście pojawiają się jako pierwsze. Jeśli dany dodatek niczego nie znajdzie, wyniki uzupełni następny.",

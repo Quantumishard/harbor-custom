@@ -1,7 +1,6 @@
 import { manualWatchedState } from "@/lib/manual-watched";
 import { readResumeEntry } from "@/lib/resume";
-
-const FINISHED_RATIO = 0.9;
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 
 export type EpisodePoint = { season: number; episode: number };
 
@@ -15,13 +14,16 @@ export function isEpisodeFinished(
   metaId: string,
   at: EpisodePoint,
   stremioWatched?: Set<string>,
+  isAnime?: boolean,
 ): boolean {
   const manual = manualWatchedState(metaId, at.season, at.episode);
   if (manual !== undefined) return manual;
   if (stremioWatched?.has(`${at.season}:${at.episode}`)) return true;
   const entry = readResumeEntry(metaId, at.season, at.episode);
   if (!entry || entry.ms <= 0) return false;
-  return typeof entry.pct === "number" && entry.pct >= FINISHED_RATIO;
+  return (
+    typeof entry.pct === "number" && entry.pct >= watchedThresholdForId(metaId, isAnime, 90) / 100
+  );
 }
 
 export function advancePastFinished(
@@ -29,8 +31,9 @@ export function advancePastFinished(
   at: EpisodePoint,
   videos: EpisodeRef[] | undefined,
   stremioWatched?: Set<string>,
+  isAnime?: boolean,
 ): EpisodePoint | null {
-  if (!isEpisodeFinished(metaId, at, stremioWatched)) return at;
+  if (!isEpisodeFinished(metaId, at, stremioWatched, isAnime)) return at;
   const ordered = (videos ?? [])
     .map((v) => ({ season: v.season ?? 1, episode: v.episode ?? v.number ?? 0 }))
     .filter((v) => v.season >= 1 && v.episode >= 1)
@@ -38,7 +41,7 @@ export function advancePastFinished(
   const idx = ordered.findIndex((v) => v.season === at.season && v.episode === at.episode);
   if (idx < 0) return at;
   for (let i = idx + 1; i < ordered.length; i += 1) {
-    if (!isEpisodeFinished(metaId, ordered[i], stremioWatched)) return ordered[i];
+    if (!isEpisodeFinished(metaId, ordered[i], stremioWatched, isAnime)) return ordered[i];
   }
   return null;
 }

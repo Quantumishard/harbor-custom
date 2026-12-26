@@ -1,4 +1,5 @@
 import { activeProfileId } from "@/lib/active-profile-id";
+import { setItemWithRecovery } from "@/lib/storage-recovery";
 import type { PmdbTarget } from "./types";
 
 const KEY = "harbor.publicmetadb.pendingresume.v1";
@@ -69,7 +70,7 @@ function load(): PendingResume[] {
 
 function save(list: PendingResume[]): void {
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(list.slice(0, MAX)));
+    setItemWithRecovery(storageKey(), JSON.stringify(list.slice(0, MAX)));
   } catch {
     /* ignore */
   }

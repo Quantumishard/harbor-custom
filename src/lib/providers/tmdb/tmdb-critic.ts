@@ -137,7 +137,7 @@ export async function tmdbCriticData(
   criticInflight.set(metaId, p);
   try {
     const result = await p;
-    lruSet(criticCache, metaId, result, CRITIC_CACHE_MAX);
+    if (result) lruSet(criticCache, metaId, result, CRITIC_CACHE_MAX);
     return result;
   } finally {
     criticInflight.delete(metaId);

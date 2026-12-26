@@ -92,7 +92,6 @@ const inventory: Record<string, string> = {
     "Juste après l’inscription, TMDB indique que le compte n’est pas encore actif. Tout fonctionne normalement, l’e-mail est en chemin.",
   Sat: "sam.",
   "Say it is for personal use": "Précisez que c’est pour un usage personnel",
-  Score: "Note",
   service: "service",
   services: "services",
   "Sets streaming availability and the Now Playing release window. Pick a country and Harbor offers to match the interface, metadata, subtitle, and audio languages to it.":

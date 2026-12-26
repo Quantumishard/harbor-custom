@@ -1,6 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
 import { isWindowsDesktop } from "@/lib/platform";
 
@@ -11,7 +9,6 @@ let lastActionAt = 0;
 let lastPositionSec: number | null = null;
 let lastPositionAt = 0;
 let lastPlaying = false;
-let windowFocused = typeof document === "undefined" || document.hasFocus();
 let requestedSession: Parameters<typeof updateMediaControls> | null = null;
 let pendingCommand: Promise<unknown> = Promise.resolve();
 
@@ -29,45 +26,12 @@ function withdrawSession(): void {
   if (wasPublished) send("media_controls_clear");
 }
 
-/** Keep track of focus for video media-key policy, not session lifetime. */
-export function startMediaSessionWindowTracking(): () => void {
-  if (!isTauri() || !isWindowsDesktop()) return () => {};
-  let live = true;
-  let revision = 0;
-  let unlisten: (() => void) | undefined;
-  const setFocused = (focused: boolean) => {
-    windowFocused = focused;
-  };
-  void listen<{ focused: boolean; minimized: boolean }>("harbor://window-activity", (event) => {
-    if (!live) return;
-    revision++;
-    setFocused(event.payload.focused && !event.payload.minimized);
-  })
-    .then(async (stop) => {
-      if (!live) {
-        stop();
-        return;
-      }
-      unlisten = stop;
-      const observed = revision;
-      const focused = await getCurrentWindow().isFocused();
-      if (live && revision === observed) setFocused(focused);
-    })
-    .catch(() => {});
-  return () => {
-    live = false;
-    unlisten?.();
-  };
-}
-
 export function mediaKeyGate(source: "video" | "music" = "video"): boolean {
   if (isPlayerInteractionLocked()) return false;
-  // Only the owner of the published session should respond to OS media commands.
+  // Windows chooses the current SMTC session, regardless of window focus.
+  // Only Harbor's published music/video owner should handle the command.
   if (isTauri() && isWindowsDesktop()) {
     if (!requestedSession || requestedSession[7] !== source) return false;
-    // Avoid resuming an unfocused paused video unexpectedly. Music remains
-    // controllable when paused or minimized, as in a normal desktop player.
-    if (source === "video" && !windowFocused && !requestedSession[0]) return false;
   }
   const now = Date.now();
   if (now - lastActionAt < 350) return false;

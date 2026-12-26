@@ -140,7 +140,12 @@ export function ChapterNavigator({
           onClick={onJumpPage}
           className="flex h-11 items-center rounded-full bg-elevated/70 px-4 text-[13.5px] font-semibold text-ink transition-transform active:scale-95"
         >
-          {t("Page {n}", { n: manga.pageIndex + 1 })}
+          {t("Page {n}", {
+            n:
+              (manga.mode === "book" || manga.mode === "double") && manga.spread?.length
+                ? manga.spread.join("-")
+                : manga.pageIndex + 1,
+          })}
         </button>
       </div>
 

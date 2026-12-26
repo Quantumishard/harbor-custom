@@ -20,20 +20,29 @@ function CollectionSwitch({
   const t = useT();
   const barRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef(new Map<string, HTMLButtonElement>());
-  const [line, setLine] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+  const [line, setLine] = useState({ left: 0, top: 0, width: 0 });
 
   useEffect(() => {
     const btn = btnRefs.current.get(active);
     const bar = barRef.current;
     if (!btn || !bar) return;
-    const b = bar.getBoundingClientRect();
-    const r = btn.getBoundingClientRect();
-    setLine({ left: r.left - b.left + bar.scrollLeft, width: r.width });
+    // Not getBoundingClientRect: the window is still growing in at the first measurement.
+    const mark = () =>
+      setLine({
+        left: btn.offsetLeft,
+        top: btn.offsetTop + btn.offsetHeight + 8,
+        width: btn.offsetWidth,
+      });
+    mark();
+    // A tab can go to another line when the window changes.
+    const observer = new ResizeObserver(mark);
+    observer.observe(bar);
+    return () => observer.disconnect();
   }, [active]);
 
   return (
     <div className="relative">
-      <div ref={barRef} className="flex gap-1 overflow-x-auto pb-2.5">
+      <div ref={barRef} className="flex flex-wrap gap-x-1 gap-y-2.5 pb-2.5">
         {MANGA_COLLECTIONS.map((c) => {
           const on = c.id === active;
           return (
@@ -57,8 +66,8 @@ function CollectionSwitch({
       </div>
       <span
         aria-hidden
-        className="absolute bottom-0 h-0.5 rounded-full bg-accent transition-[left,width] duration-300 ease-out motion-reduce:transition-none"
-        style={{ left: line.left, width: line.width }}
+        className="absolute h-0.5 rounded-full bg-accent transition-[left,top,width] duration-300 ease-out motion-reduce:transition-none"
+        style={line}
       />
     </div>
   );

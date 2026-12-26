@@ -8,6 +8,7 @@ let open = false;
 let pending: LibraryRequest | null = null;
 const subs = new Set<() => void>();
 const reqSubs = new Set<() => void>();
+const closeSubs = new Set<() => void>();
 
 export function setThemeLibraryOpen(v: boolean): void {
   if (open === v) return;
@@ -29,6 +30,18 @@ export function consumeThemeLibraryRequest(): LibraryRequest | null {
 export function subscribeThemeLibraryRequest(fn: () => void): () => void {
   reqSubs.add(fn);
   return () => reqSubs.delete(fn);
+}
+
+/** Leave the library for the page it covers. The open flag falls at once, so a reader of it
+ *  in the same update already sees the library gone. */
+export function requestThemeLibraryClose(): void {
+  setThemeLibraryOpen(false);
+  for (const f of closeSubs) f();
+}
+
+export function subscribeThemeLibraryClose(fn: () => void): () => void {
+  closeSubs.add(fn);
+  return () => closeSubs.delete(fn);
 }
 
 export function useThemeLibraryOpen(): boolean {

@@ -1,5 +1,4 @@
 const sweep: Record<string, string> = {
-  Dismiss: "Dispensar",
   "+{n} more, search to find yours": "+{n} outros, pesquise para encontrar o seu",
   "1 day": "1 dia",
   "1 hour": "1 hora",
@@ -73,7 +72,6 @@ const sweep: Record<string, string> = {
     "Um relay que nós mantemos. Nada para configurar e ele se mantém atualizado sozinho.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Um ponto de partida para os controles. Passe o mouse em um para ver o que ele muda.",
-  "A to Z": "De A a Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Um duplicador de luma treinado, leve o bastante para deixar sempre ligado. Excelente em anime e fontes de sombreamento chapado. Escolha um raio: maior é mais nítido e mais pesado.",
   "AMC+": "AMC+",
@@ -128,8 +126,6 @@ const sweep: Record<string, string> = {
   "All categories": "Todas as categorias",
   "All details": "Todos os detalhes",
   "All movies": "Todos os filmes",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Todos começam ativados. Desmarque os que você não paga.",
   "All selected": "Todos selecionados",
   "All set. Everything below came over from your phone.":
     "Tudo pronto. Tudo abaixo veio do seu celular.",
@@ -137,8 +133,6 @@ const sweep: Record<string, string> = {
   "All times": "Todos os horários",
   "All video": "Todos os vídeos",
   "All-time bests": "Melhores de todos os tempos",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Sempre recodificar ao transmitir",
   "Always stream P2P": "Sempre transmitir via P2P",
   Amber: "Âmbar",
@@ -340,7 +334,6 @@ const sweep: Record<string, string> = {
   "Clears the saved URL so you can point Harbor at another relay.":
     "Remove a URL salva para você apontar o Harbor para outro retransmissor.",
   Click: "Clique",
-  Close: "Fechar",
   "Close editor": "Fechar editor",
   Cloudflare: "Cloudflare",
   "Code expires in {left}": "O código expira em {left}",
@@ -671,6 +664,7 @@ const sweep: Record<string, string> = {
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "As linhas de gênero vêm do TMDB. Adicione uma chave em Configuração para preencher esta.",
   Genres: "Gêneros",
+  "Get a free key at sub.wyzie.io/redeem": "Obtenha uma chave gratuita em sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Obtenha uma chave gratuita em opensubtitles.com",
   "Get a relay": "Obter um relay",
   "Give each addon": "Dar a cada complemento",
@@ -889,7 +883,6 @@ const sweep: Record<string, string> = {
     "Deixe em branco para usar o servidor da comunidade do Harbor ou informe o endereço de um servidor seu.",
   "Let the TV keep its own theme": "Deixar a TV com o tema dela",
   Letterboxd: "Letterboxd",
-  "Letterboxd connection": "Conexão com o Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Notas do Letterboxd, Trakt, Metacritic e do público.",
   "Library, watch progress, and addons are syncing.":
@@ -897,7 +890,6 @@ const sweep: Record<string, string> = {
   "Lifestyle & Reality": "Estilo de vida e reality",
   Light: "Claro",
   "Lightest, for weaker cards.": "O mais leve, para placas mais fracas.",
-  "Link Discord": "Vincular o Discord",
   "Link a title": "Vincular um título",
   "Linked as {username}": "Vinculado como {username}",
   "Linked to your Harbor account.": "Vinculado à sua conta Harbor.",
@@ -905,7 +897,6 @@ const sweep: Record<string, string> = {
   Lists: "Listas",
   "Live TV source": "Fonte de TV ao vivo",
   "Live TV sources": "Fontes de TV ao vivo",
-  "Live action": "Live action",
   "Live state of Harbor's own P2P engine on this machine.":
     "Estado atual do mecanismo P2P do próprio Harbor nesta máquina.",
   "Loading more collections...": "Carregando mais coleções...",
@@ -1205,11 +1196,9 @@ const sweep: Record<string, string> = {
   Playback: "Reprodução",
   "Playback quality": "Qualidade de reprodução",
   "Played last": "Reproduzido por último",
-  Player: "Player",
   "Player audio": "Áudio do player",
   "Player chrome": "Interface do player",
   "Player controls": "Controles do player",
-  "Player controls on the TV": "Controles do player na TV",
   "Player engine on the TV": "Motor do player na TV",
   "Player layout / chrome": "Layout / interface do player",
   "Playlist address": "Endereço da playlist",
@@ -1528,7 +1517,6 @@ const sweep: Record<string, string> = {
   "Sound profile": "Perfil de som",
   "Sound style": "Estilo de som",
   "Source extension": "Extensão de fonte",
-  Sources: "Fontes",
   "Sources & library": "Fontes e biblioteca",
   "Sources by addon": "Fontes por complemento",
   "Sources in these languages sort to the top of the picker.":
@@ -1570,7 +1558,6 @@ const sweep: Record<string, string> = {
   "Stream ranking": "Classificação de streams",
   "Stream this via peer-to-peer?": "Reproduzir via peer-to-peer?",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Catálogos de streaming (Netflix, Disney+ etc.)",
-  "Streaming server": "Servidor de streaming",
   "Streaming services on the TV": "Serviços de streaming na TV",
   "Stremio account (email / sign out)": "Conta Stremio (e-mail / sair)",
   "Stremio did not accept that email and password.": "O Stremio não aceitou esse e-mail e senha.",
@@ -1585,7 +1572,6 @@ const sweep: Record<string, string> = {
     "Sincronização automática de legendas (corrigir dessincronia)",
   "Subtitle language order": "Ordem dos idiomas das legendas",
   "Subtitle languages & autoload": "Idiomas das legendas e carregamento automático",
-  "Subtitle look on the TV": "Aparência das legendas na TV",
   "Subtitle size": "Tamanho das legendas",
   "Subtitle sources (OpenSubtitles, Wyzie, addons)":
     "Fontes de legendas (OpenSubtitles, Wyzie, complementos)",
@@ -1671,7 +1657,6 @@ const sweep: Record<string, string> = {
     "O editor é uma cópia de trabalho do player. Clique em qualquer controle para mover, redimensionar, restilizar ou ocultar esse controle.",
   "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
     "O motor escuta em uma porta local e entra na DHT para encontrar peers. Transferências ativas são os streams abertos no momento.",
-  "The key is saved on this device only.": "A chave é salva apenas neste dispositivo.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "O rótulo parece alto (1080p / 4K), mas não bate com o tamanho de arquivo nem com a janela de lançamento esperados. Costuma ser um CAM ou TS reetiquetado. Tente um stream Theater Capture ou confira a lista de fontes antes de decidir.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1708,7 +1693,6 @@ const sweep: Record<string, string> = {
   Theme: "Tema",
   "Theme Studio / your themes": "Estúdio de temas / seus temas",
   "Theme on the TV": "Tema na TV",
-  "Theme preset": "Predefinição de tema",
   "Themes and lists": "Temas e listas",
   "Themes, lists and friends follow this account.": "Temas, listas e amigos seguem esta conta.",
   "There is no safe way to type a password for this on a TV, so this one only happens on your phone. Settings has it whenever you want it.":
@@ -1733,7 +1717,6 @@ const sweep: Record<string, string> = {
   "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
     "Este arquivo restaura suas {n} entradas salvas e substitui apenas essas partes da sua configuração. O que ele não contém permanece exatamente como está.",
   "This is how a subtitle will look.": "É assim que uma legenda vai aparecer.",
-  "This is how your subtitles will look.": "É assim que suas legendas vão aparecer.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Esta é a única forma de voltar à sua conta se você esquecer a senha. Ela é exibida uma única vez.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1818,7 +1801,6 @@ const sweep: Record<string, string> = {
   "Unfavorite {channel}": "Remover {channel} dos favoritos",
   Universes: "Universos",
   Unlimited: "Ilimitado",
-  Unlink: "Desvincular",
   Unraveling: "Desmoronando",
   Unreachable: "Inacessível",
   "Unsaved changes to your layout, time format and volume style.":
@@ -1828,7 +1810,6 @@ const sweep: Record<string, string> = {
   Unverified: "Não verificado",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Próximos episódios e filmes das suas listas “Assistindo” e “Quero assistir” do Simkl",
-  "Update all": "Atualizar tudo",
   Updates: "Atualizações",
   "Updates & backup": "Atualizações e backup",
   "Updates & rollback": "Atualizações e reversão",
@@ -1853,7 +1834,6 @@ const sweep: Record<string, string> = {
   "Video links need to start with https.": "Os links de vídeo precisam começar com https.",
   "Video tuning": "Ajuste de vídeo",
   "Violence & Gore": "Violência e sangue",
-  Volume: "Volume",
   WATCHING: "Assistindo",
   "Waiting for the next line": "Aguardando a próxima linha",
   "Waiting for your TV to hand over what it needs. This takes a moment.":
@@ -1995,8 +1975,6 @@ const sweep: Record<string, string> = {
   "mpv.conf": "mpv.conf",
   "n/a": "n/d",
   "natural-harmonia-gropius/hdr-toys": "natural-harmonia-gropius/hdr-toys",
-  "nav.catalogs": "nav.catalogs",
-  "nav.manga": "nav.manga",
   or: "ou",
   skipped: "pulado",
   today: "hoje",
@@ -2015,6 +1993,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "{n} canais",
   "{n} characters": "{n} personagens",
   "{n} min left": "{n} min restantes",
+  "1 more detail": "Mais 1 detalhe",
   "{n} more details": "Mais {n} detalhes",
   "{n} ms round trip": "{n} ms de ida e volta",
   "{n} nominations": "{n} indicações",

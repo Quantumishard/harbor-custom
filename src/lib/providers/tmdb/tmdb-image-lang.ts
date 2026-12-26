@@ -45,13 +45,38 @@ export function imageLangParam(originalLang?: string | null): string {
     .join(",");
 }
 
-export function imageLangRank(
-  iso: string | null | undefined,
-  originalLang?: string | null,
-): number {
+// Resolve the preferences once per result set, including the original
+// language fallback. The next selection will read any settings changes.
+export function imageLangRanker(originalLang?: string | null) {
   const order = effectiveOrder(originalLang);
-  const idx = order.indexOf(iso ?? null);
-  return idx === -1 ? -1 : order.length - idx;
+  return (iso: string | null | undefined) => {
+    const idx = order.indexOf(iso ?? null);
+    return idx === -1 ? -1 : order.length - idx;
+  };
+}
+
+type ImageCandidate = { file_path?: string; iso_639_1?: string | null; vote_average?: number };
+
+export function preferredImagePath(
+  entries: readonly ImageCandidate[] | undefined,
+  originalLang?: string | null,
+) {
+  if (!entries?.length) return undefined;
+  const rank = imageLangRanker(originalLang);
+  let best = entries[0];
+  let highest = rank(best.iso_639_1);
+  for (let i = 1; i < entries.length; i++) {
+    const candidate = entries[i];
+    const value = rank(candidate.iso_639_1);
+    if (
+      value > highest ||
+      (value === highest && (candidate.vote_average ?? 0) > (best.vote_average ?? 0))
+    ) {
+      best = candidate;
+      highest = value;
+    }
+  }
+  return best.file_path;
 }
 
 export function imageRequestLang(): string {

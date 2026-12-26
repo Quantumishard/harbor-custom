@@ -1,5 +1,25 @@
 import { malRequest } from "./client";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { getSession, subscribeSession } from "./session";
 import type { MalListStatus } from "./types";
+
+// Share list-status reads across the details button, overflow menu and
+// episode-progress hooks. Failed reads are never cached.
+const STATUS_CACHE_TTL_MS = 15_000;
+const statusCache = new Map<string, { at: number; info: ListEntryInfo }>();
+const statusPending = new Map<string, Promise<ListEntryInfo>>();
+let statusGeneration = 0;
+
+function invalidateStatusCache(): void {
+  statusGeneration++;
+  statusCache.clear();
+  statusPending.clear();
+}
+subscribeSession(invalidateStatusCache);
+
+function statusKey(malId: number): string {
+  return [activeProfileId(), getSession()?.userName ?? "anonymous", malId].join(":");
+}
 
 export type SavedEntry = {
   status: MalListStatus;
@@ -24,46 +44,25 @@ function leadingInt(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-async function anilistToMal(anilistId: number): Promise<number | null> {
-  try {
-    const res = await fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        query: "query ($id: Int) { Media(id: $id, type: ANIME) { idMal } }",
-        variables: { id: anilistId },
-      }),
-    });
-    if (!res.ok) return null;
-    const json: unknown = await res.json();
-    return (json as { data?: { Media?: { idMal: number | null } } })?.data?.Media?.idMal ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function resolveMalMediaId(harborId: string): Promise<number | null> {
   if (harborId.startsWith("mal:")) return leadingInt(harborId.slice(4));
   if (harborId.startsWith("anilist:")) {
     const id = leadingInt(harborId.slice(8));
     if (id == null) return null;
-    const { anilistToMal: mappedAnilistToMal } = await import("@/lib/providers/anime-mapping");
-    const viaMap = await mappedAnilistToMal(id).catch(() => null);
-    return viaMap ?? anilistToMal(id);
+    // The mapping asks ARM and AniZip before AniList, through the shared rate-limited client.
+    const { anilistToMal } = await import("@/lib/providers/anime-mapping");
+    return anilistToMal(id).catch(() => null);
   }
   if (harborId.startsWith("kitsu:")) {
     const id = leadingInt(harborId.slice(6));
     if (id == null) return null;
-    const { kitsuToMal, kitsuToAnilist } = await import("@/lib/providers/anime-mapping");
-    const direct = await kitsuToMal(id).catch(() => null);
-    if (direct != null) return direct;
-    const anilistId = await kitsuToAnilist(id).catch(() => null);
-    return anilistId != null ? anilistToMal(anilistId) : null;
+    const { kitsuToMal } = await import("@/lib/providers/anime-mapping");
+    return kitsuToMal(id).catch(() => null);
   }
   return null;
 }
 
-export async function fetchListEntry(malId: number, strict = false): Promise<ListEntryInfo> {
+async function fetchListEntryUncached(malId: number, strict = false): Promise<ListEntryInfo> {
   const data = await malRequest<{
     id: number;
     num_episodes: number | null;
@@ -95,6 +94,31 @@ export async function fetchListEntry(malId: number, strict = false): Promise<Lis
   };
 }
 
+export function fetchListEntry(malId: number, strict = false): Promise<ListEntryInfo> {
+  // Strict verification always reaches MAL; it must not accept cached state.
+  if (strict) return fetchListEntryUncached(malId, true);
+  const key = statusKey(malId);
+  const hit = statusCache.get(key);
+  if (hit && Date.now() - hit.at < STATUS_CACHE_TTL_MS) return Promise.resolve(hit.info);
+  const inflight = statusPending.get(key);
+  if (inflight) return inflight;
+
+  const generation = statusGeneration;
+  const request = fetchListEntryUncached(malId)
+    .then((info) => {
+      if (generation === statusGeneration && statusPending.get(key) === request) {
+        statusCache.set(key, { at: Date.now(), info });
+        if (statusCache.size > 128) statusCache.delete(statusCache.keys().next().value!);
+      }
+      return info;
+    })
+    .finally(() => {
+      if (statusPending.get(key) === request) statusPending.delete(key);
+    });
+  statusPending.set(key, request);
+  return request;
+}
+
 export async function saveListEntry(input: {
   malId: number;
   status?: MalListStatus;
@@ -108,6 +132,7 @@ export async function saveListEntry(input: {
     method: "PATCH",
     body: params,
   });
+  invalidateStatusCache();
   return {
     status: data.status as MalListStatus,
     numEpisodesWatched: data.num_episodes_watched,
@@ -117,6 +142,7 @@ export async function saveListEntry(input: {
 export async function deleteListEntry(malId: number): Promise<boolean> {
   try {
     await malRequest(`/anime/${malId}/my_list_status`, { method: "DELETE" });
+    invalidateStatusCache();
     return true;
   } catch {
     return false;

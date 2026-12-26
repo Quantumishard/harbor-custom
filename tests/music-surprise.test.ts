@@ -25,6 +25,7 @@ import {
   withTrackNext,
 } from "../src/lib/music/queue-insert";
 import { adoptRequestedIdentity } from "../src/lib/music/queue-source";
+import { oneLibrary } from "./helpers/one-library.ts";
 
 const track = (artist: string, n: number): MusicTrack => ({
   id: `deezer:track:${artist}-${n}`,
@@ -254,6 +255,7 @@ test("playlist-only taste discovers other recordings from those artists and thei
 function contextFixture(disk = new Map<string, unknown>(), readGate?: Promise<void>) {
   const react = { useSyncExternalStore: (_: unknown, snapshot: () => unknown) => snapshot() };
   const contexts = load<typeof import("../src/lib/music/recent-context")>("recent-context", {
+    "./whose-library": oneLibrary(async () => {}),
     react,
     "./navigation": { requestMusicExplore: () => {} },
     "./local-store": {
@@ -687,7 +689,9 @@ function playerEntries() {
   const entryPoints = tree.statements.filter(
     (node) =>
       ts.isFunctionDeclaration(node) &&
-      ["playMusic", "enqueueMusic", "setMusicQueue"].includes(node.name?.text ?? ""),
+      ["playMusic", "enqueueMusic", "setMusicQueue", "editMusicQueue"].includes(
+        node.name?.text ?? "",
+      ),
   );
   const module = { exports: {} },
     initialized = deferred();
@@ -703,7 +707,7 @@ function playerEntries() {
     likedTracks: [],
   };
   const sourceReady = deferred();
-  const declarations = `let explicitSource=null, playRequest=0, observedPause=null, resumeAt=null, recoverPlayback=null, audioReady=null, enginePrimed=false, pendingSpeakerDevice=null, returningToComputer=false, speakerTransfer=false; const autoSkipped=new Set();`;
+  const declarations = `let recommendationContinuation=null; let explicitSource=null, playRequest=0, observedPause=null, resumeAt=null, recoverPlayback=null, audioReady=null, enginePrimed=false, pendingSpeakerDevice=null, returningToComputer=false, speakerTransfer=false; const autoSkipped=new Set();`;
   const code = ts.transpileModule(
     declarations + entryPoints.map((node) => node.getText(tree)).join("\n"),
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
@@ -716,6 +720,8 @@ function playerEntries() {
     queueTrackKey,
     filterBlockedTracks: (tracks: MusicTrack[]) => tracks,
     publish: (patch: unknown) => Object.assign(state, patch),
+    library: null,
+    ...oneLibrary(async () => {}),
     invoke: async () => {},
     insertIntoQueue,
     markManuallyQueued,
@@ -732,6 +738,12 @@ function playerEntries() {
     armSpotifyStartupWatchdog: () => {},
     readMusicPreference: () => null,
     beginMusicQueue: () => {},
+    isPlaylistOrigin: () => false,
+    getMusicPlaybackOrigin: () => null,
+    playlistAutoplayEnabled: () => false,
+    hasMusicQueueAutomation: () => false,
+    playlistAutoplaySeeds: null,
+    playlistRecommendations: [],
     resetMusicOrder: () => {},
     shouldResolvePreferredSource: () => false,
     clampMusicVolume: (v: number) => v,
@@ -751,6 +763,8 @@ function playerEntries() {
     isMusicLiked: () => false,
     getMusicSpeakerState: () => ({ active: false }),
     skipUnavailableTrack: () => false,
+    youtubeRestrictionDelay: () => null,
+    nextTrackWarmup: { suspendFor: () => {} },
     deckAdoption: { deck: () => 0 },
     require: () => ({ unhideMusicRecent: () => {} }),
   };

@@ -1,11 +1,21 @@
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { useT } from "@/lib/i18n";
+import { smartShaderNames, smartUpscalerName } from "@/lib/player/smart-picture";
+import { useSmartPictureStatus } from "@/lib/player/smart-picture-status";
+import { useSmartPictureSummary } from "./transport/smart-picture-menu";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 type MpvStats = {
+  vo?: string;
+  interop?: string;
+  pixelFormat?: string;
+  sourceGamma?: string;
+  targetGamma?: string;
+  hdrOutput?: string;
   videoBitrate: number | null;
   audioBitrate: number | null;
   frameDropDecoder: number | null;
@@ -41,14 +51,40 @@ async function getProp<T = unknown>(name: string): Promise<T | null> {
   }
 }
 
-export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "html5" | "mpv" }) {
+export function StatsOverlay({
+  snap,
+  engine,
+  phone = false,
+  onClose,
+}: {
+  snap: PlayerSnapshot;
+  engine: "html5" | "mpv";
+  phone?: boolean;
+  onClose?: () => void;
+}) {
   const tr = useT();
   const [stats, setStats] = useState<MpvStats>(EMPTY_STATS);
+  const smart = useSmartPictureStatus();
+  const smartSummary = useSmartPictureSummary(smart);
 
   useEffect(() => {
     if (engine !== "mpv") return;
     let cancelled = false;
+    let pending = false;
     const tick = async () => {
+      if (phone) {
+        if (pending || document.hidden) return;
+        pending = true;
+        try {
+          const current = await invoke<Partial<MpvStats>>("play", { request: { action: "stats" } });
+          if (!cancelled) setStats({ ...EMPTY_STATS, ...current });
+        } catch {
+          if (!cancelled) setStats(EMPTY_STATS);
+        } finally {
+          pending = false;
+        }
+        return;
+      }
       const [vb, ab, fdd, fdo, fps, vc, ac, hw, cfps, cb] = await Promise.all([
         getProp<number>("video-bitrate"),
         getProp<number>("audio-bitrate"),
@@ -81,22 +117,33 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [engine]);
+  }, [engine, phone]);
 
   const audioTrack = snap.audioTracks.find((t) => t.selected) ?? null;
   const subTrack = snap.subtitleTracks.find((t) => t.selected) ?? null;
   const fps = stats.estimatedFps ?? stats.containerFps;
 
-  const rows: Array<[string, string]> = [];
+  // The third entry marks a value that has to be read whole: it wraps instead of being cut.
+  const rows: Array<[string, string, boolean?]> = [];
   rows.push([tr("Engine"), engine === "mpv" ? "libmpv" : "HTML5"]);
   rows.push([
     tr("Resolution"),
     snap.videoWidth && snap.videoHeight ? `${snap.videoWidth}×${snap.videoHeight}` : "—",
   ]);
+  if (phone) {
+    const decode = stats.hwdec === "no" ? tr("Software") : stats.hwdec;
+    rows.push([tr("HW decode"), decode || "—", true]);
+    if (stats.vo) rows.push([tr("Video output"), stats.vo]);
+    if (stats.interop) rows.push([tr("Interop"), stats.interop, true]);
+    if (stats.pixelFormat) rows.push([tr("Pixel format"), stats.pixelFormat]);
+    rows.push([tr("HDR output"), stats.hdrOutput || "—"]);
+    if (stats.sourceGamma) rows.push([tr("Source transfer"), stats.sourceGamma]);
+    if (stats.targetGamma) rows.push([tr("Output transfer"), stats.targetGamma]);
+  }
   if (fps != null) rows.push([tr("Frame rate"), `${fps.toFixed(2)} fps`]);
   if (stats.videoCodec) rows.push([tr("Video codec"), stats.videoCodec]);
   if (stats.audioCodec) rows.push([tr("Audio codec"), stats.audioCodec]);
-  if (stats.hwdec) rows.push([tr("HW decode"), stats.hwdec]);
+  if (!phone && stats.hwdec) rows.push([tr("HW decode"), stats.hwdec]);
   if (stats.videoBitrate != null)
     rows.push([tr("Video bitrate"), formatBitrate(stats.videoBitrate)]);
   if (stats.audioBitrate != null)
@@ -116,19 +163,44 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
     tr("Subtitle track"),
     subTrack ? subTrack.title || subTrack.lang || subTrack.id : tr("Off"),
   ]);
+  if (smart) {
+    rows.push([tr("Smart picture"), smartSummary, true]);
+    const shaders = smartShaderNames(smart);
+    if (shaders.length > 0 || smart.anime4k)
+      rows.push([tr("Upscaler"), smartUpscalerName(smart) ?? tr("None")]);
+    if (shaders.length > 0) rows.push([tr("Shaders"), shaders.join(", "), true]);
+  }
   rows.push([tr("Speed"), `${snap.rate.toFixed(2)}×`]);
   rows.push([tr("Volume"), `${Math.round(snap.volume * 100)}%${snap.muted ? tr(" · muted") : ""}`]);
 
   return (
-    <div className="pointer-events-none absolute start-6 top-20 z-20 max-w-[320px] animate-fade-in rounded-2xl border border-edge-soft bg-canvas/85 p-4 font-mono text-[11.5px] leading-relaxed text-ink shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] backdrop-blur-md">
-      <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-subtle">
-        {tr("Playback stats · press I to hide")}
-      </p>
+    <div
+      data-phone-stats={phone || undefined}
+      onClick={phone ? (event) => event.stopPropagation() : undefined}
+      className="pointer-events-none absolute start-6 top-20 z-20 max-w-[320px] animate-fade-in rounded-2xl border border-edge-soft bg-canvas/85 p-4 font-mono text-[11.5px] leading-relaxed text-ink shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] backdrop-blur-md"
+    >
+      {phone ? (
+        <div className="mb-1 flex items-center justify-between font-sans text-sm font-semibold">
+          {tr("Playback stats")}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={tr("Hide stats")}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-raised"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      ) : (
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-subtle">
+          {tr("Playback stats · press I to hide")}
+        </p>
+      )}
       <dl className="flex flex-col gap-0.5">
-        {rows.map(([k, v]) => (
+        {rows.map(([k, v, whole]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
-            <dt className="text-ink-muted">{k}</dt>
-            <dd className="truncate text-end">{v}</dd>
+            <dt className="shrink-0 text-ink-muted">{k}</dt>
+            <dd className={whole || phone ? "break-words text-end" : "truncate text-end"}>{v}</dd>
           </div>
         ))}
       </dl>

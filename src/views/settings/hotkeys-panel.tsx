@@ -1,26 +1,37 @@
 import { useSubTabs } from "./sub-tabs";
-import { Keyboard, RotateCcw } from "./icons";
+import { Eye, EyeOff, Keyboard, RotateCcw, X } from "./icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   HOTKEYS,
   HOTKEY_MAP,
+  HOTKEY_OFF,
+  bindingsOverlap,
+  digitGroup,
+  digitModifier,
   effectiveBinding,
   eventToBinding,
-  formatBindingForDisplay,
+  formatHotkeyBinding,
+  hasPlayerTooltipHint,
+  isBindingSet,
   isModifierOnly,
   isTypingTarget,
+  sharesKeys,
   type HotkeyDef,
   type HotkeyId,
   type HotkeyScope,
 } from "@/lib/hotkeys";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import {
+  CLIP_LENGTH_MAX_SEC,
+  CLIP_LENGTH_MIN_SEC,
+  CLIP_LENGTH_PRESETS,
   HALF_SPEED_MAX,
   HALF_SPEED_MIN,
   SEEK_STEP_MAX_SEC,
   SEEK_STEP_MIN_SEC,
   SPEED_STEP_MAX,
   SPEED_STEP_MIN,
+  sanitizeClipLength,
   sanitizeHalfSpeedRate,
   sanitizeSeekStep,
   sanitizeSpeedStep,
@@ -47,10 +58,10 @@ const BINDING_CHIP =
   "flex h-11 min-w-[128px] shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] border border-edge-soft bg-elevated px-4 text-[15.5px] font-semibold text-ink-muted";
 
 const BINDING_BUTTON =
-  "harbor-press-pop flex h-11 min-w-[128px] shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] border border-edge-soft bg-elevated px-4 text-[15.5px] font-semibold text-ink transition-colors hover:border-edge hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "harbor-press-pop flex min-h-11 max-w-full min-w-[128px] items-center justify-center [overflow-wrap:anywhere] rounded-[8px] border border-edge-soft bg-elevated px-4 text-[15.5px] font-semibold text-ink transition-colors hover:border-edge hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const BINDING_CAPTURING =
-  "flex h-11 min-w-[152px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] border border-accent bg-accent-soft px-4 text-[15.5px] font-semibold text-accent";
+  "flex min-h-11 max-w-full min-w-[152px] items-center justify-center gap-2 [overflow-wrap:anywhere] rounded-[8px] border border-accent bg-accent-soft px-4 text-[15.5px] font-semibold text-accent";
 
 const DPAD_KEYCODES = new Set([19, 20, 21, 22, 23]);
 
@@ -80,7 +91,12 @@ export function HotkeysPanel() {
     update({ hotkeys: next });
   };
 
-  const resetAll = () => update({ hotkeys: {} });
+  // Hidden tooltip keys count as customizations too, so Reset all brings every tooltip back.
+  const resetAll = () => {
+    setCapturing(null);
+    setConflict(null);
+    update({ hotkeys: {}, playerHotkeyTooltipHidden: [] });
+  };
 
   useEffect(() => {
     if (!capturing) return;
@@ -97,12 +113,13 @@ export function HotkeysPanel() {
       }
       if (DPAD_KEYCODES.has(e.keyCode)) return;
       if (isModifierOnly(e)) return;
-      const binding = eventToBinding(e);
+      const binding = digitGroup(capturing) ? digitModifier(e) : eventToBinding(e);
+      if (binding == null) return;
       const dupe = HOTKEYS.find(
         (h) =>
           h.id !== capturing &&
-          h.scope === HOTKEY_MAP[capturing].scope &&
-          effectiveBinding(h.id, overrides) === binding,
+          sharesKeys(h.scope, HOTKEY_MAP[capturing].scope) &&
+          bindingsOverlap(capturing, binding, h.id, effectiveBinding(h.id, overrides)),
       );
       if (dupe) {
         setConflict({ target: capturing, existing: dupe.id, binding });
@@ -113,10 +130,16 @@ export function HotkeysPanel() {
       setCapturing(null);
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    document.documentElement.setAttribute("data-capturing-keys", "");
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.documentElement.removeAttribute("data-capturing-keys");
+    };
   }, [capturing, overrides]);
 
-  const overrideCount = Object.keys(overrides).length;
+  const bindingCount = Object.keys(overrides).length;
+  const hiddenHints = settings.playerHotkeyTooltipHidden ?? [];
+  const overrideCount = new Set([...Object.keys(overrides), ...hiddenHints]).size;
 
   usePageActions(
     tab === "keys" && overrideCount > 0
@@ -148,7 +171,10 @@ export function HotkeysPanel() {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title={t("Reset keyboard shortcuts?")}
-        sub={t("Your {n} custom shortcuts will return to their defaults.", { n: overrideCount })}
+        sub={t("settings.hotkeys.resetCounts", {
+          bindings: bindingCount,
+          hints: hiddenHints.length,
+        })}
         actions={
           <>
             <ModalButton ghost onClick={() => setResetOpen(false)}>
@@ -165,13 +191,13 @@ export function HotkeysPanel() {
           </>
         }
       >
-        <p className={ROW_DESC}>{t("Playback and navigation preferences stay as they are.")}</p>
+        <p className={ROW_DESC}>{t("settings.hotkeys.resetEffects")}</p>
       </SettingsModal>
       {tab === "keys" && (
         <>
           <p className={`max-w-[70ch] ${ROW_DESC}`}>
             {t(
-              "Click any binding to rebind it. Press Esc while capturing to cancel. Letters ignore Shift (so K and Shift+K trigger the same action).",
+              "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
             )}
           </p>
 
@@ -197,6 +223,14 @@ export function HotkeysPanel() {
                       : t("Anywhere in Harbor.")
                 }
               >
+                {scope === "Player" && (
+                  <ToggleRow
+                    label={t("Show player shortcuts in tooltips")}
+                    sub={t("Display player shortcuts in tooltips throughout the player.")}
+                    value={settings.playerHotkeyTooltipsEnabled}
+                    onChange={(value) => update({ playerHotkeyTooltipsEnabled: value })}
+                  />
+                )}
                 {Array.from(subgroups.entries()).map(([groupName, items]) => (
                   <SSection key={groupName} label={t(groupName)}>
                     {items.map((def) => (
@@ -205,11 +239,13 @@ export function HotkeysPanel() {
                         def={def}
                         binding={effectiveBinding(def.id, overrides)}
                         isCustom={def.id in overrides}
+                        isTooltipHidden={settings.playerHotkeyTooltipHidden.includes(def.id)}
+                        playerTooltipsEnabled={settings.playerHotkeyTooltipsEnabled}
                         isCapturing={capturing === def.id}
                         conflict={
                           conflict?.target === def.id
                             ? t("{key} is used for {action}. Press another key or cancel.", {
-                                key: formatBindingForDisplay(conflict.binding),
+                                key: formatHotkeyBinding(conflict.target, conflict.binding),
                                 action: t(HOTKEY_MAP[conflict.existing].label),
                               })
                             : undefined
@@ -217,6 +253,15 @@ export function HotkeysPanel() {
                         onStartCapture={() => {
                           setConflict(null);
                           setCapturing(def.id);
+                        }}
+                        onRemove={() => setBinding(def.id, HOTKEY_OFF)}
+                        onToggleTooltip={() => {
+                          const hidden = settings.playerHotkeyTooltipHidden;
+                          update({
+                            playerHotkeyTooltipHidden: hidden.includes(def.id)
+                              ? hidden.filter((id) => id !== def.id)
+                              : [...hidden, def.id],
+                          });
                         }}
                         onReset={() => setBinding(def.id, null)}
                         onCancel={() => {
@@ -272,6 +317,7 @@ export function HotkeysPanel() {
 
           <Section title={t("Behavior")} subtitle={t("How keys behave during playback.")}>
             <ToggleRow
+              desktopOnly
               label={t("Esc exits fullscreen first")}
               sub={t(
                 "When in fullscreen, Esc leaves fullscreen instead of closing the player. Press Esc again to close. Turn off to make Esc always close.",
@@ -314,6 +360,23 @@ export function HotkeysPanel() {
               onForward={(seekForwardStepLongSec) => update({ seekForwardStepLongSec })}
             />
             <SettingRow
+              label={t("Clip length")}
+              desc={t("How many seconds Save video clip keeps, counting back from where you are.")}
+            >
+              <NumberField
+                value={settings.clipLengthSec}
+                min={CLIP_LENGTH_MIN_SEC}
+                max={CLIP_LENGTH_MAX_SEC}
+                step={1}
+                suffix="s"
+                presets={[...CLIP_LENGTH_PRESETS]}
+                format={(n) => `${n}s`}
+                sanitize={(n) => sanitizeClipLength(n, settings.clipLengthSec)}
+                ariaLabel={t("Clip length")}
+                onChange={(clipLengthSec) => update({ clipLengthSec })}
+              />
+            </SettingRow>
+            <SettingRow
               label={t("Slow speed")}
               desc={t("The speed the Toggle slow speed shortcut switches to from normal speed.")}
             >
@@ -348,6 +411,14 @@ export function HotkeysPanel() {
                 />
               </div>
             </SettingRow>
+            <ToggleRow
+              label={t("Scroll over the speed button to change speed")}
+              sub={t(
+                "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+              )}
+              value={settings.playerSpeedWheel}
+              onChange={(v) => update({ playerSpeedWheel: v })}
+            />
           </Section>
         </>
       )}
@@ -534,18 +605,26 @@ function HotkeyRow({
   def,
   binding,
   isCustom,
+  isTooltipHidden,
+  playerTooltipsEnabled,
   isCapturing,
   conflict,
   onStartCapture,
+  onRemove,
+  onToggleTooltip,
   onReset,
   onCancel,
 }: {
   def: HotkeyDef;
   binding: string;
   isCustom: boolean;
+  isTooltipHidden: boolean;
+  playerTooltipsEnabled: boolean;
   isCapturing: boolean;
   conflict?: string;
   onStartCapture: () => void;
+  onRemove: () => void;
+  onToggleTooltip: () => void;
   onReset: () => void;
   onCancel: () => void;
 }) {
@@ -556,6 +635,9 @@ function HotkeyRow({
   }, [isCapturing]);
   return (
     <SettingRow
+      desktopOnly={["globalWindowFullscreen", "playerRtxHdrToggle", "playerRtxVsrToggle"].includes(
+        def.id,
+      )}
       label={
         <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0">{t(def.label)}</span>
@@ -567,33 +649,72 @@ function HotkeyRow({
       desc={t(def.description)}
       warn={conflict}
     >
-      {isCapturing && (
-        <button type="button" onClick={onCancel} className={QUIET_ACTION}>
-          {t("Cancel")}
-        </button>
-      )}
-      {isCustom && !isCapturing && (
-        <button type="button" onClick={onReset} className={QUIET_ACTION}>
-          <RotateCcw size={17} strokeWidth={2.2} />
-          {t("Default")}
-        </button>
-      )}
-      <button
-        ref={pillRef}
-        type="button"
-        onClick={onStartCapture}
-        aria-label={t("Change the shortcut for {name}", { name: t(def.label) })}
-        className={isCapturing ? BINDING_CAPTURING : BINDING_BUTTON}
-      >
-        {isCapturing ? (
-          <>
-            <Keyboard size={18} strokeWidth={2.2} />
-            {t("Press a key…")}
-          </>
-        ) : (
-          formatBindingForDisplay(binding)
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2.5">
+        {isCapturing && (
+          <button type="button" onClick={onCancel} className={QUIET_ACTION}>
+            {t("Cancel")}
+          </button>
         )}
-      </button>
+        {isCustom && !isCapturing && (
+          <button type="button" onClick={onReset} className={QUIET_ACTION}>
+            <RotateCcw size={17} strokeWidth={2.2} />
+            {t("Default")}
+          </button>
+        )}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2.5">
+          <button
+            ref={pillRef}
+            type="button"
+            onClick={onStartCapture}
+            aria-label={t("Change the shortcut for {name}", { name: t(def.label) })}
+            className={isCapturing ? BINDING_CAPTURING : BINDING_BUTTON}
+          >
+            {isCapturing ? (
+              <>
+                <Keyboard size={18} strokeWidth={2.2} />
+                {digitGroup(def.id) ? t("Press a modifier + digit…") : t("Press a key…")}
+              </>
+            ) : binding === HOTKEY_OFF ? (
+              t("Off")
+            ) : (
+              formatHotkeyBinding(def.id, binding)
+            )}
+          </button>
+          {playerTooltipsEnabled &&
+            isBindingSet(binding) &&
+            def.scope === "Player" &&
+            (hasPlayerTooltipHint(def.id) ? (
+              <button
+                type="button"
+                onClick={onToggleTooltip}
+                aria-label={t(
+                  isTooltipHidden ? "Show shortcut in tooltip" : "Hide shortcut in tooltip",
+                )}
+                title={t(isTooltipHidden ? "Show shortcut in tooltip" : "Hide shortcut in tooltip")}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {isTooltipHidden ? (
+                  <EyeOff size={18} strokeWidth={2.2} />
+                ) : (
+                  <Eye size={18} strokeWidth={2.2} />
+                )}
+              </button>
+            ) : (
+              <span className="h-11 w-11 shrink-0" aria-hidden="true" />
+            ))}
+        </div>
+        {!isCapturing && isBindingSet(binding) && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t("Remove")}
+            title={t("Remove")}
+            className={QUIET_ACTION}
+          >
+            <X size={17} strokeWidth={2.2} />
+          </button>
+        )}
+      </div>
     </SettingRow>
   );
 }

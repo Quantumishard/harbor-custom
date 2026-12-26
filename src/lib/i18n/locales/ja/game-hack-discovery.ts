@@ -68,7 +68,6 @@ export default {
   "games.hub.findVideos": "プレイ動画を探す",
   "games.hub.resources": "ROMハックのコミュニティ",
   "games.patch.open": "パッチを適用",
-  "games.emulation.openLibrary": "レトロライブラリを開く",
   "games.atlas.search": "このコレクションを検索",
   "games.catalog.showing": "{count}件のゲームを表示",
   "games.atlas.sort.discussed": "評価数順",

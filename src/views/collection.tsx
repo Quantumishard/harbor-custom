@@ -16,12 +16,14 @@ export function CollectionView({
   const t = useT();
   const { settings } = useSettings();
   const [data, setData] = useState<TmdbCollection | null>(null);
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   useScrollMemory(`collection-${collectionId}`, scrollRef, active);
 
   useEffect(() => {
     if (!settings.tmdbKey) {
+      setData(null);
       setLoading(false);
       return;
     }
@@ -40,7 +42,7 @@ export function CollectionView({
     return () => {
       cancelled = true;
     };
-  }, [settings.tmdbKey, collectionId]);
+  }, [settings.tmdbKey, collectionId, revision]);
 
   const grid = "grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7";
   const years = data ? yearRange(data.parts) : null;
@@ -83,7 +85,7 @@ export function CollectionView({
               />
             )}
             <div className="min-w-0 max-w-3xl">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
                 {t("Collection")}
               </p>
               <h1 className="mt-2 font-display text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.03] tracking-tight text-ink">
@@ -128,7 +130,18 @@ export function CollectionView({
           </div>
         ) : !settings.tmdbKey ? (
           <Notice>{t("Add a TMDB key in Settings to browse collections.")}</Notice>
-        ) : !data || data.parts.length === 0 ? (
+        ) : !data ? (
+          <Notice>
+            {t("collections.feed.error")}
+            <button
+              type="button"
+              className="ms-3 rounded-full bg-ink px-5 py-2 font-semibold text-canvas"
+              onClick={() => setRevision((r) => r + 1)}
+            >
+              {t("Try again")}
+            </button>
+          </Notice>
+        ) : data.parts.length === 0 ? (
           <Notice>{t("No films found in this collection.")}</Notice>
         ) : (
           <div className={grid}>

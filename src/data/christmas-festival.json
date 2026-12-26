@@ -1,0 +1,1063 @@
+{
+  "media": [
+    {
+      "id": "tt0338348",
+      "name": "The Polar Express",
+      "type": "movie",
+      "releaseInfo": "2004",
+      "runtime": "100 min",
+      "imdbRating": "6.6",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0099785",
+      "name": "Home Alone",
+      "type": "movie",
+      "releaseInfo": "1990",
+      "runtime": "103 min",
+      "imdbRating": "7.8",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0103776",
+      "name": "Batman Returns",
+      "type": "movie",
+      "releaseInfo": "1992",
+      "runtime": "126 min",
+      "imdbRating": "7.1",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt1067106",
+      "name": "A Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "2009",
+      "runtime": "96 min",
+      "imdbRating": "6.8",
+      "genres": ["Animation", "Adventure", "Comedy"]
+    },
+    {
+      "id": "tt0104431",
+      "name": "Home Alone 2: Lost in New York",
+      "type": "movie",
+      "releaseInfo": "1992",
+      "runtime": "120 min",
+      "imdbRating": "6.9",
+      "genres": ["Adventure"]
+    },
+    {
+      "id": "tt11057644",
+      "name": "The Christmas Chronicles: Part Two",
+      "type": "movie",
+      "releaseInfo": "2020",
+      "runtime": "112 min",
+      "imdbRating": "6.0",
+      "genres": ["Adventure", "Comedy", "Family"]
+    },
+    {
+      "id": "tt0314331",
+      "name": "Love Actually",
+      "type": "movie",
+      "releaseInfo": "2003",
+      "runtime": "135 min",
+      "imdbRating": "7.5",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0319343",
+      "name": "Elf",
+      "type": "movie",
+      "releaseInfo": "2003",
+      "runtime": "97 min",
+      "imdbRating": "7.1",
+      "genres": ["Adventure"]
+    },
+    {
+      "id": "tt10999120",
+      "name": "Spirited",
+      "type": "movie",
+      "releaseInfo": "2022",
+      "runtime": "127 min",
+      "imdbRating": "6.6",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0111070",
+      "name": "The Santa Clause",
+      "type": "movie",
+      "releaseInfo": "1994",
+      "runtime": "97 min",
+      "imdbRating": "6.6",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0304669",
+      "name": "The Santa Clause 2",
+      "type": "movie",
+      "releaseInfo": "2002",
+      "runtime": "104 min",
+      "imdbRating": "5.8",
+      "genres": ["Comedy", "Family", "Fantasy"]
+    },
+    {
+      "id": "tt0099487",
+      "name": "Edward Scissorhands",
+      "type": "movie",
+      "releaseInfo": "1990",
+      "runtime": "105 min",
+      "imdbRating": "7.8",
+      "genres": ["Drama"]
+    },
+    {
+      "id": "tt0388419",
+      "name": "Christmas with the Kranks",
+      "type": "movie",
+      "releaseInfo": "2004",
+      "runtime": "99 min",
+      "imdbRating": "5.6",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0457939",
+      "name": "The Holiday",
+      "type": "movie",
+      "releaseInfo": "2006",
+      "runtime": "136 min",
+      "imdbRating": "7.0",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt5657846",
+      "name": "Daddy's Home 2",
+      "type": "movie",
+      "releaseInfo": "2017",
+      "runtime": "100 min",
+      "imdbRating": "6.1",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0452681",
+      "name": "The Santa Clause 3: The Escape Clause",
+      "type": "movie",
+      "releaseInfo": "2006",
+      "runtime": "92 min",
+      "imdbRating": "4.9",
+      "genres": ["Adventure", "Comedy", "Family"]
+    },
+    {
+      "id": "tt4729430",
+      "name": "Klaus",
+      "type": "movie",
+      "releaseInfo": "2019",
+      "runtime": "97 min",
+      "imdbRating": "8.2",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt1401143",
+      "name": "Rare Exports",
+      "type": "movie",
+      "releaseInfo": "2010",
+      "runtime": "83 min",
+      "imdbRating": "6.6",
+      "genres": ["Adventure"]
+    },
+    {
+      "id": "tt0388473",
+      "name": "Tokyo Godfathers",
+      "type": "movie",
+      "releaseInfo": "2003",
+      "runtime": "92 min",
+      "imdbRating": "7.8",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0424205",
+      "name": "Joyeux Noel",
+      "type": "movie",
+      "releaseInfo": "2005",
+      "runtime": "116 min",
+      "imdbRating": "7.6",
+      "genres": ["Drama"]
+    },
+    {
+      "id": "tt10187208",
+      "name": "A Boy Called Christmas",
+      "type": "movie",
+      "releaseInfo": "2021",
+      "runtime": "104 min",
+      "imdbRating": "6.7",
+      "genres": ["Adventure", "Drama", "Family"]
+    },
+    {
+      "id": "tt0060345",
+      "name": "How the Grinch Stole Christmas!",
+      "type": "movie",
+      "releaseInfo": "1966",
+      "runtime": "25 min",
+      "imdbRating": "8.3",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0058536",
+      "name": "Rudolph the Red-Nosed Reindeer",
+      "type": "movie",
+      "releaseInfo": "1964",
+      "runtime": "52 min",
+      "imdbRating": "8.0",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0059026",
+      "name": "A Charlie Brown Christmas",
+      "type": "movie",
+      "releaseInfo": "1965",
+      "runtime": "25 min",
+      "imdbRating": "8.4",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0038650",
+      "name": "It's a Wonderful Life",
+      "type": "movie",
+      "releaseInfo": "1947",
+      "runtime": "131 min",
+      "imdbRating": "8.6",
+      "genres": ["Drama"]
+    },
+    {
+      "id": "tt6225520",
+      "name": "The Man Who Invented Christmas",
+      "type": "movie",
+      "releaseInfo": "2017",
+      "runtime": "105 min",
+      "imdbRating": "7.1",
+      "genres": ["Biography", "Comedy", "Drama"]
+    },
+    {
+      "id": "tt0039628",
+      "name": "Miracle on 34th Street",
+      "type": "movie",
+      "releaseInfo": "1947",
+      "runtime": "96 min",
+      "imdbRating": "7.9",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0047673",
+      "name": "White Christmas",
+      "type": "movie",
+      "releaseInfo": "1954",
+      "runtime": "120 min",
+      "imdbRating": "7.6",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0097958",
+      "name": "National Lampoon's Christmas Vacation",
+      "type": "movie",
+      "releaseInfo": "1989",
+      "runtime": "97 min",
+      "imdbRating": "7.5",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0170016",
+      "name": "How the Grinch Stole Christmas",
+      "type": "movie",
+      "releaseInfo": "2000",
+      "runtime": "105 min",
+      "imdbRating": "6.4",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0104940",
+      "name": "The Muppet Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "1992",
+      "runtime": "86 min",
+      "imdbRating": "7.8",
+      "genres": ["Comedy", "Drama", "Family"]
+    },
+    {
+      "id": "tt0085334",
+      "name": "A Christmas Story",
+      "type": "movie",
+      "releaseInfo": "1983",
+      "runtime": "93 min",
+      "imdbRating": "7.9",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt2990140",
+      "name": "The Christmas Chronicles",
+      "type": "movie",
+      "releaseInfo": "2018",
+      "runtime": "104 min",
+      "imdbRating": "7.0",
+      "genres": ["Adventure", "Comedy", "Family"]
+    },
+    {
+      "id": "tt0114924",
+      "name": "While You Were Sleeping",
+      "type": "movie",
+      "releaseInfo": "1995",
+      "runtime": "103 min",
+      "imdbRating": "6.8",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt8623904",
+      "name": "Last Christmas",
+      "type": "movie",
+      "releaseInfo": "2019",
+      "runtime": "103 min",
+      "imdbRating": "6.5",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0098635",
+      "name": "When Harry Met Sally...",
+      "type": "movie",
+      "releaseInfo": "1989",
+      "runtime": "96 min",
+      "imdbRating": "7.7",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0071222",
+      "name": "Black Christmas",
+      "type": "movie",
+      "releaseInfo": "1974",
+      "runtime": "98 min",
+      "imdbRating": "7.1",
+      "genres": ["Horror"]
+    },
+    {
+      "id": "tt3850590",
+      "name": "Krampus",
+      "type": "movie",
+      "releaseInfo": "2015",
+      "runtime": "98 min",
+      "imdbRating": "6.2",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0243155",
+      "name": "Bridget Jones's Diary",
+      "type": "movie",
+      "releaseInfo": "2001",
+      "runtime": "97 min",
+      "imdbRating": "6.8",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt4443658",
+      "name": "Better Watch Out",
+      "type": "movie",
+      "releaseInfo": "2017",
+      "runtime": "89 min",
+      "imdbRating": "6.5",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt12003946",
+      "name": "Violent Night",
+      "type": "movie",
+      "releaseInfo": "2022",
+      "runtime": "112 min",
+      "imdbRating": "6.7",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt0107688",
+      "name": "The Nightmare Before Christmas",
+      "type": "movie",
+      "releaseInfo": "1993",
+      "runtime": "76 min",
+      "imdbRating": "7.9",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt1430607",
+      "name": "Arthur Christmas",
+      "type": "movie",
+      "releaseInfo": "2011",
+      "runtime": "97 min",
+      "imdbRating": "7.1",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt2709692",
+      "name": "The Grinch",
+      "type": "movie",
+      "releaseInfo": "2018",
+      "runtime": "85 min",
+      "imdbRating": "6.4",
+      "genres": ["Animation", "Comedy", "Family"]
+    },
+    {
+      "id": "tt0095016",
+      "name": "Die Hard",
+      "type": "movie",
+      "releaseInfo": "1988",
+      "runtime": "132 min",
+      "imdbRating": "8.2",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt0087363",
+      "name": "Gremlins",
+      "type": "movie",
+      "releaseInfo": "1984",
+      "runtime": "106 min",
+      "imdbRating": "7.3",
+      "genres": ["Fantasy"]
+    },
+    {
+      "id": "tt0116705",
+      "name": "Jingle All the Way",
+      "type": "movie",
+      "releaseInfo": "1996",
+      "runtime": "89 min",
+      "imdbRating": "5.8",
+      "genres": ["Adventure"]
+    },
+    {
+      "id": "tt0093409",
+      "name": "Lethal Weapon",
+      "type": "movie",
+      "releaseInfo": "1987",
+      "runtime": "110 min",
+      "imdbRating": "7.6",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt0307987",
+      "name": "Bad Santa",
+      "type": "movie",
+      "releaseInfo": "2003",
+      "runtime": "92 min",
+      "imdbRating": "7.0",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt6433880",
+      "name": "Anna and the Apocalypse",
+      "type": "movie",
+      "releaseInfo": "2018",
+      "runtime": "98 min",
+      "imdbRating": "6.1",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt10160804",
+      "name": "Hawkeye",
+      "type": "series",
+      "releaseInfo": "2021",
+      "runtime": "47 min",
+      "imdbRating": "7.4",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt2402927",
+      "name": "Carol",
+      "type": "movie",
+      "releaseInfo": "2016",
+      "runtime": "118 min",
+      "imdbRating": "7.3",
+      "genres": ["Drama"]
+    },
+    {
+      "id": "tt17047510",
+      "name": "The Santa Clauses",
+      "type": "series",
+      "releaseInfo": "2022",
+      "runtime": "33 min",
+      "imdbRating": "6.4",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt1758589",
+      "name": "Dash & Lily",
+      "type": "series",
+      "releaseInfo": "2020",
+      "runtime": "25 min",
+      "imdbRating": "7.5",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt0096061",
+      "name": "Scrooged",
+      "type": "movie",
+      "releaseInfo": "1988",
+      "runtime": "101 min",
+      "imdbRating": "6.9",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt27995113",
+      "name": "Black Doves",
+      "type": "series",
+      "releaseInfo": "2024",
+      "runtime": "53 min",
+      "imdbRating": "7.2",
+      "genres": ["Action"]
+    },
+    {
+      "id": "tt10069398",
+      "name": "Home for Christmas",
+      "type": "series",
+      "releaseInfo": "2019",
+      "runtime": "30 min",
+      "imdbRating": "7.7",
+      "genres": ["Comedy", "Drama", "Romance"]
+    },
+    {
+      "id": "tt0064349",
+      "name": "Frosty the Snowman",
+      "type": "movie",
+      "releaseInfo": "1969",
+      "runtime": "25 min",
+      "imdbRating": "7.3",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0072424",
+      "name": "The Year Without a Santa Claus",
+      "type": "movie",
+      "releaseInfo": "1974",
+      "runtime": "51 min",
+      "imdbRating": "7.7",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt0085936",
+      "name": "Mickey's Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "1983",
+      "runtime": "26 min",
+      "imdbRating": "8.0",
+      "genres": ["Animation"]
+    },
+    {
+      "id": "tt7686464",
+      "name": "A Christmas Carol",
+      "type": "series",
+      "releaseInfo": "2019",
+      "runtime": "57 min",
+      "imdbRating": "7.3",
+      "genres": ["Drama", "Fantasy"]
+    },
+    {
+      "id": "tt0119303",
+      "name": "Home Alone 3",
+      "type": "movie",
+      "releaseInfo": "1997",
+      "runtime": "102 min",
+      "imdbRating": "4.6",
+      "genres": ["Action", "Comedy", "Crime"]
+    },
+    {
+      "id": "tt11951234",
+      "name": "Over Christmas",
+      "type": "series",
+      "releaseInfo": "2020",
+      "runtime": "45 min",
+      "imdbRating": "6.7",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt4531728",
+      "name": "Dickensian",
+      "type": "series",
+      "releaseInfo": "2015",
+      "runtime": "30 min",
+      "imdbRating": "7.7",
+      "genres": ["Adventure", "Crime", "Drama"]
+    },
+    {
+      "id": "tt13231962",
+      "name": "Elves",
+      "type": "series",
+      "releaseInfo": "2021",
+      "runtime": "24 min",
+      "imdbRating": "5.6",
+      "genres": ["Drama", "Fantasy", "Horror"]
+    },
+    {
+      "id": "tt0765458",
+      "name": "Hogfather",
+      "type": "series",
+      "releaseInfo": "2006",
+      "runtime": "95 min",
+      "imdbRating": "7.4",
+      "genres": ["Comedy", "Family", "Sci-Fi & Fantasy", "Drama"]
+    },
+    {
+      "id": "tt15340790",
+      "name": "Christmas Flow",
+      "type": "series",
+      "releaseInfo": "2021",
+      "runtime": "52 min",
+      "imdbRating": "6.0",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt23556972",
+      "name": "I Hate Christmas",
+      "type": "series",
+      "releaseInfo": "2022",
+      "runtime": "33 min",
+      "imdbRating": "6.6",
+      "genres": ["Comedy", "Romance"]
+    },
+    {
+      "id": "tt15700830",
+      "name": "A Storm for Christmas",
+      "type": "series",
+      "releaseInfo": "2022",
+      "runtime": "33 min",
+      "imdbRating": "7.1",
+      "genres": ["Comedy", "Drama"]
+    },
+    {
+      "id": "tt9731254",
+      "name": "Three Days of Christmas",
+      "type": "series",
+      "releaseInfo": "2019",
+      "runtime": "60 min",
+      "imdbRating": "6.7",
+      "genres": ["Drama"]
+    },
+    {
+      "id": "tt9770286",
+      "name": "Merry Happy Whatever",
+      "type": "series",
+      "releaseInfo": "2019",
+      "runtime": "25 min",
+      "imdbRating": "6.3",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt13255112",
+      "name": "Holiday Home Makeover with Mr. Christmas",
+      "type": "series",
+      "releaseInfo": "2020",
+      "runtime": "41 min",
+      "imdbRating": "5.9",
+      "genres": ["Reality"]
+    },
+    {
+      "id": "tt11168116",
+      "name": "Sugar Rush Christmas",
+      "type": "series",
+      "releaseInfo": "2019",
+      "runtime": "51 min",
+      "imdbRating": "6.9",
+      "genres": ["Game-Show", "Reality-TV"]
+    },
+    {
+      "id": "tt11609976",
+      "name": "12 Dates of Christmas",
+      "type": "series",
+      "releaseInfo": "2020",
+      "runtime": "44 min",
+      "imdbRating": "5.7",
+      "genres": ["Game-Show", "Reality-TV"]
+    },
+    {
+      "id": "tt3233452",
+      "name": "The Great Christmas Light Fight",
+      "type": "series",
+      "releaseInfo": "2013",
+      "runtime": "45 min",
+      "imdbRating": "6.8",
+      "genres": ["Reality-TV"]
+    },
+    {
+      "id": "tt7674544",
+      "name": "Christmas Cookie Challenge",
+      "type": "series",
+      "releaseInfo": "2017",
+      "runtime": "49 min",
+      "imdbRating": "7.1",
+      "genres": ["Game-Show", "Reality-TV"]
+    },
+    {
+      "id": "tt0044008",
+      "name": "A Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "1951",
+      "runtime": "86 min",
+      "imdbRating": "8.1",
+      "genres": ["Drama", "Family", "Fantasy"]
+    },
+    {
+      "id": "tt0087056",
+      "name": "A Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "1984",
+      "runtime": "101 min",
+      "imdbRating": "7.8",
+      "genres": ["Drama", "Family", "Fantasy"]
+    },
+    {
+      "id": "tt20917338",
+      "name": "Scrooge: A Christmas Carol",
+      "type": "movie",
+      "releaseInfo": "2022",
+      "runtime": "97 min",
+      "imdbRating": "6.2",
+      "genres": ["Animation", "Adventure", "Comedy"]
+    },
+    {
+      "id": "tt0356680",
+      "name": "The Family Stone",
+      "type": "movie",
+      "releaseInfo": "2005",
+      "runtime": "103 min",
+      "imdbRating": "6.3",
+      "genres": ["Comedy", "Drama", "Romance"]
+    },
+    {
+      "id": "tt14849194",
+      "name": "The Holdovers",
+      "type": "movie",
+      "releaseInfo": "2023",
+      "runtime": "133 min",
+      "imdbRating": "7.9",
+      "genres": ["Comedy", "Drama"]
+    },
+    {
+      "id": "tt8522006",
+      "name": "Happiest Season",
+      "type": "movie",
+      "releaseInfo": "2020",
+      "runtime": "102 min",
+      "imdbRating": "6.6",
+      "genres": ["Comedy", "Romance"]
+    },
+    {
+      "id": "tt10752004",
+      "name": "Love Hard",
+      "type": "movie",
+      "releaseInfo": "2021",
+      "runtime": "105 min",
+      "imdbRating": "6.3",
+      "genres": ["Comedy", "Romance"]
+    },
+    {
+      "id": "tt14315756",
+      "name": "Single All the Way",
+      "type": "movie",
+      "releaseInfo": "2021",
+      "runtime": "99 min",
+      "imdbRating": "6.2",
+      "genres": ["Comedy", "Drama", "Romance"]
+    },
+    {
+      "id": "tt1268799",
+      "name": "A Very Harold & Kumar Christmas",
+      "type": "movie",
+      "releaseInfo": "2011",
+      "runtime": "90 min",
+      "imdbRating": "6.2",
+      "genres": ["Adventure", "Comedy"]
+    },
+    {
+      "id": "tt1711525",
+      "name": "Office Christmas Party",
+      "type": "movie",
+      "releaseInfo": "2016",
+      "runtime": "105 min",
+      "imdbRating": "5.9",
+      "genres": ["Comedy"]
+    },
+    {
+      "id": "tt3530002",
+      "name": "The Night Before",
+      "type": "movie",
+      "releaseInfo": "2015",
+      "runtime": "101 min",
+      "imdbRating": "6.4",
+      "genres": ["Comedy", "Fantasy"]
+    },
+    {
+      "id": "tt2347285",
+      "name": "The Best Christmas Pageant Ever",
+      "type": "movie",
+      "releaseInfo": "2024",
+      "runtime": "99 min",
+      "imdbRating": "6.8",
+      "genres": ["Adventure", "Comedy", "Drama"]
+    },
+    {
+      "id": "tt25052668",
+      "name": "Christmas Eve in Miller's Point",
+      "type": "movie",
+      "releaseInfo": "2024",
+      "runtime": "107 min",
+      "imdbRating": "5.5",
+      "genres": ["Comedy", "Drama"]
+    },
+    {
+      "id": "tt1242447",
+      "name": "Nativity!",
+      "type": "movie",
+      "releaseInfo": "2009",
+      "runtime": "106 min",
+      "imdbRating": "6.5",
+      "genres": ["Comedy", "Family"]
+    },
+    {
+      "id": "tt5523010",
+      "name": "The Nutcracker and the Four Realms",
+      "type": "movie",
+      "releaseInfo": "2018",
+      "runtime": "99 min",
+      "imdbRating": "5.6",
+      "genres": ["Adventure", "Family", "Fantasy"]
+    },
+    {
+      "id": "tt0117372",
+      "name": "The Preacher's Wife",
+      "type": "movie",
+      "releaseInfo": "1996",
+      "runtime": "123 min",
+      "imdbRating": "5.8",
+      "genres": ["Comedy", "Drama", "Fantasy"]
+    },
+    {
+      "id": "tt0098115",
+      "name": "Prancer",
+      "type": "movie",
+      "releaseInfo": "1989",
+      "runtime": "99 min",
+      "imdbRating": "6.5",
+      "genres": ["Drama", "Family", "Fantasy"]
+    },
+    {
+      "id": "tt2739338",
+      "name": "The Christmas Candle",
+      "type": "movie",
+      "releaseInfo": "2013",
+      "runtime": "100 min",
+      "imdbRating": "6.3",
+      "genres": ["Drama", "Family"]
+    },
+    {
+      "id": "tt0218967",
+      "name": "The Family Man",
+      "type": "movie",
+      "releaseInfo": "2000",
+      "runtime": "125 min",
+      "imdbRating": "6.9",
+      "genres": ["Comedy", "Drama", "Fantasy"]
+    },
+    {
+      "id": "tt0084701",
+      "name": "The Snowman",
+      "type": "movie",
+      "releaseInfo": "1982",
+      "runtime": "26 min",
+      "imdbRating": "8.2",
+      "genres": ["Animation", "Short", "Adventure"]
+    },
+    {
+      "id": "tt0066327",
+      "name": "Santa Claus Is Comin' to Town",
+      "type": "movie",
+      "releaseInfo": "1970",
+      "runtime": "51 min",
+      "imdbRating": "7.7",
+      "genres": ["Animation", "Adventure", "Comedy"]
+    },
+    {
+      "id": "tt17220704",
+      "name": "A Christmas Story Christmas",
+      "type": "movie",
+      "releaseInfo": "2022",
+      "runtime": "102 min",
+      "imdbRating": "6.7",
+      "genres": ["Comedy", "Family"]
+    }
+  ],
+  "people": [
+    {
+      "name": "Chris Columbus",
+      "lead": "tt0099785",
+      "ids": ["tt0099785", "tt0104431", "tt11057644"],
+      "tag": 0,
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Chris_Columbus_-_Home_Alone_35th.jpg/330px-Chris_Columbus_-_Home_Alone_35th.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Chris_Columbus_-_Home_Alone_35th.jpg"
+    },
+    {
+      "name": "Robert Zemeckis",
+      "lead": "tt0338348",
+      "ids": ["tt0338348", "tt1067106"],
+      "tag": 1,
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Robert_Zemeckis_%22The_Walk%22_at_Opening_Ceremony_of_the_28th_Tokyo_International_Film_Festival_%2821835891403%29_%28cropped%29.jpg/330px-Robert_Zemeckis_%22The_Walk%22_at_Opening_Ceremony_of_the_28th_Tokyo_International_Film_Festival_%2821835891403%29_%28cropped%29.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Robert_Zemeckis_%22The_Walk%22_at_Opening_Ceremony_of_the_28th_Tokyo_International_Film_Festival_(21835891403)_(cropped).jpg"
+    },
+    {
+      "name": "Tim Burton",
+      "lead": "tt0103776",
+      "ids": ["tt0103776", "tt0099487"],
+      "tag": 2,
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Tim_Burton-63605.jpg/330px-Tim_Burton-63605.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Tim_Burton-63605.jpg"
+    },
+    {
+      "name": "Nancy Meyers",
+      "lead": "tt0457939",
+      "ids": ["tt0457939"],
+      "tag": 3,
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Nancy_Meyers_headshot.jpg/330px-Nancy_Meyers_headshot.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Nancy_Meyers_headshot.jpg"
+    },
+    {
+      "name": "Richard Curtis",
+      "lead": "tt0314331",
+      "ids": ["tt0314331"],
+      "tag": 4,
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/ThatXmasBFILFF191024_%2863_of_119%29_%2854100565438%29_%28cropped%29.jpg/330px-ThatXmasBFILFF191024_%2863_of_119%29_%2854100565438%29_%28cropped%29.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:ThatXmasBFILFF191024_(63_of_119)_(54100565438)_(cropped).jpg"
+    }
+  ],
+  "stars": [
+    {
+      "name": "Will Ferrell",
+      "lead": "tt0319343",
+      "ids": ["tt0319343", "tt10999120", "tt5657846"],
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Will_Ferrell_at_the_2024_Toronto_International_Film_Festival_5_%28cropped%29.jpg/330px-Will_Ferrell_at_the_2024_Toronto_International_Film_Festival_5_%28cropped%29.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Will_Ferrell_at_the_2024_Toronto_International_Film_Festival_5_(cropped).jpg"
+    },
+    {
+      "name": "Tim Allen",
+      "lead": "tt0111070",
+      "ids": ["tt0111070", "tt0304669", "tt0452681", "tt0388419"],
+      "portrait": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Tim_Allen_2012.jpg/330px-Tim_Allen_2012.jpg",
+      "credit": "https://commons.wikimedia.org/wiki/File:Tim_Allen_2012.jpg"
+    }
+  ],
+  "books": [
+    {
+      "title": "A Christmas Carol",
+      "author": "Charles Dickens",
+      "year": "1843",
+      "cover": "https://covers.openlibrary.org/b/id/12875748-L.jpg",
+      "id": "openlibrary:OL32466W"
+    },
+    {
+      "title": "Nutcracker and Mouse King and The Tale of the Nutcracker (Penguin Classics)",
+      "author": "E. T. A. Hoffmann",
+      "year": "2007",
+      "cover": "https://covers.openlibrary.org/b/id/2325231-L.jpg"
+    },
+    {
+      "title": "The Lion, the Witch and the Wardrobe",
+      "author": "C. S. Lewis",
+      "year": "1950",
+      "cover": "https://covers.openlibrary.org/b/id/8441376-L.jpg",
+      "id": "openlibrary:OL71037W"
+    },
+    {
+      "title": "Little Women",
+      "author": "Louisa May Alcott",
+      "year": "1848",
+      "cover": "https://covers.openlibrary.org/b/id/8775559-L.jpg",
+      "id": "openlibrary:OL29983W"
+    },
+    {
+      "title": "The Snow Queen",
+      "author": "Hans Christian Andersen",
+      "year": "1966",
+      "cover": "https://covers.openlibrary.org/b/id/13836098-L.jpg",
+      "id": "openlibrary:OL34622228W"
+    }
+  ],
+  "manga": [
+    {
+      "title": "SANDA",
+      "author": "Paru Itagaki",
+      "year": "2021",
+      "anilistId": 136680,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx136680-OMhyYOOVJ7jU.jpg",
+      "altTitle": "SANDA"
+    },
+    {
+      "title": "The Ice Guy and the Cool Girl",
+      "author": "Miyuki Tonogaya",
+      "year": "2018",
+      "anilistId": 109728,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx109728-AR722EwuxUhv.jpg",
+      "altTitle": "Koori Zokusei Danshi to Cool na Douryou Joshi"
+    },
+    {
+      "title": "A Sign of Affection",
+      "author": "Suu Morishita",
+      "year": "2019",
+      "anilistId": 111189,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx111189-tvPJRVj5nGic.png",
+      "altTitle": "Yubisaki to Renren"
+    },
+    {
+      "title": "Snow White with the Red Hair",
+      "author": "Sorata Akizuki",
+      "year": "2006",
+      "anilistId": 34571,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx34571-uRvqh90mPuGS.jpg",
+      "altTitle": "Akagami no Shirayuki-hime"
+    },
+    {
+      "title": "Laid-Back Camp",
+      "author": "Afro",
+      "year": "2015",
+      "anilistId": 98351,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx98351-cv6xQvSwK9GP.png",
+      "altTitle": "Yuru Camp△"
+    },
+    {
+      "title": "Fruits Basket",
+      "author": "Natsuki Takaya",
+      "year": "1998",
+      "anilistId": 30102,
+      "cover": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx30102-MJuQ0e0k2CgU.png",
+      "altTitle": "Fruits Basket"
+    }
+  ],
+  "world": ["tt0388473", "tt1401143", "tt0424205", "tt4729430", "tt10187208", "tt6225520"],
+  "special": [
+    "tt0060345",
+    "tt0059026",
+    "tt0058536",
+    "tt0064349",
+    "tt0072424",
+    "tt0085936",
+    "tt0084701",
+    "tt0066327"
+  ],
+  "shows": [
+    "tt1758589",
+    "tt10160804",
+    "tt17047510",
+    "tt10069398",
+    "tt27995113",
+    "tt7686464",
+    "tt11951234",
+    "tt4531728",
+    "tt13231962",
+    "tt0765458",
+    "tt15340790",
+    "tt23556972",
+    "tt15700830",
+    "tt9731254",
+    "tt9770286",
+    "tt13255112",
+    "tt11168116",
+    "tt11609976",
+    "tt3233452",
+    "tt7674544"
+  ]
+}

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useSettings, type Settings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { noteOverlayDismiss } from "@/lib/player/overlay-dismiss";
+import { PlayerMenuKeys } from "../menu-keys";
 import { flipAssOverride, isAssLookMode, type AssLookMode } from "@/lib/player/sub-style";
 
 // The ASS mode from before "Override embedded styles" was switched on, to go back to it.
@@ -27,13 +28,16 @@ export function AdvancedMenu() {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const place = () => {
       const r = btnRef.current?.getBoundingClientRect();
-      if (r) setPos({ top: r.bottom + 8, left: Math.min(r.left, window.innerWidth - 276) });
+      if (!r) return;
+      const top = r.bottom + 8;
+      const left = Math.min(r.left, window.innerWidth - 276);
+      setPos({ top, left, maxHeight: window.innerHeight - top - 8 });
     };
     place();
     const onDown = (e: MouseEvent) => {
@@ -42,16 +46,11 @@ export function AdvancedMenu() {
       if (btnRef.current?.contains(target) || menuRef.current?.contains(target)) return;
       setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
     window.addEventListener("resize", place);
     window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("resize", place);
       window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
@@ -84,9 +83,11 @@ export function AdvancedMenu() {
             />
             <div
               ref={menuRef}
-              className="fixed z-[320] w-[260px] rounded-md bg-elevated p-2 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
-              style={{ top: pos.top, left: pos.left }}
+              data-tv-focus-scope
+              className="fixed z-[320] w-[260px] overflow-y-auto rounded-md bg-elevated p-2 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+              style={pos}
             >
+              <PlayerMenuKeys nested onClose={() => setOpen(false)} />
               <Row label={t("Edge")}>
                 <Segmented
                   options={OUTLINE_MODES.map((m) => ({ id: m.id, label: t(m.label) }))}
@@ -141,6 +142,8 @@ export function AdvancedMenu() {
               </Row>
               <div className="my-1.5 h-px bg-edge-soft" />
               <button
+                role="switch"
+                aria-checked={overrideOn}
                 onClick={() => {
                   const next = flipAssOverride(settings.subAssOverride, assModeBeforeOverride);
                   assModeBeforeOverride = next.before;
@@ -163,7 +166,7 @@ export function AdvancedMenu() {
                   }`}
                 >
                   <span
-                    className={`h-4 w-4 rounded-full bg-white transition-transform ${overrideOn ? "translate-x-4" : ""}`}
+                    className={`h-4 w-4 rounded-full ${overrideOn ? "bg-on-accent" : "bg-white"} transition-transform ${overrideOn ? "translate-x-4 rtl:-translate-x-4" : ""}`}
                   />
                 </span>
               </button>

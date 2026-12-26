@@ -12,7 +12,7 @@ function normDir(dir: string): string {
   return dir.replace(/\\/g, "/").replace(/\/+$/, "");
 }
 
-function conflictBlocked(entry: ShaderCatalogEntry, settings: Settings): boolean {
+export function conflictBlocked(entry: ShaderCatalogEntry, settings: Settings): boolean {
   if (!entry.conflictsWith) return false;
   return entry.conflictsWith.some((c) => {
     if (c === "hdrToSdr") return settings.playerHdrToSdr;
@@ -63,6 +63,17 @@ export function splitShaderChainAroundUpscaler(
     else after.push(...stage.paths);
   }
   return { before, after };
+}
+
+/**
+ * The tone-mapping passes alone. Smart picture picks every pass that changes
+ * how sharp the picture is, but a tone-mapping pipeline decides whether HDR
+ * shows right at all, so it stays where the user put it.
+ */
+export function tonemapShaderChain(settings: Settings, sourceGamma?: string): string[] {
+  return selectedStages(settings, sourceGamma)
+    .filter((stage) => stage.order === STAGE_ORDER.tonemap)
+    .flatMap((stage) => stage.paths);
 }
 
 export function shaderCompanionProps(

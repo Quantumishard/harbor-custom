@@ -1,12 +1,22 @@
+import "./lib/older-engines";
+import "./lib/random-uuid";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { hydrateCustomThemes } from "@/lib/custom-themes";
 import { applyOsDataset } from "@/lib/platform";
+import { markBrokenPictures } from "@/lib/broken-pictures";
 import { getUiLanguage } from "@/lib/i18n/store";
 import { ensureUiLocale } from "@/lib/i18n/load-locale";
 import { loadSecrets } from "@/lib/secret-store";
+import { durableQuotaRescue } from "@/lib/storage-recovery";
+import { loadDurableStore, setDurableQuotaRescue } from "@/lib/durable-store";
+import { restoreStremioSessions } from "@/lib/stremio-session";
+import { forgetStremboxdSession } from "@/lib/letterboxd/forget-session";
 import { BpTvApp } from "@/views/big-picture/bp-tv-app";
 import "@/index.css";
+import "@/styles/performance.css";
+import "@/styles/tv.css";
+import "@/styles/older-engines.css";
 
 // The Android TV entry. index.html / main.tsx stay the desktop entry and must
 // never import this file: pulling BpTvApp into that graph changes the desktop
@@ -16,6 +26,7 @@ import "@/index.css";
 // desktop windows, and Android has exactly one webview.
 
 applyOsDataset();
+markBrokenPictures(document);
 
 // No startup-ready ping here, and that is deliberate. Desktop sets
 // visible:false on its window and reveals it from on_page_load inside the
@@ -27,7 +38,11 @@ applyOsDataset();
 
 async function mount() {
   performance.mark("harbor:mount-start");
-  await Promise.all([loadSecrets(), hydrateCustomThemes().catch(() => {})]);
+  // Registered before loadDurableStore so a quota hit while restoring the file can spend caches.
+  setDurableQuotaRescue(durableQuotaRescue);
+  await Promise.allSettled([loadSecrets(), loadDurableStore(), hydrateCustomThemes()]);
+  restoreStremioSessions();
+  forgetStremboxdSession();
   performance.mark("harbor:secrets-done");
   // Only the selected language, and only if it is not the one compiled in.
   // The other catalogs never enter this entry's graph.

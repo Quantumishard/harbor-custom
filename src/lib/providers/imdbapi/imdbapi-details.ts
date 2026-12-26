@@ -1,4 +1,5 @@
 import { addonOnlyMetadata } from "@/lib/metadata-policy";
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import type { TmdbDetail } from "../tmdb/tmdb-details";
 
@@ -41,6 +42,43 @@ interface ImdbEpisodeEntry {
   runtimeSeconds?: number;
   plot?: string;
   rating?: { aggregateRating: number; voteCount: number };
+}
+
+const EPISODE_RUNTIME_CACHE_LIMIT = 24;
+// Newest last. Failed lookups are dropped so a later open can try again.
+const episodeRuntimeRequests = new Map<string, Promise<ReadonlyMap<string, number>>>();
+
+/** Episode runtimes from IMDb, keyed by the heatmap's `season:episode` coordinate. */
+export function imdbapiEpisodeRuntimes(metaId: string): Promise<ReadonlyMap<string, number>> {
+  if (addonOnlyMetadata() || !metaId.startsWith("tt")) return Promise.resolve(new Map());
+  const cached = episodeRuntimeRequests.get(metaId);
+  if (cached) {
+    episodeRuntimeRequests.delete(metaId);
+    episodeRuntimeRequests.set(metaId, cached);
+    return cached;
+  }
+  const request = fetchJson<{ episodes: ImdbEpisodeEntry[] }>(`${BASE}/${metaId}/episodes`).then(
+    (response) => {
+      const runtimes = new Map<string, number>();
+      if (!response) {
+        if (episodeRuntimeRequests.get(metaId) === request) episodeRuntimeRequests.delete(metaId);
+        return runtimes;
+      }
+      for (const episode of response.episodes ?? []) {
+        const season = Number(episode.season);
+        const runtime = episode.runtimeSeconds ? Math.round(episode.runtimeSeconds / 60) : 0;
+        if (Number.isInteger(season) && season >= 0 && episode.episodeNumber > 0 && runtime > 0) {
+          runtimes.set(`${season}:${episode.episodeNumber}`, runtime);
+        }
+      }
+      return runtimes;
+    },
+  );
+  episodeRuntimeRequests.set(metaId, request);
+  while (episodeRuntimeRequests.size > EPISODE_RUNTIME_CACHE_LIMIT) {
+    episodeRuntimeRequests.delete(episodeRuntimeRequests.keys().next().value!);
+  }
+  return request;
 }
 
 interface ImdbCreditsEntry {
@@ -160,9 +198,11 @@ export async function imdbapiDetails(
   if (!title) return null;
 
   let targetId = metaId;
+  let whole = true;
 
   if (season !== undefined && episode !== undefined && title.type !== "movie") {
     const eps = await fetchJson<{ episodes: ImdbEpisodeEntry[] }>(`${BASE}/${metaId}/episodes`);
+    if (!eps) whole = false;
     const match = eps?.episodes?.find(
       (e) => Number(e.season) === season && e.episodeNumber === episode,
     );
@@ -172,20 +212,23 @@ export async function imdbapiDetails(
   const creditsResp = await fetchJson<{ credits: ImdbCreditsEntry[] }>(
     `${BASE}/${targetId}/credits`,
   );
+  if (!creditsResp) whole = false;
   const cast = creditsResp ? creditsToCast(creditsResp.credits) : [];
 
   let detail = title;
   if (targetId !== metaId) {
     const epTitle = await fetchJson<ImdbTitleResponse>(`${BASE}/${targetId}`);
     if (epTitle) detail = epTitle;
+    else whole = false;
   }
 
   const result = toTmdbDetail(detail, cast);
-  cache.set(cacheKey, result);
+  if (whole) cache.set(cacheKey, result);
   return result;
 }
 
 const originalLanguageCache = new Map<string, Promise<string>>();
+const originalLanguageFailures = recentFailures();
 
 /**
  * The title's original language when IMDb is unambiguous about it: exactly one
@@ -197,9 +240,14 @@ export function imdbapiOriginalLanguage(metaId: string): Promise<string> {
   if (cachedDetail) return Promise.resolve(cachedDetail.originalLanguage);
   const cached = originalLanguageCache.get(metaId);
   if (cached) return cached;
-  const pending = fetchJson<ImdbTitleResponse>(`${BASE}/${metaId}`)
-    .then((title) => soleSpokenLanguage(title))
-    .catch(() => "");
+  if (originalLanguageFailures.has(metaId)) return Promise.resolve("");
+  const pending = fetchJson<ImdbTitleResponse>(`${BASE}/${metaId}`).then((title) => {
+    if (!title) {
+      originalLanguageFailures.add(metaId);
+      originalLanguageCache.delete(metaId);
+    }
+    return soleSpokenLanguage(title);
+  });
   if (originalLanguageCache.size >= 500) {
     const oldest = originalLanguageCache.keys().next();
     if (!oldest.done) originalLanguageCache.delete(oldest.value);

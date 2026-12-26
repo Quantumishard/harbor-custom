@@ -1,5 +1,5 @@
 import { ChevronLeft } from "../../icons";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { BETA_THEMES } from "@/lib/theme";
 import { getActiveModal, isBackKey } from "@/lib/keyboard-navigation/geometry";
 import { useT } from "@/lib/i18n";
@@ -7,7 +7,7 @@ import { BetaThemesCard, BetaThemesModal } from "./beta-themes-modal";
 import { clearUnseenDownloads, getUnseenDownloads, subscribeUnseen } from "@/lib/theme-store";
 import { CommunityStore } from "./community-store/community-store";
 import type { StoreTab } from "./community-store/store-tabs";
-import { MarketSegmented } from "./community-store/market/market-segmented";
+import { Segmented } from "../../shared";
 import { MyThemesDashboard } from "./my-themes-dashboard";
 import type { LibraryEntry } from "./library-grid";
 import { BrowserCard } from "./library-browser-card";
@@ -15,6 +15,7 @@ import { MyLibraryFilters, type LibCat } from "./my-library-filters";
 import { ThemeUpdatesBanner } from "./theme-updates-banner";
 
 export function LibraryBrowser({
+  notice,
   entries,
   activeId,
   onActivate,
@@ -25,6 +26,7 @@ export function LibraryBrowser({
   initialTab = "library",
   initialStoreTab,
 }: {
+  notice?: ReactNode;
   entries: LibraryEntry[];
   activeId: string;
   onActivate: (id: string) => void;
@@ -82,12 +84,12 @@ export function LibraryBrowser({
   };
 
   return (
-    <div className="flex w-full flex-col gap-7">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="@container flex w-full flex-col gap-7">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <button
           type="button"
           onClick={onClose}
-          className="group inline-flex min-h-11 items-center gap-1.5 text-[15.5px] font-semibold text-ink-subtle transition-colors hover:text-ink"
+          className="group inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated pe-4 ps-2.5 text-[15px] font-semibold text-ink-muted transition-colors hover:bg-raised hover:text-ink"
         >
           <ChevronLeft
             size={18}
@@ -96,17 +98,19 @@ export function LibraryBrowser({
           />
           {t("Your themes")}
         </button>
-        <MarketSegmented
-          items={[
-            { id: "library", label: "My library", badge: unseen > 0 ? unseen : undefined },
-            { id: "community", label: "Community" },
-            { id: "mine", label: "My themes" },
+        <Segmented<typeof tab>
+          elevated
+          options={[
+            { value: "library", label: "My library", badge: unseen > 0 ? unseen : undefined },
+            { value: "community", label: "Community" },
+            { value: "mine", label: "My themes" },
           ]}
-          active={tab}
-          onSelect={(id) => setTab(id as "library" | "community" | "mine")}
+          value={tab}
+          onChange={setTab}
         />
       </div>
 
+      {notice}
       <div className="flex flex-col gap-8">
         {tab === "community" ? (
           <CommunityStore initialTab={initialStoreTab} />

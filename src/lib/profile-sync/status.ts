@@ -16,6 +16,7 @@ const initial: SyncStatus = {
   lastPullAt: 0,
   lastPushAt: 0,
   lastError: null,
+  tooLarge: false,
 };
 
 let current: SyncStatus = initial;

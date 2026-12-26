@@ -1,3 +1,4 @@
+import { markAmbientVideo } from "@/lib/ambient-video";
 import { gameImage } from "./steam-data";
 
 const allowed = new Set([
@@ -106,6 +107,8 @@ export function sanitizePublisherHtml(html: string): string {
       target.setAttribute("loop", "");
       target.setAttribute("playsinline", "");
       target.setAttribute("preload", "none");
+      // A description's clip is a moving picture, not a player.
+      markAmbientVideo(target);
     }
     if (tag === "img" || tag === "video")
       for (const dimension of ["width", "height"]) {

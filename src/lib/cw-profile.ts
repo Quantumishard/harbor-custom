@@ -7,6 +7,8 @@ type CwProfile = {
 
 let rosterRaw: string | null = null;
 let roster: { activeId?: string; profiles?: CwProfile[] } | null = null;
+let sharedRaw: string | null = null;
+let sharedNuvio = false;
 let settingsRaw: string | null = null;
 let privateEnabled = false;
 
@@ -17,11 +19,13 @@ export function cwProfileScope(ownerId?: string): {
   private: boolean;
 } {
   try {
-    const isNuvio =
-      typeof localStorage !== "undefined" &&
-      (localStorage.getItem("harbor.account-provider") === "nuvio" ||
-        localStorage.getItem("harbor.settings.shared")?.includes('"accountProvider":"nuvio"') ===
-          true);
+    const provider = localStorage.getItem("harbor.account-provider");
+    const shared = provider === "nuvio" ? null : localStorage.getItem("harbor.settings.shared");
+    if (shared !== sharedRaw) {
+      sharedNuvio = shared?.includes('"accountProvider":"nuvio"') === true;
+      sharedRaw = shared;
+    }
+    const isNuvio = provider === "nuvio" || sharedNuvio;
     if (isNuvio) {
       let slot = 1;
       try {
@@ -48,11 +52,11 @@ export function cwProfileScope(ownerId?: string): {
       profiles.some((other) => other.id === p.shareStremioWith) ? p.shareStremioWith! : p.id;
     const sharedId = active ? source(active) : profileId;
     const shares = profiles.some((p) => p.id !== profileId && source(p) === sharedId);
-    const settingsKey =
-      active?.settingsLinked === false ? `harbor.settings.${profileId}` : "harbor.settings.shared";
     const rawSettings =
-      localStorage.getItem(settingsKey) ??
-      localStorage.getItem("harbor.settings.shared") ??
+      (active?.settingsLinked === false
+        ? localStorage.getItem(`harbor.settings.${profileId}`)
+        : null) ??
+      shared ??
       localStorage.getItem("harbor.settings");
     // Every CW card reads this scope; only parse the settings/roster blobs when changed.
     if (rawSettings !== settingsRaw) {

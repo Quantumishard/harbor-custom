@@ -3,7 +3,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: clamp(28px, 4vw, 64px);
-  padding-block-start: clamp(88px, 10vh, 112px);
+  padding-block: clamp(88px, 10vh, 112px)
+    calc(clamp(28px, 4vw, 64px) + var(--harbor-music-dock, 0px));
   color: var(--color-ink);
   background: var(--color-canvas);
 }
@@ -145,7 +146,8 @@
 }
 @media (max-width: 520px) {
   .sports-access-page {
-    padding: 80px 20px 24px;
+    padding: 80px 20px
+      calc(24px + var(--harbor-phone-nav-height, 0px) + var(--harbor-music-dock, 0px));
   }
   .sports-access-actions {
     flex-direction: column-reverse;

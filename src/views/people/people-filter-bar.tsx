@@ -84,7 +84,7 @@ export function PeopleFilterBar({
   }, [ind.width, armed]);
 
   return (
-    <div className="flex flex-col gap-1 pb-1">
+    <div className="@container flex flex-col gap-1 pb-1">
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3 py-3">
         <div
           ref={listRef}
@@ -123,7 +123,7 @@ export function PeopleFilterBar({
           />
         </div>
 
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-3 ms-auto">
+        <div className="flex grow flex-wrap items-start gap-x-4 gap-y-3">
           <Dropdown
             value={genre ?? ""}
             onChange={(v) => onGenre(v || null)}
@@ -131,7 +131,7 @@ export function PeopleFilterBar({
               { value: "", label: t("All genres") },
               ...GENRES.map((g) => ({ value: g, label: t(g) })),
             ]}
-            className="w-[150px]"
+            className="w-[150px] @min-[640px]:ms-auto"
           />
 
           <div className="flex flex-col gap-1">
@@ -149,15 +149,21 @@ export function PeopleFilterBar({
             </span>
           </div>
 
-          <div className="flex h-11 items-center gap-2 rounded-full bg-canvas/60 px-3.5 ring-1 ring-edge-soft transition-shadow focus-within:ring-ink-subtle motion-reduce:transition-none">
-            <Search size={14} className="text-ink-subtle" strokeWidth={2} />
-            <input
-              value={query}
-              onChange={(e) => onQuery(e.target.value)}
-              placeholder={t("Filter by name or title")}
-              spellCheck={false}
-              className="h-full w-52 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-subtle/60"
-            />
+          <div className="flex h-11 min-w-max max-w-[258px] grow items-center gap-2 rounded-full bg-canvas/60 px-3.5 ring-1 ring-edge-soft transition-shadow focus-within:ring-ink-subtle motion-reduce:transition-none">
+            <Search size={14} className="shrink-0 text-ink-subtle" strokeWidth={2} />
+            {/* It gives way before the line breaks, but stays as wide as its words. */}
+            <span className="relative flex h-full grow items-center text-[13px]">
+              <span aria-hidden className="invisible whitespace-pre pe-1">
+                {t("Filter by name or title")}
+              </span>
+              <input
+                value={query}
+                onChange={(e) => onQuery(e.target.value)}
+                placeholder={t("Filter by name or title")}
+                spellCheck={false}
+                className="absolute inset-0 w-full bg-transparent text-ink outline-none placeholder:text-ink-subtle/60"
+              />
+            </span>
           </div>
         </div>
       </div>

@@ -1,3 +1,6 @@
+import { isTvBuild } from "@/lib/platform";
+import { memo } from "react";
+import { ResultList } from "./result-list";
 import { Star } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
 import { useLocalizedOverview } from "@/lib/use-localized-overview";
@@ -5,13 +8,22 @@ import { ResultPoster } from "./result-poster";
 import { useView } from "@/lib/view";
 import { useContextMenu } from "@/lib/context-menu";
 
-function MetaRow({ m, onClose, index }: { m: Meta; onClose: () => void; index?: number }) {
+const MetaRow = memo(function MetaRow({
+  m,
+  onClose,
+  index,
+}: {
+  m: Meta;
+  onClose: () => void;
+  index?: number;
+}) {
   const { openMeta } = useView();
   const { open } = useContextMenu();
   const description = useLocalizedOverview(m);
   const staggered = index != null;
   return (
     <button
+      data-search-meta-row
       onContextMenu={(event) => open(event, { kind: "meta", meta: m })}
       onClick={() => {
         openMeta(m);
@@ -22,8 +34,17 @@ function MetaRow({ m, onClose, index }: { m: Meta; onClose: () => void; index?: 
         staggered ? "animate-row-in" : ""
       }`}
     >
-      <div className="h-[96px] w-[64px] shrink-0 overflow-hidden rounded-xl shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
-        <ResultPoster id={m.id} poster={m.poster} className="block h-full w-full" />
+      <div
+        data-search-result-image
+        className="h-[96px] w-[64px] shrink-0 overflow-hidden rounded-xl shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft"
+      >
+        <ResultPoster
+          width={isTvBuild() ? 64 : undefined}
+          id={m.id}
+          type={m.type}
+          poster={m.poster}
+          className="block h-full w-full"
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-[16px] font-semibold text-ink">{m.name}</span>
@@ -40,14 +61,18 @@ function MetaRow({ m, onClose, index }: { m: Meta; onClose: () => void; index?: 
           )}
         </div>
         {description && (
-          <span className="line-clamp-2 text-[12.5px] leading-snug text-ink-subtle">
+          <span
+            dir="auto"
+            data-search-result-summary
+            className="line-clamp-2 text-[12.5px] leading-snug text-ink-subtle"
+          >
             {description}
           </span>
         )}
       </div>
     </button>
   );
-}
+});
 
 export function MetaList({
   title,
@@ -68,11 +93,11 @@ export function MetaList({
           {title}
         </h3>
       )}
-      <div className="grid min-w-0 gap-1">
+      <ResultList primary className="grid min-w-0 gap-1">
         {items.map((m, i) => (
           <MetaRow key={m.id} m={m} onClose={onClose} index={stagger ? i : undefined} />
         ))}
-      </div>
+      </ResultList>
     </section>
   );
 }

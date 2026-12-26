@@ -58,6 +58,17 @@ import { readActiveProfileIdentity, readAllProfilesIdentity } from "@/lib/profil
 import { saveNuvioState, loadNuvioState } from "@/lib/nuvio/nuvio-client";
 import { updateNuvioProfile } from "@/lib/nuvio/nuvio-profiles";
 
+/** Signs in to an account that holds these profiles and takes every change to them. */
+function signInWith(profiles: unknown[]) {
+  const session = { access_token: "token", user: { id: "user-1" } };
+  saveNuvioState({ ...loadNuvioState(), session, profiles } as never);
+  globalThis.fetch = (async (address: string, init?: RequestInit) => {
+    if (address.endsWith("/sync_push_profiles"))
+      profiles = JSON.parse(String(init?.body)).p_profiles;
+    return Response.json(address.endsWith("/sync_pull_profiles") ? profiles : []);
+  }) as typeof fetch;
+}
+
 test("Nuvio profile avatar isolation and updating", async (t) => {
   localStorage.clear();
   localStorage.setItem(
@@ -116,6 +127,7 @@ test("Nuvio profile avatar isolation and updating", async (t) => {
   });
 
   await t.test("updating profile avatar in Nuvio mode sets avatar_url in Nuvio state", async () => {
+    signInWith(loadNuvioState().profiles);
     const customAvatar = "https://example.com/nuvio-new-avatar.png";
     await updateNuvioProfile(1, { avatar_url: customAvatar });
 

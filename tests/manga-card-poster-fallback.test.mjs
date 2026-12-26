@@ -20,6 +20,8 @@ test("manga browse poster tries HTTPS directly and switches to native proxy afte
     naturalWidth: { get: () => 0, configurable: true },
   });
   const requests = [];
+  let tv = false;
+  let issue;
   const settings = { posterQuality: "max", posterEffect: "fade" };
   const mocks = {
     react: React,
@@ -27,6 +29,15 @@ test("manga browse poster tries HTTPS directly and switches to native proxy afte
     "./row": {
       ScrollRootContext: React.createContext(null),
       resolveRowScrollRoot: () => undefined,
+    },
+    "@/lib/platform": { isWebOsTv: () => tv, isTvBuild: () => tv },
+    "@/lib/scene/artwork-queue": {
+      enqueueArtwork(image, src) {
+        issue = () => image.setAttribute("src", src);
+        return () => {
+          issue = undefined;
+        };
+      },
     },
     "@/lib/settings": { useSettings: () => ({ settings }) },
     "@/lib/img-size": { qualityMultiplier: () => 0, nativePosterThumbnailWidth: () => undefined },
@@ -67,6 +78,32 @@ test("manga browse poster tries HTTPS directly and switches to native proxy afte
     );
     assert.ok(requests.some((call) => call.url === url && !call.proxy));
     assert.ok(requests.some((call) => call.url === url && call.proxy));
+    tv = true;
+    const bind = (seed) =>
+      React.act(() =>
+        root.render(
+          React.createElement(exports.Poster, {
+            seed,
+            src: url + seed,
+            preferDirect: true,
+            paceArtwork: true,
+          }),
+        ),
+      );
+    await bind("one");
+    const image = document.querySelector(".harbor-poster-img");
+    issue();
+    await React.act(() => image.dispatchEvent(new dom.window.Event("load")));
+    assert.ok(document.querySelector(".harbor-poster[data-loaded]"));
+    await bind("two");
+    assert.equal(image, document.querySelector(".harbor-poster-img"));
+    assert.equal(image.hasAttribute("src"), false);
+    await React.act(() => image.dispatchEvent(new dom.window.Event("load")));
+    assert.equal(document.querySelector(".harbor-poster[data-loaded]"), null);
+    issue();
+    assert.equal(image.getAttribute("src"), url + "two");
+    await React.act(() => image.dispatchEvent(new dom.window.Event("load")));
+    assert.ok(document.querySelector(".harbor-poster[data-loaded]"));
   } finally {
     await React.act(() => root.unmount());
     dom.window.close();

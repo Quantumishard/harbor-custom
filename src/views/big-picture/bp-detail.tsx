@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { RemotePlayback } from "@/lib/remote/protocol";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { type PlayEpisode } from "@/lib/view";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
@@ -8,20 +17,24 @@ import { useTitleMediaServers } from "@/hooks/use-title-media-servers";
 import { useSettings } from "@/lib/settings";
 import { ratingTarget } from "@/lib/ratings/types";
 import type { AwardType } from "@/lib/providers/wikidata";
-import { useBpDetail } from "./use-bp-detail";
+import { useBpDetail, type BpDetailData } from "./use-bp-detail";
 import { bpEpisodeAt, useBpEpisodeIds } from "./bp-episode-ids";
-import { useBpAnimeDetail } from "./use-bp-anime-detail";
+import { isAnimeId } from "@/views/mobile/mobile-detail/anime-data";
+import { bpAnimePlayEpisode, useBpAnimeDetail, type BpAnimeDetail } from "./use-bp-anime-detail";
 import { useBpLibraryItem } from "./use-bp-library-item";
 import { BpAnimeSeasonChips, BpAnimeEpisodeStrip } from "./bp-anime-seasons";
 import { BpAnimeCharactersRow } from "./bp-anime-characters";
 import { BpEpisodeSeasonChips, BpEpisodeStrip, useBpEpisodeStrip } from "./bp-episodes";
-import { BpCastRow } from "./bp-cast-row";
-import { BpGalleryRow, type BpGalleryShape } from "./bp-gallery-row";
+import { BpAnimeCastRow, BpCastRow, useCastShelf } from "./bp-cast-row";
+import { BpGalleryRows, type Gallery } from "./bp-gallery-row";
 import { BpFacts } from "./bp-facts";
 import { BpRow } from "./bp-row";
+import { sceneHomeEnabled } from "../home/scene-home";
+import { BpRelatedShelves } from "./bp-scene-catalog";
+import { BpProgressiveList } from "./bp-progressive-list";
 import { BpTrailer } from "./bp-trailer";
+import { resolveTrailerCandidates } from "@/lib/trailer-resolver";
 import { BpStreams } from "./bp-streams";
-import { useBpCardBadges } from "./use-bp-card-badges";
 import {
   bpPlayPending,
   bpPlayResumeAt,
@@ -44,18 +57,15 @@ import { BpAwardDetailDialog } from "./detail/bp-award-detail-dialog";
 import { BpCrewRow } from "./detail/bp-crew-row";
 import { BpDetailHero } from "./detail/bp-detail-hero";
 import { BpFactsDialog } from "./detail/bp-facts-dialog";
-import { bpResumeMark } from "./detail/bp-resume-mark";
+import { bpResumeMark, savedAnimeEpisode } from "./detail/bp-resume-mark";
 import { useBpGroundFade } from "./detail/use-bp-ground-fade";
 import { BpVideosRow } from "./detail/bp-videos-row";
 import { BpWatchOnRow } from "./detail/bp-watch-on-row";
 import { useMoreLikeThis } from "@/lib/use-more-like-this";
 
-export function BpDetail({
-  metaId,
-  onSelect,
-  onSources,
-}: {
+type DetailProps = {
   metaId: string;
+  pageActive: boolean;
   onSelect: (m: Meta) => void;
   onSources: (
     meta: Meta,
@@ -63,27 +73,43 @@ export function BpDetail({
     resume: boolean,
     auto: boolean,
     applyPreference: boolean,
+    remote?: RemotePlayback,
   ) => void;
-}) {
-  const {
-    meta,
-    detail: tmdbDetail,
-    collection,
-    providers,
-    loading,
-    chains,
-    sourceRatings,
-  } = useBpDetail(metaId);
+};
+
+type ResolvedTitle = DetailProps & { data: BpDetailData };
+
+export function BpDetail(props: DetailProps) {
+  const data = useBpDetail(props.metaId);
+  // Only provider anime IDs need the season-order, episode progress and
+  // tracker subscriptions. A plain series may still have Kitsu video IDs.
+  return data.meta?.id && isAnimeId(data.meta.id) ? (
+    <AnimeTitle {...props} data={data} />
+  ) : (
+    <TitlePage {...props} data={data} />
+  );
+}
+
+function AnimeTitle(props: ResolvedTitle) {
+  const anime = useBpAnimeDetail(props.data.meta, { pageActive: props.pageActive });
+  return <TitlePage {...props} anime={anime} />;
+}
+
+function TitlePage({
+  metaId,
+  onSelect,
+  onSources,
+  data,
+  anime,
+}: ResolvedTitle & { anime?: BpAnimeDetail }) {
+  const { meta, detail: tmdbDetail, collection, providers, loading, chains, sourceRatings } = data;
   const t = useBpT();
-  // A kitsu id resolves to nothing on TMDB, so anime detail comes from the
-  // provider chain the desktop uses and stands in for the TMDB record entirely.
-  const anime = useBpAnimeDetail(meta);
   // The anime chain resolves the full stream mapping itself, so the id index is
   // only paid for on the path it does not own: a tt or tmdb shell whose videos
   // are Kitsu addon stream ids, and a kitsu title whose provider chain came back
   // empty. Running both costs a second uncached TVDB proxy round trip per title.
-  const episodeIds = useBpEpisodeIds(anime.owns ? null : meta, chains?.episodes);
-  const detail = anime.detail ?? tmdbDetail;
+  const episodeIds = useBpEpisodeIds(anime?.owns ? null : meta, chains?.episodes);
+  const detail = anime?.detail ?? tmdbDetail;
   const cwEntry = useBpLibraryItem(meta?.id ?? "", detail?.imdbId ?? null);
   const { settings } = useSettings();
   const slides = useMemo(() => (meta ? [meta] : []), [meta?.id]);
@@ -107,17 +133,24 @@ export function BpDetail({
   );
   // The kitsu videos on the meta carry no stream mapping, so once the ordered
   // anime episodes exist they own the resume target and Play resolves.
-  const mark = isSeries && anime.resume ? anime.resume : videoMark;
+  const savedEpisode = anime?.owns
+    ? savedAnimeEpisode(cwEntry, anime.episodes, (ep) => anime.progressFor(ep).watched)
+    : null;
+  const mark = savedEpisode
+    ? { ep: bpAnimePlayEpisode(savedEpisode), resumed: true }
+    : isSeries && anime?.resume
+      ? anime.resume
+      : videoMark;
   // animeDetails remaps an ova or a side entry onto its main series, so the
   // tracker key is the canonical kitsu id and never the shell the user arrived
   // under. Filing a status against the shell writes it onto the wrong title on
   // AniList, MAL and Simkl, and there is no undo for that.
   const trackerMeta = useMemo(
     () =>
-      anime.canonicalId && anime.canonicalId !== shell.id
+      anime?.canonicalId && anime.canonicalId !== shell.id
         ? { ...shell, id: anime.canonicalId }
         : shell,
-    [shell, anime.canonicalId],
+    [shell, anime?.canonicalId],
   );
   const trackers = useBpTrackers({ meta: trackerMeta, isMovie: shell.type === "movie" });
   const activeTracker = trackers.find((tr) => tr.key === dialog) ?? null;
@@ -130,51 +163,149 @@ export function BpDetail({
     tvId: tmdbDetail?.kind === "tv" ? tmdbDetail.id : null,
     imdbId,
     cwEntry,
-    enabled: isSeries && !anime.owns,
+    enabled: isSeries && !anime?.owns,
   });
   const inLibrary = useInLocalLibrary(meta?.id, [imdbId]);
   const homeServers = useTitleMediaServers(meta?.id, imdbId);
   const awardGroups = useBpTitleAwards(shell, imdbId);
-  // No ref: a hero is on screen by definition. Surface "detail" is load bearing.
-  // Harbor keeps two independent settings families, showXBadge for cards and
-  // showXDetail for detail pages, and they diverge on stock defaults, so reading
-  // the card family here dropped six of the ten providers and ignored a user who
-  // had switched a provider off for detail pages only.
-  const { badges } = useBpCardBadges(
-    shell,
-    undefined,
-    imdbId,
-    "detail",
-    chains?.ratings,
-    sourceRatings,
-  );
-  const recSource = useMoreLikeThis(shell, detail, !anime.owns);
+  const recSource = useMoreLikeThis(shell, detail, !anime?.owns);
   const similarSource = useMemo(() => detail?.similar ?? [], [detail]);
   const recommendations = useHideAnimeMetas(recSource);
   const similar = useHideAnimeMetas(similarSource);
+  const moreTitle = t("More Like This");
+  const similarTitle = t("You Might Also Like");
+  const related = useMemo(
+    () =>
+      [
+        { key: "collection", title: collection?.name ?? "", metas: collection?.parts ?? [] },
+        { key: "recommendations", title: moreTitle, metas: recommendations },
+        { key: "similar", title: similarTitle, metas: similar },
+      ].filter((row) => row.metas.length),
+    [collection, moreTitle, similarTitle, recommendations, similar],
+  );
+  const castShelf = useCastShelf(sceneHomeEnabled() && !anime ? detail?.cast : undefined);
+  const relatedShelves = useMemo(
+    () =>
+      sceneHomeEnabled()
+        ? related.map(({ key, title, metas }) => ({
+            key,
+            title,
+            wide: false,
+            ranked: false,
+            items: metas.map((meta) => ({ meta, activate: () => onSelect(meta) })),
+          }))
+        : [],
+    [related, onSelect],
+  );
+  const shelves = useMemo(
+    () => (castShelf ? [castShelf, ...relatedShelves] : relatedShelves),
+    [castShelf, relatedShelves],
+  );
+  // Late ratings, trailer and library updates belong to the hero. Keep
+  // unrelated rail elements stable so they don't repaint the entire page.
+  const crew = useMemo(() => (detail ? <BpCrewRow detail={detail} /> : null), [detail]);
+  const availability = useMemo(() => <BpWatchOnRow providers={providers} />, [providers]);
+  const videos = useMemo(
+    () => (detail ? <BpVideosRow detail={detail} onPlay={setTrailer} /> : null),
+    [detail],
+  );
+  const facts = useMemo(
+    () => (detail ? <BpFacts detail={detail} onOpen={() => setDialog("facts")} /> : null),
+    [detail],
+  );
+  // Artwork last. Awards and the fact panel answer "is this worth my time"
+  // and "who made it", and they sat three and six Down presses below three
+  // rows of wallpaper.
 
-  const play = (episode?: PlayEpisode, fromStrip = false, knownResumeTarget = false) => {
+  const galleries = useMemo<Gallery[]>(
+    () => [
+      {
+        key: "backdrops",
+        title: t("Backdrops"),
+        images: detail?.gallery.backdrops ?? [],
+        shape: "wide",
+      },
+      { key: "posters", title: t("Posters"), images: detail?.gallery.posters ?? [], shape: "tall" },
+      { key: "logos", title: t("Logos"), images: detail?.gallery.logos ?? [], shape: "logo" },
+    ],
+    [detail?.gallery, t],
+  );
+
+  const play = useCallback(
+    (
+      episode?: PlayEpisode,
+      fromStrip = false,
+      knownResumeTarget = false,
+      remote?: RemotePlayback,
+    ) => {
+      if (!meta) return;
+      // A series with no resolvable episode still must not ask addons for
+      // series-level streams, so it falls back to the premiere like the desktop.
+      const ep = episode ?? mark.ep ?? (isSeries ? bpEpisodeAt(1, 1, episodeIds) : undefined);
+      // resume only unlocks the remembered-stream fast path, so it belongs to the
+      // episode the user actually left off on. knownResumeTarget is the caller
+      // having named that episode itself, which is the one case where mark is not
+      // the authority: it may still be holding the premiere fallback because
+      // cwEntry has not landed.
+      const onResumeTarget =
+        knownResumeTarget ||
+        !ep ||
+        !mark.ep ||
+        (ep.season === mark.ep.season && ep.episode === mark.ep.episode);
+      const auto =
+        settings.playbackSourcePreference === "online" &&
+        (settings.instantPlay || (fromStrip && settings.seasonSourceLock));
+      onSources(meta, ep, remote?.resume ?? onResumeTarget, auto, true, remote);
+    },
+    [
+      meta,
+      mark.ep,
+      isSeries,
+      episodeIds,
+      settings.playbackSourcePreference,
+      settings.instantPlay,
+      settings.seasonSourceLock,
+      onSources,
+    ],
+  );
+  const episodeCards = useMemo(
+    () =>
+      isSeries && !anime?.owns ? (
+        <BpEpisodeStrip state={episodeStrip} onPlay={(e) => play(e, true)} />
+      ) : null,
+    [episodeStrip, play, anime?.owns, isSeries],
+  );
+
+  const [resolvedTrailer, setResolvedTrailer] = useState<{
+    id: string;
+    ytId: string;
+  } | null>(null);
+  useEffect(() => {
     if (!meta) return;
-    // A series with no resolvable episode still must not ask addons for
-    // series-level streams, so it falls back to the premiere like the desktop.
-    const ep = episode ?? mark.ep ?? (isSeries ? bpEpisodeAt(1, 1, episodeIds) : undefined);
-    // resume only unlocks the remembered-stream fast path, so it belongs to the
-    // episode the user actually left off on. knownResumeTarget is the caller
-    // having named that episode itself, which is the one case where mark is not
-    // the authority: it may still be holding the premiere fallback because
-    // cwEntry has not landed.
-    const onResumeTarget =
-      knownResumeTarget ||
-      !ep ||
-      !mark.ep ||
-      (ep.season === mark.ep.season && ep.episode === mark.ep.episode);
-    const auto =
-      settings.playbackSourcePreference === "online" &&
-      (settings.instantPlay || (fromStrip && settings.seasonSourceLock));
-    onSources(meta, ep, onResumeTarget, auto, true);
-  };
-
-  const trailerYtId = detail?.trailerYtId ?? shell.trailerStreams?.[0]?.ytId ?? null;
+    let alive = true;
+    resolveTrailerCandidates(meta, settings.tmdbKey, {
+      candidateIds: detail?.trailerCandidates,
+      excludedIds: (detail?.extraVideos ?? [])
+        .filter((v) => !/^(Trailer|Teaser)$/i.test(v.type))
+        .map((v) => v.ytId),
+      aliases: detail?.originalTitle ? [detail.originalTitle] : [],
+      year: detail?.year,
+    }).then((ids) => {
+      if (!alive) return;
+      const ytId = ids[0];
+      setResolvedTrailer((current) =>
+        !ytId
+          ? null
+          : current?.id === meta.id && current.ytId === ytId
+            ? current
+            : { id: meta.id, ytId },
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [meta, detail, settings.tmdbKey]);
+  const trailerYtId = resolvedTrailer?.id === shell.id ? resolvedTrailer.ytId : null;
 
   const actions = useBpDetailActions({
     meta: shell,
@@ -221,8 +352,12 @@ export function BpDetail({
         const intent = takeBpPlayIntent(metaId);
         if (!intent) return;
         const at = intent.resumeAt;
-        if (at) play(bpEpisodeAt(at.season, at.episode, episodeIds), false, true);
-        else play();
+        play(
+          at ? bpEpisodeAt(at.season, at.episode, episodeIds) : undefined,
+          false,
+          !!at,
+          intent.remote,
+        );
       },
       isSeries && !cwEntry && !hinted ? 500 : 0,
     );
@@ -252,11 +387,6 @@ export function BpDetail({
     );
   }
 
-  const gallery = (key: string, label: string, images: string[], shape: BpGalleryShape) => ({
-    key,
-    node: <BpGalleryRow rowKey={key} title={label} images={images} shape={shape} />,
-  });
-
   // Vertical here was pure geometry, because detail and person were the only BP
   // pages whose rows carried no rail index, and a cast card is tall enough to
   // out-rank the row directly beneath it. Indices come from position in this
@@ -269,7 +399,7 @@ export function BpDetail({
   const rows: Array<{ key: string; node: ReactNode }> = [
     {
       key: "episode-filters",
-      node: !isSeries ? null : anime.owns ? (
+      node: !isSeries ? null : anime?.owns ? (
         <BpAnimeSeasonChips anime={anime} />
       ) : (
         <BpEpisodeSeasonChips
@@ -281,59 +411,85 @@ export function BpDetail({
     },
     {
       key: "episodes",
-      node: !isSeries ? null : anime.owns ? (
+      node: !isSeries ? null : anime?.owns ? (
         <BpAnimeEpisodeStrip anime={anime} onPlay={(e) => play(e, true)} />
       ) : (
-        <BpEpisodeStrip state={episodeStrip} onPlay={(e) => play(e, true)} />
+        episodeCards
       ),
     },
-    { key: "watch-on", node: <BpWatchOnRow providers={providers} /> },
-    { key: "crew", node: detail ? <BpCrewRow detail={detail} /> : null },
-    { key: "cast", node: detail ? <BpCastRow cast={detail.cast} anime={anime.owns} /> : null },
-    { key: "characters", node: <BpAnimeCharactersRow anime={anime} /> },
+    { key: "watch-on", node: availability },
+    { key: "crew", node: crew },
     {
-      key: "collection",
-      node: collection ? (
-        <BpRow title={collection.name} metas={collection.parts} onSelect={onSelect} />
+      key: "cast",
+      node: detail ? (
+        anime ? (
+          <BpAnimeCastRow cast={detail.cast} anime={anime.owns} scope={metaId} />
+        ) : (
+          <BpCastRow cast={detail.cast} />
+        )
       ) : null,
     },
-    {
-      key: "recommendations",
-      node: <BpRow title={t("More Like This")} metas={recommendations} onSelect={onSelect} />,
-    },
-    {
-      key: "similar",
-      node: <BpRow title={t("You Might Also Like")} metas={similar} onSelect={onSelect} />,
-    },
-    { key: "videos", node: detail ? <BpVideosRow detail={detail} onPlay={setTrailer} /> : null },
+    ...(!castShelf
+      ? [{ key: "characters", node: anime ? <BpAnimeCharactersRow anime={anime} /> : null }]
+      : []),
+    ...related.map(({ key, title, metas }) => ({
+      key,
+      node: <BpRow title={title} metas={metas} onSelect={onSelect} />,
+    })),
+    { key: "videos", node: videos },
     { key: "awards", node: <BpAwardsRow groups={awardGroups} onOpen={setAwardType} /> },
     {
       key: "facts",
-      node: detail ? <BpFacts detail={detail} onOpen={() => setDialog("facts")} /> : null,
+      node: facts,
     },
-    // Artwork last. Awards and the fact panel answer "is this worth my time"
-    // and "who made it", and they sat three and six Down presses below three
-    // rows of wallpaper.
-    gallery("backdrops", t("Backdrops"), detail?.gallery.backdrops ?? [], "wide"),
-    gallery("posters", t("Posters"), detail?.gallery.posters ?? [], "tall"),
-    gallery("logos", t("Logos"), detail?.gallery.logos ?? [], "logo"),
   ];
 
   const openAward = awardGroups.find((g) => g.type === awardType) ?? null;
+  const rail = rows.map((r, i) => (
+    <div key={r.key} data-bp-rail-row={i} className="empty:hidden">
+      {r.node}
+    </div>
+  ));
+  rail.push(
+    <BpGalleryRows
+      key={metaId + ":gallery"}
+      galleries={galleries}
+      start={rows.length}
+      scope={metaId + ":gallery"}
+    />,
+  );
+  if (shelves.length) {
+    const start = rows.findIndex((row) => row.key === shelves[0].key);
+    const fallback = rail.slice(start, start + shelves.length);
+    rail.splice(
+      start,
+      shelves.length,
+      <BpRelatedShelves
+        key="related"
+        rows={shelves}
+        anime={!!anime}
+        inline={{ start, scope: metaId }}
+      >
+        {fallback}
+      </BpRelatedShelves>,
+    );
+  }
 
   return (
     <>
+      <div ref={groundRef} aria-hidden className="pointer-events-none absolute inset-0 -z-10" />
       <div
         ref={scrollRef}
+        data-bp-detail-scroll
         data-bp-scroll-y
         className="relative h-full overflow-y-auto pb-[var(--bp-hint-h)] pt-[var(--bp-page-top)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div ref={groundRef} aria-hidden className="pointer-events-none fixed inset-0 -z-10" />
         <BpDetailHero
           meta={meta}
           detail={detail}
           heroLogo={logos[meta.id]}
-          badges={badges}
+          ratingChain={chains?.ratings}
+          sourceRatings={sourceRatings}
           imdbId={imdbId}
           inLibrary={inLibrary}
           homeServers={homeServers}
@@ -343,16 +499,17 @@ export function BpDetail({
           onPlay={() => play()}
         />
 
-        <div className="mt-[clamp(44px,5.5vh,88px)] flex flex-col gap-[var(--bp-row-gap)]">
+        <div
+          data-bp-detail-rail
+          className="mt-[clamp(44px,5.5vh,88px)] flex flex-col gap-[var(--bp-row-gap)]"
+        >
           {/* empty:hidden, not omission: a row that resolves to nothing keeps its
               index and is stepped over, but an empty flex item still eats a
               --bp-row-gap, which is up to 52px of dead band per silent row. A
               movie opened with no TMDB key nulls five of these at once. */}
-          {rows.map((r, i) => (
-            <div key={r.key} data-bp-rail-row={i} className="empty:hidden">
-              {r.node}
-            </div>
-          ))}
+          <BpProgressiveList route={`detail:${metaId}`} initial={castShelf ? 4 : 6} batch={2}>
+            {rail}
+          </BpProgressiveList>
         </div>
 
         {trailer && <BpTrailer ytId={trailer} title={meta.name} onClose={() => setTrailer(null)} />}
@@ -376,7 +533,9 @@ export function BpDetail({
       {dialog === "facts" && detail && (
         <BpFactsDialog detail={detail} title={title} onClose={() => setDialog(null)} />
       )}
-      {activeTracker && <BpStatusDialog tracker={activeTracker} onClose={() => setDialog(null)} />}
+      {activeTracker && (
+        <BpStatusDialog tracker={activeTracker} title={title} onClose={() => setDialog(null)} />
+      )}
       {openAward && (
         <BpAwardDetailDialog
           type={openAward.type}
@@ -385,7 +544,7 @@ export function BpDetail({
         />
       )}
       {download && <BpStreams meta={meta} intent="download" onClose={() => setDownload(false)} />}
-      {seasonMenu && !anime.owns && episodeStrip.seasons.length > 1 && (
+      {seasonMenu && !anime?.owns && episodeStrip.seasons.length > 1 && (
         <BpSeasonMenu
           seasons={episodeStrip.seasons}
           counts={episodeStrip.seasonCounts}

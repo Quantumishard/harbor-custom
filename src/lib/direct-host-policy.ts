@@ -1,4 +1,5 @@
 import type { BridgeOutcome } from "./fetch-bridge-stats";
+import { sensitiveRequestHeaderNames } from "./fetch-fallback-policy";
 
 const DIRECT_FAIL_LIMIT = 2;
 const DIRECT_FAIL_DECAY_MS = 60000;
@@ -10,7 +11,19 @@ const DIRECT_HOSTS = new Set([
   "kitsu.io",
   "api.themoviedb.org",
   "graphql.anilist.co",
+  // Simkl's API sits behind a Cloudflare WAF that answers the native client's TLS
+  // fingerprint with a 403 "Attention Required!" block page, while the WebView's own
+  // fetch passes and the API allows CORS (Authorization and simkl-api-key included).
+  "api.simkl.com",
 ]);
+
+// Direct hosts that may also carry credentials down the WebView path. Simkl is the only
+// one: its requests need Authorization, and the native bridge is blocked there. Keep this
+// list to hosts whose API has been shown to accept the credentialed CORS preflight, and
+// name the exact sensitive headers each one may carry — nothing else goes direct.
+const CREDENTIALED_DIRECT_HEADERS: Record<string, ReadonlySet<string>> = {
+  "api.simkl.com": new Set(["authorization", "simkl-api-key"]),
+};
 
 const directFailures = new Map<string, { count: number; at: number }>();
 
@@ -51,6 +64,35 @@ export function directHostFor(url: string, now = Date.now()): string | null {
   } catch {
     return null;
   }
+}
+
+/** Whether a direct host may take a credentialed request down the WebView path. */
+export function directHostAllowsSensitive(host: string): boolean {
+  return Object.prototype.hasOwnProperty.call(CREDENTIALED_DIRECT_HEADERS, host);
+}
+
+/** The direct host for a request. Credentials still force the native bridge, except for the
+ *  few hosts (Simkl) whose native requests are blocked before they reach the API. That
+ *  exception is pinned to HTTPS on the default port and to the named credentials only. */
+export function directHostForRequest(
+  url: string,
+  headers: HeadersInit | undefined,
+  now = Date.now(),
+): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = directHostFor(url, now);
+  if (!host) return null;
+  const sensitive = sensitiveRequestHeaderNames(headers);
+  if (sensitive.length === 0) return host;
+  const allowed = CREDENTIALED_DIRECT_HEADERS[host];
+  if (!allowed) return null;
+  if (parsed.protocol !== "https:" || parsed.port !== "") return null;
+  return sensitive.every((name) => allowed.has(name)) ? host : null;
 }
 
 export function resetDirectHostPolicy(): void {

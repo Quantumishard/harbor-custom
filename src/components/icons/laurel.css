@@ -1,0 +1,7 @@
+/* Every awards row reuses this outline. Keep the tint inherited from the
+   card without building sixty SVG paths for each medal. */
+.award-laurel {
+  background-color: currentColor;
+  -webkit-mask: url("./laurel.svg?inline") center / contain no-repeat;
+  mask: url("./laurel.svg?inline") center / contain no-repeat;
+}

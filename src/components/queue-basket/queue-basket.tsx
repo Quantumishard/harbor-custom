@@ -1,4 +1,4 @@
-import { ArrowLeft, History, ListVideo, Play, Trash2, X } from "lucide-react";
+import { ArrowLeft, History, ListVideo, Play, Trash2, X, ListPlus } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStartQueue } from "@/hooks/use-start-queue";
@@ -12,6 +12,7 @@ import {
   useQueue,
   useQueueHistory,
   useQueueResumeItem,
+  useQueueSubscriptions,
 } from "@/lib/queue";
 import "./queue-basket.css";
 import { useQueueSurface } from "@/hooks/use-queue-surface";
@@ -20,8 +21,11 @@ import { useQueueGesture, type QueueDragPoint } from "./use-queue-gesture";
 import { useSettings } from "@/lib/settings";
 import { usePlayerNavigation } from "@/lib/view";
 import { QueueHistoryPanel } from "./queue-history-panel";
+import { QueueSubscriptionsPanel } from "./queue-subscriptions-panel";
+import { useQueueAutomation } from "@/hooks/use-queue-automation";
 
 export function QueueBasket() {
+  useQueueAutomation();
   const visible = useQueueSurface();
 
   return visible ? <QueueBasketContent /> : null;
@@ -31,6 +35,7 @@ function QueueBasketContent() {
   const t = useT();
   const queue = useQueue();
   const history = useQueueHistory();
+  const subscriptions = useQueueSubscriptions();
   const { settings } = useSettings();
   const { openPicker } = usePlayerNavigation();
   const resumeItem = useQueueResumeItem();
@@ -39,7 +44,7 @@ function QueueBasketContent() {
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const startQueue = useStartQueue();
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<"queue" | "history">("queue");
+  const [panel, setPanel] = useState<"queue" | "history" | "subscriptions">("queue");
   const [confirmClear, setConfirmClear] = useState<"queue" | "history" | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +60,14 @@ function QueueBasketContent() {
   const listRef = useRef<HTMLOListElement>(null);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const queueRef = useRef(queue);
+  useEffect(() => {
+    const openSubscriptions = () => {
+      setPanel("subscriptions");
+      setOpen(true);
+    };
+    window.addEventListener("harbor:queue-subscriptions-open", openSubscriptions);
+    return () => window.removeEventListener("harbor:queue-subscriptions-open", openSubscriptions);
+  }, []);
   queueRef.current = queue;
 
   const playHistoryItem = useCallback(
@@ -344,20 +357,20 @@ function QueueBasketContent() {
   }, []);
 
   useEffect(() => {
-    if (!hasItems && !hasHistory) {
+    if (!hasItems && !hasHistory && panel !== "subscriptions") {
       setOpen(false);
       setPanel("queue");
       setConfirmClear(null);
       return;
     }
-    if (!hasItems) setPanel("history");
+    if (!hasItems && hasHistory && panel === "queue") setPanel("history");
 
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open, hasItems, hasHistory]);
+  }, [open, hasItems, hasHistory, panel]);
 
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
@@ -368,16 +381,22 @@ function QueueBasketContent() {
     }
   }, [open, hasItems, hasHistory]);
 
-  if (!hasItems && !hasHistory) return null;
+  if (!hasItems && !hasHistory && !open) return null;
 
   const queueCountLabel = t(
     queue.length === 1 ? "{count} item in queue" : "{count} items in queue",
     { count: queue.length },
   );
-  const triggerTitle = hasItems ? t("Watching queue") : t("Watching history");
+  const triggerTitle = hasItems
+    ? t("Watching queue")
+    : hasHistory
+      ? t("Watching history")
+      : t("Auto-added shows");
   const triggerCountLabel = hasItems
     ? queueCountLabel
-    : t("{count} in history", { count: history.length });
+    : hasHistory
+      ? t("{count} in history", { count: history.length })
+      : t("{count} shows", { count: subscriptions.length });
 
   const iconButton =
     "flex size-9 shrink-0 items-center justify-center rounded-lg " +
@@ -390,9 +409,9 @@ function QueueBasketContent() {
       <button
         ref={triggerRef}
         type="button"
-        hidden={open}
+        hidden={open || (!hasItems && !hasHistory)}
         onClick={() => {
-          setPanel(hasItems ? "queue" : "history");
+          setPanel(hasItems ? "queue" : hasHistory ? "history" : "subscriptions");
           setOpen(true);
         }}
         title={triggerTitle}
@@ -424,11 +443,11 @@ function QueueBasketContent() {
           </span>
 
           <span className="queue-basket-trigger-label">
-            {hasItems ? t("Queue") : t("Watching history")}
+            {hasItems ? t("Queue") : hasHistory ? t("Watching history") : t("Auto-added shows")}
           </span>
 
           <span className="queue-basket-count" aria-hidden="true">
-            {hasItems ? queue.length : history.length}
+            {hasItems ? queue.length : hasHistory ? history.length : subscriptions.length}
           </span>
         </span>
       </button>
@@ -437,6 +456,7 @@ function QueueBasketContent() {
         ref={dialogRef}
         id={dialogId}
         aria-labelledby={titleId}
+        data-panel={panel}
         onCancel={() => {
           gesture.cancel();
           setOpen(false);
@@ -454,37 +474,62 @@ function QueueBasketContent() {
           <header className="flex items-center justify-between gap-4 border-b border-edge px-5 py-4">
             <div>
               <h2 id={titleId} className="text-lg font-semibold">
-                {panel === "history" ? t("Watching history") : t("Watching queue")}
+                {panel === "subscriptions"
+                  ? t("Auto-added shows")
+                  : panel === "history"
+                    ? t("Watching history")
+                    : t("Watching queue")}
               </h2>
 
               <p className="mt-1 text-sm text-ink-subtle">
-                {panel === "history"
-                  ? t("{count} in history", { count: history.length })
-                  : queueCountLabel}
+                {panel === "subscriptions"
+                  ? t(subscriptions.length === 1 ? "{count} show" : "{count} shows", {
+                      count: subscriptions.length,
+                    })
+                  : panel === "history"
+                    ? t("{count} in history", { count: history.length })
+                    : queueCountLabel}
               </p>
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={iconButton}
-                disabled={panel === "queue" && !hasHistory}
-                title={panel === "history" ? t("Back to watching queue") : t("Watching history")}
-                aria-label={
-                  panel === "history" ? t("Back to watching queue") : t("Watching history")
-                }
-                onClick={() => {
-                  gesture.cancel();
-                  setPanel(panel === "history" ? "queue" : "history");
-                }}
-              >
-                {panel === "history" ? (
-                  <ArrowLeft size={19} className="rtl:rotate-180" aria-hidden="true" />
-                ) : (
-                  <History size={19} aria-hidden="true" />
-                )}
-              </button>
-
+              {panel !== "subscriptions" && (
+                <>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    title={t("Manage auto-added shows")}
+                    aria-label={t("Manage auto-added shows")}
+                    onClick={() => {
+                      gesture.cancel();
+                      setPanel("subscriptions");
+                    }}
+                  >
+                    <ListPlus size={19} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    disabled={panel === "queue" && !hasHistory}
+                    title={
+                      panel === "history" ? t("Back to watching queue") : t("Watching history")
+                    }
+                    aria-label={
+                      panel === "history" ? t("Back to watching queue") : t("Watching history")
+                    }
+                    onClick={() => {
+                      gesture.cancel();
+                      setPanel(panel === "history" ? "queue" : "history");
+                    }}
+                  >
+                    {panel === "history" ? (
+                      <ArrowLeft size={19} className="rtl:rotate-180" aria-hidden="true" />
+                    ) : (
+                      <History size={19} aria-hidden="true" />
+                    )}
+                  </button>
+                </>
+              )}
               <button
                 ref={closeButtonRef}
                 type="button"
@@ -498,7 +543,9 @@ function QueueBasketContent() {
             </div>
           </header>
 
-          {panel === "history" ? (
+          {panel === "subscriptions" ? (
+            <QueueSubscriptionsPanel />
+          ) : panel === "history" ? (
             <QueueHistoryPanel
               history={history}
               onPlay={playHistoryItem}

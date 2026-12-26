@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Clock, X } from "lucide-react";
 import { Poster, usePosterChain } from "@/components/poster";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import type { CalendarItem } from "@/lib/calendar";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
@@ -32,13 +33,19 @@ export function DayModal({
 
   return createPortal(
     <div
+      data-back-layer
       onClick={onClose}
       className="fixed inset-0 z-[185] flex animate-fade-in items-center justify-center bg-canvas/80 backdrop-blur-md"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={formatDateLong(dateISO)}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[80vh] w-[min(92vw,560px)] animate-modal-in flex-col overflow-hidden rounded-2xl border border-edge bg-elevated shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <header className="flex items-center justify-between gap-4 border-b border-edge-soft px-6 py-5">
           <div className="flex flex-col">
             <span className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-ink-subtle">
@@ -62,8 +69,14 @@ export function DayModal({
           </button>
         </header>
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-          {items.map((item) => (
-            <DayModalRow key={item.id} item={item} onOpen={onOpenItem} hideTypeTag={hideTypeTag} />
+          {items.map((item, at) => (
+            <DayModalRow
+              key={item.id}
+              item={item}
+              first={at === 0}
+              onOpen={onOpenItem}
+              hideTypeTag={hideTypeTag}
+            />
           ))}
         </div>
       </div>
@@ -74,10 +87,12 @@ export function DayModal({
 
 function DayModalRow({
   item,
+  first,
   onOpen,
   hideTypeTag,
 }: {
   item: CalendarItem;
+  first: boolean;
   onOpen: (item: CalendarItem) => void;
   hideTypeTag: boolean;
 }) {
@@ -99,6 +114,7 @@ function DayModalRow({
   const posterSizeClass = tier === "large" ? "h-[117px] w-[78px]" : "h-[78px] w-[52px]";
   return (
     <button
+      data-tv-initial-focus={first || undefined}
       onClick={() => onOpen(item)}
       className="flex items-start gap-3 rounded-xl border border-edge-soft bg-canvas/40 p-3 text-start transition-colors hover:border-edge hover:bg-canvas/65"
     >

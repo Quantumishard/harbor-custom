@@ -1,14 +1,7 @@
-import {
-  Check,
-  ChevronRight,
-  FileText,
-  HelpCircle,
-  LogOut,
-  MonitorSmartphone,
-  Users,
-} from "lucide-react";
+import { Check, ChevronRight, HelpCircle, LogOut, MonitorSmartphone, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
+import { avatarLetters } from "@/lib/avatar-letters";
 import { useProfiles } from "@/lib/profiles";
 import { useT } from "@/lib/i18n";
 import { MobileWhosWatching } from "./mobile-whos-watching";
@@ -25,7 +18,7 @@ export function MobileProfile({ onOpenRemote }: { onOpenRemote: () => void }) {
   const remote = snapshot.profile;
   const name = remote?.name || activeProfile?.name || user?.email?.split("@")[0] || t("Guest");
   const avatar = remote?.avatar ?? activeProfile?.avatar ?? null;
-  const color = remote?.color ?? activeProfile?.color ?? "oklch(0.78 0.13 60)";
+  const color = remote?.color ?? activeProfile?.color ?? "#f4a25c";
   const [switching, setSwitching] = useState(false);
 
   return (
@@ -40,7 +33,7 @@ export function MobileProfile({ onOpenRemote }: { onOpenRemote: () => void }) {
         className="flex flex-col items-center gap-3 transition-transform active:scale-[0.98]"
       >
         <span
-          className="flex h-[84px] w-[84px] items-center justify-center overflow-hidden rounded-full text-[30px] font-bold text-white shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
+          className={`flex h-[84px] w-[84px] items-center justify-center overflow-hidden rounded-full text-[30px] font-bold ${avatarLetters(color)} shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]`}
           style={{ background: avatar ? undefined : color }}
         >
           {avatar ? (
@@ -79,7 +72,6 @@ export function MobileProfile({ onOpenRemote }: { onOpenRemote: () => void }) {
           href={HARBOR_BUGS_BASE}
         />
         <Divider />
-        <Row icon={<FileText size={20} strokeWidth={2} />} label={t("Legal")} onClick={() => {}} />
         {user && (
           <>
             <Divider />

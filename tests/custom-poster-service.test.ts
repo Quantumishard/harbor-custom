@@ -33,6 +33,29 @@ test("Pictorium's copied template works with IMDb and TMDB titles without an RPD
   );
 });
 
+test("a TMDB id keeps its own movie or tv type over the caller's media type", () => {
+  assert.equal(
+    rpdbPoster("t1-key", "tmdb:movie:68721", undefined, undefined, "", "series"),
+    "https://api.ratingposterdb.com/t1-key/tmdb/poster-default/movie-68721.jpg?fallback=true",
+  );
+  assert.equal(
+    rpdbPoster("t1-key", "tmdb:tv:1399", undefined, undefined, "", "movie"),
+    "https://api.ratingposterdb.com/t1-key/tmdb/poster-default/series-1399.jpg?fallback=true",
+  );
+  assert.equal(
+    rpdbPoster("t1-key", "tt1300854", undefined, "tmdb:movie:68721", "", "series"),
+    "https://api.ratingposterdb.com/t1-key/imdb/poster-default/tt1300854.jpg?fallback=true",
+  );
+  assert.equal(
+    rpdbPoster("", "tt0944947", undefined, "tmdb:tv:1399", pictorium, "movie"),
+    "https://pictorium.elfhosted.com/api/poster/series/1399?u=test&live=1",
+  );
+  assert.equal(
+    rpdbPoster("", "tt0944947", undefined, undefined, pictorium, "series"),
+    "https://pictorium.elfhosted.com/api/poster/series/tt0944947?u=test&live=1",
+  );
+});
+
 test("an explicit poster setting takes effect before the global setting effect runs", () => {
   setPosterBaseUrl("");
   const tmdbTemplate = pictorium.replace("{tmdb_id|imdb_id}", "{tmdbId}");

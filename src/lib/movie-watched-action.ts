@@ -48,10 +48,10 @@ export async function setMovieWatchedWithConfirmation(
   const title = options.title?.trim() || meta.name;
   const confirmed = await confirmAction({
     title: t("Unwatch this movie?"),
-    message: t(
+    message: `${t(
       'Simkl has no separate unwatched state. Unwatching "{title}" removes it from your Simkl library and watch history.',
       { title },
-    ),
+    )} ${t("Your rating on Simkl is deleted too.")}`,
     confirmLabel: t("Unwatch everywhere"),
     destructive: true,
   });

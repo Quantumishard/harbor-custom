@@ -1,4 +1,4 @@
-import { ChevronsRight, FastForward, X } from "lucide-react";
+import { ChevronsRight, FastForward, Undo2, X } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import { AdSkipIcon } from "@/components/icons/adskip-icon";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +23,8 @@ export function SkipPill({
   onSkip,
   onNextEpisode,
   onCancelAutoNext,
+  onUndo,
+  onDismissUndo,
 }: {
   engine: "html5" | "mpv";
   segment: SkipSegment | null;
@@ -36,10 +38,13 @@ export function SkipPill({
   onSkip: () => void;
   onNextEpisode: () => void;
   onCancelAutoNext?: () => void;
+  onUndo?: () => void;
+  onDismissUndo?: () => void;
 }) {
   const t = useT();
   const [mounted, setMounted] = useState<SkipSegment | null>(segment);
   const [show, setShow] = useState(false);
+  const [undoShown, setUndoShown] = useState(false);
 
   useEffect(() => {
     if (segment) {
@@ -61,6 +66,26 @@ export function SkipPill({
   }, [segment, progress]);
   const barProgress = segment ? progress : progressRef.current;
 
+  const hasUndo = !!onUndo;
+  useEffect(() => {
+    if (!hasUndo) {
+      setUndoShown(false);
+      return;
+    }
+    const id = window.requestAnimationFrame(() => setUndoShown(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [hasUndo]);
+
+  if (!mounted && onUndo) {
+    return (
+      <UndoSkipPill
+        isMpv={engine === "mpv"}
+        visible={visible && undoShown}
+        onUndo={onUndo}
+        onDismiss={onDismissUndo}
+      />
+    );
+  }
   if (!mounted) return null;
 
   const isOutroNext = mounted.kind === "outro" && hasNextEp && !!nextEp;
@@ -150,6 +175,72 @@ export function SkipPill({
           </button>
         </ThreeLiquidGlassSurface>
       </div>
+    </div>
+  );
+}
+
+function UndoSkipPill({
+  isMpv,
+  visible,
+  onUndo,
+  onDismiss,
+}: {
+  isMpv: boolean;
+  visible: boolean;
+  onUndo: () => void;
+  onDismiss?: () => void;
+}) {
+  const t = useT();
+  const glass = {
+    radius: "9999px",
+    shaderRadius: 0.48,
+    intensity: 0.3,
+    refractionStrength: 0.08,
+    interactive: false,
+    alwaysActive: true,
+    experimentalStyle: {
+      background: isMpv ? "rgba(8,12,18,0.35)" : "transparent",
+      backdropFilter: "blur(18px) saturate(1.25)",
+      WebkitBackdropFilter: "blur(18px) saturate(1.25)",
+    },
+    style: {
+      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.05)",
+    },
+    surfaceClassName: "border border-white/[0.08]",
+    contentClassName: "flex h-full w-full",
+  };
+  return (
+    <div
+      className={`pointer-events-none absolute end-7 z-30 flex items-center gap-2 transition-all duration-200 ease-out ${
+        visible ? "bottom-44 opacity-100 translate-y-0" : "bottom-40 opacity-0 translate-y-2"
+      }`}
+    >
+      <ThreeLiquidGlassSurface
+        {...glass}
+        className="pointer-events-auto relative inline-flex h-[42px] w-fit shrink-0 overflow-hidden"
+      >
+        <button
+          type="button"
+          onClick={onUndo}
+          className="inline-flex h-full w-full items-center gap-2 rounded-full bg-transparent px-5 pb-[2px] text-[14px] font-semibold text-white transition-transform active:scale-[0.97]"
+        >
+          <Undo2 size={18} strokeWidth={2.2} />
+          {t("Undo skip")}
+        </button>
+      </ThreeLiquidGlassSurface>
+      {onDismiss && (
+        <ThreeLiquidGlassSurface {...glass} className="pointer-events-auto h-9 w-9 shrink-0">
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={t("Hide Undo skip")}
+            title={t("Hide Undo skip")}
+            className="flex h-full w-full items-center justify-center rounded-full bg-transparent text-white/70 transition-[color,transform] hover:text-white active:scale-[0.97]"
+          >
+            <X size={16} strokeWidth={2.4} />
+          </button>
+        </ThreeLiquidGlassSurface>
+      )}
     </div>
   );
 }

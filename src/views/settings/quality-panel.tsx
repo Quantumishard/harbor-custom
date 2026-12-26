@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { pairedPage } from "./paired-navigation";
 import { useSubTabs } from "./sub-tabs";
 import { PlayTab } from "./quality-panel/play-tab";
 import { EngineTab } from "./quality-panel/engine-tab";
@@ -24,7 +25,7 @@ type Tab =
   | "upnext"
   | "trailers";
 
-export function QualityPanel() {
+export function QualityPanel({ paired = false }: { paired?: boolean } = {}) {
   const t = useT();
   const [tab, setTab] = useState<Tab>("play");
   const tabs = [
@@ -39,17 +40,19 @@ export function QualityPanel() {
     { id: "upnext" as const, label: t("Up next") },
     { id: "trailers" as const, label: t("Trailers") },
   ];
-  useSubTabs(tabs, tab, (id) => setTab(id as Tab));
+  useSubTabs(paired ? tabs.filter((item) => pairedPage("player", item.id)) : tabs, tab, (id) =>
+    setTab(id as Tab),
+  );
   return (
     <div key={tab} className="harbor-cascade flex flex-col gap-10">
-      {tab === "play" && <PlayTab />}
+      {tab === "play" && <PlayTab paired={paired} />}
       {tab === "engine" && <EngineTab />}
-      {tab === "aspect" && <AspectTab />}
-      {tab === "audio" && <AudioTab />}
+      {tab === "aspect" && <AspectTab paired={paired} />}
+      {tab === "audio" && <AudioTab paired={paired} />}
       {tab === "onscreen" && <OnScreenTab />}
       {tab === "xray" && <XrayTab />}
       {tab === "adskip" && <AdSkipTab />}
-      {tab === "intros" && <IntrosTab />}
+      {tab === "intros" && <IntrosTab paired={paired} />}
       {tab === "upnext" && <UpNextTab />}
       {tab === "trailers" && <TrailersTab />}
     </div>

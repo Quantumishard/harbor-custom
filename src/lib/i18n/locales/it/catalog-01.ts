@@ -1,5 +1,4 @@
 const catalog01: Record<string, string> = {
-  " (you)": " (tu)",
   " Anything you save also syncs to your Trakt account.":
     " Tutto ciò che salvi viene sincronizzato anche con il tuo account Trakt.",
   " Connect Trakt in Settings to sync this list across devices.":
@@ -15,7 +14,6 @@ const catalog01: Record<string, string> = {
   " · still loading": " · ancora in caricamento",
   " · you": " · tu",
   " · {n} instant": " · {n} istantanei",
-  '"Compound" interest is calculated on:': "Gli interessi composti si calcolano su:",
   '"{name}" and everything in it will be removed. This cannot be undone.':
     '"{name}" e tutto il suo contenuto verranno rimossi. L\'operazione non può essere annullata.',
   "#{position} in {label} Today": "#{position} in {label} oggi",
@@ -25,7 +23,6 @@ const catalog01: Record<string, string> = {
   "'s setup page. Pick your options, then copy the install link it gives you and paste it below to update the addon.":
     "nella pagina di configurazione. Scegli le opzioni, poi copia il link di installazione fornito e incollalo qui sotto per aggiornare l'Add-on.",
   "), put that suffix here.": "), inserisci qui quel suffisso.",
-  "+ Watchlist": "+ Lista",
   "+{count} more": "+{count} altri",
   "+{n} ep": "+{n} ep",
   "+{n} more": "+ altri {n}",
@@ -57,7 +54,6 @@ const catalog01: Record<string, string> = {
   "1 other Harbor": "1 altro Harbor",
   "1 selected": "1 selezionato",
   "1 title needs review — help us identify it.": "1 titolo da verificare: aiutaci a identificarlo.",
-  "1 week": "1 settimana",
   "1 year": "1 anno",
   "1. Fill in the top": "1. Compila la parte superiore",
   "1.5 min": "1,5 min",
@@ -66,15 +62,12 @@ const catalog01: Record<string, string> = {
   "10 min": "10 min",
   "100 GB": "100 GB",
   "100,000 requests per day.": "100.000 richieste al giorno.",
-  "101+": "101+",
   "10k+": "10k+",
   "10ms CPU time per request.": "10 ms di tempo CPU per richiesta.",
   "10s": "10 s",
-  "11-25": "11-25",
   "12 seconds": "12 secondi",
   "12-hour": "12 ore",
   "128 neurons": "128 neuroni",
-  "14s": "14 s",
   "15 min": "15 min",
   "15s": "15 s",
   "16-0-4-1. The reference variant, heaviest on the GPU.":
@@ -92,13 +85,10 @@ const catalog01: Record<string, string> = {
   "2000s Era": "Anni 2000",
   "2010s Classics": "Classici degli anni 2010",
   "2020s Hits": "Successi degli anni 2020",
-  "20s": "20 s",
   "21:9": "21:9",
   "24-hour": "24 ore",
-  "24/7": "24/7",
   "24m": "24 min",
   "25 GB": "25 GB",
-  "26-50": "26-50",
   "2nd": "2°",
   "3 days": "3 giorni",
   "3 episodes": "3 episodi",
@@ -130,15 +120,12 @@ const catalog01: Record<string, string> = {
   "4:3": "4:3",
   "5 min": "5 min",
   "5 seconds": "5 secondi",
-  "5. Optional power fields": "5. Campi avanzati facoltativi",
   "50 GB": "50 GB",
-  "51-100": "51-100",
   "5k+": "5k+",
   "5s": "5 s",
   "6 episodes": "6 episodi",
   "6 hours": "6 ore",
   "6 months": "6 mesi",
-  "6-digit code": "Codice di 6 cifre",
   "6. How to find a selector": "6. Come trovare un selettore",
   "64 neurons": "64 neuroni",
   "70s Auteurs": "Cinema d'autore anni '70",
@@ -158,16 +145,10 @@ const catalog01: Record<string, string> = {
   "A Live TV program is about to start": "Un programma TV in diretta sta per iniziare",
   "A TOP 10 corner ribbon on the Top 10 rail posters. The watchlist marker auto-moves to the opposite corner so nothing overlaps.":
     "Un nastro TOP 10 nell'angolo delle locandine della sezione Top 10. L'indicatore della Lista si sposta automaticamente nell'angolo opposto per evitare sovrapposizioni.",
-  'A bill is set up via "direct debit". The biller can:':
-    "Il pagamento di una bolletta avviene tramite addebito diretto. Il fornitore può:",
-  "A blend of the sources above by percentile. Degrades gracefully when one is missing.":
-    "Una combinazione delle fonti indicate sopra basata sui percentili. Se ne manca una, continua a funzionare senza problemi.",
   "A browser tab opened on AniList. Approve Harbor there, then copy the text it shows and paste it below.":
     "Si è aperta una scheda del browser su AniList. Autorizza Harbor, poi copia il testo mostrato e incollalo qui sotto.",
   "A browser tab opened on MyAnimeList. Approve Harbor there, then copy the code or the page URL and paste it below.":
     "Si è aperta una scheda del browser su MyAnimeList. Autorizza Harbor, poi copia il codice o l'URL della pagina e incollalo qui sotto.",
-  'A charge on your bank app sits as "pending" for a day. The merchant is:':
-    "Nell'app della banca, un addebito risulta «in sospeso» per un giorno. L'esercente sta:",
   "A classic neural edge-directed luma doubler. Very high quality, heavy on the GPU. More neurons means sharper and slower.":
     "Un classico raddoppiatore neurale della luminanza orientato ai bordi. Qualità molto alta, ma impegnativo per la GPU. Più neuroni significano maggiore nitidezza e minore velocità.",
   "A client for the Stremio protocol. Two minutes to set up; most of it optional. You stay in control of every key.":
@@ -176,7 +157,6 @@ const catalog01: Record<string, string> = {
     "Una fonte di sottotitoli della community. Disattivata finché non aggiungi la tua chiave API Subsource.",
   "A compact upright slider that boosts past 100 percent.":
     "Un cursore verticale compatto che aumenta il volume oltre il 100%.",
-  "A complaint to HR": "Un reclamo alle Risorse umane",
   "A country releases something": "Un Paese distribuisce qualcosa",
   "A dead source is dropped and the next one starts.":
     "Una fonte non più disponibile viene scartata e parte quella successiva.",
@@ -184,15 +164,11 @@ const catalog01: Record<string, string> = {
     "È connesso un servizio debrid. Avrai flussi istantanei e di alta qualità.",
   "A direct .m3u or .m3u8 address from your provider":
     "Un indirizzo .m3u o .m3u8 diretto fornito dal tuo provider",
-  'A document needs to be "notarised". You take it to someone who will:':
-    "Un documento deve essere autenticato. Lo porti da un notaio o da un altro pubblico ufficiale autorizzato, che:",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Un rapido indice di sottotitoli della community. Disattivato per impostazione predefinita; attivalo per una copertura maggiore delle uscite recenti o di nicchia.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Cerca nell’indice di sottotitoli della community Wyzie. Richiede una chiave API.",
   "A filter applies everywhere Harbor picks a stream: the source picker, the instant pick, and Big Picture on TV.":
     "Un filtro si applica ovunque Harbor scelga un flusso: nel selettore della fonte, nella selezione istantanea e in Big Picture sulla TV.",
-  "A fixed amount every month": "Un importo fisso ogni mese",
   "A folder you already have": "Una cartella che hai già",
-  "A free Cloudflare account.": "Un account Cloudflare gratuito.",
   "A free TMDB key is highly recommended. It unlocks the full Harbor experience. The rest are optional, and Cinemeta works out of the box without any.":
     "Una chiave TMDB gratuita è fortemente consigliata. Sblocca l'esperienza completa di Harbor. Le altre sono facoltative e Cinemeta funziona subito senza alcuna chiave.",
   "A full screen, couch friendly Harbor for TVs, handhelds and big monitors.":
@@ -205,35 +181,23 @@ const catalog01: Record<string, string> = {
     "Un contenuto in evidenza in alto, poi Top 10, Di tendenza, Al cinema e le sezioni dei tuoi servizi.",
   "A high quality chroma upscaler. Fixes the color blur and bleeding of default chroma scaling, most visible on saturated edges and subtitles.":
     "Un upscaler della crominanza di alta qualità. Corregge sfocature e sbavature dei colori causate dal ridimensionamento cromatico predefinito, particolarmente visibili sui bordi saturi e sui sottotitoli.",
-  'A job offer\'s compensation is described as "competitive". That tells you:':
-    "In un'offerta di lavoro, la retribuzione è definita «competitiva». Questo significa che:",
-  'A laid-off employee receives "severance". That\'s:':
-    "Un dipendente licenziato riceve un'indennità di fine rapporto. Si tratta di:",
-  'A landlord asks for a "deposit" before move-in. What\'s it for?':
-    "Il locatore ti chiede un deposito cauzionale prima che tu entri nell'alloggio. A cosa serve?",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
     "Un ampio database multilingue di sottotitoli. Disattivato finché non aggiungi la tua chiave API SUBDL gratuita.",
   "A live preview of your player. Open the editor to move, hide, or reorder any control.":
     "Un'anteprima in tempo reale del lettore. Apri l'editor per spostare, nascondere o riordinare qualsiasi controllo.",
   "A living shelf for new worlds, beloved stories, and the books you have yet to meet.":
     "Uno scaffale vivo per nuovi mondi, storie amate e libri ancora da scoprire.",
-  "A loan tied to the property": "Un prestito garantito dall'immobile",
-  "A mortgage is essentially:": "Un mutuo ipotecario è essenzialmente:",
   "A name people can find you by across Harbor.":
     "Un nome con cui le persone possono trovarti su Harbor.",
   "A name you keep watching": "Un titolo che continui a guardare",
   "A neural network that doubles luma resolution. The sharpest general-purpose upscaler, strong on both live action and anime. Pick one variant.":
     "Una rete neurale che raddoppia la risoluzione della luminanza. È l'upscaler generico più nitido, ottimo sia con contenuti live action sia con gli anime. Scegli una variante.",
   "A new anime comes out": "Esce un nuovo anime",
-  "A new job's salary is \"pro-rated\" because you start mid-year. You'll receive:":
-    "Lo stipendio annuo di un nuovo lavoro viene riproporzionato perché inizi a metà anno. Riceverai:",
   "A new movie comes out": "Esce un nuovo film",
   "A new series comes out": "Esce una nuova serie",
   "A new version is ready to download.": "È disponibile una nuova versione da scaricare.",
   "A passing test means Watch Together rooms will connect from this machine.":
     "Se il test riesce, le stanze Guarda insieme potranno connettersi da questo dispositivo.",
-  "A payout when employment ends": "Una somma corrisposta alla cessazione del rapporto di lavoro",
-  "A property registration tax": "A pagare un'imposta di registro sull'immobile",
   "A public profile with your stats, lists, badges, and custom styling.":
     "Un profilo pubblico con statistiche, liste, badge e stile personalizzato.",
   "A quick age check before adult add-ons unlock. Answer three everyday questions any adult would know, and you're in.":
@@ -249,7 +213,6 @@ const catalog01: Record<string, string> = {
   "A relay we run. Nothing to set up, and it stays current on its own.":
     "Un relay gestito da noi. Non devi configurare nulla e si mantiene aggiornato automaticamente.",
   "A remarkable book for your shelf": "Un libro straordinario per il tuo scaffale",
-  "A retirement-fund withdrawal": "Un prelievo dal fondo pensione",
   "A richer glass treatment. May look better while using more graphics resources.":
     "Un effetto vetro più ricco. Può offrire un aspetto migliore usando più risorse grafiche.",
   "A safe, simple space: kid-friendly titles, big art, one-tap play, and a watch-time limit.":
@@ -258,13 +221,10 @@ const catalog01: Record<string, string> = {
     "Una copia di sicurezza dell'ordine dei tuoi Add-on. Ne viene salvata una automaticamente prima che Harbor apporti modifiche e puoi salvarne una manualmente in qualsiasi momento. Vengono conservate le cinque più recenti.",
   "A second binding for the same action so muscle memory survives.":
     "Un secondo comando per la stessa azione, così puoi continuare a usare quello a cui sei abituato.",
-  "A share matching your months worked": "Una quota proporzionale ai mesi lavorati",
   "A short line shown under the name.": "Una breve frase mostrata sotto il nome.",
   "A short run of films you'll actually finish. You pick every stop.":
     "Una breve rassegna di film che finirai davvero. Scegli tu ogni tappa.",
   "A short, punchy description": "Una descrizione breve e incisiva",
-  "A shorter jump on Shift plus the arrow keys, for nudging a few seconds at a time.":
-    "Un salto più breve con Shift e i tasti freccia, per spostarti di pochi secondi alla volta.",
   "A small badge over the video (with live FPS) that only appears when Anime4K is actually running. Follows your anime-only setting.":
     "Un piccolo badge sopra il video, con gli FPS in tempo reale, che appare solo quando Anime4K è effettivamente in esecuzione. Segue l'impostazione Solo anime.",
   "A special thank you to the team at Stremio-Addons. Please consider supporting them.":
@@ -275,19 +235,13 @@ const catalog01: Record<string, string> = {
   "A starting point for the dials. Hover one to see what it changes.":
     "Un punto di partenza per le regolazioni. Passa il cursore su un controllo per vedere cosa modifica.",
   "A streamer releases something": "Uno streamer pubblica qualcosa",
-  'A subscription "auto-renews" at the end of the term. That means:':
-    "Un abbonamento si rinnova automaticamente alla scadenza. Significa che:",
   "A subtle tvOS style light sweep across a poster when you hover it. Off by default; the card lift stays either way.":
     "Un leggero riflesso in stile tvOS attraversa il poster quando ci passi sopra con il cursore. Disattivato per impostazione predefinita; il sollevamento della scheda resta comunque attivo.",
-  "A to Z": "Dalla A alla Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Un duplicatore di luminanza addestrato, abbastanza leggero da poter restare attivo. Eccellente con anime e sorgenti a tinte piatte. Scegli un raggio: più è grande, maggiori saranno la nitidezza e il carico.",
   "A typical Watch Together session uses a few hundred messages per hour. Solo and small-group use stays well under free tier limits.":
     "Una tipica sessione Guarda insieme usa qualche centinaio di messaggi all'ora. L'uso individuale e in piccoli gruppi resta ben al di sotto dei limiti del piano gratuito.",
   "A warm, hand-drawn set of trophies.": "Una calda collezione di trofei disegnati a mano.",
-  'A will names someone as "executor". Their job is to:':
-    "Un testamento nomina un esecutore testamentario. Il suo compito è:",
-  "A yearly property tax bill": "Un'imposta annuale sull'immobile",
   "A-Z": "A-Z",
   "AC-3 audio unsupported": "Audio AC-3 non supportato",
   "AI & The Future": "IA e futuro",
@@ -313,7 +267,6 @@ const catalog01: Record<string, string> = {
     "L'efficiente filtro di nitidezza naturale di AMD. Viene eseguito per ultimo nella catena e mette in risalto i dettagli delle sorgenti poco nitide senza gli aloni di un filtro rudimentale.",
   "API budget": "Budget API",
   "API budget (OMDb)": "Budget API (OMDb)",
-  "API cheat sheet": "Guida rapida all'API",
   "API key": "Chiave API",
   "API token": "Token API",
   AUTOMATIONS: "AUTOMAZIONI",
@@ -347,7 +300,6 @@ const catalog01: Record<string, string> = {
   "Accept the terms": "Accetta i termini",
   "Accepting...": "Accettazione...",
   "Access denied": "Accesso negato",
-  Accessibility: "Accessibilità",
   Acclaim: "Successo di critica",
   "Acclaimed across critics and audiences": "Acclamati da critica e pubblico",
   "Acclaimed directors": "Registi acclamati",
@@ -359,8 +311,6 @@ const catalog01: Record<string, string> = {
   "Accurate Long Balls": "Lanci lunghi riusciti",
   "Accurate Passes": "Passaggi riusciti",
   "Acorn TV": "Acorn TV",
-  Action: "Azione",
-  "Action & Adventure": "Azione e avventura",
   "Action Heroine": "Eroina d'azione",
   "Action Hits": "Successi d'azione",
   "Action failed": "Azione non riuscita",
@@ -369,9 +319,7 @@ const catalog01: Record<string, string> = {
   "Active and reachable": "Attivo e raggiungibile",
   "Active transfers": "Trasferimenti attivi",
   Activity: "Attività",
-  Actor: "Attore",
   "Actor, title, genre": "Attore, titolo, genere",
-  Actors: "Attori",
   "Actual size on screen": "Dimensioni effettive sullo schermo",
   Ad: "Pubblicità",
   "Ad detected": "Pubblicità rilevata",
@@ -382,8 +330,6 @@ const catalog01: Record<string, string> = {
   Adaptations: "Adattamenti",
   "Adaptive Sharpen": "Nitidezza adattiva",
   Add: "Aggiungi",
-  "Add Custom Source": "Aggiungi sorgente personalizzata",
-  "Add Source": "Aggiungi sorgente",
   "Add a Discord or Telegram URL above before creating rules.":
     "Aggiungi qui sopra un URL Discord o Telegram prima di creare le regole.",
   "Add a Google Books API key for book titles, covers, authors, and descriptions. Wikidata works automatically as the final metadata fallback.":
@@ -392,7 +338,6 @@ const catalog01: Record<string, string> = {
     "Aggiungi un pulsante Partecipa con il link alla tua stanza mentre sei in una sessione di visione condivisa.",
   "Add a TMDB key above to unlock this.":
     "Aggiungi qui sopra una chiave TMDB per sbloccare questa funzione.",
-  "Add a TMDB key above to unlock.": "Aggiungi qui sopra una chiave TMDB per sbloccare.",
   "Add a TMDB key for the full Harbor":
     "Aggiungi una chiave TMDB per la versione completa di Harbor",
   "Add a TMDB key in Library settings.":
@@ -427,7 +372,6 @@ const catalog01: Record<string, string> = {
   "Add a TMDB key to browse by this filter.":
     "Aggiungi una chiave TMDB per sfogliare i contenuti con questo filtro.",
   "Add a TMDB key to export metadata.": "Aggiungi una chiave TMDB per esportare i metadati.",
-  "Add a TMDB key to load rankings": "Aggiungi una chiave TMDB per caricare le classifiche",
   "Add a custom award type": "Aggiungi un tipo di premio personalizzato",
   "Add a display name first. It is the name shown on your profile.":
     "Prima aggiungi un nome visualizzato. È il nome mostrato sul tuo profilo.",
@@ -441,12 +385,10 @@ const catalog01: Record<string, string> = {
   "Add a playlist": "Aggiungi una playlist",
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "Aggiungi un profilo per un'altra persona: ognuno manterrà la propria sezione Continua a guardare, la propria cronologia e i propri progressi.",
-  "Add a repository": "Aggiungi un repository",
   "Add a review": "Aggiungi una recensione",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Aggiungi una serie qui sopra e Harbor scaricherà ogni nuovo episodio appena va in onda, secondo le tue preferenze.",
   "Add a series to auto-download": "Aggiungi una serie da scaricare automaticamente",
-  "Add a source": "Aggiungi una sorgente",
   "Add a tag": "Aggiungi un tag",
   "Add a video": "Aggiungi un video",
   "Add an M3U link or Xtream Codes login": "Aggiungi un link M3U o le credenziali Xtream Codes",
@@ -486,8 +428,6 @@ const catalog01: Record<string, string> = {
   "Add group photo": "Aggiungi foto di gruppo",
   "Add key": "Aggiungi chiave",
   "Add list": "Aggiungi lista",
-  "Add people in the Custom calendar manager first, then come back here.":
-    "Prima aggiungi persone nel gestore del calendario Personalizzato, poi torna qui.",
   "Add photo": "Aggiungi foto",
   "Add playlist": "Aggiungi playlist",
   "Add profile": "Aggiungi profilo",
@@ -513,7 +453,6 @@ const catalog01: Record<string, string> = {
   "Add to favorites": "Aggiungi ai preferiti",
   "Add to list": "Aggiungi alla lista",
   "Add to my list": "Aggiungi alla mia lista",
-  "Add to queue": "Aggiungi alla coda",
   "Add to watchlist": "Aggiungi alla lista",
   "Add to your watchlist": "Aggiungi alla tua Lista",
   "Add to {name}": "Aggiungi a {name}",
@@ -527,8 +466,6 @@ const catalog01: Record<string, string> = {
     "Aggiungi fino a {max} tag per aiutare le persone a trovarlo nella community.",
   "Add your Groq API key in Settings, AI search to use this model.":
     "Aggiungi la tua chiave API Groq in Impostazioni, nella sezione Ricerca IA, per usare questo modello.",
-  "Add your OpenRouter API key in Settings, AI search to use this model.":
-    "Aggiungi la tua chiave API OpenRouter in Impostazioni, nella sezione Ricerca IA, per usare questo modello.",
   "Add your TMDB key in Settings first": "Prima aggiungi la tua chiave TMDB nelle Impostazioni",
   "Add your TMDB key in Settings to search.":
     "Aggiungi la tua chiave TMDB nelle Impostazioni per effettuare ricerche.",
@@ -538,15 +475,15 @@ const catalog01: Record<string, string> = {
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.":
     "Aggiungere {n} titoli dalla tua lista Harbor a Trakt? Trakt ignorerà quelli già presenti.",
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.#few":
-    "Aggiungere {n} titoli dalla tua lista Harbor a Trakt? Trakt ignorerà quelli già presenti.#few",
+    "Aggiungere {n} titoli dalla tua lista Harbor a Trakt? Trakt ignorerà quelli già presenti.",
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.#one":
-    "Aggiungere {n} titolo dalla tua lista Harbor a Trakt? Trakt ignorerà quelli già presenti.#one",
+    "Aggiungere {n} titolo dalla tua lista Harbor a Trakt? Trakt ignorerà quelli già presenti.",
   "Add {n} titles from your Trakt watchlist to Harbor?":
     "Aggiungere {n} titoli dalla tua lista Trakt a Harbor?",
   "Add {n} titles from your Trakt watchlist to Harbor?#few":
-    "Aggiungere {n} titoli dalla tua lista Trakt a Harbor?#few",
+    "Aggiungere {n} titoli dalla tua lista Trakt a Harbor?",
   "Add {n} titles from your Trakt watchlist to Harbor?#one":
-    "Aggiungere {n} titolo dalla tua lista Trakt a Harbor?#one",
+    "Aggiungere {n} titolo dalla tua lista Trakt a Harbor?",
   "Add {title} to AniList": "Aggiungi {title} ad AniList",
   "Add {title} to MyAnimeList": "Aggiungi {title} a MyAnimeList",
   "Add {title} to Simkl": "Aggiungi {title} a Simkl",
@@ -562,7 +499,6 @@ const catalog01: Record<string, string> = {
   "Added {n} to your Harbor watchlist": "Aggiunti {n} titoli alla tua lista Harbor",
   Adding: "Aggiunta in corso",
   Addon: "Add-on",
-  "Addon not installed": "Add-on non installato",
   "Addon order": "Ordine degli Add-on",
   "Addon order (locked)": "Ordine degli Add-on (bloccato)",
   "Addon order saved on this device": "Ordine degli Add-on salvato su questo dispositivo",
@@ -571,8 +507,6 @@ const catalog01: Record<string, string> = {
   "Addon setup": "Configurazione Add-on",
   "Addon wait time": "Tempo di attesa degli Add-on",
   Addons: "Add-on",
-  "Addons ({n})": "Add-on ({n})",
-  "Addons only": "Solo Add-on",
   "Addons you could install": "Add-on che potresti installare",
   Addresses: "Indirizzi",
   "Adds a Big Picture button to Harbor's navigation. Turn this off to keep it out of the way.":
@@ -610,7 +544,6 @@ const catalog01: Record<string, string> = {
   "Advanced mpv options (mpv.conf)": "Opzioni mpv avanzate (mpv.conf)",
   "Advanced. Target .harbor-custom-hover for the poster, .group:hover for the hover state. Shows live in the preview.":
     "Funzione avanzata. Usa .harbor-custom-hover per il poster e .group:hover per lo stato al passaggio del mouse. Le modifiche appaiono subito nell'anteprima.",
-  Adventure: "Avventura",
   "Adventure Master": "Maestro dell'avventura",
   "Affected settings:": "Impostazioni interessate:",
   After: "Dopo",
@@ -621,8 +554,6 @@ const catalog01: Record<string, string> = {
   "After Dark": "Dopo il tramonto",
   "After a moment on a slide, the featured title's trailer plays muted in the background. Uses more bandwidth.":
     "Dopo qualche istante su una slide, il trailer del titolo in evidenza viene riprodotto senza audio sullo sfondo. Consuma più dati.",
-  "After several episodes auto-play in a row with no input, pause and check you're still there before continuing. Off by default.":
-    "Dopo la riproduzione automatica di vari episodi consecutivi senza interazioni, mette in pausa e verifica che ci sia ancora qualcuno prima di continuare. È disattivato per impostazione predefinita.",
   "After the current show's episodes, Next flows into your queue. Off keeps Next/Previous within the current show only.":
     "Dopo gli episodi della serie attuale, Prossimo passa alla coda. Se l'opzione è disattivata, Prossimo e Precedente restano all'interno della serie attuale.",
   "After the news": "Dopo il telegiornale",
@@ -632,16 +563,14 @@ const catalog01: Record<string, string> = {
   "After you stop watching, a stream file stays cached for this long so reopening resumes instead of re-downloading. Older files are cleaned up automatically. Off deletes the file as soon as you leave the player.":
     "Quando smetti di guardare, il file dello stream resta nella cache per questo periodo, così, se lo riapri, la riproduzione riprende senza scaricarlo di nuovo. I file meno recenti vengono rimossi automaticamente. Se l'opzione è disattivata, il file viene eliminato appena esci dal player.",
   "After {n} episodes": "Dopo {n} episodi",
-  "After {n} episodes#few": "Dopo {n} episodi#few",
-  "After {n} episodes#one": "Dopo {n} episodio#one",
+  "After {n} episodes#few": "Dopo {n} episodi",
+  "After {n} episodes#one": "Dopo {n} episodio",
   "After-hours picks": "Scelte per la tarda serata",
   "Afternoon Picks": "Scelte del pomeriggio",
   "Afternoon Roll": "Carrellata pomeridiana",
-  Age: "Età",
   "Age level": "Fascia d'età",
   "Aggregators that search many sources can need 45s or more. Results appear as each addon answers, so a longer wait never delays the fast ones. Raise this if an addon usually shows nothing until you hit refresh a few times.":
     "Gli aggregatori che cercano in molte fonti possono richiedere 45 s o più. I risultati appaiono man mano che ogni Add-on risponde, quindi un'attesa più lunga non rallenta quelli veloci. Aumentala se un Add-on di solito non mostra nulla finché non aggiorni più volte.",
-  "Air Date": "Data di messa in onda",
   Aired: "Trasmesso",
   "Aired {date}": "Trasmesso il {date}",
   Airing: "In onda",
@@ -660,26 +589,21 @@ const catalog01: Record<string, string> = {
   "All Done": "Tutto fatto",
   "All Extensions": "Tutte le estensioni",
   "All addons": "Tutti gli Add-on",
-  "All addons ({n})": "Tutti gli Add-on ({n})",
   "All badges back to default": "Tutti i badge sono stati ripristinati ai valori predefiniti",
   "All categories": "Tutte le categorie",
   "All caught up": "Sei in pari con tutto",
   "All channels": "Tutti i canali",
   "All complete": "Tutto completato",
   "All content": "Tutti i contenuti",
-  "All countries": "Tutti i paesi",
   "All custom rules removed": "Tutte le regole personalizzate sono state rimosse",
   "All details": "Tutti i dettagli",
   "All episodes & details": "Tutti gli episodi e i dettagli",
   "All genres": "Tutti i generi",
   "All languages": "Tutte le lingue",
   "All movies": "Tutti i film",
-  "All of them start on. Take off the ones you do not pay for.":
-    "All'inizio sono tutti attivi. Disattiva quelli per cui non hai un abbonamento.",
   "All packs": "Tutti i pacchetti",
   "All releases on GitHub": "Tutte le versioni su GitHub",
   "All reviews": "Tutte le recensioni",
-  "All selected": "Tutto selezionato",
   "All set. Everything below came over from your phone.":
     "Fatto. Tutto ciò che vedi qui sotto è stato importato dal telefono.",
   "All shows": "Tutte le serie",
@@ -691,16 +615,13 @@ const catalog01: Record<string, string> = {
   "All video": "Tutti i video",
   "All years": "Tutti gli anni",
   "All {n} channels loaded": "Caricati tutti i {n} canali",
-  "All {n} channels loaded#few": "Caricati tutti i {n} canali#few",
-  "All {n} channels loaded#one": "Caricato {n} canale#one",
+  "All {n} channels loaded#few": "Caricati tutti i {n} canali",
+  "All {n} channels loaded#one": "Caricato {n} canale",
   "All {total} channels loaded": "Caricati tutti i {total} canali",
-  "All {total} channels loaded#few": "Caricati tutti i {total} canali#few",
-  "All {total} channels loaded#one": "Caricato {total} canale#one",
+  "All {total} channels loaded#few": "Caricati tutti i {total} canali",
+  "All {total} channels loaded#one": "Caricato {total} canale",
   "All-Time Great Series": "Le migliori serie di sempre",
   "All-Time Greats": "I migliori di sempre",
-  "All-time bests": "Il meglio di sempre",
-  "All-time body of work, not who is trending. Trending and Top on TMDB are the live tabs.":
-    "Conta l'intera carriera, non chi è di tendenza. Di tendenza e Top su TMDB sono le schede aggiornate in tempo reale.",
   "AllDebrid API key": "Chiave API AllDebrid",
   "Allow rating movies, shows, and anime directly using the star picker.":
     "Consenti di valutare film, serie e anime direttamente con il selettore a stelle.",
@@ -711,8 +632,6 @@ const catalog01: Record<string, string> = {
     "Hai già un account TMDB? Accedi e salta i passaggi successivi. Altrimenti premi Registrati e inserisci nome utente, password ed email.",
   "Already on the closest match for this release":
     "Sei già sulla corrispondenza più vicina per questa versione",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Also known as": "Conosciuto anche come",
   "Also won": "Ha vinto anche",
   Alternate: "Alternativo",
@@ -737,18 +656,13 @@ const catalog01: Record<string, string> = {
   "An XMLTV address to add listings to channels you already have":
     "Un indirizzo XMLTV per aggiungere la guida ai canali che hai già",
   "An actor you keep watching": "Un attore che continui a guardare",
-  "An agreement between landlord and tenant": "Un contratto tra locatore e conduttore",
   "An award pack is a single JSON file plus the images it points to. Host both anywhere public (your own server, a GitHub repo, etc.) and share the JSON URL. Harbor only stores the URLs you install, never the images.":
     "Un pacchetto di premi è composto da un singolo file JSON e dalle immagini a cui rimanda. Ospita entrambi in uno spazio accessibile pubblicamente, come un server personale o un repository GitHub, e condividi l'URL del JSON. Harbor memorizza solo gli URL che installi, mai le immagini.",
   "An empty selector before": "Un selettore vuoto prima",
   "An error occurred": "Si è verificato un errore",
-  "An unexpected error occurred": "Si è verificato un errore imprevisto",
   "Anchor Selection": "Selezione dell'ancora",
   "Ancient Civilizations": "Civiltà antiche",
-  "And for the naughty ones: browsing or rating an adult addon never shows on Discord.":
-    "E per i più birichini: sfogliare o valutare un Add-on per adulti non viene mai mostrato su Discord.",
   AniList: "AniList",
-  "AniList Comments": "Commenti AniList",
   "AniList Favorites": "Preferiti di AniList",
   "AniList connection": "Collegamento ad AniList",
   "AniList forum threads on anime detail pages.":
@@ -761,7 +675,6 @@ const catalog01: Record<string, string> = {
   "Animated Worlds": "Mondi animati",
   "Animated backdrop": "Sfondo animato",
   "Animated, For Grown-Ups": "Animazione per adulti",
-  Animation: "Animazione",
   "Animation Kobe": "Animation Kobe",
   "Animation Kobe (detail logo)": "Animation Kobe (logo nei dettagli)",
   "Animation Night": "Notte dell'animazione",
@@ -769,7 +682,6 @@ const catalog01: Record<string, string> = {
   "Animation's finest": "Il meglio dell'animazione",
   Anime: "Anime",
   "Anime Adaptation": "Adattamento anime",
-  "Anime Expo": "Anime Expo",
   "Anime Title Language": "Lingua dei titoli anime",
   "Anime award": "Premio anime",
   "Anime award bodies": "Enti che assegnano premi agli anime",
@@ -788,8 +700,6 @@ const catalog01: Record<string, string> = {
   "Anime of the Year": "Anime dell'anno",
   "Anime of the year": "Anime dell'anno",
   "Anime only": "Solo anime",
-  "Anime sources are usually richer through Torrentio's anime config or AIOStreams. Make sure one is installed in Stremio.":
-    "Le fonti anime sono in genere più complete con la configurazione anime di Torrentio o con AIOStreams. Assicurati che uno dei due sia installato in Stremio.",
   "Anime tab": "Scheda Anime",
   "Anime titles": "Titoli anime",
   "Anime tweaks": "Ottimizzazioni per gli anime",
@@ -828,19 +738,16 @@ const catalog01: Record<string, string> = {
     "La ricerca include anche tutti gli Add-on per i sottotitoli di Stremio che hai installato.",
   "Any badges.json link works: a raw gist, Pastebin, or repo file. Broken JSON gets auto-repaired.":
     "Funziona qualsiasi link a badges.json: un raw gist, Pastebin o un file in un repository. Il JSON non valido viene corretto automaticamente.",
-  "Any country": "Qualsiasi paese",
   "Any genre": "Qualsiasi genere",
   "Any language": "Qualsiasi lingua",
   "Any model id from console.groq.com/docs/models works here.":
     "Qui funziona qualsiasi ID modello indicato su console.groq.com/docs/models.",
-  "Any model id from openrouter.ai/models works here, including :free variants.":
-    "Qui funziona qualsiasi ID modello indicato su openrouter.ai/models, incluse le varianti :free.",
   "Any new anime": "Qualsiasi nuovo anime",
   "Any new movie": "Qualsiasi nuovo film",
   "Any new series": "Qualsiasi nuova serie",
   "Any of your {n} tracked people": "Una qualsiasi delle {n} persone che segui",
-  "Any of your {n} tracked people#few": "Una qualsiasi delle {n} persone che segui#few",
-  "Any of your {n} tracked people#one": "Una qualsiasi delle {n} persone che segui#one",
+  "Any of your {n} tracked people#few": "Una qualsiasi delle {n} persone che segui",
+  "Any of your {n} tracked people#one": "Una qualsiasi delle {n} persone che segui",
   "Any quality": "Qualsiasi qualità",
   "Any rating": "Qualsiasi valutazione",
   "Any size works, we optimize it": "Va bene qualsiasi dimensione, la ottimizziamo noi",
@@ -871,16 +778,12 @@ const catalog01: Record<string, string> = {
     "Si applica sia alle tracce audio sia a quelle dei sottotitoli. Puoi comunque selezionare manualmente nel player una traccia ignorata.",
   Apply: "Applica",
   "Apply SVP to": "Applica SVP a",
-  "Apply and reload": "Applica e ricarica",
   "Apply custom subtitle FPS": "Applica FPS personalizzati ai sottotitoli",
   "Apply custom theme": "Applica tema personalizzato",
   "Apply it, then nudge if it's off.":
     "Applicalo, poi regolalo leggermente se non è sincronizzato.",
-  "Apply now": "Applica ora",
   "Apply {language}": "Applica {language}",
-  "Approve the will in court": "Far convalidare il testamento dal tribunale",
   Apps: "App",
-  Arabic: "Arabo",
   "Archive Portraits": "Ritratti d'archivio",
   Arcs: "Archi narrativi",
   "Around {min} min": "Circa {min} min",
@@ -912,9 +815,7 @@ const catalog01: Record<string, string> = {
   "Asking AI…": "Richiesta all'IA…",
   "Asking that Harbor to show a code": "Richiesta a quell'Harbor di mostrare un codice",
   "Asks first: carry on, or start over.": "Prima chiede se continuare o ricominciare.",
-  Aspect: "Formato",
   "Aspect ratio": "Proporzioni",
-  Assists: "Assist",
   "At Bats": "Turni alla battuta",
   "At least 6 characters.": "Almeno 6 caratteri.",
   "At least 8 characters": "Almeno 8 caratteri",
@@ -946,7 +847,6 @@ const catalog01: Record<string, string> = {
   Authorized: "Autorizzato",
   "Authorized on this device": "Autorizzato su questo dispositivo",
   "Authorized {when}": "Autorizzato {when}",
-  Auto: "Automatico",
   "Auto (match video)": "Auto (adatta al video)",
   "Auto (recommended)": "Auto (consigliato)",
   "Auto follows your connection speed.":
@@ -990,8 +890,6 @@ const catalog01: Record<string, string> = {
     "Registra automaticamente ciò che stai riproducendo e salva in tempo reale i progressi di visione.",
   Automations: "Automazioni",
   "Autoplay profile songs": "Riproduci automaticamente i brani del profilo",
-  "Autoplay trailer on detail pages":
-    "Riproduci automaticamente il trailer nelle pagine dei dettagli",
   Availability: "Disponibilità",
   Available: "Disponibile",
   "Available sources": "Fonti disponibili",
@@ -1001,7 +899,6 @@ const catalog01: Record<string, string> = {
   "Average /5": "Media /5",
   "Average Letterboxd rating out of 5.": "Valutazione media di Letterboxd su 5.",
   "Average time": "Tempo medio",
-  "Avg ★ {rating}": "Media ★ {rating}",
   Award: "Premio",
   "Award Icons": "Icone dei premi",
   "Award Nominee": "Candidato a un premio",
@@ -1012,14 +909,12 @@ const catalog01: Record<string, string> = {
   "Award pack": "Pacchetto premi",
   "Award tab on cards": "Scheda Premi sulle card",
   "Award tab position": "Posizione della scheda Premi",
-  "Award winner": "Vincitore di un premio",
   "Awarded by science-fiction and fantasy writers": "Assegnato da autori di fantascienza e fantasy",
   Awards: "Premi",
   "Awards & Recognition": "Premi e riconoscimenti",
   "Awards Contenders": "In corsa per i premi",
   "Awards are not a fixed list. Add a custom award type, name it anything, and give it its own art. It shows up alongside the built-in trophies.":
     "I premi non sono un elenco fisso. Aggiungi un tipo di premio personalizzato, dagli il nome che vuoi e un'immagine dedicata. Apparirà accanto ai trofei inclusi.",
-  "Awards data unavailable": "Dati sui premi non disponibili",
   Away: "Assente",
   "Awkward Hero": "Eroe impacciato",
   "B / Circle": "B / Cerchio",
@@ -1029,8 +924,6 @@ const catalog01: Record<string, string> = {
     "BBCode supportato: [b] [url] [img] [youtube] [video] [quote]",
   "BG Art": "Grafica di sfondo",
   BIFA: "BIFA",
-  BL: "BL",
-  Back: "Indietro",
   "Back 10s": "Indietro di 10 s",
   "Back 30 seconds": "Indietro di 30 secondi",
   "Back on TMDB, click your avatar in the top right and choose Settings from the menu.":
@@ -1053,13 +946,12 @@ const catalog01: Record<string, string> = {
   "Back to results": "Torna ai risultati",
   "Back to sign in": "Torna all'accesso",
   "Back to the window?": "Tornare alla finestra?",
-  "Back to threads": "Torna alle discussioni",
   "Back to top": "Torna all'inizio",
   "Back to what's playing": "Torna a ciò che è in riproduzione",
   "Back up current order": "Salva una copia dell'ordine attuale",
   "Back {n} seconds": "Indietro di {n} secondi",
-  "Back {n} seconds#few": "Indietro di {n} secondi#few",
-  "Back {n} seconds#one": "Indietro di {n} secondo#one",
+  "Back {n} seconds#few": "Indietro di {n} secondi",
+  "Back {n} seconds#one": "Indietro di {n} secondo",
   "Back {n}s": "Indietro di {n} s",
   Backdrop: "Sfondo",
   "Backdrop detail": "Dettagli dello sfondo",
@@ -1068,7 +960,6 @@ const catalog01: Record<string, string> = {
   Backdrops: "Sfondi",
   "Backed up. The current account order is saved in the Backups panel.":
     "Backup eseguito. L'ordine attuale dell'account è stato salvato nel pannello Backup.",
-  Background: "Sfondo",
   "Background color": "Colore di sfondo",
   "Background color must be a hex or rgb/hsl value.":
     "Il colore di sfondo deve essere un valore esadecimale o rgb/hsl.",
@@ -1104,10 +995,8 @@ const catalog01: Record<string, string> = {
   "Bar style": "Stile della barra",
   "Basic authentication": "Autenticazione di base",
   "Bass boost": "Potenziamento dei bassi",
-  "Be My Valentine": "Sii il mio Valentino",
   "Be the first to share a look. Publish a theme and it shows up here for everyone.":
     "Condividi per primo un nuovo look. Pubblica un tema e apparirà qui per tutti.",
-  "Be the first to start a discussion.": "Avvia per primo una discussione.",
   "Beautiful Monsters": "Mostri meravigliosi",
   "Because you watched": "Perché hai guardato",
   Before: "Prima",
@@ -1116,7 +1005,6 @@ const catalog01: Record<string, string> = {
   Behavior: "Comportamento",
   Behaviour: "Comportamento",
   "Behind the sound": "Dietro il suono",
-  "Beloved by readers and critics": "Amati da lettori e critica",
   "Beloved, slightly forgotten": "Amati, un po' dimenticati",
   "Below ratings": "Sotto le valutazioni",
   Berlinale: "Berlinale",
@@ -1141,9 +1029,7 @@ const catalog01: Record<string, string> = {
   "Best Fantasy": "Miglior fantasy",
   "Best Fight": "Miglior combattimento",
   "Best Girl": "Miglior personaggio femminile",
-  "Best Isekai": "Miglior isekai",
   "Best Main Character": "Miglior personaggio principale",
-  "Best Manga honorees": "Opere premiate come miglior manga",
   "Best Match for {title}": "Migliore corrispondenza per {title}",
   "Best New Series": "Miglior nuova serie",
   "Best Opening": "Miglior sigla iniziale",
@@ -1170,18 +1056,13 @@ const catalog01: Record<string, string> = {
   "Between meetings": "Tra una riunione e l'altra",
   "Beyond Hollywood": "Oltre Hollywood",
   "Beyond the kids' shelf": "Oltre lo scaffale dei bambini",
-  "Big Picture": "Big Picture",
   "Big Picture closes. Harbor keeps running behind it.":
     "Big Picture si chiude. Harbor continua a funzionare in background.",
   "Big Swings": "Grandi azzardi",
   "Bigger buffer for slow connections": "Buffer più ampio per connessioni lente",
   "Bingeing on the TV": "Maratone in TV",
-  "Birthplace, not nationality": "Luogo di nascita, non nazionalità",
   Black: "Nero",
   "Black bar": "Banda nera",
-  "Blended across TMDB, Trakt, Simkl and Cinemeta.":
-    "Dati combinati da TMDB, Trakt, Simkl e Cinemeta.",
-  "Blended from": "Dati combinati da",
   "Block ads & trackers": "Blocca annunci e tracker",
   "Block mouse and keyboard input until you unlock the player.":
     "Blocca l'input di mouse e tastiera finché non sblocchi il lettore.",

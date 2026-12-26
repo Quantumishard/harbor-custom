@@ -1,6 +1,6 @@
 [package]
 name = "harbor"
-version = "1.0.4"
+version = "1.1.0"
 description = "A Stremio client built for adventure"
 edition = "2021"
 
@@ -9,9 +9,11 @@ name = "harbor_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2", features = [] }
 
 [features]
+phone = ["dep:jni", "dep:async-trait", "whisper-engine"]
 default = ["games", "plugins", "music", "music-legacy-metadata", "music-legacy-spotify-player"]
 # Native feature boundaries. Default builds keep existing functionality.
 games = [
@@ -40,10 +42,13 @@ music-sidecar = ["music"]
 music-legacy-spotify-player = ["music", "dep:librespot-playback"]
 context-review = []
 silero-vad = ["dep:ort", "dep:ndarray"]
-asr-whisper = ["dep:whisper-rs", "silero-vad"]
+asr-whisper = ["whisper-engine", "silero-vad"]
+whisper-engine = ["dep:whisper-rs"]
 chromaprint = []
 
 [dependencies]
+# Shared HTTP thumbnail cache uses SQLite on desktop and mobile.
+rusqlite = { version = "0.32.0", features = ["bundled"] }
 anyhow = "1"
 tauri = { version = "2.12.0", features = ["protocol-asset", "tray-icon", "image-png", "image-ico"] }
 tauri-plugin-opener = "2"
@@ -71,22 +76,8 @@ reqwest = { version = "0.12", default-features = false, features = [
 ] }
 flate2 = "1"
 tar = "0.4"
-plist = { version = "1.9", optional = true }
 zip = { version = "4", default-features = false, features = ["deflate-flate2", "aes-crypto"] }
 zeroize = "1"
-sevenz-rust2 = { optional = true, version = "=0.20.2", default-features = false, features = [
-  "aes256",
-  "bzip2",
-  "ppmd",
-  "deflate",
-] }
-unrar_sys = { optional = true, path = "vendor/unrar_sys" }
-hadris-iso = { optional = true, version = "=2.5.0", default-features = false, features = [
-  "std",
-  "sync",
-  "joliet",
-] }
-harbor-udfread = { optional = true, path = "vendor/harbor-udfread" }
 regex = "1"
 encoding_rs = "0.8"
 quick-xml = { version = "=0.38.4", features = ["serialize"] }
@@ -99,7 +90,12 @@ tokio-tungstenite = { version = "0.28", default-features = false, features = [
 ] }
 gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 libc = "0.2"
+# Same version and features as the vendored librespot-core, so the tree keeps one sysinfo.
+sysinfo = { version = "0.36", default-features = false, features = ["system"] }
 socket2 = "0.5"
+if-addrs = "0.13"
+async-trait = { version = "0.1", optional = true }
+md5 = "0.7"
 base64 = "0.22"
 sha2 = "0.10"
 sha1 = "0.10"
@@ -108,6 +104,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 hound = "3.5"
 edge-tts-rust = "0.1.7"
 discord-rich-presence = "1.1"
+discord_social_rpc = { path = "vendor/discord_social_rpc", version = "=0.2.4" }
 rust_cast = { path = "vendor/rust_cast", version = "0.20" }
 mdns-sd = "0.13"
 rustls = { version = "0.23", default-features = false, features = [
@@ -121,8 +118,8 @@ harbor-install-recovery = { path = "../harbor-install-recovery" }
 librqbit = { version = "=8.1.1", default-features = false, features = ["rust-tls"] }
 url = "2"
 realfft = "3"
-ort = { version = "=2.0.0-rc.10", optional = true }
-ndarray = { version = "0.16", optional = true }
+ort = { version = "=2.0.0-rc.15", optional = true }
+ndarray = { version = "0.17", optional = true }
 whisper-rs = { version = "0.14", optional = true }
 
 # Desktop-only crates. Cargo resolves `[target.'cfg(...)']` from the target spec
@@ -136,6 +133,21 @@ whisper-rs = { version = "0.14", optional = true }
 #   root: on Android they compile to an empty crate and every path into them is
 #   unresolved. updater and process declare Android support level "none".
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Games is desktop-only even when Cargo default features are active.
+plist = { version = "1.9", optional = true }
+sevenz-rust2 = { optional = true, version = "=0.20.2", default-features = false, features = [
+  "aes256",
+  "bzip2",
+  "ppmd",
+  "deflate",
+] }
+unrar_sys = { optional = true, path = "vendor/unrar_sys" }
+hadris-iso = { optional = true, version = "=2.5.0", default-features = false, features = [
+  "std",
+  "sync",
+  "joliet",
+] }
+harbor-udfread = { optional = true, path = "vendor/harbor-udfread" }
 leveldb-sys = { optional = true, path = "vendor/leveldb-sys", features = ["snappy"] }
 trash = { version = "=5.2.9", optional = true }
 libmpv2 = "4"
@@ -150,10 +162,7 @@ notify-rust = "4"
 # means a cross-compiled OpenSSL on Android. Keep `default-features = false` on
 # both halves or Cargo turns reqwest's defaults back on for every target.
 reqwest = { version = "0.12", default-features = false, features = ["native-tls", "rustls-tls"] }
-rusqlite = { version = "0.32.0", features = ["bundled"] }
 zstd = "0.13"
-async-trait = { version = "0.1", optional = true }
-md5 = "0.7"
 sha2 = "0.10"
 futures = "0.3"
 lofty = { version = "0.22", optional = true }
@@ -165,6 +174,7 @@ librespot-playback = { version = "0.8", optional = true }
 librespot-oauth = { version = "0.8", optional = true }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+jni = { version = "0.21", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 
 [target.'cfg(windows)'.dependencies]
@@ -195,6 +205,7 @@ windows = { version = "0.62", features = [
   "Win32_System_SystemInformation",
   "Win32_System_LibraryLoader",
   "Win32_System_WinRT",
+  "UI_Notifications",
   "Win32_System_WinRT_Direct3D11",
   "Win32_System_WinRT_Graphics_Capture",
   "Win32_Graphics_Direct3D",
@@ -216,8 +227,11 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 libpulse-binding = "2.30"
 
 
-[dev-dependencies]
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dev-dependencies]
 sevenz-rust2 = { version = "=0.20.2", default-features = false, features = ["compress"] }
+
+[dev-dependencies]
+ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 crc32fast = "1"
 tauri = { version = "2.12.0", features = ["test"] }
 

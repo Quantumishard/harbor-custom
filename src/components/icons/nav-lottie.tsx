@@ -1,4 +1,5 @@
-import lottie, { type AnimationItem } from "lottie-web";
+import type { AnimationItem } from "lottie-web";
+import { useLottie } from "@/lib/use-lottie";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useSettings } from "@/lib/settings";
@@ -20,9 +21,11 @@ export function NavLottie({
   const reduce = useReducedMotion() || !settings.navIconAnimations;
   const [ready, setReady] = useState(false);
   const play = !reduce && !!hovered;
+  // Warm the player with the navigation bar, before the first hover.
+  const lottie = useLottie(!reduce);
 
   useEffect(() => {
-    if (!play || reduce || anim.current) return;
+    if (!play || reduce || anim.current || !lottie) return;
     const el = host.current;
     if (!el) return;
     const a = lottie.loadAnimation({
@@ -42,7 +45,7 @@ export function NavLottie({
       if (anim.current === a) setReady(true);
     });
     if (a.isLoaded) setReady(true);
-  }, [play, reduce, data, loop]);
+  }, [play, reduce, data, loop, lottie]);
 
   useEffect(() => {
     const a = anim.current;

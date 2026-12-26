@@ -17,7 +17,7 @@ test("the session applies that position instead of discarding it", () => {
     /primeMusicVideoHostPosition\(musicVideoStreamKey\(track\), controls\.position\)/,
   );
   const at = session.indexOf("primeMusicVideoHostPosition(musicVideoStreamKey");
-  const activate = session.indexOf("await activateMusicVideo");
+  const activate = session.indexOf("activation = activateMusicVideo");
   assert.ok(
     activate > 0 && at > activate,
     "the position must be applied after activation returns it",

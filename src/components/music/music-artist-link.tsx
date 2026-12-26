@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { marqueeDurationMs } from "@/components/player/subtitle-menu/marquee-motion";
 import type { MusicTrack } from "@/lib/music/types";
@@ -17,6 +18,7 @@ export function MusicArtistLink({
   className?: string;
   onArtist?: (name: string) => void;
 }) {
+  const t = useT();
   const { goToArtist } = useMusicNavigate();
   const artists = useArtistCredits(name, track?.title ?? "");
   const viewport = useRef<HTMLSpanElement>(null);
@@ -69,7 +71,9 @@ export function MusicArtistLink({
       >
         {artists.map((artist, index) => (
           <span key={`${artist.name}:${index}`}>
-            {artist.separator && <span>{artist.separator.includes(",") ? ", " : " feat. "}</span>}
+            {artist.separator && (
+              <span>{artist.separator.includes(",") ? ", " : ` ${t("feat.")} `}</span>
+            )}
             <button
               type="button"
               className="underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-accent"

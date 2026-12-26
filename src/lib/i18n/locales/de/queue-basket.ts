@@ -1,5 +1,4 @@
 const queueBasket: Record<string, string> = {
-  Queue: "Warteschlange",
   "Your queue": "Warteschlange",
   "Watching queue": "Video-Warteschlange",
   "Watching history": "Wiedergabeverlauf",

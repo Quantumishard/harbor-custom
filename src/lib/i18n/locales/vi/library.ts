@@ -3,7 +3,6 @@ const library: Record<string, string> = {
   "Watchlist is what you've saved for later. History is everything you've watched. Local is files on your computer.":
     "Danh sách xem gồm nội dung bạn đã lưu để xem sau. Lịch sử gồm mọi nội dung bạn đã xem. Nội dung cục bộ là các tệp trên máy tính của bạn.",
   "Watchlist only": "Chỉ danh sách xem",
-  "In Watchlist": "Trong danh sách xem",
   "Add to Watchlist": "Thêm vào danh sách xem",
   "Add to favorites": "Thêm vào mục yêu thích",
   "Remove from favorites": "Xóa khỏi mục yêu thích",

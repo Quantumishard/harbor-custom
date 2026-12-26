@@ -216,8 +216,8 @@ parse  ->  trust  ->  score  ->  rank
 | Stage     | What happens                                                                                                                                                                                                                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Parse** | Extracts resolution, HDR flavor (Dolby Vision, HDR10, HDR10+, HLG), video codec, source type, audio codec and channel layout (Atmos, TrueHD, DTS-HD MA, 5.1/7.1), languages, file size, seeders, container, release group, edition tags, season/episode, and an anime aware filename pass for CRC and batch ranges |
-| **Trust** | Filters dead links, placeholders, low quality sources, trailers and extras, undersized files, and title, year, season, or episode mismatches using metadata and source reliability signals |
-| **Score** | Weighs availability, resolution, HDR, audio quality, source reliability, and preferred language matches; penalizes mismatches and implausible sizes. Every signal is recorded so the reason is inspectable |
+| **Trust** | Filters dead links, placeholders, low quality sources, trailers and extras, undersized files, and title, year, season, or episode mismatches using metadata and source reliability signals                                                                                                                         |
+| **Score** | Weighs availability, resolution, HDR, audio quality, source reliability, and preferred language matches; penalizes mismatches and implausible sizes. Every signal is recorded so the reason is inspectable                                                                                                         |
 | **Rank**  | Sorts into quality tiers (4K DV, 4K HDR, 4K, 1080p HDR, 1080p, 720p, SD) and surfaces the best cached pick first, with partial results streamed to the UI as addons respond                                                                                                                                        |
 
 Optional debrid integrations support **Real-Debrid, AllDebrid, Premiumize, Debrid-Link, and TorBox**. Harbor checks availability through your configured services and reads cache metadata supplied by addons. These services are not required to play local files or supported streams. All keys stay on your device. Use connected services only for content you are authorized to access.
@@ -251,7 +251,7 @@ A native libmpv player, with HLS and MPEG-TS engines for live and broadcast sour
 | Capability          | Detail                                                                                                                                                                                                                                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Engines**         | Native libmpv (bundled) or HTML5/WebView2, with an Auto mode; hls.js and mpegts.js for live; embedded or separate window mpv                                                                                                                                                                                                         |
-| **Resilience**      | Auto retry and auto advance that detect black screens, frozen positions, and hard stalls; fallback to the Stremio Server HLS transcoder on a decode error; automatic live IPTV reconnect                                                                                                                                             |
+| **Resilience**      | Auto retry and auto advance that detect black screens, frozen positions, and hard stalls; HLS transcoding fallback after a decode error when server transcoding is enabled and a Stremio-compatible remote streaming server is configured; automatic live IPTV reconnect                                                             |
 | **Picture**         | HDR passthrough, HDR to SDR tonemapping (bt.2446a), Anime4K GLSL upscaling shaders, a stats overlay                                                                                                                                                                                                                                  |
 | **Skip segments**   | Intro, outro, and recap detection from AniSkip, TheIntroDB, and embedded chapter markers                                                                                                                                                                                                                                             |
 | **Subtitles**       | OpenSubtitles v3 and Wyzie plus your subtitle addons, deduped and language ranked; SRT/VTT/ASS/SUB with encoding detection; **dual tracks**; full styling (font, size, color, outline, box, margin, alignment, custom font upload); SDH and forced flags; ASS override; per item delay; and a show/hide toggle in picture in picture |
@@ -347,7 +347,7 @@ Harbor's theme engine changes more than colors. A theme can reshape the entire n
 | **Kitsu / AniZip**  | Anime metadata, cross database ID mapping, and per episode detail                                                                                                                                                                 |
 | **Trakt**           | OAuth device sign in, automatic scrobbling, watchlist and history, personalized movie and series recommendations, an Up Next calendar rail, and your avatar in the sidebar                                                        |
 | **Stremio**         | Account sign in, Continue Watching sync, installed-addon collection sync, and catalog, meta, stream, and subtitle resources from every installed addon                                                                            |
-| **Debrid**          | Optional Real-Debrid, AllDebrid, Premiumize, Debrid-Link, and TorBox integrations for availability checks and playback through your configured account |
+| **Debrid**          | Optional Real-Debrid, AllDebrid, Premiumize, Debrid-Link, and TorBox integrations for availability checks and playback through your configured account                                                                            |
 
 Awards laurels surface across detail pages, covering Oscar, Emmy, BAFTA, Golden Globe, SAG, Cannes, Berlin, Critics Choice, and Annie/Kobe honors.
 
@@ -393,11 +393,32 @@ Awards laurels surface across detail pages, covering Oscar, Emmy, BAFTA, Golden 
 
 Harbor is built to keep your data on your machine.
 
-- **No telemetry.** Harbor collects no analytics and sends nothing home.
-- **Your keys stay local.** TMDB, RPDB, OMDB, Trakt, and debrid credentials live on your device.
-- **No central server.** Watch party relays deploy to your own Cloudflare account, and casting runs on your own network. Nothing is routed through a Harbor operated backend.
+- **No telemetry.** Harbor collects no analytics, usage tracking or crash telemetry.
+- **Video processing and device settings.** If enabled, a [paired processor](docs/webos.md#video-processing) receives the source URL, including any access token in it, and the playback options for that stream. Subtitle sync sends cue times. Burning in subtitles sends the selected ASS text. The processor contacts the provider directly and may download Harbor shader packs. The separate settings permission lets paired devices read and change supported preferences. Device commands use encryption after pairing. Initial pairing and the returned video stream use the local network without TLS. Use only devices and networks you trust.
+- **Remote pairing.** A paired remote can control playback and receive activity and metadata settings, including TMDB, RPDB and TVDB keys. Pair only on a trusted network. The local connection is unencrypted. Treat the pairing link and QR code as private.
+- **Discord Rich Presence.** Opening a Harbor title or episode link on the card requests that page from harborcommunity.site. The address includes the title type and IMDb ID, plus the season and episode numbers for an episode. It contains no account or profile information.
+- **Linked Discord account.** Linking is optional and done once per Harbor account. Harbor's server then keeps Discord's permission for the card, encrypted, together with the name of the Discord account, and gives your signed-in devices short-lived access. The card is on by default on those devices, and each one can switch it off. Harbor sends the activity you allow from the device straight to Discord, not to Harbor's server. A computer uses the Discord app instead while it is open. Unlinking deletes the permission from Harbor's server; you can also revoke it in Discord under Authorized Apps.
+- **Discord on Android without a Harbor account.** The phone can keep its own link. Its refresh token is encrypted using Android Keystore and excluded from backups, and unlinking removes it from the phone.
+- **Watch parties and casting stay yours.** Watch party relays deploy to your own Cloudflare account, and casting runs on your own network.
 - **A built in privacy blocker** at the WebView level, with a live counter.
+- **Live radio.** Radio Browser receives station searches and filters, and stations serve their artwork and streams directly.
+- **Translations.** Translating a review or lyrics, or turning on **Translate missing text**, sends that text to your AI Search provider, or to Google Translate when no key is set.
 - **You choose your sources.** What metadata and streams Harbor sees is entirely determined by the addons and services you configure.
+
+Some features do use Harbor's community backend at `harborcommunity.site`:
+
+- **TV setup by phone.** Scan the QR or enter the private 16-character code at [harborcommunity.site/themes/api/tv](https://harborcommunity.site/themes/api/tv). The phone and TV encrypt setup messages end to end. The mailbox receives a derived room ID and encrypted messages, never the code or encryption keys. The code lasts 10 minutes. Leaving setup asks the server to delete the room, which expires after 11 minutes even if the TV disconnects. Sign-in and key checks still go to Harbor, Stremio and TMDB respectively. Phone setup does not enable remote control.
+- **Harbor account (optional).** Signing in stores your profile, social features (friends, ratings, reviews, messages) and profile sync on the backend. The app uploads recent activity, watch counts and live watching status only while **Share watch activity** is on and your profile is not private. The Simkl profile card publishes its own watch counts and last-watched hour under its own switch; the Letterboxd card is built on your device and not uploaded.
+- **Account sync** is part of the Harbor account and on by default while you are signed in. It stores profiles, who watched what, lists, collections, pinned catalogs, manga progress, bookmarks and favorites, and settings, with separate settings for computers, phones and TVs. Your API keys for artwork, ratings, subtitles, sports and similar lookups (such as TMDB) are included, stored in a form the server can read; turn off **Sync API keys** to remove them from the account. Account sync excludes passwords, profile PINs, the Trakt client secret, the Cloudflare token, other sign-ins, server addresses, folders, hardware settings, and custom theme scripts, CSS and HTML. Stremio syncs your add-on collection through your Stremio account. Harbor loads it when you sign in to Stremio or restore that sign-in. Local-only installs stay on the device. For automatic pairing Harbor stores each device's name, platform, public key, last check-in and which devices you unpaired or forgot, but no pairing key or network address. Turn sync off per device under **Settings > Account > Sync**, and automatic pairing there or under **My Devices**.
+- **Sync sign-ins** is on by default. Your Harbor account shares Stremio, Trakt, AniList, MyAnimeList and Simkl sessions with your devices. Stremio verifies the session key. Signing out of a service on one device leaves the others signed in.
+- **Sync paid API keys** is off by default. If enabled, debrid, AI, music recognition and related keys and the TVDB subscriber PIN can be used by anyone signed in to a profile on this Harbor account. Their use can cost money.
+- Harbor's server stores these sessions and paid keys encrypted and can decrypt them to deliver them to your devices. Turning either switch off deletes that data from the account and leaves it on your devices. Profiles with a separate Harbor account are excluded from sign-in and key sharing. They are never part of the ordinary sync documents.
+- **Update checks and curated feeds** (rankings, award lists, hero art, logos) are fetched from it, and some metadata lookups (IGDB, TVDB, IMDb ratings, Simkl ratings) are proxied through it so no API keys ship in the app.
+- **Trakt, MyAnimeList and AniList sign in** exchange the OAuth code through a small proxy that holds the app secret; your tokens pass through it.
+- **Subtitle autosync** looks up timing corrections by the subtitle timing and the OpenSubtitles file hash (which identifies the release) and shares them with the video duration added; no account is involved. Turn it off with the autosync community opt out.
+- **Bug, crash and ad-segment reports** are sent only when you submit them. Crash reports carry the app and OS version plus scrubbed error text. The bug form also sends your language, OS version, WebView engine (with its major version on Windows), region and player engine, whether TMDB, RPDB, Trakt and Stremio are set up, how many debrid services, addons and IPTV playlists you have, the mpv check result and your last 20 scrubbed error messages, plus anything you type or attach.
+- **Support bundles** are uploaded only when Harbor staff request one and you accept: a scrubbed zip of runtime diagnostics and logs.
+- Once the matching backend update is deployed, turning off **Share watch activity** or making your profile private also clears stored activity and counts, reporter IP hashes change daily and old reports are deleted.
 
 <p align="right"><a href="#readme-top">&#9650; back to top</a></p>
 
@@ -405,11 +426,11 @@ Harbor is built to keep your data on your machine.
 
 Download the latest build for macOS or Windows from the [Releases page](https://github.com/HarborCommunity/Harbor/releases), use the [unofficial Linux packages](https://github.com/Thunderhawkk/harbor-linux), or open Harbor in your browser.
 
-| Platform    | Format                                                                                                   |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| **macOS**   | `.dmg` (macOS 15.0 or newer, Apple silicon)                                                              |
-| **Windows** | Harbor Shipyard installer (current user install), or `winget install HarborStremio.Harbor`               |
-| **Web**     | Open in any modern browser, nothing to install                                                           |
+| Platform    | Format                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| **macOS**   | `.dmg` (macOS 15.0 or newer, Apple silicon)                                                     |
+| **Windows** | Harbor Shipyard installer (current user install), or `winget install HarborStremio.Harbor`      |
+| **Web**     | Open in any modern browser, nothing to install                                                  |
 | **Linux**   | [Unofficial `.deb`, `.rpm`, and Flatpak packages](https://github.com/Thunderhawkk/harbor-linux) |
 
 > [!NOTE]
@@ -424,7 +445,7 @@ Download the latest build for macOS or Windows from the [Releases page](https://
 
 ## Configuration
 
-All keys and preferences live in **Settings** and persist locally. Nothing is sent to a Harbor server.
+All keys and preferences live in **Settings** and persist locally. See [Privacy](#privacy) for which keys and sign-ins your Harbor account can share.
 
 | Setting                | Default      | What it does                                                                                |
 | ---------------------- | ------------ | ------------------------------------------------------------------------------------------- |
@@ -443,6 +464,8 @@ All keys and preferences live in **Settings** and persist locally. Nothing is se
 
 ## Build from source
 
+To rebuild the HTTPS phone setup page, run `node scripts/tv-setup-page.mjs` from this checkout with dependencies installed and the server checkout at `../title-site`. It builds offline and writes the page and hashed assets to `../title-site/services/harbor-themes/src/ecosystem/tv-page/`. Deploy them with the service.
+
 Harbor is a Tauri 2 app: a React + TypeScript frontend and a Rust shell, with the stream engine living in the `harbor-core` Rust crate.
 
 **Prerequisites**
@@ -453,7 +476,7 @@ Harbor is a Tauri 2 app: a React + TypeScript frontend and a Rust shell, with th
 - [`wasm-pack`](https://rustwasm.github.io/wasm-pack/) (only needed to rebuild the WASM stream core)
 
 > [!IMPORTANT]
-> Before your first build, run `pnpm run setup`. It fetches the native sidecars (libmpv, mpv, yt-dlp, ffmpeg, ffprobe) and bundled fonts into `src-tauri/`. These are platform specific and not committed, so a fresh clone will not build without this step. On Linux, extracting the ffmpeg static build needs `tar` and `xz`; on Windows, extracting mpv needs [7-Zip](https://www.7-zip.org/) (`7z` on `PATH`).
+> Before your first build, run `pnpm run setup`. It fetches the native sidecars (libmpv, mpv, yt-dlp, ffmpeg, ffprobe) and bundled fonts into `src-tauri/`. These are platform specific and not committed, so a fresh clone will not build without this step. On Linux, extracting the FFmpeg static build needs `tar` and `xz`. On Windows, setup verifies the pinned mpv, libmpv, FFmpeg and ffprobe builds and replaces stale copies. It uses Windows `tar.exe` for extraction and falls back to [7-Zip](https://www.7-zip.org/) (`7z` on `PATH`) on older systems. The VC++ runtime DLLs come from the Visual Studio C++ build tools (`VC\Redist\MSVC`).
 
 <details>
 <summary><b>Run in development</b></summary>
@@ -517,7 +540,8 @@ flowchart TD
   subgraph Shell["Tauri 2 Rust shell"]
     Player["libmpv player"]
     Cast["Cast server (DLNA / Chromecast / AirPlay / Roku)"]
-    Sidecars["Sidecars: stremio-server, yt-dlp"]
+    Engine["Native Rust torrent engine (librqbit)"]
+    Sidecars["Sidecars: yt-dlp, ffmpeg, ffprobe"]
   end
 
   subgraph Net["Open ecosystem and services"]
@@ -550,7 +574,8 @@ flowchart TD
 - **Stream core:** `harbor-core`, a pure Rust crate compiled to WASM and rlib
 - **Player:** native libmpv, with hls.js and mpegts.js for live
 - **Casting:** a bundled Rust cast server plus a web cast receiver
-- **Sidecars:** `stremio-server`, `yt-dlp`
+- **Torrent engine:** native Rust, using `librqbit`
+- **Sidecars:** `yt-dlp`, `ffmpeg`, `ffprobe`
 
 **Repo layout**
 

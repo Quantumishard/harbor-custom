@@ -15,6 +15,7 @@ const MAX_RUNTIME_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PANIC_BYTES: usize = 256 * 1024;
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CollectInput {
     pub request_id: String,
@@ -23,9 +24,11 @@ pub struct CollectInput {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CollectResult {
     pub temp_path: String,
+    #[cfg_attr(test, ts(type = "number"))]
     pub bytes: u64,
 }
 
@@ -229,9 +232,9 @@ mod tests {
 
     #[test]
     fn redacts_generic_long_token() {
-        let secret = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0";
+        let secret = "aB3dE5gH7jK9".repeat(4);
         let out = diagnostics_scrub(&format!("debrid host token {secret} in url"));
-        assert!(!out.contains(secret));
+        assert!(!out.contains(secret.as_str()));
         assert!(out.contains("[REDACTED]"));
     }
 
@@ -239,5 +242,18 @@ mod tests {
     fn keeps_ordinary_prose() {
         let out = diagnostics_scrub("player started ok at position 42 seconds");
         assert_eq!(out, "player started ok at position 42 seconds");
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{CollectInput, CollectResult};
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [CollectInput::decl(&cfg), CollectResult::decl(&cfg)];
+        crate::ipc_bindings::check("diagnostics-ipc.ts", "src/diagnostics.rs", &decls);
     }
 }

@@ -38,7 +38,7 @@ jobs:
             runner: macos-15
             target: aarch64-apple-darwin
           - name: Linux
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -47,6 +47,8 @@ jobs:
       - name: Install Linux build dependencies
         if: matrix.platform.name == 'Linux'
         run: |
+          # Azure's Ubuntu mirror sometimes stops resolving and stalls apt for hours, so use the main archive.
+          sudo sed -i -E 's#azure\.(archive|ports)\.ubuntu\.com#\1.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y \
             libasound2-dev \
@@ -63,7 +65,11 @@ jobs:
 
       - name: Install macOS build dependencies
         if: matrix.platform.name == 'macOS'
-        run: brew install mpv pkg-config
+        shell: bash
+        run: |
+          PREFIX="$RUNNER_TEMP/harbor-mpv-upstream"
+          bash scripts/macos-build-libmpv.sh "$PREFIX"
+          echo "PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Prepare bundled macOS libraries
         if: matrix.platform.name == 'macOS'

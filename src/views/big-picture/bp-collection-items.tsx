@@ -5,8 +5,9 @@ import { SFX } from "@/lib/sfx";
 import { pushBigPicture } from "@/lib/big-picture";
 import { publishBpMeta } from "./bp-focus-meta";
 import { pushBpBack } from "./bp-back";
-import { bpFocusables, markBpInteracted, setBpFocus } from "./use-bp-focus";
+import { bpFirstFocusable, markBpInteracted, setBpFocus } from "./use-bp-focus";
 import { BpGridScroller } from "./bp-grid";
+import { BpMediaGrid } from "./bp-media-grid";
 import { BpCollectionEmpty, BpCollectionGrid } from "./bp-collection-shell";
 import { BpTile } from "./bp-tile";
 import { useBpT } from "./bp-i18n";
@@ -52,14 +53,14 @@ export function BpCollectionItems({
   useEffect(() => {
     markBpInteracted();
     const frame = window.requestAnimationFrame(() => {
-      const first = bpFocusables(boxRef.current)[0];
+      const first = bpFirstFocusable(boxRef.current);
       if (first) setBpFocus(first, { silent: true });
     });
     return () => {
       window.cancelAnimationFrame(frame);
-      const back = document.querySelector<HTMLElement>(
-        `[data-bp-restore-key="${CSS.escape(restoreKey)}"]`,
-      );
+      const back =
+        document.querySelector<HTMLElement>(`[data-bp-restore-key="${CSS.escape(restoreKey)}"]`) ??
+        document.querySelector<HTMLElement>('[data-scene-catalog="grid"]');
       if (back) setBpFocus(back, { silent: true });
     };
   }, [restoreKey]);
@@ -112,17 +113,19 @@ export function BpCollectionItems({
         </div>
       </div>
 
-      <BpGridScroller>
-        {metas.length > 0 ? (
-          <BpCollectionGrid>
-            {metas.map((m, i) => (
-              <BpTile key={`${m.id}-${i}`} meta={m} onSelect={select} />
-            ))}
-          </BpCollectionGrid>
-        ) : (
-          <BpCollectionEmpty text={t("This collection is empty.")} />
-        )}
-      </BpGridScroller>
+      <BpMediaGrid title={open.name} metas={metas} onSelect={select}>
+        <BpGridScroller>
+          {metas.length > 0 ? (
+            <BpCollectionGrid>
+              {metas.map((m, i) => (
+                <BpTile key={`${m.id}-${i}`} meta={m} onSelect={select} />
+              ))}
+            </BpCollectionGrid>
+          ) : (
+            <BpCollectionEmpty text={t("This collection is empty.")} />
+          )}
+        </BpGridScroller>
+      </BpMediaGrid>
     </div>
   );
 }

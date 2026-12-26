@@ -27,12 +27,14 @@ fn now() -> u64 {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PreparationEngine"))]
 pub enum Engine {
     Direct,
     Torrent,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PreparationTarget"))]
 pub struct Target {
     pub profile: String,
     pub engine: Engine,
@@ -72,6 +74,7 @@ pub struct Choice {
 }
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PreparationConfigure"))]
 pub struct Configure {
     pub target: Target,
     pub parent: String,

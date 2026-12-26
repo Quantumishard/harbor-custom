@@ -10,12 +10,13 @@ import {
   toSubResult,
   type ProviderCtx,
 } from "./autosync/sub-sources";
-import { langScore, normalizeLang } from "./language";
+import { langScore } from "./language";
 import { compareSubtitleMatch } from "./candidate-ranking";
 import type { StreamHints } from "./stream-hints";
 import { SUBTITLE_PROVIDER_TIMEOUT_MS, withSubtitleTimeout } from "./autoload";
 import { bindSubtitleDownloadAuth, browserSubtitleCredentialKey } from "./provider-auth";
 import { isSafeProviderSubtitleUrl } from "./provider-url";
+import { subtitleRowKey } from "./result-rows";
 import { normalizeSubtitleSearchQuery, subtitleProviderQuery } from "./search-query";
 
 export { streamTagsOf } from "./stream-hints";
@@ -31,11 +32,20 @@ export {
 export type SearchOptions = {
   onPartial?: (results: SubResult[], stillFetching: number) => void;
   timeoutMs?: number;
+  addonTimeoutMs?: number;
   providers?: { wyzie?: boolean; addons?: boolean; opensubtitles?: boolean };
+  wyzieApiKey?: string | null;
   addons?: Addon[];
   preferredLangs: string[];
   streamHints?: StreamHints;
   extra?: ProviderCtx;
+  /** False when a plain addon or OpenSubtitles request can only repeat an earlier search's rows. */
+  plainAddonFallback?: boolean;
+};
+
+export const MANUAL_SUBTITLE_TIMEOUTS = {
+  timeoutMs: 8_000,
+  addonTimeoutMs: SUBTITLE_PROVIDER_TIMEOUT_MS,
 };
 
 export async function searchSubtitles(
@@ -58,7 +68,8 @@ export async function searchSubtitles(
     };
   }
   const want = opts.providers ?? {};
-  const wyzieOn = want.wyzie === true;
+  const wyzieApiKey = opts.wyzieApiKey?.trim() || null;
+  const wyzieOn = want.wyzie === true && !!wyzieApiKey;
   const addonsOn = want.addons ?? true;
   const osOn = want.opensubtitles ?? true;
   dinfo("[subs] search", {
@@ -76,18 +87,22 @@ export async function searchSubtitles(
   if (osOn)
     tasks.push({
       name: "opensubtitles-v3",
-      p: withSubtitleTimeout(searchOpenSubtitlesV3(providerQuery), tmo, []),
+      p: withSubtitleTimeout(
+        searchOpenSubtitlesV3(providerQuery, opts.plainAddonFallback ?? true, tmo),
+        tmo,
+        [],
+      ),
     });
   if (wyzieOn)
     tasks.push({
       name: "wyzie",
-      p: withSubtitleTimeout(searchWyzie(providerQuery), tmo, []),
+      p: withSubtitleTimeout(searchWyzie(providerQuery, wyzieApiKey), tmo, []),
     });
   if (addonsOn && opts.addons && opts.addons.length > 0) {
     for (const addon of opts.addons) {
       tasks.push({
         name: `addon:${addon.manifest.name}`,
-        p: searchAddons([addon], q, tmo),
+        p: searchAddons([addon], q, opts.addonTimeoutMs ?? tmo, opts.plainAddonFallback ?? true),
       });
     }
   }
@@ -274,7 +289,7 @@ export function deduplicateAndRankSubtitleResults(
   const groups = new Map<string, SubResult[]>();
   for (const r of results) {
     if (!r.localTrusted && !isSafeProviderSubtitleUrl(r.url)) continue;
-    const key = `${normalizeLang(r.lang)}|${r.url}|${r.title || ""}|${r.format || ""}`;
+    const key = subtitleRowKey(r);
     const group = groups.get(key) ?? [];
     group.push(r);
     groups.set(key, group);

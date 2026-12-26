@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 
 export const SKIP_EXIT_CONFIRM_KEY = "harbor.player.skipExitConfirm";
@@ -15,7 +16,14 @@ export function ExitConfirm({
   const [remember, setRemember] = useState(false);
 
   return (
-    <div className="w-full max-w-sm rounded-2xl bg-neutral-900/90 p-6 ring-1 ring-white/12 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)] backdrop-blur-2xl animate-in zoom-in-95 fade-in duration-150">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Exit this video?")}
+      data-tv-focus-scope
+      className="w-full max-w-sm rounded-2xl bg-neutral-900/90 p-6 ring-1 ring-white/12 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)] backdrop-blur-2xl animate-in zoom-in-95 fade-in duration-150"
+    >
+      <TvMenuKeys onClose={onCancel} />
       <h3 className="text-[17px] font-semibold text-white">{t("Exit this video?")}</h3>
       <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/60">
         {t("You'll leave the player and open the full details page.")}
@@ -39,6 +47,7 @@ export function ExitConfirm({
       <div className="mt-6 flex gap-2.5">
         <button
           type="button"
+          data-tv-initial-focus
           onClick={onCancel}
           className="flex-1 rounded-full bg-white/10 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/15"
         >

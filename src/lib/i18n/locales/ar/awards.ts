@@ -24,8 +24,6 @@ const awards: Record<string, string> = {
 
   "Anime award": "جائزة أنمي",
   "recorded winners": "فائزون مسجّلون",
-  category: "فئة",
-  categories: "فئات",
   "Search winners or categories…": "ابحث عن الفائزين أو الفئات…",
   Grand: "كبرى",
   "{n} winner": "{n} فائز",

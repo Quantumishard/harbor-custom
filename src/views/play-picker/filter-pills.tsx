@@ -1,4 +1,5 @@
 import { Languages, Zap } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { abbreviateLanguages, normalizeLangCode } from "./picker-utils";
 
 export function CachedFilterPill({
@@ -10,18 +11,19 @@ export function CachedFilterPill({
   hiddenCount: number;
   onToggle: () => void;
 }) {
+  const t = useT();
   return (
     <button
       onClick={onToggle}
       className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] transition-colors ${
         on
           ? "bg-accent/15 text-accent hover:bg-accent/22"
-          : "text-ink-subtle/80 hover:bg-canvas/60 hover:text-ink-muted"
+          : "text-ink-muted hover:bg-canvas/60 hover:text-ink"
       }`}
       aria-pressed={on}
     >
       <Zap size={11} fill={on ? "currentColor" : "none"} strokeWidth={2.2} />
-      {on ? `Cached only · +${hiddenCount}` : `Show all sources`}
+      {on ? `${t("Cached only")} · +${hiddenCount}` : t("Show all sources")}
     </button>
   );
 }
@@ -39,6 +41,7 @@ export function LanguageFilterPill({
   onToggle: () => void;
   isAnime: boolean;
 }) {
+  const t = useT();
   const display = isAnime ? languages : languages.filter((l) => normalizeLangCode(l) !== "ja");
   const label = abbreviateLanguages(display);
   return (
@@ -47,12 +50,14 @@ export function LanguageFilterPill({
       className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] transition-colors ${
         on
           ? "bg-ink/8 text-ink-muted hover:bg-ink/14 hover:text-ink"
-          : "text-ink-subtle/80 hover:bg-canvas/60 hover:text-ink-muted"
+          : "text-ink-muted hover:bg-canvas/60 hover:text-ink"
       }`}
       aria-pressed={on}
     >
       <Languages size={11} strokeWidth={2.2} />
-      {on ? `${label} only · +${hiddenCount}` : `Show ${label} only`}
+      {on
+        ? `${t("{language} only", { language: label })} · +${hiddenCount}`
+        : t("Show {language} only", { language: label })}
     </button>
   );
 }

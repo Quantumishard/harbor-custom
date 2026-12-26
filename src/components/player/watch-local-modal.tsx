@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Check, HardDrive, RotateCcw, Wifi } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import {
   closeWatchLocalConfirm,
@@ -40,7 +41,8 @@ export function WatchLocalModal() {
         e.preventDefault();
         e.stopImmediatePropagation();
         closeWatchLocalConfirm();
-      } else if (e.key === "Enter") {
+        // With the keys on a button of the window, that button answers.
+      } else if (e.key === "Enter" && !(e.target as Element | null)?.closest?.('[role="dialog"]')) {
         e.preventDefault();
         e.stopImmediatePropagation();
         choose("local");
@@ -55,12 +57,20 @@ export function WatchLocalModal() {
 
   return createPortal(
     <div
+      data-back-layer
       className="pointer-events-auto fixed inset-0 z-[210] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeWatchLocalConfirm();
       }}
     >
-      <div className="mx-4 flex w-full max-w-[440px] flex-col gap-5 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("This is in your local library")}
+        data-tv-focus-scope
+        className="mx-4 flex w-full max-w-[440px] flex-col gap-5 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200"
+      >
+        <TvMenuKeys onClose={closeWatchLocalConfirm} />
         <div className="flex flex-col gap-1.5 text-center">
           <h2 className="text-[19px] font-medium tracking-tight text-ink">
             {t("This is in your local library")}

@@ -14,5 +14,11 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "之后播放",
   "music.videos.more": "更多音乐视频",
   "music.videos.playbackError": "无法加载此视频。请重试或在 YouTube 中打开。",
+  "music.videos.rateLimited": "YouTube 正在限制视频请求。请等待几分钟后重试。",
+  "music.videos.browserVerification":
+    "YouTube 需要浏览器验证。请稍后重试，或在 YouTube 中打开视频。",
+  "music.videos.restricted": "YouTube 正在限制请求或需要浏览器验证。请稍后重试。",
+  "music.videos.expand": "展开迷你播放器",
+  "music.videos.collapse": "收起迷你播放器",
 };
 export default musicVideos;

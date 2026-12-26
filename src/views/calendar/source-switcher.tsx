@@ -76,6 +76,18 @@ const OPTIONS: Option[] = [
   },
 ];
 
+export function availableCalendarSource(
+  source: Source,
+  gamesAllowed: boolean,
+  traktConnected: boolean,
+  simklConnected: boolean,
+): Source {
+  if (source === "games" && !gamesAllowed) return "library";
+  if (source === "trakt" && !traktConnected) return "library";
+  if ((source === "simkl" || source === "simkl-anticipated") && !simklConnected) return "library";
+  return source;
+}
+
 export function SourceSwitcher({
   value,
   onChange,
@@ -91,14 +103,13 @@ export function SourceSwitcher({
 }) {
   const t = useT();
   const visible = OPTIONS.filter(
-    (o) =>
-      (o.id !== "games" || gamesAllowed) &&
-      (o.id !== "trakt" || traktConnected) &&
-      (o.id !== "simkl" || simklConnected) &&
-      (o.id !== "simkl-anticipated" || simklConnected),
+    (o) => availableCalendarSource(o.id, gamesAllowed, traktConnected, simklConnected) === o.id,
   );
   return (
-    <div className="flex items-center gap-1 rounded-full border border-edge-soft bg-elevated/30 p-1">
+    <div
+      data-calendar-source-switcher
+      className="flex items-center gap-1 rounded-full border border-edge-soft bg-elevated/30 p-1"
+    >
       {visible.map((opt) => {
         const active = value === opt.id;
         return (

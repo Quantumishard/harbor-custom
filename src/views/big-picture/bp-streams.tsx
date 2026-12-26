@@ -1,3 +1,5 @@
+import type { PlaybackContinuation } from "@/lib/playback-history";
+import type { RemotePlayback } from "@/lib/remote/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Loader2, PackageX } from "lucide-react";
 import { isCurrentStream } from "@/components/player/stream-switcher/switcher-row";
@@ -18,6 +20,7 @@ import {
   translatePickerError,
   translatePipelineErrorTransport,
 } from "@/views/play-picker/picker-utils";
+import { usePlayRemoteMatch, useRemotePick } from "@/views/play-picker/use-remote-pick";
 import { pushBpBack } from "./bp-back";
 import { useBpT } from "./bp-i18n";
 import { BpStreamChips, type BpSourceKind } from "./bp-stream-chips";
@@ -41,9 +44,14 @@ export type BpStreamsProps = {
   episode?: PlayEpisode;
   mode?: "pick" | "switch";
   resume?: boolean;
+  remote?: RemotePlayback;
   autoPlay?: boolean;
   applyPreference?: boolean;
+  attempt?: number;
+  queueItemId?: string;
+  continuation?: PlaybackContinuation;
   intent?: "play" | "download";
+  startPositionMs?: number;
   onClose: () => void;
   onPick?: (stream: ScoredStream) => void | Promise<void>;
   currentUrl?: string;
@@ -118,9 +126,14 @@ export function BpStreams({
   episode,
   mode = "pick",
   resume,
+  remote,
   autoPlay,
   applyPreference = false,
+  attempt,
+  queueItemId,
+  continuation,
   intent,
+  startPositionMs,
   onClose,
   onPick,
   currentUrl,
@@ -141,7 +154,23 @@ export function BpStreams({
     [setModalNode],
   );
   const s = useBpStreams({ meta, episode });
-  const play = useBpStreamPlay({ meta, episode, s, autoPlay, resume, intent, onPick });
+  const pick = useRemotePick(remote, s.done, s.result?.picker.all);
+  const play = useBpStreamPlay({
+    meta,
+    episode,
+    s,
+    autoPlay: autoPlay && !pick.blocked,
+    resume,
+    remote,
+    attempt,
+    queueItemId,
+    continuation,
+    intent,
+    startPositionMs,
+    onPick,
+  });
+  usePlayRemoteMatch(pick.match, play.play);
+  const autoBusy = pick.waiting || play.autoBusy;
   const download = intent === "download";
   const switching = mode === "switch";
   // Picking a local file routes through openPlayer, which starts a second
@@ -150,7 +179,7 @@ export function BpStreams({
   const localFiles = download || switching ? [] : s.localFiles;
   const homeServerCopies = download || switching ? [] : s.homeServerCopies;
   const homeServerHealth = useMediaServerHealth(s.homeServerConnections);
-  const [homeServerError, setHomeServerError] = useState<string | null>(null);
+  const [homeServerError, setHomeServerError] = useState(false);
   const [sourceKind, setSourceKind] = useState<BpSourceKind>(() => {
     if (!applyPreference) return "all";
     if (settings.playbackSourcePreference === "local") return "local";
@@ -174,7 +203,7 @@ export function BpStreams({
         (entry) => entry.connectionId === copy.connectionId && entry.id === copy.itemId,
       );
       if (!connection || !item) return;
-      setHomeServerError(null);
+      setHomeServerError(false);
       try {
         play.openLocal(
           await createMediaServerPlayerSrc({
@@ -186,8 +215,8 @@ export function BpStreams({
             versionId: copy.version.id,
           }),
         );
-      } catch (cause) {
-        setHomeServerError(cause instanceof Error ? cause.message : String(cause));
+      } catch {
+        setHomeServerError(true);
       }
     },
     [episode, homeServerCopies, meta, play, s.homeServerConnections, s.homeServerItems, s.imdbId],
@@ -199,6 +228,7 @@ export function BpStreams({
   }, [meta.id, episode?.season, episode?.episode]);
   useEffect(() => {
     if (
+      pick.blocked ||
       !applyPreference ||
       mode !== "pick" ||
       preferredSourceFired.current ||
@@ -233,6 +263,7 @@ export function BpStreams({
       void playHomeServer(decision.copy);
     }
   }, [
+    pick.blocked,
     applyPreference,
     availableHomeServerCopies,
     homeServerHealthReady,
@@ -267,7 +298,7 @@ export function BpStreams({
     [onClose],
   );
 
-  const surface = play.preselect ? "subtitles" : play.autoBusy ? "auto" : "list";
+  const surface = play.preselect ? "subtitles" : autoBusy ? "auto" : "list";
   // Swapping one full-page surface for another leaves the ring on a node that no
   // longer exists, and the shell's seeding pass has usually expired by then.
   useEffect(() => {
@@ -347,14 +378,17 @@ export function BpStreams({
     );
   }
 
-  if (play.autoBusy) {
+  if (autoBusy) {
     return (
       <div ref={modalRef} className="absolute inset-0 z-[60]">
         <BpAutoStep
           meta={meta}
           episode={episode}
           attemptIdx={play.autoAttemptIdx}
-          onCancel={play.cancelAuto}
+          onCancel={() => {
+            pick.cancel();
+            play.cancelAuto();
+          }}
         />
       </div>
     );
@@ -396,7 +430,12 @@ export function BpStreams({
       <BpStreamChips s={s} sourceKind={sourceKind} onSourceKind={setSourceKind} onClose={onClose} />
 
       {play.error && <BpStreamsBanner text={translatePickerError(t, play.error)} tone="error" />}
-      {homeServerError && !play.error && <BpStreamsBanner text={homeServerError} tone="error" />}
+      {homeServerError && !play.error && (
+        <BpStreamsBanner
+          text={translatePickerError(t, { kind: "play", code: "home-server-playback" })}
+          tone="error"
+        />
+      )}
       {s.error && !play.error && (
         <BpStreamsBanner text={translatePipelineErrorTransport(t, s.error)} tone="error" />
       )}

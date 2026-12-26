@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type GroupPrefs = { pinned: string[]; hidden: string[] };
 
@@ -23,7 +24,7 @@ function load(): Record<string, GroupPrefs> {
 function persist(next: Record<string, GroupPrefs>) {
   cache = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    durableSetItem(KEY, JSON.stringify(next));
   } catch {}
   for (const l of listeners) l();
 }

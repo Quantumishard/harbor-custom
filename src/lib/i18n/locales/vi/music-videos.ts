@@ -14,5 +14,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "Sau đó",
   "music.videos.more": "Thêm video âm nhạc",
   "music.videos.playbackError": "Không thể tải video này. Hãy thử lại hoặc mở trên YouTube.",
+  "music.videos.rateLimited":
+    "YouTube đang giới hạn yêu cầu video. Hãy đợi vài phút trước khi thử lại.",
+  "music.videos.browserVerification":
+    "YouTube yêu cầu xác minh qua trình duyệt. Hãy thử lại sau hoặc mở video trên YouTube.",
+  "music.videos.restricted":
+    "YouTube đang giới hạn yêu cầu hoặc yêu cầu xác minh qua trình duyệt. Hãy thử lại sau.",
+  "music.videos.expand": "Mở rộng trình phát thu nhỏ",
+  "music.videos.collapse": "Thu gọn trình phát thu nhỏ",
 };
 export default musicVideos;

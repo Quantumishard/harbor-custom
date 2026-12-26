@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { isWindowAway, onWindowAwayChange } from "./window-away";
 
 type Callback = (visible: boolean) => void;
 
@@ -186,19 +187,20 @@ type ResizeCallback = (rect: DOMRectReadOnly) => void;
 const resizeSubs = new WeakMap<Element, Set<ResizeCallback>>();
 let resizeObserver: ResizeObserver | null = null;
 
-export function observeResize(el: Element, cb: ResizeCallback): () => void {
-  if (!resizeObserver) {
-    resizeObserver = new ResizeObserver((entries) => {
-      for (const e of entries) {
-        const set = resizeSubs.get(e.target);
-        if (!set) continue;
-        // Snapshot: callbacks can subscribe or unsubscribe during delivery.
-        // oxlint-disable-next-line unicorn/no-useless-spread
-        for (const fn of [...set]) fn(e.contentRect);
-      }
-    });
+// A singleton callback created alongside the unsubscribe closure can keep
+// the first subscriber's entire DOM tree alive after unobserve().
+function deliverResizes(entries: ResizeObserverEntry[]) {
+  for (const e of entries) {
+    const set = resizeSubs.get(e.target);
+    if (!set) continue;
+    // Snapshot: callbacks can subscribe or unsubscribe during delivery.
+    // oxlint-disable-next-line unicorn/no-useless-spread
+    for (const fn of [...set]) fn(e.contentRect);
   }
-  const ro = resizeObserver;
+}
+
+export function observeResize(el: Element, cb: ResizeCallback): () => void {
+  const ro = (resizeObserver ??= new ResizeObserver(deliverResizes));
   let set = resizeSubs.get(el);
   if (!set) {
     set = new Set();
@@ -229,12 +231,26 @@ export function useInViewport(ref: RefObject<Element | null>, initial = false): 
   return inView;
 }
 
+/** Whether anybody can see the page: false in a hidden tab, and while the window is minimised or in the tray. */
+export function isPageVisible(): boolean {
+  return typeof document === "undefined" ? true : !document.hidden && !isWindowAway();
+}
+
+export function onPageVisibleChange(listener: () => void): () => void {
+  document.addEventListener("visibilitychange", listener);
+  const stopWindow = onWindowAwayChange(listener);
+  return () => {
+    document.removeEventListener("visibilitychange", listener);
+    stopWindow();
+  };
+}
+
 export function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(typeof document === "undefined" ? true : !document.hidden);
+  const [visible, setVisible] = useState(isPageVisible);
   useEffect(() => {
-    const onChange = () => setVisible(!document.hidden);
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
+    const onChange = () => setVisible(isPageVisible());
+    onChange();
+    return onPageVisibleChange(onChange);
   }, []);
   return visible;
 }

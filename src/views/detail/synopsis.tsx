@@ -1,6 +1,21 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useT } from "@/lib/i18n";
+
+/** As tall as four lines and the "Show more" button, which most overviews need. */
+export function SynopsisSkeleton() {
+  return (
+    <div aria-hidden className="max-w-3xl">
+      <div className="flex h-[4lh] flex-col justify-around text-[16px] leading-relaxed">
+        {["w-full", "w-11/12", "w-full", "w-3/5"].map((width, i) => (
+          <div key={i} className={`h-3 animate-pulse rounded-full bg-elevated/30 ${width}`} />
+        ))}
+      </div>
+      <div className="mt-3 h-5" />
+    </div>
+  );
+}
 
 export function Synopsis({ text, stableHeight = false }: { text: string; stableHeight?: boolean }) {
   const t = useT();
@@ -27,7 +42,8 @@ export function Synopsis({ text, stableHeight = false }: { text: string; stableH
     // text changes but still fills the same number of visible lines.
     const ro = new ResizeObserver(() => {
       const overflows = el.scrollHeight > el.clientHeight + 1;
-      if (stableHeight || overflows) setShowToggle(overflows);
+      // Before the frame is painted, or the page below jumps when the button appears.
+      if (stableHeight || overflows) flushSync(() => setShowToggle(overflows));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -57,6 +73,7 @@ export function Synopsis({ text, stableHeight = false }: { text: string; stableH
     <div className="max-w-3xl">
       <p
         ref={ref}
+        dir="auto"
         data-tauri-drag-region="false"
         tabIndex={scrollable ? 0 : undefined}
         role={scrollable ? "region" : undefined}

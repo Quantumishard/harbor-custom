@@ -512,8 +512,11 @@
 .music-now-placeholder-copy i + i {
   width: 38%;
 }
-.music-now-queue-placeholder:nth-child(even) .music-now-placeholder-copy i:first-child {
-  width: 52%;
+.music-now-queue-placeholder:nth-child(even) {
+  --placeholder-title-width: 52%;
+}
+.music-now-placeholder-copy i:first-child {
+  width: var(--placeholder-title-width, 65%);
 }
 .music-now-placeholder-time {
   width: 24px;
@@ -1383,4 +1386,19 @@
 [data-music-now-playing] main .music-live-mark {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.music-now-lyric-plain {
+  padding: 7px 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+.music-now-lyric-text {
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
+}
+.music-now-lyrics .music-lyric-word[data-sung="0"] {
+  opacity: 0.45;
 }

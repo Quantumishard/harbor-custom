@@ -1,6 +1,7 @@
 import { FileArchive, Folder, FolderOpen, Image as ImageIcon, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { ComponentType } from "react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 
 type IconType = ComponentType<{ size?: number; className?: string }>;
@@ -43,9 +44,14 @@ export function LocalFolderTutorial({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Add a local folder")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-in flex w-full max-w-md flex-col gap-5 rounded-2xl border border-edge bg-surface p-6 shadow-xl"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-display text-[21px] font-medium tracking-tight text-ink">
             {t("Add a local folder")}
@@ -104,6 +110,7 @@ export function LocalFolderTutorial({
         </ol>
 
         <button
+          data-tv-initial-focus
           type="button"
           onClick={() => {
             onClose();

@@ -1,30 +1,37 @@
+import { BpSceneCatalog } from "./bp-scene-catalog";
+import type { BpRowLead } from "./bp-row-header";
 import { useEffect, useMemo, useRef } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { goBigPictureTab } from "@/lib/big-picture";
 import { SFX } from "@/lib/sfx";
 import { isAnimeCwItem } from "@/lib/stremio";
-import { useMobileCw, useMobileCwReady } from "@/views/mobile/mobile-cw-row";
-import { useBpCwAdvance } from "./use-bp-cw";
+import { useMobileCwReady } from "@/views/mobile/mobile-cw-row";
+import { useBpResume } from "./bp-resume";
 import { BpPageSkeleton } from "./bp-page-skeleton";
 import { BpSpotlight } from "./bp-spotlight";
 import { BpCwRow, cwMeta } from "./bp-cw-row";
 import { BpRow } from "./bp-row";
-import { BP_PAGE_TOP, BpRail, type BpRailEntry } from "./bp-rail";
-import { useBpPagePhase } from "./bp-catalog-page";
+import { BP_PAGE_TOP, type BpRailEntry } from "./bp-rail";
+import { BpCatalogRail, useBpPagePhase } from "./bp-catalog-page";
 import { BpRowGrid, useBpRowGrid } from "./bp-row-grid";
 import { seedBpMeta, unpinBpMeta } from "./bp-focus-meta";
-import { useBpRail } from "./use-bp-rail";
-import { bpRailSignature, useBpLayoutReflow } from "./use-bp-row-layout";
+
+import { bpRailSignature } from "./use-bp-row-layout";
 import { bpCatalogShape, useBpShows } from "./use-bp-shows";
 import { useBpT } from "./bp-i18n";
 
-const CW_POOL = 40;
 const CW_LIMIT = 16;
 const VISIBLE_ROWS = 60;
 
-export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
-  const { rows, hero, runtimeTitleKeys, loading, failed, retry } = useBpShows();
-  const cwPool = useBpCwAdvance(useMobileCw(CW_POOL));
+export function BpShows({
+  onSelect,
+  onSceneBackdrop,
+}: {
+  onSelect: (m: Meta) => void;
+  onSceneBackdrop?: (mounted: boolean) => void;
+}) {
+  const { rows, runtimeTitleKeys, loading, failed, retry } = useBpShows();
+  const cwPool = useBpResume();
   const cwReady = useMobileCwReady();
   const t = useBpT();
   const grid = useBpRowGrid();
@@ -47,21 +54,20 @@ export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
   const cwLedRef = useRef<boolean | null>(null);
   if (cwReady && !loading && cwLedRef.current === null) cwLedRef.current = cw.length > 0;
   const cwLeads = cwLedRef.current === true && cw.length > 0;
-  const seed = cw[0] ? cwMeta(cw[0]) : (hero[0] ?? rows[0]?.metas[0]);
+  const seed = cw[0] ? cwMeta(cw[0]) : rows[0]?.metas[0];
 
   const visible = rows.slice(0, VISIBLE_ROWS);
   const signature = bpRailSignature([...visible.map((r) => r.key), String(cw.length)]);
   const pageRef = useRef<HTMLDivElement | null>(null);
   const phase = useBpPagePhase(pageRef);
-  const { railRef, activeRow, railShift } = useBpRail(signature);
-  useBpLayoutReflow({ railRef, signature, routeKey: "shows" });
 
+  useEffect(unpinBpMeta, []);
   useEffect(() => {
-    unpinBpMeta();
     seedBpMeta(seed ?? null);
   }, [seed?.id]);
 
-  if (grid.target) return <BpRowGrid target={grid.target} onSelect={onSelect} />;
+  if (grid.target)
+    return <BpRowGrid target={grid.target} onSelect={onSelect} onBackdrop={onSceneBackdrop} />;
 
   if (loading && rows.length === 0 && cw.length === 0)
     return <BpPageSkeleton topClass={BP_PAGE_TOP} />;
@@ -81,6 +87,8 @@ export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
     );
   }
 
+  const leads = new Map<string, BpRowLead>();
+  const ranks = new Set<string>();
   const entries: BpRailEntry[] = [
     {
       key: "cw",
@@ -103,6 +111,14 @@ export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
     // so Right at the end of a row answers on every catalog page alike.
     ...visible.map((row, i) => {
       const title = runtimeTitleKeys.has(row.key) ? row.name : t(row.name);
+      const lead = {
+        rowKey: row.key,
+        title,
+        action: t("See all"),
+        open: () => grid.open({ row, title, rowKey: row.key }),
+      };
+      leads.set(row.key, lead);
+      if (bpCatalogShape(row) === "rank") ranks.add(row.key);
       return {
         key: row.key,
         node: (
@@ -113,12 +129,7 @@ export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
             shape={bpCatalogShape(row)}
             onSelect={onSelect}
             autofocusFirst={!cwLeads && i === 0}
-            lead={{
-              rowKey: row.key,
-              title,
-              action: t("See all"),
-              open: () => grid.open({ row, title, rowKey: row.key }),
-            }}
+            lead={lead}
           />
         ),
       };
@@ -130,7 +141,16 @@ export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
       <div data-bp-page-hero className={`relative z-20 shrink-0 ${BP_PAGE_TOP}`}>
         <BpSpotlight phase={phase} />
       </div>
-      <BpRail railRef={railRef} entries={entries} activeRow={activeRow} railShift={railShift} />
+      <BpSceneCatalog
+        catalog="shows"
+        rows={visible}
+        leads={leads}
+        ranks={ranks}
+        cw={cw}
+        onSelect={onSelect}
+      >
+        <BpCatalogRail entries={entries} signature={signature} routeKey={"shows"} />
+      </BpSceneCatalog>
     </div>
   );
 }

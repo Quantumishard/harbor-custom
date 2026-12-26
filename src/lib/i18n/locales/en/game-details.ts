@@ -123,7 +123,6 @@ export default {
   "games.details.unsupported": "Not listed",
   "games.details.moreLanguages": "All {count} languages",
   "games.details.lessLanguages": "Show fewer",
-  "games.details.rating": "{agency} rating",
   "games.details.enrichmentError": "Extra game details are unavailable right now.",
   "games.details.storePrice": "On Steam",
   "games.details.storeRegion": "US store",

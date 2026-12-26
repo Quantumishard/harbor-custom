@@ -43,7 +43,6 @@ const brands: Record<string, string> = {
   "Marathon material": "Materiał na maraton",
   "The longest-running shows on {name}": "Najdłużej emitowane seriale w {name}",
   "Through the decades": "Przez dekady",
-  Discover: "Odkrywaj",
   Networks: "Stacje",
   Studio: "Studio",
   Network: "Stacja",

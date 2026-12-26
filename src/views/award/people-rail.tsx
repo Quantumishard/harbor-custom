@@ -9,16 +9,19 @@ export function PeopleRail({
   people,
   loading,
   tint,
+  scrollKey,
 }: {
   title: string;
   people: AwardPerson[];
   loading: boolean;
   tint: string;
+  scrollKey: string;
 }) {
   if (!loading && people.length === 0) return null;
   const skeleton = loading && people.length === 0;
   return (
-    <Row title={title} min={148}>
+    // The loading boxes would use the remembered place up before the people are there.
+    <Row title={title} min={148} scrollKey={skeleton ? undefined : scrollKey}>
       {skeleton
         ? Array.from({ length: 8 }).map((_, i) => <PersonSkeleton key={i} />)
         : people.map((p) => <PersonCard key={p.id} person={p} tint={tint} />)}
@@ -63,7 +66,7 @@ function PersonCard({ person, tint }: { person: AwardPerson; tint: string }) {
 
 function PersonSkeleton() {
   return (
-    <div className="flex w-full flex-col gap-2.5">
+    <div data-loading-boxes className="flex w-full flex-col gap-2.5">
       <div className="aspect-[2/3] animate-pulse rounded-xl bg-elevated/40" />
       <div className="flex flex-col gap-1.5">
         <div className="h-3 w-3/4 rounded bg-elevated/35" />

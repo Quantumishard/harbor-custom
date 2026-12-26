@@ -134,15 +134,19 @@ fn vault() -> &'static CredentialVault {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BindSubtitleCredentialArgs {
+    #[cfg_attr(test, ts(type = "\"subsource-api-key\" | \"subdl-api-key\""))]
     kind: String,
     api_key: String,
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SubtitleCredentialRef {
+    #[cfg_attr(test, ts(type = "\"subsource-api-key\" | \"subdl-api-key\""))]
     kind: String,
     credential_id: String,
 }
@@ -319,5 +323,25 @@ mod tests {
         let duplicate =
             reqwest::Url::parse("https://api.subdl.com/api/v1/subtitles?api_key=visible").unwrap();
         assert!(apply_to_request(&duplicate, &credential).is_err());
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{BindSubtitleCredentialArgs, SubtitleCredentialRef};
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            BindSubtitleCredentialArgs::decl(&cfg),
+            SubtitleCredentialRef::decl(&cfg),
+        ];
+        crate::ipc_bindings::check(
+            "subtitle-credentials-ipc.ts",
+            "src/subtitle_credentials.rs",
+            &decls,
+        );
     }
 }

@@ -13,12 +13,20 @@ import { useSettings } from "@/lib/settings";
 import type { ScoredStream } from "@/lib/streams/types";
 import { hasCachedMarker } from "@/lib/streams/cached";
 import { filterStreamsByMode } from "@/lib/streams/mode";
+import { isFilterEmpty, matchesCustomFilter } from "@/lib/streams/custom-filters";
 import { sortStreams } from "@/lib/streams/source-sort";
 import type { SourceDescriptor } from "@/lib/together/protocol";
 import { buildMatchScores, matchBadge } from "@/lib/together/source-match";
 import { addonInstanceKey, buildAddonOptions } from "@/views/play-picker/picker-utils";
+import {
+  FACET_DIMS,
+  facetOptions,
+  matchesFacets,
+  type FacetState,
+} from "@/views/play-picker/stream-facets";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayEpisode, PlayerStreamRef } from "@/lib/view";
+import { isMobilePhoneLayout } from "@/lib/platform";
 import { useT } from "@/lib/i18n";
 import { useActiveKid } from "@/lib/profiles";
 import { FiltersMenu, type SwitcherFilters } from "./stream-switcher/filters-menu";
@@ -37,6 +45,8 @@ import { isCurrentStream, streamKey, SwitcherRow } from "./stream-switcher/switc
 import { useSwitcherRefresh } from "./stream-switcher/use-switcher-refresh";
 import { runnableStreamPlugins } from "@/lib/streams/plugins";
 import { PLUGIN_ADDON_PREFIX } from "@/lib/streams/plugins/addon";
+
+const TECH_DIMS = FACET_DIMS.filter((dim) => ["codec", "hdr", "audio"].includes(dim.key));
 
 function isHiddenAddon(addonId: string, addonName?: string): boolean {
   const id = (addonId || "").toLowerCase();
@@ -260,6 +270,29 @@ export function StreamSwitcher({
       setAddonFilter("all");
     }
   }, [addonOptions, addonFilter]);
+  const [facet, setFacet] = useState<FacetState>({});
+  const techOptions = useMemo(
+    () =>
+      TECH_DIMS.map((dim) => ({
+        key: dim.key,
+        label: dim.label,
+        options: facetOptions(allStreams, dim),
+        value: facet[dim.key] ?? "all",
+      })),
+    [allStreams, facet],
+  );
+  useEffect(() => {
+    for (const { key, value, options } of techOptions) {
+      if (value !== "all" && !options.some((o) => o.key === value))
+        setFacet((held) => ({ ...held, [key]: "all" }));
+    }
+  }, [techOptions]);
+  const customFilters = useMemo(
+    () => settings.customStreamFilters.filter((f) => !isFilterEmpty(f)),
+    [settings.customStreamFilters],
+  );
+  const [customId, setCustomId] = useState<string | null>(null);
+  const customFilter = customFilters.find((f) => f.id === customId) ?? null;
   const matchScores = useMemo(
     () => (hostSource ? buildMatchScores(allStreams, hostSource) : null),
     [allStreams, hostSource],
@@ -277,11 +310,23 @@ export function StreamSwitcher({
     if (sourceFilter !== "all") {
       list = list.filter((s) => sourceGroup(s) === sourceFilter);
     }
+    list = list.filter(
+      (s) => matchesFacets(s, facet) && (!customFilter || matchesCustomFilter(s, customFilter)),
+    );
     if (addonFilter === "all" && matchScores) {
       list = list.slice().sort((a, b) => (matchScores.get(b) ?? 0) - (matchScores.get(a) ?? 0));
     }
     return sortStreams(list, sourceSort);
-  }, [baseList, addonFilter, qualityFilter, sourceFilter, matchScores, sourceSort]);
+  }, [
+    baseList,
+    addonFilter,
+    qualityFilter,
+    sourceFilter,
+    facet,
+    customFilter,
+    matchScores,
+    sourceSort,
+  ]);
   const matchedStreams = useMemo(
     () =>
       preferredLangs.length === 0
@@ -339,6 +384,8 @@ export function StreamSwitcher({
     addonFilter,
     qualityFilter,
     sourceFilter,
+    facet,
+    customFilter,
     filterToPreferred,
     cachedOnly,
     sourceSort,
@@ -357,6 +404,11 @@ export function StreamSwitcher({
     source: sourceFilter,
     setSource: setSourceFilter,
     sourceOptions,
+    tech: techOptions,
+    setTech: (key, value) => setFacet((held) => ({ ...held, [key]: value })),
+    custom: customFilter?.id ?? null,
+    setCustom: setCustomId,
+    customFilters,
     addon: addonFilter,
     setAddon: setAddonFilter,
     addonOptions,
@@ -396,13 +448,14 @@ export function StreamSwitcher({
   return (
     <div
       data-harbor-stream-switcher
+      data-back-layer
       className="pointer-events-auto absolute inset-0 z-[60] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="flex h-full max-h-[82vh] w-full max-w-[880px] flex-col overflow-hidden rounded-xl bg-elevated shadow-[0_28px_72px_-20px_rgba(0,0,0,0.85)] ring-1 ring-edge animate-in fade-in slide-in-from-bottom-2 duration-150 backdrop-blur-xl">
-        <header className="flex items-center justify-between gap-4 border-b border-edge-soft px-6 py-4">
+        <header className="flex items-center justify-between gap-4 border-b border-edge-soft px-6 py-4 max-sm:px-4 max-sm:py-3">
           <div className="flex items-center gap-2.5">
             <HoverTooltip
               label={t("Refresh sources")}
@@ -448,7 +501,11 @@ export function StreamSwitcher({
         {!cache || list.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-12 text-center">
             <p className="text-[13.5px] text-ink-muted">
-              {refreshing ? t("Looking for sources…") : t("No sources loaded for this title yet.")}
+              {refreshing
+                ? t("Looking for sources…")
+                : allStreams.length > 0
+                  ? t("No sources match these filters")
+                  : t("No sources loaded for this title yet.")}
             </p>
             <button
               onClick={() => refresh()}
@@ -494,18 +551,20 @@ export function StreamSwitcher({
           </ul>
         )}
 
-        <footer className="flex items-center justify-between gap-4 border-t border-edge-soft px-6 py-2.5">
-          <span className="flex items-center gap-2 text-[12px] text-ink-subtle">
-            <MousePointerClick size={13} strokeWidth={2.2} />
-            {t("Click any source to swap in place")}
-          </span>
-          <span className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-            <kbd className="inline-flex h-[18px] items-center justify-center rounded-[5px] border border-edge bg-raised px-1.5 font-sans text-[10.5px] font-semibold tracking-normal text-ink-muted">
-              Esc
-            </kbd>
-            {t("to close")}
-          </span>
-        </footer>
+        {!isMobilePhoneLayout() && (
+          <footer className="flex items-center justify-between gap-4 border-t border-edge-soft px-6 py-2.5">
+            <span className="flex items-center gap-2 text-[12px] text-ink-subtle">
+              <MousePointerClick size={13} strokeWidth={2.2} />
+              {t("Click any source to swap in place")}
+            </span>
+            <span className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
+              <kbd className="inline-flex h-[18px] items-center justify-center rounded-[5px] border border-edge bg-raised px-1.5 font-sans text-[10.5px] font-semibold tracking-normal text-ink-muted">
+                {t("Esc")}
+              </kbd>
+              {t("to close")}
+            </span>
+          </footer>
+        )}
       </div>
     </div>
   );

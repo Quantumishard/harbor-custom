@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "Страница автора",
   "games.modHub.filesPending": "Загрузка файлов проекта…",
   "games.modHub.picked": "Выбор MTS",
+  "common.refresh": "Обновить",
 };

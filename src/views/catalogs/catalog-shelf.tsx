@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { AnimeRowStatus } from "../anime/anime-row-status";
 import { FeedShelf } from "@/components/feed-shelf";
 import { useHideAnimeMetas } from "@/lib/anime-hide";
 import { browseFetcher, catalogTypeLabelKey, type BrowseCatalog } from "@/lib/catalog-browse";
@@ -11,47 +12,43 @@ export function CatalogShelf({ catalog }: { catalog: BrowseCatalog }) {
   const t = useT();
   const typeLabelKey = catalogTypeLabelKey(catalog.type);
   const [items, setItems] = useState<Meta[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const pagination = useRef<{
     fetchPage: ReturnType<typeof browseFetcher>;
     page: number;
     offset: number;
     items: Meta[];
     loading: boolean;
+    failed: boolean;
   } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setItems(null);
+    setFailed(false);
     const el = ref.current;
     if (!el) return;
+    // A viewport observer is clipped by the inner overflow container
+    // before its margin is applied. Give each shelf a real fetch runway.
+    const root = el.closest("[data-catalog-page]");
+    const tv = !!root?.closest("[data-harbor-webos]");
     let observing = true;
     const io = new IntersectionObserver(
       (entries) => {
         if (!observing || !entries.some((e) => e.isIntersecting)) return;
         observing = false;
         io.disconnect();
-        const shelf = {
-          fetchPage: browseFetcher(catalog, null),
-          page: 1,
+        pagination.current = {
+          fetchPage: browseFetcher(catalog, null, { reportFailure: true }),
+          page: 0,
           offset: 0,
-          items: [] as Meta[],
-          loading: true,
+          items: [],
+          loading: false,
+          failed: false,
         };
-        pagination.current = shelf;
-        void shelf.fetchPage(1).then(
-          (list) => {
-            if (pagination.current !== shelf) return;
-            shelf.items = list;
-            shelf.offset = list.length;
-            shelf.loading = false;
-            setItems(list);
-          },
-          () => {
-            if (pagination.current === shelf) setItems([]);
-          },
-        );
+        loadMore();
       },
-      { rootMargin: "700px 0px" },
+      { root, rootMargin: tv ? "4400px 0px" : "700px 0px" },
     );
     io.observe(el);
     return () => {
@@ -61,15 +58,25 @@ export function CatalogShelf({ catalog }: { catalog: BrowseCatalog }) {
     };
   }, [catalog.key]);
 
-  const loadMore = () => {
+  function loadMore(retry = false) {
     const shelf = pagination.current;
-    if (!shelf || shelf.loading) return;
+    if (!shelf || shelf.loading || (shelf.failed && !retry)) return;
+    shelf.failed = false;
+    setFailed(false);
     const next = shelf.page + 1;
     shelf.loading = true;
-    void shelf
-      .fetchPage(next, shelf.offset)
+    return shelf
+      .fetchPage(next, shelf.offset || undefined)
       .then((list) => {
-        if (pagination.current !== shelf || list.length === 0) return;
+        if (pagination.current !== shelf) return;
+        if (next === 1) {
+          shelf.items = list;
+          shelf.page = next;
+          shelf.offset = list.length;
+          setItems(list);
+          return;
+        }
+        if (!list.length) return;
         shelf.page = next;
         // The provider cursor counts every entry, including duplicates hidden by the shelf.
         shelf.offset += list.length;
@@ -83,14 +90,21 @@ export function CatalogShelf({ catalog }: { catalog: BrowseCatalog }) {
         shelf.items = [...shelf.items, ...fresh];
         setItems(shelf.items);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (pagination.current !== shelf) return;
+        shelf.failed = true;
+        setFailed(true);
+      })
       .finally(() => {
         shelf.loading = false;
       });
-  };
+  }
 
   const shownItems = useHideAnimeMetas(items ?? []);
   if (items !== null && shownItems.length === 0) return null;
+
+  const status = failed && <AnimeRowStatus title={catalog.name} onRetry={() => loadMore(true)} />;
+  if (failed && items === null) return <div ref={ref}>{status}</div>;
 
   return (
     <div ref={ref}>
@@ -101,7 +115,7 @@ export function CatalogShelf({ catalog }: { catalog: BrowseCatalog }) {
           kicker: typeLabelKey ? t(typeLabelKey) : catalog.type,
         }}
         items={items === null ? null : shownItems}
-        onEndReached={loadMore}
+        onEndReached={() => loadMore()}
         scrollKey={`catalogs:${catalog.key}`}
         onViewAll={() =>
           openGrid({
@@ -131,6 +145,7 @@ export function CatalogShelf({ catalog }: { catalog: BrowseCatalog }) {
           })
         }
       />
+      {status}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useSettings } from "@/lib/settings";
 import { useContextMenu } from "@/lib/context-menu";
 import { useT } from "@/lib/i18n";
 import { downloadCapabilities, type DownloadItem } from "@/lib/download/downloads-store";
+import { downloadFailureMessage } from "@/lib/download/download-failure";
 import { fmtBytes, fmtEta, fmtSpeed } from "./downloads-format";
 import { useDownloadItemActions } from "./download-actions";
 import { DownloadSelectionCheck } from "./selection-check";
@@ -123,8 +124,8 @@ export function DownloadRow({
               </>
             )}
             {d.status === "error" && (
-              <span className="text-danger">
-                {t("Failed: {error}", { error: d.error ?? t("download error") })}
+              <span className="text-danger" title={d.error ?? undefined}>
+                {downloadFailureMessage(d.error, t)}
               </span>
             )}
             {d.status === "canceled" && <span className="text-ink-subtle">{t("Canceled")}</span>}

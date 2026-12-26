@@ -1,20 +1,14 @@
 const KEY = "harbor.simkl.pendingwatched.v1";
-// Tracker accounts belong to Harbor profiles; never replay an unowned legacy queue.
 import { activeProfileId } from "@/lib/active-profile-id";
+import { sendingInTurn } from "@/lib/send-waiting";
+import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { getSession } from "./session";
 
-let generation = 0;
 function storageKey(): string {
   return `${KEY}.${activeProfileId()}`;
 }
-export function clearPendingWatches(): void {
-  generation += 1;
-  try {
-    localStorage.removeItem(storageKey());
-  } catch {
-    /* ignore unavailable storage */
-  }
-}
-const MAX = 50;
+// Room for weeks without a connection; past that the oldest go.
+const MAX = 500;
 
 export type PendingEpisode = {
   season: number;
@@ -33,6 +27,8 @@ export type PendingWatch = {
   episode?: PendingEpisode;
   imdb?: string;
   at: number;
+  /** Who watched it, null when the service did not say the name. */
+  account?: string | null;
 };
 
 export type FlushDeps = {
@@ -70,7 +66,7 @@ function validEpisode(v: number | undefined): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 1;
 }
 
-function load(): PendingWatch[] {
+function stored(): PendingWatch[] {
   try {
     const raw = localStorage.getItem(storageKey());
     const parsed = raw ? (JSON.parse(raw) as PendingWatch[]) : [];
@@ -80,12 +76,42 @@ function load(): PendingWatch[] {
   }
 }
 
+/** Whose titles count now: the name of the account, null when the service did not say it, undefined
+ *  when nobody is signed in. */
+function accountNow(): string | null | undefined {
+  const session = getSession();
+  return session ? (session.username ?? null) : undefined;
+}
+
+function load(): PendingWatch[] {
+  const list = stored();
+  const account = accountNow();
+  if (account === undefined || list.every((p) => p.account !== undefined)) return list;
+  // From before titles knew their account. Every new sign-in dropped them then, so they are from this one.
+  const owned = list.map((p) => (p.account === undefined ? { ...p, account } : p));
+  save(owned);
+  return owned;
+}
+
+/** A sign-in can end by itself, so titles outlast it. They go to nobody but who watched them. */
+function loadOwn(): PendingWatch[] {
+  const account = accountNow();
+  return load().filter((p) => p.account === account);
+}
+
 function save(list: PendingWatch[]): void {
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(list.slice(0, MAX)));
+    setItemWithRecovery(storageKey(), JSON.stringify(list.slice(0, MAX)));
   } catch {
     /* ignore */
   }
+}
+
+/** Somebody signs in anew. Titles of a sign-in without a name could be another person's. */
+export function forgetUnnamedWatches(): void {
+  const list = load();
+  const named = list.filter((p) => p.account != null);
+  if (named.length < list.length) save(named);
 }
 
 export function listPendingWatches(): PendingWatch[] {
@@ -114,12 +140,16 @@ function cleanEpisode(ep: PendingEpisodeInput): PendingEpisode | undefined {
   ) {
     out.tvdbEpisodeId = ep.tvdbEpisodeId;
   }
-  if (typeof ep.sourceMetaId === "string" &&
-      /^(?:kitsu|mal|anilist|anidb):[1-9]\d*$/.test(ep.sourceMetaId))
+  if (
+    typeof ep.sourceMetaId === "string" &&
+    /^(?:kitsu|mal|anilist|anidb):[1-9]\d*$/.test(ep.sourceMetaId)
+  )
     out.sourceMetaId = ep.sourceMetaId;
-  if (typeof ep.kitsuStreamId === "string" &&
-      /^kitsu:[1-9]\d*:[1-9]\d*$/.test(ep.kitsuStreamId) &&
-      (!out.sourceMetaId || ep.kitsuStreamId.startsWith(`${out.sourceMetaId}:`)))
+  if (
+    typeof ep.kitsuStreamId === "string" &&
+    /^kitsu:[1-9]\d*:[1-9]\d*$/.test(ep.kitsuStreamId) &&
+    (!out.sourceMetaId || ep.kitsuStreamId.startsWith(`${out.sourceMetaId}:`))
+  )
     out.kitsuStreamId = ep.kitsuStreamId;
   return out;
 }
@@ -151,14 +181,26 @@ export function recordPendingWatch(
     ...(clean ? { episode: clean } : {}),
     ...(imdb ? { imdb } : {}),
     at: Date.now(),
+    account: accountNow(),
   };
-  const rest = load().filter((p) => keyOf(p) !== keyOf(next));
-  save([next, ...rest]);
+  save([next, ...withoutOwn(keyOf(next))]);
   scheduleSoon();
 }
 
+function withoutOwn(key: string): PendingWatch[] {
+  const account = accountNow();
+  return load().filter((p) => p.account !== account || keyOf(p) !== key);
+}
+
 function clearPending(key: string): void {
-  save(load().filter((p) => keyOf(p) !== key));
+  save(withoutOwn(key));
+}
+
+/** Drops one queued watch after a direct history write confirmed it. */
+export function clearPendingWatch(metaId: string, episode: PendingEpisodeInput): void {
+  const clean = cleanEpisode(episode);
+  if (episode != null && !clean) return;
+  clearPending(keyOf({ metaId, ...(clean ? { episode: clean } : {}) }));
 }
 
 let flushDeps: FlushDeps | null = null;
@@ -175,7 +217,7 @@ let flushing: Promise<{ flushed: number; remaining: number }> | null = null;
 function hasWork(): boolean {
   if (!flushDeps || !flushDeps.hasSession()) return false;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
-  return load().length > 0;
+  return loadOwn().length > 0;
 }
 
 function attemptFlush(): void {
@@ -230,24 +272,24 @@ export function flushPendingWatches(
   return flushing;
 }
 
+const sendWaiting = sendingInTurn<PendingWatch>(keyOf);
+
 async function replayPending(deps?: FlushDeps): Promise<{ flushed: number; remaining: number }> {
   const d = deps ?? flushDeps;
   if (!d || !d.hasSession()) return { flushed: 0, remaining: load().length };
   const owner = storageKey();
-  const started = generation;
-  const stillOwned = () => owner === storageKey() && started === generation && d.hasSession();
-  let flushed = 0;
-  for (const p of load()) {
-    if (!stillOwned()) break;
+  const account = accountNow();
+  const stillOwned = () => owner === storageKey() && account === accountNow() && d.hasSession();
+  const flushed = await sendWaiting(loadOwn(), async (p) => {
+    if (!stillOwned()) return "stop";
     const key = keyOf(p);
     // An item Simkl already lists as watched needs no write; replaying one
     // would only re-mark an entry the user may have removed from their history.
     try {
       if (d.isWatched && (await d.isWatched(p.metaId, p.episode, p.imdb))) {
-        if (!stillOwned()) break;
-        flushed += 1;
+        if (!stillOwned()) return "stop";
         clearPending(key);
-        continue;
+        return "done";
       }
     } catch {
       /* An unavailable lookup falls through to the write path. */
@@ -259,14 +301,14 @@ async function replayPending(deps?: FlushDeps): Promise<{ flushed: number; remai
       // history write alone does not. Gated on a live session when the caller
       // can tell: without one it would only re-mark an unmarked item.
       if (!d.hasActivePlayback || (await d.hasActivePlayback(p.metaId, p.episode, p.imdb))) {
-        if (!stillOwned()) break;
+        if (!stillOwned()) return "stop";
         stopOk = await d.stopScrobble(p.metaId, p.episode);
       }
     } catch {
       stopOk = false;
     }
     try {
-      if (!stillOwned()) break;
+      if (!stillOwned()) return "stop";
       histOk = await d.recordWatched(p.metaId, p.episode, p.imdb);
     } catch {
       histOk = false;
@@ -275,11 +317,11 @@ async function replayPending(deps?: FlushDeps): Promise<{ flushed: number; remai
     // full progress, and the history write accepts the already-watched no-op.
     // Requiring both would loop forever whenever one lands and the other
     // reports the item as already present.
-    if ((stopOk || histOk) && stillOwned()) {
-      flushed += 1;
-      clearPending(key);
-    }
-  }
+    if (!stillOwned()) return "stop";
+    if (!stopOk && !histOk) return "failed";
+    clearPending(key);
+    return "done";
+  });
   return { flushed, remaining: load().length };
 }
 

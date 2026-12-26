@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { goBigPictureTab } from "@/lib/big-picture";
+import { onAnotherPerson } from "@/lib/who-is-there";
 import { clearBpPositions } from "./bp-restore";
 import { forceBpMeta } from "./bp-focus-meta";
 import { resetBpViewState } from "./bp-view-state";
@@ -19,7 +20,6 @@ export function useBpProfileReset(): void {
       clearBpPositions();
       goBigPictureTab("home");
     };
-    window.addEventListener("harbor:active-profile-changed", onSwitch);
-    return () => window.removeEventListener("harbor:active-profile-changed", onSwitch);
+    return onAnotherPerson(onSwitch);
   }, []);
 }

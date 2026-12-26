@@ -392,3 +392,41 @@ test("an inconclusive verification keeps the connection", async () => {
   assert.equal(h.state.clears, 0);
   assert.equal(h.state.session.accessToken, "first-token");
 });
+
+test("a Cloudflare block page during token confirmation keeps the connection", async () => {
+  const blockPage = new Response(
+    "<!DOCTYPE html><html><title>Attention Required! | Cloudflare</title></html>",
+    { status: 403, headers: { "content-type": "text/html" } },
+  );
+  const h = harness([json({}, 401), blockPage]);
+  await assert.rejects(h.load("client.ts").simklRequest("/sync/activities"), { status: 401 });
+  assert.equal(h.state.clears, 0);
+  assert.equal(h.state.session.accessToken, "first-token");
+});
+
+test("an account switch while the token confirmation body is pending keeps the new session", async () => {
+  let releaseBody;
+  let bodyReadStarted;
+  const started = new Promise((resolve) => {
+    bodyReadStarted = resolve;
+  });
+  const pendingBody = () =>
+    new Promise((resolve) => {
+      releaseBody = resolve;
+      bodyReadStarted();
+    });
+  const deferred = {
+    status: 403,
+    ok: false,
+    headers: new Headers({ "content-type": "application/json" }),
+    clone: () => ({ json: pendingBody }),
+  };
+  const h = harness([json({}, 401), deferred]);
+  const pending = h.load("client.ts").simklRequest("/sync/activities");
+  await started;
+  h.state.session = { accessToken: "second-token", username: "second" };
+  releaseBody({ error: "user_token_failed", code: 403 });
+  await assert.rejects(pending, (error) => error?.name === "AbortError");
+  assert.equal(h.state.clears, 0);
+  assert.equal(h.state.session.accessToken, "second-token");
+});

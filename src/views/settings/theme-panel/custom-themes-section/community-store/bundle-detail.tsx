@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Facts } from "@/components/facts";
 import { useModalExit } from "@/components/modal-shell";
 import { createPortal } from "react-dom";
 import { Check, Flag, Package, Share2, Star, X } from "../../../icons";
@@ -116,7 +117,11 @@ export function BundleDetail({ bundle, onClose }: { bundle: StoreBundle; onClose
               <h2 className="font-display text-[clamp(24px,3.4vw,34px)] font-medium leading-tight tracking-tight text-white [text-shadow:0_2px_20px_rgba(0,0,0,0.5)]">
                 {t.name}
               </h2>
-              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15.5px] leading-[22px] font-medium text-white/80">
+              <Facts
+                as="p"
+                gap={6}
+                className="gap-y-1 text-[15.5px] leading-[22px] font-medium text-white/80"
+              >
                 <span className="inline-flex items-center gap-1.5">
                   {t.authorAvatar && (
                     <img
@@ -127,24 +132,19 @@ export function BundleDetail({ bundle, onClose }: { bundle: StoreBundle; onClose
                   )}
                   {tr("by {author}", { author: t.author || tr("Anonymous") })}
                 </span>
-                <span className="text-white/40">·</span>
                 <span className="tabular-nums">
                   {tr("{count} installs", { count: fmtCount(t.downloads) })}
                 </span>
-                <span className="text-white/40">·</span>
                 <span className="tabular-nums">
                   {tr("{count} icons", { count: t.icons.length })}
                 </span>
                 {t.ratingCount > 0 && (
-                  <>
-                    <span className="text-white/40">·</span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Star size={15} className="fill-accent text-accent" />
-                      {t.ratingAvg.toFixed(1)} ({t.ratingCount})
-                    </span>
-                  </>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Star size={15} className="fill-accent text-accent" />
+                    {t.ratingAvg.toFixed(1)} ({t.ratingCount})
+                  </span>
                 )}
-              </p>
+              </Facts>
             </div>
           </div>
 

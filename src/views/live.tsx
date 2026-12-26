@@ -105,24 +105,28 @@ export function LiveView({ active }: { active: boolean }) {
   const { state, refresh } = useIptvPlaylist(active ? activeSource : null);
   const cachedForActive = getCachedPlaylist(activeSource?.id ?? "");
   const playlist =
-    state.kind === "ready"
+    state.kind === "ready" && state.playlist.id === activeId
       ? state.playlist
       : cachedForActive && cachedForActive.id === activeId
         ? cachedForActive
         : null;
-  const epgOnlyUrls = useMemo(
-    () => sources.filter((s) => s.kind === "epg").map((s) => s.epgUrl || s.url),
-    [sources],
-  );
   const {
     index: baseEpg,
     loading: epgLoading,
     error: epgError,
+    retry: retryEpg,
+    scope,
     configured: epgConfigured,
-  } = useEpg(active ? activeSource : null, epgOnlyUrls);
+  } = useEpg(active ? activeSource : null);
   const [epgErrorHidden, setEpgErrorHidden] = useState<string | null>(null);
+  useEffect(() => setEpgErrorHidden(null), [scope, epgLoading]);
   const epgErrorShown = epgError && epgError !== epgErrorHidden ? epgError : null;
-  const epg = useXtreamEpgFallback(activeSource, playlist?.channels ?? EMPTY_CHANNELS, baseEpg);
+  const epg = useXtreamEpgFallback(
+    activeSource,
+    playlist?.channels ?? EMPTY_CHANNELS,
+    baseEpg,
+    scope,
+  );
   const nowMs = useNowTick(30_000);
 
   const favorites = useFavorites();
@@ -356,12 +360,14 @@ export function LiveView({ active }: { active: boolean }) {
             <ViewModeToggle mode={mode} onChange={setMode} />
           </header>
         )}
-        {epgErrorShown && !epg && (
+        {epgErrorShown && (
           <div className="mx-6 mt-2 flex items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 py-2 pe-2 ps-4 text-[12.5px] text-ink-muted">
-            <span className="font-semibold text-danger">{t("EPG failed:")}</span>
-            <span className="min-w-0 flex-1 truncate" title={epgErrorShown}>
+            <span role="alert" className="min-w-0 flex-1">
               {epgErrorShown}
             </span>
+            <button type="button" className="shrink-0 font-semibold text-ink" onClick={retryEpg}>
+              {t("Try again")}
+            </button>
             <button
               type="button"
               onClick={() => setEpgErrorHidden(epgErrorShown)}

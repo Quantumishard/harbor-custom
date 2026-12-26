@@ -1,3 +1,5 @@
+import { StandardHome } from "../home/standard-home";
+import { isTvBuild, isAndroid } from "@/lib/platform";
 import { useEffect, useId, useRef, useState } from "react";
 import { SFX } from "@/lib/sfx";
 import { BpExitPreview } from "./bp-exit-preview";
@@ -27,6 +29,19 @@ export function BpExitConfirm({
       }),
     [onCancel],
   );
+
+  // The normal shell stays unmounted on LG. Warm just its Home module
+  // while the viewer decides, after the confirmation has painted.
+  useEffect(() => {
+    if (!isTvBuild() || typeof window.requestIdleCallback !== "function") return;
+    const idle = window.requestIdleCallback(
+      () => {
+        void StandardHome.preload().catch(() => {});
+      },
+      { timeout: 450 },
+    );
+    return () => window.cancelIdleCallback(idle);
+  }, []);
 
   const t = useBpT();
   const titleId = useId();
@@ -61,9 +76,9 @@ export function BpExitConfirm({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={bodyId}
+        aria-describedby={isTvBuild() || isAndroid() ? undefined : bodyId}
         data-bp-dialog
-        className="relative flex w-[clamp(340px,30vw,560px)] max-w-full flex-col items-center gap-[clamp(14px,1.8vh,28px)] p-[clamp(24px,2.8vh,46px)] text-center"
+        className="relative flex w-[clamp(400px,30vw,560px)] max-w-full flex-col items-center gap-[clamp(14px,1.8vh,28px)] p-[clamp(24px,2.8vh,46px)] text-center"
         style={{
           borderRadius: "var(--bp-r-lg)",
           border: "1px solid var(--bp-edge-2)",
@@ -85,25 +100,27 @@ export function BpExitConfirm({
               letterSpacing: "-0.015em",
             }}
           >
-            {t("Back to the window?")}
+            {isTvBuild() || isAndroid() ? t("Switch to Standard?") : t("Back to the window?")}
           </h2>
 
-          <p
-            id={bodyId}
-            className="text-ink-muted"
-            style={{
-              maxWidth: "32ch",
-              fontSize: "clamp(17px, 2.3vh, 24px)",
-              lineHeight: 1.45,
-            }}
-          >
-            {t("Big Picture closes. Harbor keeps running behind it.")}
-          </p>
+          {!(isTvBuild() || isAndroid()) && (
+            <p
+              id={bodyId}
+              className="text-ink-muted"
+              style={{
+                maxWidth: "32ch",
+                fontSize: "clamp(17px, 2.3vh, 24px)",
+                lineHeight: 1.45,
+              }}
+            >
+              {t("Big Picture closes. Harbor keeps running behind it.")}
+            </p>
+          )}
         </div>
 
         {/* No data-bp-restore-key here. With one, Back-then-Back would reopen
             this dialog pre-selected on Leave. It must always open on Not now. */}
-        <div className="flex items-center gap-[clamp(10px,1.2vh,20px)]">
+        <div className="flex flex-wrap items-center justify-center gap-[clamp(10px,1.2vh,20px)]">
           {/* Resting fill and border must stay classes. The chip focus rule in
               bp-tokens sets background without !important, so an inline fill
               here outranks it and the D-pad cursor never lights this button. */}
@@ -117,7 +134,7 @@ export function BpExitConfirm({
               SFX.click();
               onCancel();
             }}
-            className="border border-[var(--bp-edge-2)] font-semibold text-ink"
+            className="whitespace-nowrap border border-[var(--bp-edge-2)] font-semibold text-ink"
             style={{
               height: BTN,
               paddingInline: "clamp(22px, 2.2vh, 40px)",
@@ -140,7 +157,7 @@ export function BpExitConfirm({
               SFX.close();
               onConfirm();
             }}
-            className="border border-[var(--bp-edge-2)] font-semibold text-ink"
+            className="whitespace-nowrap border border-[var(--bp-edge-2)] font-semibold text-ink"
             style={{
               height: BTN,
               paddingInline: "clamp(22px, 2.2vh, 40px)",

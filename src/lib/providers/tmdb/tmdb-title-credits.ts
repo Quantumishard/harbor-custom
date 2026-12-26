@@ -80,10 +80,7 @@ export async function tmdbTitleCredits(
   if (pending) return pending;
   const p = (async () => {
     const raw = await get<any>(key, `${kind}/${id}/credits`);
-    if (!raw) {
-      lruSet(cache, k, null, CACHE_MAX);
-      return null;
-    }
+    if (!raw) return null;
     const langBase = effectiveTmdbLanguage().split("-")[0]?.toLowerCase() ?? "";
     let enNameById: Map<number, string> | null = null;
     if (langBase && langBase !== "en") {

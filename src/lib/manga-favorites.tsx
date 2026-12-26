@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useProfiles } from "./profiles";
 import { setItemWithRecoveryDetailed, type StorageWriteResult } from "./storage-recovery";
+import { durableRemoveItem, syncDurableStore } from "./durable-store";
 import { setMangaInLibrary } from "./manga/api";
 import { dedupeMangaFavorites } from "./manga/favorites-cleanup";
 import { notifyMangaLibraryChanged } from "./manga/library-events";
@@ -62,6 +63,26 @@ function readMap(key: string): Map<string, MangaFavEntry> {
     return new Map();
   }
   return map;
+}
+
+const replaced = new Set<(pid: string) => void>();
+
+/** A profile's stored favorites, or null when none were ever saved. */
+export function readMangaFavorites(pid: string): MangaFavEntry[] | null {
+  try {
+    if (localStorage.getItem(keyFor(pid)) == null) return null;
+  } catch {
+    return null;
+  }
+  return [...readMap(keyFor(pid)).values()];
+}
+
+/** Replaces a profile's favorites with the account's. */
+export function replaceMangaFavorites(pid: string, entries: MangaFavEntry[]): boolean {
+  if (JSON.stringify(entries) === JSON.stringify(readMangaFavorites(pid) ?? [])) return true;
+  if (!writeMap(keyFor(pid), new Map(entries.map((e) => [e.id, e]))).ok) return false;
+  for (const fn of replaced) fn(pid);
+  return true;
 }
 
 function writeMap(key: string, map: Map<string, MangaFavEntry>): StorageWriteResult {
@@ -156,6 +177,16 @@ export function MangaFavoritesProvider({ children }: { children: ReactNode }) {
     const { items, cleaned } = loadItems(pid);
     if (cleaned) writeMap(keyFor(pid), items);
     setStored({ pid, items });
+  }, [pid]);
+
+  useEffect(() => {
+    const onReplaced = (changed: string) => {
+      if (changed === pid) setStored({ pid, items: loadItems(pid).items });
+    };
+    replaced.add(onReplaced);
+    return () => {
+      replaced.delete(onReplaced);
+    };
   }, [pid]);
 
   const value = useMemo<MangaFavoritesStore>(
@@ -258,8 +289,9 @@ export function useIsMangaFavorite(id?: string, sourceId?: string): boolean {
 
 export function removeMangaFavorites(pid: string): void {
   try {
-    localStorage.removeItem(keyFor(pid));
+    durableRemoveItem(keyFor(pid));
   } catch {
     return;
   }
+  syncDurableStore();
 }

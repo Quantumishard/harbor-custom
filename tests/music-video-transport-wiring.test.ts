@@ -1,3 +1,8 @@
+import { NextTrackWarmup } from "../src/lib/music/next-track-warmup.ts";
+import { RecommendationContinuation } from "../src/lib/music/recommendation-continuation.ts";
+import { fillSingleSongQueue } from "../src/lib/music/single-song-queue.ts";
+import { youtubeRestrictionDelay } from "../src/lib/music/youtube-restriction.ts";
+import { withTimeout } from "../src/lib/progressive-rows.ts";
 // @ts-expect-error Node test types are outside the browser tsconfig.
 import assert from "node:assert/strict";
 // @ts-expect-error Node test types are outside the browser tsconfig.
@@ -7,6 +12,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { selectSourceCandidate } from "../src/lib/music/source-selection.ts";
 import { dedupeMusicTracks, sameMusicTrack } from "../src/lib/music/track-identity.ts";
+import { oneLibrary } from "./helpers/one-library.ts";
 
 function read(path: string): string {
   return readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
@@ -50,8 +56,17 @@ function loadPlayer() {
     if (name === "./source-selection") return { selectSourceCandidate };
     if (name === "./source-version")
       return { compatibleVocalVersion: () => true, shouldResolvePreferredSource: () => false };
+    if (name === "./playlist-autoplay")
+      return {
+        playlistAutoplayEnabled: () => true,
+        subscribePlaylistAutoplay: () => () => {},
+        isPlaylistOrigin: () => false,
+        playlistSeeds: (tracks: unknown[]) => tracks,
+        playlistAutoplayEligible: () => false,
+      };
     if (name === "./queue-automation")
       return {
+        hasMusicQueueAutomation: () => false,
         cancelMusicQueueAutomation: () => false,
         markMusicQueueAutomationStarted: () => {},
         ownsMusicQueueAutomation: () => false,
@@ -84,12 +99,20 @@ function loadPlayer() {
         pinSourceFor: () => {},
         unpinSourceFor: () => {},
       };
+    if (name === "./next-track-warmup") return { NextTrackWarmup };
+    if (name === "./recommendation-continuation") return { RecommendationContinuation };
+    if (name === "./single-song-queue")
+      return { fillSingleSongQueue, singleSongRecommendations: async () => [] };
+    if (name === "./youtube-restriction") return { youtubeRestrictionDelay };
+    if (name === "@/lib/progressive-rows") return { withTimeout };
     if (name === "./transport")
       return {
         getMusicTransport: () => ({ shuffle: false, repeat: "off" }),
         musicAdvance: (queue: any[], index: number) => queue[index + 1] ?? null,
         musicPrevious: () => null,
-        musicWarmTargets: () => [],
+        musicUpcoming: () => [],
+        musicPriorityNext: () => null,
+        subscribeTransport: () => () => {},
         resetMusicOrder: () => {},
         setMusicPriorityNext: () => {},
       };
@@ -100,7 +123,9 @@ function loadPlayer() {
       };
     if (name === "./recent-destinations") return { hydrateMusicDestinations: async () => {} };
     if (name === "./pinned-playlists") return { hydratePinnedMusicPlaylists: async () => {} };
-    if (name === "@/lib/platform") return { isWindowsDesktop: () => false };
+    if (name === "./android-engine") return {};
+    if (name === "@/lib/platform")
+      return { isWindowsDesktop: () => false, usesAndroidMpv: () => false };
     if (name === "./queue-order")
       return { queueTrackKey: (track: any) => `${track.connectorId}:${track.id}` };
     if (name === "./liked")
@@ -138,6 +163,7 @@ function loadPlayer() {
         initializeMusicAudioSettings: async () => {},
         subscribeMusicAudioSettings: () => () => {},
       };
+    if (name === "./whose-library") return oneLibrary(resolve("@tauri-apps/api/core").invoke);
     if (name === "./session-checkpoint")
       return {
         newerCheckpoint: () => null,
@@ -219,10 +245,10 @@ test("taking the picture hands the song over so the engine and the elements neve
   const handover = calls.filter((call) => call.command === "music_engine_pause");
   assert.equal(handover.length, 1, `expected one engine pause, saw ${handover.length}`);
   assert.deepEqual(handover[0].args, { paused: true });
-  assert.equal(api.getMusicState().phase, "resolving");
+  assert.equal(api.getMusicState().phase, "paused");
 });
 
-test("the elements report playback, so the phase leaves resolving and the scrubber moves", async () => {
+test("the elements report playback, so the phase becomes playing and the scrubber moves", async () => {
   const { api } = await activeVideo();
   api.reportMusicVideoPlayback({ phase: "playing", currentTime: 3.5, duration: 201 });
   const state = api.getMusicState();
@@ -342,4 +368,14 @@ test("the fullscreen overlay stopped chasing a rectangle and stopped poking a na
   for (const value of banned) {
     assert.equal(overlay.includes(value), false, `${value} still positions the music overlay`);
   }
+});
+
+test("starting a video does not pause the audio before its picture owns playback", () => {
+  const source = readFileSync(new URL("../src/lib/music/player.ts", import.meta.url), "utf8");
+  const start = source.indexOf(
+    'await invoke("music_play_track", { track, volume: state.volume });',
+  );
+  assert.ok(start >= 0);
+  const beforePrimed = source.slice(start, source.indexOf("enginePrimed = true;", start));
+  assert.doesNotMatch(beforePrimed, /music_engine_pause/);
 });

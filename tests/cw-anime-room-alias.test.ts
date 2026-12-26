@@ -12,10 +12,9 @@ function fixture(initial: Record<string, string> = {}) {
   const flushTimers = () => {
     // Positive detection writes are intentionally batched on beta. Explicitly
     // settle the scheduled writes instead of assuming synchronous storage.
-    for (const [id, tick] of [...timers]) {
-      timers.delete(id);
-      tick();
-    }
+    const pending = [...timers.values()];
+    timers.clear();
+    for (const tick of pending) tick();
   };
   const metas = new Map<string, Meta>();
   const directKitsu = new Map<number, number>();
@@ -48,7 +47,9 @@ function fixture(initial: Record<string, string> = {}) {
       },
     },
     "@/lib/providers/kitsu": { kitsuAnime: async () => null },
-    "@/lib/storage-recovery": { setItemWithRecovery: (key: string, value: string) => stored.set(key, value) },
+    "@/lib/storage-recovery": {
+      setItemWithRecovery: (key: string, value: string) => stored.set(key, value),
+    },
   };
   const compiled = ts.transpileModule(
     readFileSync(new URL("../src/lib/anime-detect.ts", import.meta.url), "utf8"),
@@ -71,7 +72,17 @@ function fixture(initial: Record<string, string> = {}) {
       return id;
     },
   );
-  return { api, metas, directKitsu, cachedImdb, tmdbExternal, pmdbExternal, calls, stored, flushTimers };
+  return {
+    api,
+    metas,
+    directKitsu,
+    cachedImdb,
+    tmdbExternal,
+    pmdbExternal,
+    calls,
+    stored,
+    flushTimers,
+  };
 }
 
 test("the Wild Last Boss TMDB record inherits a proven IMDb anime classification", async () => {
@@ -96,7 +107,9 @@ test("the CW alias warmup discovers an exact TMDB external ID and persists the p
   assert.equal(h.api.isDetectedAnime("tmdb:tv:280042"), true);
   assert.deepEqual(h.calls.tmdbImdb, ["tmdb:tv:280042"]);
   h.flushTimers();
-  assert.ok(JSON.parse(h.stored.get("harbor.anime.detected.v2") ?? "[]").includes("tmdb:tv:280042"));
+  assert.ok(
+    JSON.parse(h.stored.get("harbor.anime.detected.v2") ?? "[]").includes("tmdb:tv:280042"),
+  );
 });
 
 test("a public metadata external-ID lookup can classify the alias without a TMDB key", async () => {
@@ -130,11 +143,14 @@ test("an unmapped TMDB series and a TMDB movie are not promoted to anime", async
 
 test("the Home CW pipeline guards both source cards and resurfaced cards after advancement", () => {
   const home = readFileSync(new URL("../src/views/home.tsx", import.meta.url), "utf8");
-  const hook = readFileSync(new URL("../src/views/home/hooks/use-cw-advance.ts", import.meta.url), "utf8");
+  const hook = readFileSync(
+    new URL("../src/views/home/hooks/use-cw-advance.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(home, /warmCwAnimeRoomAliases\(/);
   assert.match(home, /cwProgressPool\.filter\(\(item\) => isCwMember\(item\)\)/);
   assert.match(hook, /animeMode !== "exclude" \|\| !isAnimeCwItem\(i\)/);
-  assert.match(hook, /const dedupExtra = displayExtra\.filter\(/);
+  assert.match(hook, /const dedupExtra = withoutDismissed\(\s*displayExtra\.filter\(/);
 });
 
 test("a stale TMDB negative cannot override a verified IMDb anime and is replaced by a durable positive", async () => {

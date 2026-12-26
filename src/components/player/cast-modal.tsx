@@ -5,8 +5,9 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import { useQueue } from "@/lib/queue";
+import { TvModalClose } from "@/components/tv-modal-close";
 import { captureFocusReturn } from "@/lib/keyboard-navigation";
-import { isBackKey } from "@/lib/keyboard-navigation/geometry";
+import { isBackKey, isVisible } from "@/lib/keyboard-navigation/geometry";
 import type { PlayEpisode } from "@/lib/view";
 import { EpisodePicker } from "./cast-modal/episode-picker";
 import { ExitConfirm, SKIP_EXIT_CONFIRM_KEY } from "./cast-modal/exit-confirm";
@@ -29,6 +30,17 @@ type StackView =
   | { kind: "library" }
   | { kind: "episodes"; meta: Meta; imdbId: string | null }
   | { kind: "genre"; name: string; genreId?: number; mediaType: "movie" | "tv" };
+
+/** Such a window is built at the end of the page, after this one and outside its layer. */
+function liesUnderWindow(box: HTMLElement): boolean {
+  const layer = box.parentElement;
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]')).some(
+    (other) =>
+      !layer?.contains(other) &&
+      isVisible(other) &&
+      box.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+}
 
 export function CastModal({
   open,
@@ -58,6 +70,7 @@ export function CastModal({
   );
   const [stack, setStack] = useState<StackView[]>(initialStack);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -91,6 +104,14 @@ export function CastModal({
   }, [open, view]);
   const canBack = stack.length > 1;
   const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const stepBack = () => {
+    // What is open inside a panel, such as a list of the library, closes before the panel.
+    const inner = bodyRef.current?.querySelectorAll<HTMLElement>("[data-tv-modal-close]");
+    if (confirmTarget) setConfirmTarget(null);
+    else if (inner?.length) inner[inner.length - 1]!.click();
+    else if (canBack) back();
+    else onClose();
+  };
   const openTitle = (m: Meta) => setStack((s) => [...s, { kind: "title", meta: m }]);
   const openPerson = (id: number, name: string) =>
     setStack((s) => [...s, { kind: "person", id, name }]);
@@ -127,11 +148,11 @@ export function CastModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       if (!isBackKey(e)) return;
+      // A window opened from here, such as the one for a new list, closes first.
+      if (dialogRef.current && liesUnderWindow(dialogRef.current)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (confirmTarget) setConfirmTarget(null);
-      else if (stack.length > 1) back();
-      else onClose();
+      stepBack();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -173,6 +194,7 @@ export function CastModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         data-tv-focus-scope
@@ -199,6 +221,7 @@ export function CastModal({
         style={cardHeight ? { height: cardHeight } : undefined}
         className={`relative flex max-h-[88vh] w-[72vw] min-w-0 max-w-6xl flex-col overflow-hidden rounded-[18px] bg-neutral-950/75 ring-1 ring-white/10 shadow-[0_44px_120px_-32px_rgba(0,0,0,0.9)] backdrop-blur-2xl transition-[height,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] animate-in zoom-in-95 fade-in ${confirmTarget ? "pointer-events-none opacity-0" : ""}`}
       >
+        <TvModalClose onClose={stepBack} label={t("Back")} />
         {view.kind === "genre" ? (
           <GenreBackdrop
             genreId={activeGenre?.id ?? view.genreId}
@@ -223,7 +246,6 @@ export function CastModal({
             <button
               type="button"
               onClick={back}
-              data-tv-modal-close
               className="flex items-center gap-1 rounded-full py-1.5 pl-2 pr-3.5 text-[13px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               <ChevronLeft size={18} strokeWidth={2.3} />
@@ -273,7 +295,6 @@ export function CastModal({
             <button
               ref={closeRef}
               type="button"
-              data-tv-modal-close={!canBack ? "" : undefined}
               onClick={onClose}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
               aria-label={t("Close")}

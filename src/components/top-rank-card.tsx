@@ -1,3 +1,4 @@
+import { RankNumeral } from "./rank-numeral";
 import { Bookmark } from "lucide-react";
 import { memo, useMemo } from "react";
 import { awardSourceMeta, findTopAward, parseAwardYear } from "@/lib/anime-awards";
@@ -13,7 +14,7 @@ import {
 import { useT } from "@/lib/i18n";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
-import { useView } from "@/lib/view";
+import { useViewActions } from "@/lib/view";
 import { useInWatchlist } from "@/lib/watchlist";
 import { Poster, usePosterChain } from "./poster";
 
@@ -57,7 +58,7 @@ function WatchlistDot({ side = "right" }: { side?: "left" | "right" }) {
 }
 
 export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Meta; rank: number }) {
-  const { openMeta } = useView();
+  const { openMeta } = useViewActions();
   const { open: openContextMenu } = useContextMenu();
   const { settings } = useSettings();
   const resolvedImdb = useTmdbImdbId(meta.id);
@@ -72,49 +73,16 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
   return (
     <button
       onClick={() => openMeta(meta)}
-      onContextMenu={(e) => openContextMenu(e, { kind: "meta", meta })}
+      onContextMenu={(e) =>
+        openContextMenu(e, { kind: "meta", meta, posterForPicker: poster.defaultSrc })
+      }
       onFocus={(e) => hoverPreviewFocus(meta, e.currentTarget)}
       onBlur={(e) => hoverPreviewBlur(e.currentTarget)}
       className="group relative w-full min-w-0"
       data-no-card-ring
       style={{ aspectRatio: "228 / 246", containerType: "inline-size" }}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-0 flex h-full items-center text-transparent"
-        style={{
-          insetInlineStart: rank === 1 ? "18%" : "-3%",
-          fontFamily: "var(--font-rank)",
-          fontWeight: 600,
-          fontSize: "calc(100cqw * 230 / 228)",
-          lineHeight: 1,
-          letterSpacing: "-0.01em",
-          WebkitTextStroke: "2.6px var(--color-ink-muted)",
-          WebkitMaskImage:
-            "linear-gradient(to right, transparent 0, #000 12%, #000 54%, transparent 82%)",
-          maskImage:
-            "linear-gradient(to right, transparent 0, #000 12%, #000 54%, transparent 82%)",
-        }}
-      >
-        <span dir="ltr" className="flex">
-          {rank >= 10 ? (
-            <>
-              <span style={{ WebkitTextStroke: "2.6px var(--color-ink-muted)" }}>1</span>
-              <span
-                style={{
-                  WebkitTextStroke: "2.6px var(--color-ink-muted)",
-                  color: "var(--color-canvas)",
-                  marginInlineStart: "-0.2em",
-                }}
-              >
-                0
-              </span>
-            </>
-          ) : (
-            rank
-          )}
-        </span>
-      </span>
+      <RankNumeral rank={rank} />
       <div
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
@@ -122,6 +90,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         className="group/card absolute end-0 top-0 z-10 w-[60%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] motion-safe:group-hover/card:will-change-transform motion-safe:group-hover/card:[transform:translate3d(0,-0.6rem,0)_scale(1.04)]"
       >
         <Poster
+          paceArtwork
           src={poster.src}
           onError={poster.onError}
           seed={meta.id}
@@ -145,7 +114,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({
   meta: Meta;
   rank: number;
 }) {
-  const { openMeta } = useView();
+  const { openMeta } = useViewActions();
   const { open: openContextMenu } = useContextMenu();
   const { settings } = useSettings();
   const resolvedImdb = useTmdbImdbId(meta.id);
@@ -160,7 +129,9 @@ export const AnimeRankCard = memo(function AnimeRankCard({
   return (
     <button
       onClick={() => openMeta(meta)}
-      onContextMenu={(e) => openContextMenu(e, { kind: "meta", meta })}
+      onContextMenu={(e) =>
+        openContextMenu(e, { kind: "meta", meta, posterForPicker: poster.defaultSrc })
+      }
       onFocus={(e) => hoverPreviewFocus(meta, e.currentTarget)}
       onBlur={(e) => hoverPreviewBlur(e.currentTarget)}
       className="group relative w-full min-w-0"
@@ -202,6 +173,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({
         className="group/card absolute end-0 top-0 z-10 w-[60%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] motion-safe:group-hover/card:will-change-transform motion-safe:group-hover/card:[transform:translate3d(0,-0.6rem,0)_scale(1.04)]"
       >
         <Poster
+          paceArtwork
           src={poster.src}
           onError={poster.onError}
           seed={meta.id}

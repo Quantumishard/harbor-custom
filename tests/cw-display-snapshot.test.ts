@@ -14,6 +14,22 @@ import {
 const start = Date.parse("2026-11-14T04:00:00.000Z");
 const owner = cwDisplayOwnerKey(["profile-a", "stremio", "account-a", "simkl-a"]);
 
+test("Continue Watching keys match the persisted 64-bit streams including carries and Unicode", () => {
+  for (const parts of [[], ["海港🚢", "\u0000", null, 0], [item()], ["\uffff".repeat(8192)]]) {
+    const source = JSON.stringify(parts);
+    const reference = (hash: bigint, prime: bigint) => {
+      for (let i = 0; i < source.length; i++)
+        hash = BigInt.asUintN(64, (hash ^ BigInt(source.charCodeAt(i))) * prime);
+      return hash.toString(16).padStart(16, "0");
+    };
+    assert.equal(
+      cwDisplayOwnerKey(parts),
+      reference(0xcbf29ce484222325n, 0x100000001b3n) +
+        reference(0x84222325cbf29ce4n, 0x100000001b5n),
+    );
+  }
+});
+
 function store() {
   const data = new Map<string, string>();
   return {
@@ -357,10 +373,10 @@ test("bad JSON and unavailable storage fail open to the live row", () => {
   assert.equal(missing.advanced.size, 0);
   assert.equal(missing.removed.size, 0);
   const broken = {
-    getItem: (_: string): string | null => {
+    getItem: (): string | null => {
       throw new Error("storage denied");
     },
-    setItem: (_: string, __: string) => {
+    setItem: () => {
       throw new Error("storage denied");
     },
   };

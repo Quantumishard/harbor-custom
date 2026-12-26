@@ -33,7 +33,7 @@ export function MangaSyncToast({ tracker }: { tracker: "anilist" | "mal" }) {
 
   const showIndicator =
     tracker === "anilist" ? settings.anilistSyncIndicator : settings.malSyncIndicator;
-  if (!event || !showIndicator) return null;
+  if (!event || event.kind === "idle" || !showIndicator) return null;
   const ok = event.kind === "ok";
   const syncing = event.kind === "syncing";
   const good = ok;

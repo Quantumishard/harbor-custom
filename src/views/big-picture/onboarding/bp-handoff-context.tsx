@@ -1,6 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { useSettings } from "@/lib/settings";
-import { HANDOFF_STEPS } from "@/lib/tv-handoff/handoff-protocol";
+import { HANDOFF_STEPS, type HandoffProgress } from "@/lib/tv-handoff/handoff-protocol";
 import { useTvHandoff, type TvHandoff } from "@/lib/tv-handoff/use-tv-handoff";
 import { useHandoffApply } from "./bp-handoff-apply";
 
@@ -15,19 +14,29 @@ import { useHandoffApply } from "./bp-handoff-apply";
  */
 const Ctx = createContext<TvHandoff | null>(null);
 
-export function BpHandoffProvider({ active, children }: { active: boolean; children: ReactNode }) {
-  const { settings } = useSettings();
+export function BpHandoffProvider({
+  active,
+  progress,
+  onFinish,
+  children,
+}: {
+  active: boolean;
+  progress: HandoffProgress;
+  onFinish?: () => void;
+  children: ReactNode;
+}) {
   const apply = useHandoffApply();
   const handoff = useTvHandoff({
     active,
-    servingEnabled: settings.serveWebUi || settings.remoteControlEnabled,
     steps: HANDOFF_STEPS,
+    progress,
     onPayload: apply,
+    onFinish,
   });
   return <Ctx.Provider value={handoff}>{children}</Ctx.Provider>;
 }
 
-export function useBpHandoff(): TvHandoff {
+export function useBpHandoff() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useBpHandoff outside BpHandoffProvider");
   return v;

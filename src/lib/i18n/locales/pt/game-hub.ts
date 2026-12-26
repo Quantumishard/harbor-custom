@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "Arquivos do projeto",
-  "games.hub.videoUnavailable": "Não foi possível carregar os vídeos de gameplay.",
-  "games.hub.noVideos": "Ainda não há vídeos para estes ROM hacks.",
   "games.media.exploreNote": "Filmes e séries dos universos dos seus jogos.",
   "games.hub.search": "Buscar ROM hacks…",
   "games.hub.allOriginals": "Todos os jogos originais",
@@ -18,9 +16,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Verificando arquivos…",
   "games.hub.creatorNotes": "Instruções do criador",
   "games.hub.fromLibrary": "Originais na sua biblioteca",
-  "games.hub.originalNote": "Escolha um jogo para ver seus hacks.",
-  "games.hub.resources": "Comunidades de ROM hacking",
-  "games.hub.toolkitNote": "Baixe um patch para o seu jogo original.",
   "games.hub.communityMade": "Feito pela comunidade",
   "games.hub.title": "ROM hacks",
   "games.hub.note":
@@ -30,8 +25,6 @@ const gameHub: Record<string, string> = {
   "games.hub.how": "Como jogar um ROM hack",
   "games.hub.stepFind":
     "Abra um hack para encontrar o site do projeto e o jogo original necessário.",
-  "games.hub.stepPatch":
-    "Escolha sua ROM original e um patch BPS ou IPS. O Harbor verifica os arquivos e salva uma cópia separada.",
   "games.hub.stepPlay":
     "Adicione a cópia à biblioteca. Jogue os sistemas compatíveis no Harbor ou use seu emulador configurado.",
   "games.hub.byOriginal": "Hacks por jogo original",

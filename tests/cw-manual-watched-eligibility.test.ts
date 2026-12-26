@@ -227,7 +227,7 @@ test("a verified next-episode or timer card remains visible after a temporary so
   );
 });
 
-test("the worker retains completed sources while only the final CW row hides unresolved cards", () => {
+test("the worker retains completed sources while the final CW row keeps pending cards hidden", () => {
   const home = read("src/views/home.tsx");
   const hook = read("src/views/home/hooks/use-cw-advance.ts");
   assert.match(home, /isCwMember\(i\)/);
@@ -236,17 +236,22 @@ test("the worker retains completed sources while only the final CW row hides unr
   assert.match(hook, /restoredDisplay\.advanced\.get\(i\._id\)/);
   assert.match(
     hook,
-    /function isPlayableCwDisplay\(\s*i: LibraryItem,\s*advancementEnabled: boolean,\s*unresolved\?: ReadonlySet<string>,?\s*\)/,
+    /function isPlayableCwDisplay\(\s*i: LibraryItem,\s*readWatched: typeof manualWatchedState,\s*finishRatio\s*=\s*watchedThresholdForId\(i\._id, isAnimeCwItem\(i\), FINISHED_PCT\) \/ 100,?\s*\)/,
+  );
+  assert.doesNotMatch(
+    hook,
+    /unresolved\?: ReadonlySet<string>/,
+    "a failed lookup must not make the finished episode playable",
   );
   assert.match(hook, /if \(!isCwDisplayReady\(i\)\) return false/);
   assert.match(
     hook,
-    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled\) &&\s*!isCwDismissed\(i\) &&\s*\(animeMode !== "exclude" \|\| !isAnimeCwItem\(i\)\)/,
+    /withoutDismissed\(\s*items\s*\.map\([^\n]*restoredDisplay[^\n]*\s*\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, displayWatched, watchedThresholdFor\(i\)\) &&\s*\(animeMode !== "exclude" \|\| !isAnimeCwItem\(i\)\)/,
   );
   assert.match(hook, /\.map\(\(i\) => displayAdvanced\.get\(i\._id\) \?\? i\)/);
   assert.match(
     hook,
-    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled, unresolvedDisplayIds\) &&\s*!displayRemoved\.has\(i\._id\)/,
+    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, displayWatched, watchedThresholdFor\(i\)\) &&\s*!displayRemoved\.has\(i\._id\)/,
   );
 });
 

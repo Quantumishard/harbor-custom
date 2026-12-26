@@ -13,8 +13,9 @@ function pipTone(status: LinkStatus): { dot: string; label: string } {
 }
 
 export type SetupChrome = {
+  setupOnly?: boolean;
   status: LinkStatus;
-  /** A socket is open but the TV has not offered anything to do. */
+  /** The TV has not answered the claim yet. */
   idleHost?: boolean;
   stepIndex: number;
   stepCount: number;

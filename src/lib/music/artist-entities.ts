@@ -11,6 +11,7 @@ const PAGE = 100;
 const MAX_LABELS = 12;
 const MAX_RELEASES = 40;
 const CACHE_MS = 30 * 60_000;
+const FAILED_MS = 60_000;
 const EMPTY: ArtistEntities = { labels: [], releases: [] };
 
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
@@ -59,9 +60,13 @@ export async function loadArtistEntities(
       labels: [...labels.values()].slice(0, MAX_LABELS),
       releases: [...releases].slice(0, MAX_RELEASES),
     };
-  }, signal).catch(() => EMPTY);
+  }, signal).catch(() => null);
 
-  cache.set(mbid, { until: Date.now() + CACHE_MS, value });
+  if (!value && signal?.aborted) return EMPTY;
+  cache.set(mbid, {
+    until: Date.now() + (value ? CACHE_MS : FAILED_MS),
+    value: value ?? EMPTY,
+  });
   while (cache.size > 24) cache.delete(cache.keys().next().value!);
-  return value;
+  return value ?? EMPTY;
 }

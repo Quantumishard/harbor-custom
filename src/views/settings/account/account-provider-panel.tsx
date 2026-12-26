@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Check, LogIn } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { useAuth, readPrimaryStremioSession } from "@/lib/auth";
+import { useStremioUser } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import stremioLogo from "@/assets/stremio.png";
 import nuvioLogo from "@/assets/nuvio.png";
 import { isNuvioSignedIn, loadNuvioState } from "@/lib/nuvio/nuvio-client";
 import { sanitizeStremioLocalCw } from "@/lib/local-cw";
-import { expungeLeachedNuvioItemsFromStremio } from "@/lib/stremio";
 import { AuthModal } from "@/components/auth-modal";
 import { NuvioAuthModal } from "@/components/nuvio-auth-modal";
 import { Section } from "../shared";
@@ -15,8 +14,7 @@ import { SButton } from "../ui";
 
 export function AccountProviderPanel() {
   const t = useT();
-  const { user } = useAuth();
-  const stremioUser = user ?? readPrimaryStremioSession()?.user ?? null;
+  const stremioUser = useStremioUser();
   const { settings, update } = useSettings();
   const [nuvioState, setNuvioState] = useState(() => loadNuvioState());
   const [showStremioAuth, setShowStremioAuth] = useState(false);
@@ -33,13 +31,7 @@ export function AccountProviderPanel() {
   const activeProvider = settings.accountProvider || "stremio";
 
   useEffect(() => {
-    if (activeProvider === "stremio") {
-      sanitizeStremioLocalCw();
-      const stremioAuth = readPrimaryStremioSession()?.authKey;
-      if (stremioAuth) {
-        void expungeLeachedNuvioItemsFromStremio(stremioAuth);
-      }
-    }
+    if (activeProvider === "stremio") sanitizeStremioLocalCw();
   }, [activeProvider]);
 
   const selectProvider = (provider: "stremio" | "nuvio") => {
@@ -68,18 +60,7 @@ export function AccountProviderPanel() {
       }
     } catch {}
     update({ accountProvider: provider });
-    if (provider === "stremio") {
-      sanitizeStremioLocalCw();
-      const stremioAuth = readPrimaryStremioSession()?.authKey;
-      if (stremioAuth) {
-        void expungeLeachedNuvioItemsFromStremio(stremioAuth);
-      }
-    } else {
-      const stremioAuth = readPrimaryStremioSession()?.authKey;
-      if (stremioAuth) {
-        void expungeLeachedNuvioItemsFromStremio(stremioAuth);
-      }
-    }
+    if (provider === "stremio") sanitizeStremioLocalCw();
     window.dispatchEvent(
       new CustomEvent("harbor:account-provider-changed", { detail: { provider } }),
     );
@@ -96,9 +77,6 @@ export function AccountProviderPanel() {
         {/* Stremio Card */}
         <div
           onClick={() => selectProvider("stremio")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && selectProvider("stremio")}
           className={`relative flex flex-col justify-between rounded-2xl border p-5 transition-all cursor-pointer ${
             activeProvider === "stremio"
               ? "border-accent bg-elevated/80 shadow-[0_0_25px_-5px_rgba(var(--color-accent-rgb),0.3)] ring-1 ring-accent"
@@ -214,9 +192,6 @@ export function AccountProviderPanel() {
         {/* Nuvio Card */}
         <div
           onClick={() => selectProvider("nuvio")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && selectProvider("nuvio")}
           className={`relative flex flex-col justify-between rounded-2xl border p-5 transition-all cursor-pointer ${
             activeProvider === "nuvio"
               ? "border-accent bg-elevated/80 shadow-[0_0_25px_-5px_rgba(var(--color-accent-rgb),0.3)] ring-1 ring-accent"

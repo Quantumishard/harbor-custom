@@ -2,11 +2,10 @@ import { TrackerIdentity } from "./tracker-identity";
 import malLogo from "@/assets/mal.png";
 import { TrackerConnect } from "./tracker-connect";
 import { LogOut, RefreshCw } from "./icons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MalConnectModal } from "@/components/mal/mal-connect-modal";
-import { fetchMalAvatar } from "@/lib/mal/profile";
+import { useServiceAvatar } from "@/lib/account/service-avatar";
 import { useMal } from "@/lib/mal/provider";
-import { useProfiles } from "@/lib/profiles";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { Section, ToggleRow } from "./shared";
@@ -16,47 +15,11 @@ import { SyncIndicatorSetting } from "./sync-indicator-setting";
 
 export function MalPanel() {
   const t = useT();
-  const { isConnected, userName, disconnect, session } = useMal();
+  const { isConnected, userName, avatar, disconnect, session } = useMal();
+  const { worn, wear } = useServiceAvatar("mal", userName, avatar);
   const { settings, update } = useSettings();
-  const { activeProfile, updateProfile } = useProfiles();
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
-  const [malAvatar, setMalAvatar] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isConnected) {
-      setMalAvatar(null);
-      return;
-    }
-    let live = true;
-    fetchMalAvatar().then((url) => {
-      if (live) setMalAvatar(url);
-    });
-    return () => {
-      live = false;
-    };
-  }, [isConnected]);
-
-  const pushAvatar = (url: string | null) => {
-    update({ harborAvatar: url });
-    if (activeProfile) updateProfile(activeProfile.id, { avatar: url });
-  };
-
-  useEffect(() => {
-    if (settings.useMalAvatar && malAvatar && settings.harborAvatar !== malAvatar) {
-      pushAvatar(malAvatar);
-    }
-  }, [settings.useMalAvatar, malAvatar]);
-
-  const toggleMalAvatar = (on: boolean) => {
-    if (on) {
-      if (malAvatar) pushAvatar(malAvatar);
-      update({ useMalAvatar: true });
-    } else {
-      update({ useMalAvatar: false });
-      if (settings.harborAvatar === malAvatar) pushAvatar(null);
-    }
-  };
 
   return (
     <>
@@ -81,7 +44,7 @@ export function MalPanel() {
             service="MyAnimeList"
             logo={malLogo}
             handle={userName || undefined}
-            avatar={malAvatar}
+            avatar={avatar}
             meta={
               session?.createdAt
                 ? t("Authorized {when}", { when: sessionAge(t, session.createdAt) })
@@ -115,15 +78,15 @@ export function MalPanel() {
             newId="mal:count-rewatches"
             leading={<RefreshCw size={20} strokeWidth={2.1} />}
           />
-          {malAvatar && (
+          {avatar && (
             <ToggleRow
               label={t("Use MyAnimeList avatar")}
               sub={t("Set your MyAnimeList profile picture as your Harbor avatar.")}
-              value={settings.useMalAvatar}
-              onChange={toggleMalAvatar}
+              value={worn}
+              onChange={wear}
               leading={
                 <img
-                  src={malAvatar}
+                  src={avatar}
                   alt=""
                   draggable={false}
                   className="h-6 w-6 rounded-full object-cover"
@@ -144,10 +107,7 @@ export function MalPanel() {
                 <SButton
                   variant="danger"
                   onClick={() => {
-                    if (settings.useMalAvatar && settings.harborAvatar === malAvatar) {
-                      pushAvatar(null);
-                    }
-                    update({ useMalAvatar: false });
+                    if (worn) wear(false);
                     disconnect();
                     setConfirmDisconnect(false);
                   }}

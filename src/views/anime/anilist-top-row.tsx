@@ -3,6 +3,7 @@ import { PinHomeButton } from "@/components/pin-home-button";
 import { Row } from "@/components/row";
 import { useT } from "@/lib/i18n";
 import { useAnilistBrowseState } from "@/lib/use-anilist-top";
+import { useHarborSpotlight, withSpotlight } from "@/themes/harbor/spotlight-row";
 import { AnimeRowStatus } from "./anime-row-status";
 
 export function AnilistTrendingRow({
@@ -11,6 +12,7 @@ export function AnilistTrendingRow({
   browse: ReturnType<typeof useAnilistBrowseState>;
 }) {
   const t = useT();
+  const spotlight = useHarborSpotlight({ featured: true });
   const { metas, loading, error, retry } = browse;
   if (metas.length === 0)
     return loading || error ? (
@@ -18,21 +20,8 @@ export function AnilistTrendingRow({
     ) : null;
   return (
     <div data-scroll-anchor="row:anilist-trending">
-      <Row
-        title={
-          <span className="inline-flex items-center gap-2">
-            {t("Trending on AniList")}
-            <PinHomeButton
-              id="anilist:trending"
-              source="anilist"
-              name="Trending on AniList"
-              params={{ railKey: "trending" }}
-            />
-          </span>
-        }
-        scrollKey="anime:anilist-trending"
-      >
-        {metas.map((m, i) => (
+      <Row title={<AnilistTitle list="trending" />} scrollKey="anime:anilist-trending">
+        {withSpotlight(spotlight, metas, (m, i) => (
           <PickCard key={`${m.id}-${i}`} meta={m} />
         ))}
       </Row>
@@ -49,24 +38,27 @@ export function AnilistTopRow() {
     ) : null;
   return (
     <div data-scroll-anchor="row:anilist-top">
-      <Row
-        title={
-          <span className="inline-flex items-center gap-2">
-            {t("Top 100 on AniList")}
-            <PinHomeButton
-              id="anilist:top100"
-              source="anilist"
-              name="Top 100 on AniList"
-              params={{ railKey: "top100" }}
-            />
-          </span>
-        }
-        scrollKey="anime:anilist-top"
-      >
+      <Row title={<AnilistTitle list="top100" />} scrollKey="anime:anilist-top">
         {metas.map((m, i) => (
           <PickCard key={`${m.id}-${i}`} meta={m} />
         ))}
       </Row>
     </div>
+  );
+}
+
+export function AnilistTitle({ list }: { list: "trending" | "top100" }) {
+  const t = useT();
+  const name = list === "trending" ? "Trending on AniList" : "Top 100 on AniList";
+  return (
+    <span className="inline-flex items-center gap-2">
+      {list === "trending" ? t("Trending on AniList") : t("Top 100 on AniList")}
+      <PinHomeButton
+        id={`anilist:${list}`}
+        source="anilist"
+        name={name}
+        params={{ railKey: list }}
+      />
+    </span>
   );
 }

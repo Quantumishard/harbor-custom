@@ -8,6 +8,8 @@ import { useT } from "@/lib/i18n";
 import type { AwardEntry, AwardType } from "@/lib/providers/wikidata";
 import { useView } from "@/lib/view";
 import { meta as cinemetaMeta, type Meta } from "@/lib/cinemeta";
+import { recentFailures } from "@/lib/recent-failures";
+import { safeFetch } from "@/lib/safe-fetch";
 
 const TOOLTIP_WIDTH = 360;
 const TOOLTIP_MAX_HEIGHT = 420;
@@ -27,9 +29,12 @@ export function AwardDetailModal({
   const t = useT();
   const { openMeta } = useView();
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; place: "below" | "above" } | null>(
-    null,
-  );
+  const [pos, setPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    maxHeight: number;
+  } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,16 +66,13 @@ export function AwardDetailModal({
     const vh = window.innerHeight;
     const spaceBelow = vh - anchor.bottom;
     const spaceAbove = anchor.top;
-    const place: "below" | "above" =
-      spaceBelow >= 220 || spaceBelow >= spaceAbove ? "below" : "above";
-    const desiredHeight = Math.min(
-      TOOLTIP_MAX_HEIGHT,
-      place === "below" ? spaceBelow - GAP - 12 : spaceAbove - GAP - 12,
-    );
-    const top = place === "below" ? anchor.bottom + GAP : anchor.top - GAP - desiredHeight;
+    const below = spaceBelow >= 220 || spaceBelow >= spaceAbove;
+    const maxHeight = Math.min(TOOLTIP_MAX_HEIGHT, (below ? spaceBelow : spaceAbove) - GAP - 12);
+    // Above, it hangs from its lower edge: a short list stays next to its button.
+    const edge = below ? { top: anchor.bottom + GAP } : { bottom: vh - anchor.top + GAP };
     let left = anchor.left + anchor.width / 2 - TOOLTIP_WIDTH / 2;
     left = Math.max(12, Math.min(left, vw - TOOLTIP_WIDTH - 12));
-    setPos({ top, left, place });
+    setPos({ ...edge, left, maxHeight });
   }, [anchor]);
 
   const groups = useMemo(() => groupEntries(entries), [entries]);
@@ -128,7 +130,7 @@ export function AwardDetailModal({
       ref={ref}
       role="dialog"
       aria-label={typeTitle}
-      style={{ top: pos.top, left: pos.left, width: TOOLTIP_WIDTH, maxHeight: TOOLTIP_MAX_HEIGHT }}
+      style={{ ...pos, width: TOOLTIP_WIDTH }}
       className="fixed z-[135] flex flex-col overflow-hidden rounded-2xl border border-edge bg-elevated/97 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)] animate-popover-in"
     >
       <header className="flex items-center gap-2.5 border-b border-edge-soft px-3.5 py-2.5">
@@ -296,7 +298,8 @@ function AwardRow({
 }
 
 const CINEMETA = "https://v3-cinemeta.strem.io";
-const workCache = new Map<string, Meta | null>();
+const workCache = new Map<string, Meta>();
+const workMisses = recentFailures();
 const workInflight = new Map<string, Promise<Meta | null>>();
 
 function workKey(entry: WorkLike): string {
@@ -336,7 +339,7 @@ async function cinemetaSearch(
   const want = normMatch(title);
   for (const type of order) {
     try {
-      const res = await fetch(
+      const res = await safeFetch(
         `${CINEMETA}/catalog/${type}/top/search=${encodeURIComponent(title)}.json`,
       );
       if (!res.ok) continue;
@@ -376,8 +379,9 @@ function useWorkMeta(entry: WorkLike, preferSeries: boolean): Meta | null {
   entryRef.current = entry;
   const [v, setV] = useState<Meta | null>(() => workCache.get(key) ?? null);
   useEffect(() => {
-    if (workCache.has(key)) {
-      setV(workCache.get(key) ?? null);
+    const known = workCache.get(key);
+    if (known || workMisses.has(key)) {
+      setV(known ?? null);
       return;
     }
     if (!entryRef.current.workImdb && !entryRef.current.workTitle) {
@@ -392,7 +396,9 @@ function useWorkMeta(entry: WorkLike, preferSeries: boolean): Meta | null {
       void p.finally(() => workInflight.delete(key));
     }
     void p.then((m) => {
-      workCache.set(key, m);
+      // null is also what an outage looks like, so it is asked again later.
+      if (m) workCache.set(key, m);
+      else workMisses.add(key);
       if (!cancelled) setV(m);
     });
     return () => {

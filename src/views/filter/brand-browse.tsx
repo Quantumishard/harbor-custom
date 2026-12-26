@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { PickCard } from "@/components/pick-card";
 import type { Meta } from "@/lib/cinemeta";
 import { browseDiscoverKey } from "@/lib/providers/tmdb/browse-kind";
 import { tmdbDiscover } from "@/lib/providers/tmdb";
+import { useSessionState } from "@/lib/session-state";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { filterKey } from "./filter-key";
 import { browseGenres, browsedId, type Browsed } from "./browsed";
 
 type Sort = "popular" | "rated" | "newest" | "oldest";
@@ -38,7 +41,12 @@ function Chip({
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" onClick={onClick} className={`brand-chip ${on ? "is-on" : ""}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`brand-chip ${on ? "is-on" : ""}`}
+      {...chosen(on)}
+    >
       {children}
     </button>
   );
@@ -48,9 +56,10 @@ export function BrandBrowse({ filter }: { filter: Browsed }) {
   const t = useT();
   const { settings } = useSettings();
   const mediaType = filter.mediaType;
-  const [sort, setSort] = useState<Sort>("popular");
-  const [genre, setGenre] = useState<number | null>(null);
-  const [decade, setDecade] = useState<number | null>(null);
+  const kept = `${filterKey(filter)}:browse`;
+  const [sort, setSort] = useSessionState<Sort>(`${kept}:sort`, "popular");
+  const [genre, setGenre] = useSessionState<number | null>(`${kept}:genre`, null);
+  const [decade, setDecade] = useSessionState<number | null>(`${kept}:decade`, null);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Meta[] | null>(null);
   const [page, setPage] = useState(1);

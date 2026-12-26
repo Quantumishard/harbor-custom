@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useMemo, useState, type ReactNode } from "react";
 import { Play } from "@/components/icons/play-filled";
 import type { Meta } from "@/lib/cinemeta";
@@ -90,10 +91,12 @@ export function XrayAbout({
           )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
           {logo && (
-            <img
+            <TitleLogo
+              keep={meta.id}
               src={logo}
               alt={title}
-              className="absolute bottom-4 left-5 max-h-[52px] max-w-[52%] object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]"
+              className="absolute bottom-4 left-5 max-h-[52px] max-w-[52%] object-contain object-left drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]"
+              onDark
             />
           )}
         </div>

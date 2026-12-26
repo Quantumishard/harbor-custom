@@ -8,12 +8,12 @@ import { EsportsMatchView } from "./esports-match";
 export function LegacyEsportsEvent({
   game,
   onClose,
-  page = false,
+  page,
   shellBackAvailable = false,
 }: {
   game: SportsGame;
   onClose: () => void;
-  page?: boolean;
+  page?: string;
   shellBackAvailable?: boolean;
 }) {
   const { openPlayer } = useView();

@@ -53,13 +53,17 @@
   flex-shrink: 0;
 }
 /* Neutral keyboard ring, distinct from the selected row. Pointer focus stays quiet. */
-html:not([data-input-modality="pointer"]) .sports-select > button:focus-visible,
-html:not([data-input-modality="pointer"]) .sports-select-menu [role="option"]:focus-visible {
+html:not([data-input-modality="pointer"])
+  .sports-select
+  > button[aria-haspopup="listbox"]:focus-visible,
+html:not([data-input-modality="pointer"])
+  .sports-select-menu
+  .harbor-dropdown-option:focus-visible {
   outline: 2px solid var(--color-ink-muted) !important;
   outline-offset: -2px;
 }
-html[data-input-modality="pointer"] .sports-select > button:focus,
-html[data-input-modality="pointer"] .sports-select-menu [role="option"]:focus {
+html[data-input-modality="pointer"] .sports-select > button[aria-haspopup="listbox"]:focus,
+html[data-input-modality="pointer"] .sports-select-menu .harbor-dropdown-option:focus {
   outline: none !important;
 }
 .sports-select.sh-league-select {

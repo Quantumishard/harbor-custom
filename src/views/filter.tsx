@@ -3,6 +3,7 @@ import { BackToTop } from "@/components/back-to-top";
 import { selectSpotlights } from "@/lib/feed/genre-spotlights";
 import { SeenIdsProvider } from "@/lib/feed/seen-ids";
 import { useScrollMemory, type MetaFilter } from "@/lib/view";
+import { filterKey } from "./filter/filter-key";
 import { Header } from "./filter/header";
 import { BrandBrowse } from "./filter/brand-browse";
 import { BrandFacts, useBrandStats } from "./filter/brand-facts";
@@ -22,7 +23,18 @@ import {
   type SpotlightGate,
 } from "./filter/spotlight-gate";
 
-export function FilterView({ filter, active = true }: { filter: MetaFilter; active?: boolean }) {
+export function FilterView({
+  filter: opened,
+  active = true,
+}: {
+  filter: MetaFilter;
+  active?: boolean;
+}) {
+  // A click on the page that is open names it once more. Its rows are there, and must not wait
+  // for spotlights that have already reported.
+  const kept = useRef(opened);
+  if (filterKey(kept.current) !== filterKey(opened)) kept.current = opened;
+  const filter = kept.current;
   const scrollRef = useRef<HTMLElement>(null);
   const seenRef = useRef(new Map<string, string>());
   const expectedSpotlights = useMemo(
@@ -71,26 +83,17 @@ function BrandedBody({
 }: {
   filter: MetaFilter & { kind: "studio" | "network"; id: number; name: string };
 }) {
-  const { details, stats } = useBrandStats(filter);
+  const { details, stats, loading } = useBrandStats(filter);
   return (
     <>
-      <BrandFacts filter={filter} details={details} stats={stats} />
+      <BrandFacts filter={filter} details={details} stats={stats} loading={loading} />
       <Rails filter={filter} />
-      {stats && filter.mediaType === "movie" && <BoxOfficeRail stats={stats} />}
-      {stats && <FranchisesRail stats={stats} name={filter.name} />}
-      {stats && filter.mediaType === "tv" && (
-        <LongestRunningRail stats={stats} name={filter.name} />
-      )}
+      {stats && filter.mediaType === "movie" && <BoxOfficeRail filter={filter} stats={stats} />}
+      {stats && <FranchisesRail filter={filter} stats={stats} />}
+      {stats && filter.mediaType === "tv" && <LongestRunningRail filter={filter} stats={stats} />}
       <BrandPeople filter={filter} stats={stats} />
       {stats && <DecadesSection filter={filter} stats={stats} />}
       <BrandBrowse filter={filter} />
     </>
   );
-}
-
-function filterKey(f: MetaFilter): string {
-  if (f.kind === "year" || f.kind === "runtime") {
-    return `filter:${f.kind}:${f.mediaType}:${f.value}`;
-  }
-  return `filter:${f.kind}:${f.mediaType}:${f.name}`;
 }

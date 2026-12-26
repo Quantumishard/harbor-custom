@@ -28,6 +28,13 @@ export type MangaProvider = {
   pageUrls(chapterId: string): Promise<string[]>;
   tags?(): Promise<MangaTag[]>;
   searchAll?(query: string, opts?: SearchAllOpts): Promise<MangaSummary[]>;
+  /** Browse search can emit each extension's first page independently. */
+  browseSearch?(
+    query: string,
+    offset: number,
+    onChunk: (items: MangaSummary[]) => void,
+    isCancelled: () => boolean,
+  ): Promise<MangaSummary[]>;
   setLibrary?(id: string, inLibrary: boolean): Promise<void>;
 };
 

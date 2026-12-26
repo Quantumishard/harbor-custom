@@ -422,7 +422,6 @@ async fn browser_navigation_fetch(
         window
             .navigate(target.clone())
             .map_err(|error| format!("browser navigate: {error}"))?;
-    } else {
     }
     let read = format!(
         r#"(() => {{

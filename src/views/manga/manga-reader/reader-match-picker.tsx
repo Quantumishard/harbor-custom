@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { CoverImg } from "@/components/cover-img";
 import { type MangaCandidate, type MangaTracker } from "@/lib/manga/sync";
@@ -26,7 +27,7 @@ export function ReaderMatchPicker({
   title: string;
   pid: string;
   trackers: MangaTracker[];
-  shortcut: string;
+  shortcut?: string;
   onClose: () => void;
 }) {
   const t = useT();
@@ -117,11 +118,22 @@ export function ReaderMatchPicker({
     <>
       <div
         aria-hidden
-        onClick={dismiss}
         className="animate-fade-in fixed inset-0 z-[97] bg-black/45 backdrop-blur-[2px]"
       />
-      <div className="animate-fade-in fixed inset-0 z-[98] grid place-items-center px-4">
-        <div className="pointer-events-auto flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-edge-soft bg-raised/95 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.75)] backdrop-blur-2xl">
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dismiss();
+        }}
+        className="animate-fade-in fixed inset-0 z-[98] grid place-items-center px-4"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("Match manga")}
+          data-tv-focus-scope
+          className="pointer-events-auto flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-edge-soft bg-raised/95 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.75)] backdrop-blur-2xl"
+        >
+          <TvMenuKeys onClose={dismiss} />
           <div className="flex items-start justify-between gap-3 border-b border-edge-soft px-4 py-3">
             <div className="min-w-0">
               <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
@@ -271,13 +283,15 @@ export function ReaderMatchPicker({
               </div>
             )}
           </div>
-          <div className="flex items-center justify-center gap-1.5 border-t border-edge-soft px-4 py-2">
-            <span className="text-[11px] text-ink-subtle">{t("Tip: press")}</span>
-            <kbd className="rounded-md bg-elevated px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink ring-1 ring-edge-soft">
-              {shortcut}
-            </kbd>
-            <span className="text-[11px] text-ink-subtle">{t("to reopen this anytime")}</span>
-          </div>
+          {shortcut && (
+            <div className="flex items-center justify-center gap-1.5 border-t border-edge-soft px-4 py-2">
+              <span className="text-[11px] text-ink-subtle">{t("Tip: press")}</span>
+              <kbd className="rounded-md bg-elevated px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink ring-1 ring-edge-soft">
+                {shortcut}
+              </kbd>
+              <span className="text-[11px] text-ink-subtle">{t("to reopen this anytime")}</span>
+            </div>
+          )}
         </div>
       </div>
     </>

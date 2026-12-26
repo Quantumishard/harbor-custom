@@ -79,3 +79,32 @@ test("forgotten favourites exclude anything recently heard, by track or artist",
 test("nothing liked means nothing forgotten", () => {
   assert.deepEqual(forgottenFavourites([], [track("a", "X")]), []);
 });
+
+test("artist recommendations preserve Unicode letters and combining marks in every script", () => {
+  for (const name of [
+    "\u7c73\u6d25\u7384\u5e2b",
+    "\ubc29\ud0c4\uc18c\ub144\ub2e8",
+    "\u9632\u5f3e\u5c11\u5e74\u56e3",
+    "\u0905\u0930\u093f\u091c\u0940\u0924 \u0938\u093f\u0902\u0939",
+    "\u0645\u062d\u0645\u062f \u0639\u0628\u062f\u0647",
+  ]) {
+    assert.equal(normalizeArtist(name), name);
+    assert.deepEqual(artistTally([track("1", name), track("2", name + " feat. Other")]), [
+      { name, plays: 2 },
+    ]);
+  }
+  assert.equal(normalizeArtist("Beyonc\u00e9"), normalizeArtist("Beyonce\u0301"));
+  assert.equal(normalizeArtist("X Japan"), "x japan");
+  assert.equal(normalizeArtist("Phoenix Band"), "phoenix band");
+});
+test("unrelated non-Latin artists do not hide forgotten favourites", () => {
+  const a = "\u7c73\u6d25\u7384\u5e2b",
+    b = "\u5b87\u591a\u7530\u30d2\u30ab\u30eb";
+  assert.deepEqual(
+    forgottenFavourites(
+      [track("a", a), track("b", b), track("unknown", "")],
+      [track("c", a), track("d", "")],
+    ).map((t) => t.id),
+    ["b", "unknown"],
+  );
+});

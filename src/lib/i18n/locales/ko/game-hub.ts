@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "프로젝트 파일",
-  "games.hub.videoUnavailable": "플레이 영상을 불러오지 못했습니다.",
-  "games.hub.noVideos": "아직 이 ROM 핵에 등록된 영상이 없습니다.",
   "games.media.exploreNote": "게임 속 세계를 담은 영화와 시리즈.",
   "games.hub.search": "ROM 핵 검색…",
   "games.hub.allOriginals": "모든 원본 게임",
@@ -17,9 +15,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "파일 확인 중…",
   "games.hub.creatorNotes": "제작자 안내",
   "games.hub.fromLibrary": "라이브러리의 원본 게임",
-  "games.hub.originalNote": "게임을 선택하면 해당 핵을 볼 수 있습니다.",
-  "games.hub.resources": "ROM 핵 커뮤니티",
-  "games.hub.toolkitNote": "원본 게임에 사용할 패치를 받으세요.",
   "games.hub.communityMade": "커뮤니티 제작",
   "games.hub.title": "ROM 핵",
   "games.hub.note":
@@ -28,8 +23,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "이 게임을 바탕으로 커뮤니티가 만든 작품을 만나보세요.",
   "games.hub.how": "ROM 핵 플레이 방법",
   "games.hub.stepFind": "핵 상세 정보를 열어 프로젝트 웹사이트와 필요한 원작을 확인하세요.",
-  "games.hub.stepPatch":
-    "원본 ROM과 BPS 또는 IPS 패치를 선택하세요. Harbor가 확인하고 별도 사본으로 저장합니다.",
   "games.hub.stepPlay":
     "사본을 라이브러리에 추가하세요. 지원 시스템은 Harbor에서, 나머지는 설정한 에뮬레이터에서 즐기세요.",
   "games.hub.byOriginal": "원본 게임별 핵",

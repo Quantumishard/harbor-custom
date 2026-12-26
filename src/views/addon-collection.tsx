@@ -53,7 +53,7 @@ export function AddonCollectionView({ meta }: { meta: Meta }) {
   const [heroBg, setHeroBg] = useState<string | undefined>(meta.background);
   const [heroDesc, setHeroDesc] = useState<string | undefined>(meta.description);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useScrollMemory(`addon-collection-${meta.id}`, scrollRef);
+  useScrollMemory(`addon-collection:${meta.id}`, scrollRef);
 
   useEffect(() => {
     let cancelled = false;
@@ -175,7 +175,7 @@ export function AddonCollectionView({ meta }: { meta: Meta }) {
             />
           )}
           <div className="min-w-0 max-w-3xl">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
               {t("Collection")}
             </p>
             <h1 className="mt-2 font-display text-[clamp(38px,5vw,64px)] font-medium leading-[1.01] tracking-tight text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.5)]">

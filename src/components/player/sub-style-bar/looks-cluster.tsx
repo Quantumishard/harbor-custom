@@ -9,6 +9,7 @@ import {
   type SubPreset,
 } from "@/lib/player/sub-presets";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "../menu-keys";
 
 function styleMatches(s: Settings, p: SubPreset): boolean {
   const v = snapshotSub(s);
@@ -70,16 +71,19 @@ export function LooksCluster({
   if (naming) {
     return (
       <div className="flex h-11 shrink-0 items-center gap-1 px-1">
+        <PlayerMenuKeys
+          nested
+          onClose={() => {
+            setNaming(false);
+            setDraft("");
+          }}
+        />
         <input
           autoFocus
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") createNamed();
-            if (e.key === "Escape") {
-              setNaming(false);
-              setDraft("");
-            }
           }}
           placeholder={list.length ? t("New look name") : t("Name your look")}
           className="h-8 w-[150px] rounded-[8px] bg-elevated px-2.5 text-[13px] text-ink outline-none ring-1 ring-edge placeholder:text-ink-subtle focus:ring-ink"

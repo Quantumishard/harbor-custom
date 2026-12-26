@@ -1,13 +1,25 @@
-import type { PlaybackEntry } from "./playback-history";
+import { streamMatchesSource, type PlaybackEntry } from "./playback-history";
 import {
   persistablePlaybackIdentity,
   persistablePlaybackKey,
   persistablePlaybackPreference,
 } from "./player/playback-history-source";
 
-export type SeasonLockEntry = PlaybackEntry & { seriesWide?: boolean };
+export type SeasonLockEntry = PlaybackEntry & {
+  seriesWide?: boolean;
+  /** The episode on which this source lost an automatic start to another stream. */
+  lostOn?: string;
+  /**
+   * The episode that a resume of another file started. Its retries never try this source, and
+   * each one runs in a new picker, so the episode is kept here for them.
+   */
+  resumedOn?: string;
+};
+
+type SourceStream = Parameters<typeof streamMatchesSource>[0];
 
 const STORAGE_KEY = "harbor.season-lock.v1";
+const ANIME_ID_RE = /^(kitsu|mal|anilist|anidb):/;
 const TTL_MS = 120 * 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 300;
 
@@ -18,6 +30,8 @@ function persistableLock(key: string, value: SeasonLockEntry): SeasonLockEntry {
       ? { title: "Direct stream", parsedTitle: undefined }
       : {}),
     ...(typeof value.seriesWide === "boolean" ? { seriesWide: value.seriesWide } : {}),
+    ...(typeof value.lostOn === "string" ? { lostOn: value.lostOn } : {}),
+    ...(typeof value.resumedOn === "string" ? { resumedOn: value.resumedOn } : {}),
   };
 }
 
@@ -97,4 +111,67 @@ export function clearSeasonLock(metaId: string, season?: number | null): void {
   if (season != null) delete all[`${metaId}|s${season}`];
   delete all[`${metaId}|all`];
   writeAll(all);
+}
+
+/**
+ * A source the user picked for an episode becomes the one kept for its season.
+ * An anime entry keeps one source for all of its episodes, as the picker does.
+ */
+export function saveChosenSeasonSource(
+  meta: { id: string; type?: string },
+  episode: { season?: number | null } | null | undefined,
+  entry: Omit<PlaybackEntry, "savedAt">,
+): void {
+  if (!episode) return;
+  const animeId = ANIME_ID_RE.test(meta.id);
+  if (meta.type !== "series" && !animeId) return;
+  saveSeasonLock(meta.id, entry, animeId ? null : (episode.season ?? null), animeId);
+}
+
+/**
+ * Called when a stream started by itself. True when the season's kept source
+ * stays as it is. The kept source may lose the automatic start of one episode
+ * to another stream, for whatever reason: it failed, or it was not listed. When
+ * it loses a second, different episode it is let go, so a source that no longer
+ * plays cannot hold the season. Successful starts between losses do not reset
+ * the count. A pick by the user starts it over.
+ *
+ * Some starts never give the kept source its turn, so they count no loss: a
+ * room guest's start, which goes to the host's release, and a resume of the
+ * episode's own file (`resumed`) when that file is not the kept source. The
+ * fallbacks after such a resume and the retries of its episode after the player
+ * failed (`retry`) count no loss either, until the kept source itself starts.
+ */
+export function keepSeasonLockOnAutomaticPlay(
+  meta: { id: string },
+  episode: { season?: number | null; episode?: number | null },
+  played: SourceStream,
+  start: { resumed?: SourceStream | null; retry?: boolean; roomGuest?: boolean } = {},
+): boolean {
+  const all = readAll();
+  const id = persistablePlaybackIdentity(meta.id);
+  const animeId = ANIME_ID_RE.test(meta.id);
+  const seasonal = animeId || episode.season == null ? null : `${id}|s${episode.season}`;
+  const key = seasonal && all[seasonal] ? seasonal : `${id}|all`;
+  const kept = all[key];
+  if (!kept) return false;
+  // An anime episode can arrive with Kitsu's season or IMDb's, so only its number is compared.
+  const thisEpisode = animeId
+    ? `${episode.episode ?? ""}`
+    : `${episode.season ?? ""}:${episode.episode ?? ""}`;
+  const { resumedOn, ...rest } = kept;
+  if (streamMatchesSource(played, kept)) {
+    all[key] = { ...rest, savedAt: Date.now() };
+  } else if (start.roomGuest) {
+    return true;
+  } else if (start.resumed && !streamMatchesSource(start.resumed, kept)) {
+    all[key] = { ...kept, resumedOn: thisEpisode };
+  } else if (start.retry && resumedOn === thisEpisode) {
+    return true;
+  } else {
+    if (kept.lostOn && kept.lostOn !== thisEpisode) return false;
+    all[key] = { ...rest, lostOn: thisEpisode };
+  }
+  writeAll(all);
+  return true;
 }

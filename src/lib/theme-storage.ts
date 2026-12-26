@@ -2,6 +2,7 @@ const DB_NAME = "harbor-theme";
 const DB_VERSION = 1;
 const STORE = "kv";
 const BG_KEY = "bg";
+export const CUSTOM_THEMES_KEY = "custom-themes";
 const LEGACY_LOCALSTORAGE_KEY = "harbor.theme.bg";
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -19,9 +20,14 @@ function openDB(): Promise<IDBDatabase | null> {
         req.result.createObjectStore(STORE);
       }
     };
+    // A database that did not open now may open the next time it is asked for.
+    const fail = () => {
+      dbPromise = null;
+      resolve(null);
+    };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
+    req.onerror = fail;
+    req.onblocked = fail;
   });
   return dbPromise;
 }
@@ -75,29 +81,47 @@ export async function deleteProfileBgImage(profileId: string): Promise<boolean> 
   return themeKvDelete(bgKey(profileId));
 }
 
+// Start only the storage read while webOS loads the main bundle. The
+// normal hydration path still owns validation, merging and migration.
+let startupThemes: Promise<string | null> | undefined;
+
+export function prefetchCustomThemes(): Promise<string | null> {
+  startupThemes ??= themeKvGet(CUSTOM_THEMES_KEY).catch(() => null);
+  return startupThemes;
+}
+
 export async function themeKvGet(key: string): Promise<string | null> {
+  return themeKvRead(key).catch(() => null);
+}
+
+/** Null only when nothing is stored; a storage that cannot be read throws. */
+export async function themeKvRead(key: string): Promise<string | null> {
+  if (key === CUSTOM_THEMES_KEY && startupThemes) {
+    const pending = startupThemes;
+    startupThemes = undefined;
+    const stored = await pending;
+    if (stored !== null) return stored;
+  }
   const db = await openDB();
-  if (!db) return null;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE, "readonly");
-      const req = tx.objectStore(STORE).get(key);
-      req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : null);
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
+  if (!db) throw new Error("The theme storage did not open.");
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).get(key);
+    req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : null);
+    req.onerror = () => reject(new Error("The theme storage could not be read."));
   });
 }
 
 export async function themeKvPut(key: string, value: string): Promise<boolean> {
+  if (key === CUSTOM_THEMES_KEY) startupThemes = undefined;
   const db = await openDB();
   if (!db) return false;
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE, "readwrite");
       const req = tx.objectStore(STORE).put(value, key);
-      req.onsuccess = () => resolve(true);
+      // The request succeeds before anything is on the disk; a full disk ends the transaction.
+      tx.oncomplete = () => resolve(true);
       req.onerror = () => resolve(false);
       tx.onerror = () => resolve(false);
       tx.onabort = () => resolve(false);
@@ -108,6 +132,7 @@ export async function themeKvPut(key: string, value: string): Promise<boolean> {
 }
 
 export async function themeKvDelete(key: string): Promise<boolean> {
+  if (key === CUSTOM_THEMES_KEY) startupThemes = undefined;
   const db = await openDB();
   if (!db) return false;
   return new Promise((resolve) => {

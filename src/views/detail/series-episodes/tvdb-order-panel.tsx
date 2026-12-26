@@ -138,6 +138,7 @@ export function TvdbOrderPanel({
       {menu &&
         createPortal(
           <div
+            data-back-layer
             ref={menuRef}
             onMouseDown={(e) => e.stopPropagation()}
             style={{

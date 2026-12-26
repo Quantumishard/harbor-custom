@@ -158,6 +158,7 @@ function ColorRow({
   resetValue: string;
   onChange: (v: string) => void;
 }) {
+  const t = useT();
   return (
     <SettingRow label={label} desc={hint}>
       <div className="flex items-center gap-2">
@@ -165,12 +166,12 @@ function ColorRow({
           <button
             type="button"
             onClick={() => onChange(resetValue)}
-            aria-label={`Reset ${label}`}
-            title={`Reset ${label}`}
+            aria-label={t("Reset {setting}", { setting: label })}
+            title={t("Reset {setting}", { setting: label })}
             className="flex h-10 items-center gap-1 rounded-md px-2 text-[13.5px] font-semibold text-ink-subtle transition-colors hover:bg-elevated hover:text-ink"
           >
             <RotateCcw size={14} strokeWidth={2.2} />
-            Reset
+            {t("Reset")}
           </button>
         )}
         <ColorPopoverTrigger

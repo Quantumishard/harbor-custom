@@ -29,7 +29,8 @@ export type UseHandoffClient = {
   done: HandoffStepId[];
   reject: HandoffClientReject | null;
   deliver: (payload: HandoffPayload) => Promise<HandoffClientResult>;
-  abandon: () => void;
+  finish: () => Promise<HandoffClientResult>;
+  abandon: () => Promise<void> | undefined;
   retry: () => void;
 };
 
@@ -49,7 +50,7 @@ function derivePhase(code: string | null, s: HandoffClientState): HandoffClientP
   if (s.connection === "connecting") return "connecting";
   if (!s.offer) return "idleHost";
   if (s.offer.state === "expired") return "expired";
-  if (s.offer.state === "complete") return "complete";
+  if (s.bound && s.offer.state === "complete") return "complete";
   if (s.bound) return "ready";
   return s.lastReject ? "rejected" : "connecting";
 }
@@ -94,8 +95,17 @@ export function useHandoffClient(code: string | null): UseHandoffClient {
     return client.deliver(payload);
   }, []);
 
+  const finish = useCallback(async (): Promise<HandoffClientResult> => {
+    const client = clientRef.current;
+    if (!client) return { ok: false, reason: "offline" };
+    return client.finish();
+  }, []);
   const abandon = useCallback(() => clientRef.current?.abandon(), []);
-  const retry = useCallback(() => clientRef.current?.unpark(), []);
+  const retry = useCallback(() => {
+    const client = clientRef.current;
+    if (client?.state().connection === "open") void client.claim();
+    else client?.unpark();
+  }, []);
 
   return useMemo<UseHandoffClient>(
     () => ({
@@ -105,9 +115,10 @@ export function useHandoffClient(code: string | null): UseHandoffClient {
       done: state.offer?.done ?? EMPTY,
       reject: state.lastReject,
       deliver,
+      finish,
       abandon,
       retry,
     }),
-    [code, state, deliver, abandon, retry],
+    [code, state, deliver, finish, abandon, retry],
   );
 }

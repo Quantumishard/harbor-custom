@@ -30,7 +30,7 @@ test("the preview is only visible while hovering and stays muted and looping", (
 
 test("reduced motion and a hidden page suppress the preview", () => {
   assert.match(media, /prefers-reduced-motion: reduce/);
-  assert.match(media, /document\.hidden/);
+  assert.match(media, /!isPageVisible\(\)/);
 });
 
 test("hovering the hero pauses the carousel", () => {

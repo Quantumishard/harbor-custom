@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { HomeRow } from "@/views/home/home-types";
 import { pushBpBack } from "./bp-back";
 import { revealBpRows } from "./bp-focus-core";
 import { BP_POSTER_COLUMNS, BpGrid, BpGridScroller } from "./bp-grid";
 import { useBpT } from "./bp-i18n";
+import { BpMediaGrid } from "./bp-media-grid";
+import { useBpEntryState } from "./bp-view-state";
 import { BpTile } from "./bp-tile";
-import { bpFocusables, markBpInteracted, setBpFocus } from "./use-bp-focus";
+import { bpFocusables, landBpFocusIn, setBpFocus } from "./use-bp-focus";
 
 /**
  * @param rowKey the data-bp-row-key of the row this was opened from, which is
@@ -16,6 +18,7 @@ import { bpFocusables, markBpInteracted, setBpFocus } from "./use-bp-focus";
  * and drop the ring onto the page's autofocus seed.
  */
 export type BpRowGridTarget = { row: HomeRow; title: string; rowKey: string };
+const pages = new WeakMap<BpRowGridTarget, { metas: Meta[]; page: number; done: boolean }>();
 
 const NEAR_END_PX = 700;
 
@@ -30,13 +33,16 @@ export function useBpRowGrid(): {
   target: BpRowGridTarget | null;
   open: (target: BpRowGridTarget) => void;
 } {
-  const [target, setTarget] = useState<BpRowGridTarget | null>(null);
-  const fromRef = useRef("");
+  const [target, setTarget] = useBpEntryState<BpRowGridTarget | null>("expandedRow", null);
+  const fromRef = useRef(target?.rowKey ?? "");
 
-  const open = useCallback((next: BpRowGridTarget) => {
-    fromRef.current = next.rowKey;
-    setTarget(next);
-  }, []);
+  const open = useCallback(
+    (next: BpRowGridTarget) => {
+      fromRef.current = next.rowKey;
+      setTarget(next);
+    },
+    [setTarget],
+  );
 
   // Back is the only way out, which is the same contract bp-anime's award view
   // and Discover's overlays already teach and the hint bar already prints. A
@@ -47,7 +53,7 @@ export function useBpRowGrid(): {
       setTarget(null);
       return true;
     });
-  }, [target]);
+  }, [target, setTarget]);
 
   // Closing puts the ring exactly where Left off the see-all would have put it:
   // the last cell of the row it was pressed from. The see-all itself cannot be
@@ -61,6 +67,11 @@ export function useBpRowGrid(): {
     const frame = window.requestAnimationFrame(() => {
       const root = document.querySelector<HTMLElement>("[data-bp-root]");
       const section = root?.querySelector<HTMLElement>(`[data-bp-row-key="${CSS.escape(rowKey)}"]`);
+      const scene = root?.querySelector<HTMLElement>("[data-scene-catalog]");
+      if (scene) {
+        setBpFocus(scene, { silent: true });
+        return;
+      }
       if (!root || !section) return;
       // Every row but the one holding the ring is content-visibility: auto, and
       // skipped content reports a zero rect and refuses focus().
@@ -95,17 +106,27 @@ function dedupe(existing: Meta[], incoming: Meta[]): Meta[] {
 export function BpRowGrid({
   target,
   onSelect,
+  onBackdrop,
 }: {
+  onBackdrop?: (mounted: boolean) => void;
   target: BpRowGridTarget;
   onSelect: (m: Meta) => void;
 }) {
   const { row, title } = target;
   const t = useBpT();
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const [metas, setMetas] = useState<Meta[]>(row.metas);
-  const pageRef = useRef(row.page ?? 1);
+  const saved = pages.get(target);
+  const [metas, setMetas] = useState<Meta[]>(saved?.metas ?? row.metas);
+  const pageRef = useRef(saved?.page ?? row.page ?? 1);
   const busyRef = useRef(false);
-  const doneRef = useRef(!row.fetcher || !row.hasMore);
+  const doneRef = useRef(saved?.done ?? (!row.fetcher || !row.hasMore));
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const more = useCallback(async () => {
     const fetcher = row.fetcher;
@@ -114,22 +135,20 @@ export function BpRowGrid({
     try {
       const next = pageRef.current + 1;
       const page = await fetcher(next);
+      if (!mounted.current) return;
       pageRef.current = next;
-      if (page.length === 0) {
-        doneRef.current = true;
-        return;
-      }
-      setMetas((prev) => {
-        const fresh = dedupe(prev, page);
-        if (fresh.length === 0) doneRef.current = true;
-        return fresh.length > 0 ? [...prev, ...fresh] : prev;
-      });
+      const prev = pages.get(target)?.metas ?? row.metas;
+      const fresh = dedupe(prev, page);
+      if (fresh.length === 0) doneRef.current = true;
+      const metas = fresh.length > 0 ? [...prev, ...fresh] : prev;
+      pages.set(target, { metas, page: next, done: doneRef.current });
+      setMetas(metas);
     } catch {
       doneRef.current = true;
     } finally {
       busyRef.current = false;
     }
-  }, [row.fetcher]);
+  }, [row.fetcher, row.metas, target]);
 
   useEffect(() => {
     const scroller = boxRef.current?.querySelector<HTMLElement>("[data-bp-scroll-y]");
@@ -144,15 +163,17 @@ export function BpRowGrid({
 
   // The rail this replaced held the ring, so the ring is gone with it. Marking
   // the seed alone would leave the landing to whichever pass noticed first.
-  useEffect(() => {
-    markBpInteracted();
-    const frame = window.requestAnimationFrame(() => {
-      const first = bpFocusables(boxRef.current)[0];
-      if (first) setBpFocus(first, { silent: true });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+  useEffect(() => landBpFocusIn(() => boxRef.current), []);
 
+  const grid = (
+    <BpGridScroller>
+      <BpGrid columns={BP_POSTER_COLUMNS}>
+        {metas.map((m, i) => (
+          <BpTile key={`${m.id}-${i}`} meta={m} onSelect={onSelect} autofocus={i === 0} fluid />
+        ))}
+      </BpGrid>
+    </BpGridScroller>
+  );
   return (
     <div
       ref={boxRef}
@@ -167,13 +188,15 @@ export function BpRowGrid({
         </h1>
       </div>
       <div className="relative mt-[clamp(9px,1.3vh,20px)] flex min-h-0 flex-1 flex-col px-[var(--bp-gutter)]">
-        <BpGridScroller>
-          <BpGrid columns={BP_POSTER_COLUMNS}>
-            {metas.map((m, i) => (
-              <BpTile key={`${m.id}-${i}`} meta={m} onSelect={onSelect} autofocus={i === 0} fluid />
-            ))}
-          </BpGrid>
-        </BpGridScroller>
+        <BpMediaGrid
+          onBackdrop={onBackdrop}
+          title={title}
+          metas={metas}
+          more={more}
+          onSelect={onSelect}
+        >
+          {grid}
+        </BpMediaGrid>
       </div>
     </div>
   );

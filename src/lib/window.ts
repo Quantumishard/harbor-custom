@@ -2,8 +2,13 @@ import { openUrl as tauriOpenUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { getWindowFullscreen } from "@/lib/fullscreen-state";
-import { isMacDesktop } from "@/lib/platform";
+import {
+  exitWindowFullscreen,
+  getWindowFullscreen,
+  setNativeFullscreen,
+  subscribeFullscreen,
+} from "@/lib/fullscreen-state";
+import { isAndroid, isMacDesktop } from "@/lib/platform";
 import {
   openExternalUrlStrict as dispatchExternalUrlStrict,
   type ExternalUrlOpenAdapter,
@@ -11,7 +16,7 @@ import {
 
 export type { ExternalUrlOpenAdapter } from "@/lib/social/external-system-opener";
 
-const win: Window | null = isTauri() ? getCurrentWindow() : null;
+const win: Window | null = isTauri() && !isAndroid() ? getCurrentWindow() : null;
 
 const IS_MAC = isMacDesktop();
 
@@ -24,12 +29,27 @@ export const minimize = () => win?.minimize();
 export const toggleMaximize = async () => {
   if (!win) return;
   if (IS_MAC) {
-    const fs = await win.isFullscreen().catch(() => false);
-    await win.setFullscreen(!fs).catch(() => {});
+    await setNativeFullscreen(!(await readMacFullscreen())).catch(() => {});
+    return;
+  }
+  // Maximizing a fullscreen window leaves the OS/fullscreen styles fighting
+  // (a dead strip where the taskbar belongs), so leave fullscreen first.
+  if (getWindowFullscreen() || (await win.isFullscreen().catch(() => false))) {
+    await exitWindowFullscreen();
     return;
   }
   await win.toggleMaximize().catch(() => {});
 };
+
+// After a refused or interrupted exit AppKit keeps the window fullscreen while
+// tao reports windowed; calling tao's setter then leaves the window stuck with
+// a notch-sized strip and can abort on macOS 26 (tao-apps/tao#1414). The native
+// commands read and drive AppKit directly.
+async function readMacFullscreen(): Promise<boolean> {
+  return invoke<boolean>("window_fullscreen_query").catch(
+    () => win?.isFullscreen().catch(() => false) ?? false,
+  );
+}
 
 export const close = () => win?.close();
 
@@ -47,15 +67,24 @@ export async function focusWindow(): Promise<void> {
   await win.setFocus().catch(() => {});
 }
 
-export const setWindowFullscreen = async (fs: boolean) => {
-  if (!win) return;
+export const setWindowFullscreen = async (fs: boolean): Promise<boolean> => {
+  if (!win) return false;
   // Native placement persistence must ignore OS fullscreen resize events.
   await invoke("window_geometry_pause", { recordBefore: fs }).catch(() => {});
-  await win.setFullscreen(fs).catch(() => {});
+  try {
+    if (IS_MAC) await setNativeFullscreen(fs);
+    else await win.setFullscreen(fs);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
-export const readWindowFullscreen = async (): Promise<boolean> =>
-  win ? win.isFullscreen().catch(() => false) : false;
+export const readWindowFullscreen = async (): Promise<boolean> => {
+  if (!win) return false;
+  if (IS_MAC) return readMacFullscreen();
+  return win.isFullscreen().catch(() => false);
+};
 
 export type ResizeDir =
   | "East"
@@ -79,8 +108,14 @@ export function useMaximized(): boolean {
     let cancelled = false;
     let timer: number | null = null;
     const check = () => {
-      (IS_MAC ? win.isFullscreen() : win.isMaximized()).then((v) => {
-        if (!cancelled) setMaxed(v);
+      const state = IS_MAC
+        ? readWindowFullscreen()
+        : win
+            .isFullscreen()
+            .catch(() => false)
+            .then((fs) => fs || getWindowFullscreen() || win.isMaximized().catch(() => false));
+      state.then((v) => {
+        if (!cancelled) setMaxed(Boolean(v));
       });
     };
     check();
@@ -91,9 +126,11 @@ export function useMaximized(): boolean {
         check();
       }, 150);
     };
+    const unsubscribe = subscribeFullscreen(schedule);
     const unlisten = win.onResized(schedule);
     return () => {
       cancelled = true;
+      unsubscribe();
       if (timer != null) window.clearTimeout(timer);
       void unlisten
         .then((fn) => {

@@ -696,7 +696,7 @@ function MmaProfileTab({ detail }: { detail: SportsMatchDetail }) {
               <img
                 src={hP.fullImage}
                 className="max-h-full object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.3)]"
-                alt={detail.home.name}
+                alt=""
               />
             )}
           </div>
@@ -713,7 +713,7 @@ function MmaProfileTab({ detail }: { detail: SportsMatchDetail }) {
               <img
                 src={aP.fullImage}
                 className="max-h-full object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.3)]"
-                alt={detail.away.name}
+                alt=""
               />
             )}
           </div>

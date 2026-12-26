@@ -645,12 +645,17 @@ test("runtime searches in the audio language and validates only held-out target 
       ctx: CONTEXT,
       ports: measuredPorts(true, targetCueCounts),
       settings: SETTINGS,
-      src: SOURCE,
+      src: { ...SOURCE, url: "https://media.example/Pivot.Example.2024.mkv" },
     },
     dependencies({ cleanup: () => cleaned++, onSearch: (value) => (query = value) }),
   );
   assert.deepEqual(query?.langs, ["en"]);
   assert.equal(query?.imdbId, SOURCE.imdbId);
+  assert.equal(
+    query?.filename,
+    "Pivot.Example.2024.mkv",
+    "the file's own name, never one built from labels",
+  );
   assert.equal(result?.decision.decision, "offer");
   assert.equal(result?.decision.bindingRule, "pivot-safety-ceiling");
   assert.ok(result?.candidate?.kind === "affine");

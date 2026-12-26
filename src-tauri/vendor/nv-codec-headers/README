@@ -1,0 +1,3 @@
+[nvEncodeAPI.h](https://github.com/FFmpeg/nv-codec-headers/blob/master/include/ffnvcodec/nvEncodeAPI.h) provides the NVENC 13.1 ABI for the Windows video processor. The header retains its upstream license. Harbor loads the encoder from the installed NVIDIA driver at runtime.
+
+SHA-256 `8776fddcb8febc6aec4d73989b1f21831eb30306bc583da55b4bf0c14a1dc228`

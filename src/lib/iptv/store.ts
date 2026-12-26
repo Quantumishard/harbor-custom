@@ -1,3 +1,4 @@
+import { httpFailure, networkFailure } from "./request-error";
 import { filterChannelsForDisplay } from "./divider-filter";
 import { loadFromShape } from "./ingest/load";
 import { detectProviderShape } from "./ingest/detect";
@@ -267,19 +268,20 @@ async function iptvFetch(url: string, signal?: AbortSignal): Promise<Response> {
 }
 
 function httpErrorMessage(status: number, statusText: string): string {
-  if (status === 401) {
+  const failure = httpFailure(status);
+  if (failure === "credentials") {
     return "HTTP 401: bad username or password. Check the URL credentials with your provider.";
   }
-  if (status === 403) {
+  if (failure === "blocked") {
     return "HTTP 403: your IP or device is blocked from this playlist. Some providers geo-restrict or device-limit accounts.";
   }
-  if (status === 404) {
+  if (failure === "missing") {
     return "HTTP 404: playlist URL not found on this server. Check the URL for typos.";
   }
-  if (status === 429) {
+  if (failure === "limited") {
     return "HTTP 429: provider is rate-limiting your account. Wait a minute and try again.";
   }
-  if (status === 503) {
+  if (failure === "unavailable") {
     return "HTTP 503: provider is refusing service right now. Most common cause: account is at its max-connections limit (other devices/players still logged in). Close other sessions, or contact your provider if the credentials are valid.";
   }
   return `HTTP ${status} ${statusText}`;
@@ -287,17 +289,17 @@ function httpErrorMessage(status: number, statusText: string): string {
 
 function networkErrorMessage(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e);
-  const lower = raw.toLowerCase();
-  if (lower.includes("cancel") || lower.includes("abort")) {
+  const failure = networkFailure(raw);
+  if (failure === "timeout") {
     return `Server did not respond (gave up after ${CONNECT_TIMEOUT_S}s). The provider may be rate-limiting your IP or down.`;
   }
-  if (lower.includes("dns") || lower.includes("resolve")) {
+  if (failure === "address") {
     return `Could not resolve playlist hostname. Check the URL for typos.`;
   }
-  if (lower.includes("connection refused") || lower.includes("refused")) {
+  if (failure === "refused") {
     return `Playlist server refused the connection.`;
   }
-  if (lower.includes("reset")) {
+  if (failure === "reset") {
     return `Playlist server reset the connection. Some providers reject generic clients; try with their official app to confirm credentials work.`;
   }
   return `Network error: ${raw}`;

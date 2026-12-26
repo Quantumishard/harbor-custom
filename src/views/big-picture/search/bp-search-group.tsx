@@ -1,5 +1,5 @@
+import type { SearchShape, SceneItem } from "../../home/scene-model";
 import { Fragment, useState, type ReactNode } from "react";
-import { RotateCw } from "lucide-react";
 import { addonLogoSrc, resolveAddonLogo } from "@/components/addon-logo";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
 import { SFX } from "@/lib/sfx";
@@ -13,14 +13,15 @@ import { useBpT } from "../bp-i18n";
 // addon that was never reachable.
 export type BpGroupState = "pending" | "ok" | "empty" | "failed";
 
-export type BpGroupShape = "hero" | "wide" | "poster" | "people" | "banner" | "card";
+export type BpGroupShape = SearchShape;
 
-export type BpGroupCell = { key: string; node: ReactNode };
+export type BpGroupCell = { key: string; node: ReactNode; scene?: SceneItem };
 
 export type BpGroupSource = { id: string; name: string; logo?: string };
 
 export type BpSearchGroupProps = {
   rowKey: string;
+  repeatPlate?: boolean;
   title: string;
   state: BpGroupState;
   shape: BpGroupShape;
@@ -39,14 +40,12 @@ const HEAD =
 
 const MARK = "h-[clamp(22px,2.7vh,38px)] w-[clamp(22px,2.7vh,38px)] shrink-0";
 
-// A QUIET plate. This was animate-pulse, and search is the one surface that
+// Keep the theme’s shared pulse. Search is the one surface that
 // rebuilds every skeleton on every debounced keystroke: buildBpSearchSlots
 // declares nine fixed rows plus one per installed addon before a request goes
 // out, so ten addons put well past a hundred group opacities on screen at once
 // against a cliff that saturates at eight. bp-page-skeleton.tsx:6-15 and
 // bp-anime-row.tsx:81-84 both record the trade.
-const PLATE = "bg-[var(--bp-panel)]";
-
 const SKELETON_ROW = "flex shrink-0 gap-[clamp(9px,0.85vw,17px)]";
 
 const PEOPLE_CELL = "clamp(112px, 9vw, 168px)";
@@ -79,7 +78,7 @@ export function bpGroupRenders(state: BpGroupState, cells: number): boolean {
 
 // Two addons can carry the same id inside one merged row. React throws on a
 // duplicate key in the same track, which takes the whole surface down.
-function uniqueCells(cells: BpGroupCell[]): BpGroupCell[] {
+export function uniqueCells(cells: BpGroupCell[]): BpGroupCell[] {
   const seen = new Set<string>();
   const out: BpGroupCell[] = [];
   for (const c of cells) {
@@ -91,6 +90,7 @@ function uniqueCells(cells: BpGroupCell[]): BpGroupCell[] {
 }
 
 export function BpSearchGroup({
+  repeatPlate,
   rowKey,
   title,
   state,
@@ -122,8 +122,12 @@ export function BpSearchGroup({
         portrait={portrait}
         failed={failed}
       />
-      <div data-bp-scroll-x className={TRACK}>
-        {pending && <BpGroupSkeleton shape={shape} />}
+      <div
+        data-bp-scroll-x
+        data-bp-linear={shape === "wide" || shape === "hero" || undefined}
+        className={TRACK}
+      >
+        {pending && <BpGroupSkeleton shape={shape} repeatPlate={repeatPlate} />}
         {failed && onRetry && (
           <BpGroupRetry rowKey={rowKey} shape={shape} label={t("Try again")} onRetry={onRetry} />
         )}
@@ -225,17 +229,35 @@ function BpAddonMark({ source }: { source: BpGroupSource }) {
   );
 }
 
-function BpGroupRetry({
-  rowKey,
-  shape,
-  label,
-  onRetry,
-}: {
+type RetryProps = {
   rowKey: string;
   shape: BpGroupShape;
   label: string;
   onRetry: () => void;
-}) {
+};
+
+function retryAction(retry: () => void) {
+  return () => {
+    SFX.click();
+    retry();
+  };
+}
+
+function BpGroupRetry(props: RetryProps) {
+  return retryFace(props, retryAction(props.onRetry));
+}
+
+export function retrySceneItem(props: RetryProps): SceneItem {
+  const activate = retryAction(props.onRetry);
+  const face = retryFace(props, activate);
+  return {
+    meta: { id: "retry:" + props.rowKey, type: "other", name: props.label },
+    activate,
+    template: () => face,
+  };
+}
+
+function retryFace({ rowKey, shape, label }: RetryProps, activate: () => void) {
   const spec = SHAPE[shape];
   return (
     <button
@@ -243,10 +265,7 @@ function BpGroupRetry({
       data-bp-focusable
       data-bp-tile
       data-bp-restore-key={`retry:${rowKey}`}
-      onClick={() => {
-        SFX.click();
-        onRetry();
-      }}
+      onClick={activate}
       className="flex shrink-0 items-center justify-center gap-[clamp(7px,0.6vw,12px)] rounded-[var(--bp-r-md)] border border-[var(--bp-edge-2)] bg-[var(--bp-panel)] px-[clamp(14px,1.2vw,24px)] text-[clamp(12px,1.65vh,19px)] font-semibold text-ink-muted"
       style={{
         width: spec.w,
@@ -255,7 +274,20 @@ function BpGroupRetry({
         minHeight: "clamp(44px, 6vh, 74px)",
       }}
     >
-      <RotateCw size={18} strokeWidth={2.2} className="shrink-0" />
+      <svg
+        aria-hidden
+        width={18}
+        height={18}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="shrink-0"
+      >
+        <path d="M21 4v6h-6 M21 10a9 9 0 1 0 0 5" />
+      </svg>
       {label}
     </button>
   );
@@ -263,9 +295,26 @@ function BpGroupRetry({
 
 // The wrapper is a single flex child of the track, which is why it re-declares
 // the track's own gap.
-export function BpGroupSkeleton({ shape }: { shape: BpGroupShape }) {
+export function BpGroupSkeleton({
+  shape,
+  repeatPlate,
+}: {
+  shape: BpGroupShape;
+  repeatPlate?: boolean;
+}) {
   const spec = SHAPE[shape];
-  const slots = Array.from({ length: spec.n }, (_, i) => i);
+  // A waiting TV rail is clipped and has no focus targets. The same
+  // rounded plate can paint every column without laying out each one.
+  const step = shape === "people" ? PEOPLE_CELL : spec.w;
+  const boxShadow =
+    repeatPlate && spec.n > 1
+      ? Array.from(
+          { length: spec.n - 1 },
+          (_, i) => `calc((${step} + clamp(9px, 0.85vw, 17px)) * ${i + 1}) 0 currentColor`,
+        ).join(",")
+      : undefined;
+  const plate = boxShadow ? "bg-current" : "bg-[var(--bp-panel)]";
+  const slots = Array.from({ length: repeatPlate ? 1 : spec.n }, (_, i) => i);
 
   if (shape === "people") {
     return (
@@ -277,17 +326,19 @@ export function BpGroupSkeleton({ shape }: { shape: BpGroupShape }) {
             style={{ width: PEOPLE_CELL }}
           >
             <div
-              data-bp-plate
-              className={`rounded-full ${PLATE}`}
-              style={{ width: spec.w, aspectRatio: spec.ratio }}
+              data-bp-plate={boxShadow ? "repeat" : ""}
+              className={`rounded-full ${plate}`}
+              style={{ width: spec.w, aspectRatio: spec.ratio, boxShadow }}
             />
             <div
-              data-bp-plate
-              className={`h-[clamp(9px,1.2vh,14px)] w-[82%] rounded-full ${PLATE}`}
+              data-bp-plate={boxShadow ? "repeat" : ""}
+              style={{ boxShadow }}
+              className={`h-[clamp(9px,1.2vh,14px)] w-[82%] rounded-full ${plate}`}
             />
             <div
-              data-bp-plate
-              className={`h-[clamp(8px,1vh,12px)] w-[56%] rounded-full ${PLATE}`}
+              data-bp-plate={boxShadow ? "repeat" : ""}
+              style={{ boxShadow }}
+              className={`h-[clamp(8px,1vh,12px)] w-[56%] rounded-full ${plate}`}
             />
           </div>
         ))}
@@ -300,13 +351,14 @@ export function BpGroupSkeleton({ shape }: { shape: BpGroupShape }) {
       {slots.map((i) => (
         <div
           key={i}
-          data-bp-plate
-          className={`shrink-0 ${PLATE}`}
+          data-bp-plate={boxShadow ? "repeat" : ""}
+          className={`shrink-0 ${plate}`}
           style={{
             width: spec.w,
             aspectRatio: spec.ratio,
             height: spec.h,
             borderRadius: spec.round,
+            boxShadow,
           }}
         />
       ))}

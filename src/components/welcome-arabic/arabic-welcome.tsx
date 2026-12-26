@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useMedia } from "@/components/hover-preview/scene";
+import { useMedia } from "@/hooks/use-media";
 import { useSettings } from "@/lib/settings";
 import {
   BODY_AR,

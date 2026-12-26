@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PickCard } from "@/components/pick-card";
-import { Row, usePosterRow } from "@/components/row";
+import { Row, RowSkeletonCard, usePosterRow } from "@/components/row";
 import type { Meta } from "@/lib/cinemeta";
 import { type Topic } from "@/lib/feed/genre-topics";
 import { useT } from "@/lib/i18n";
@@ -9,7 +9,15 @@ import { tmdbDiscover, tmdbResolveKeywordIds } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { MAX_PAGES, MIN_INITIAL_FILL, SpotlightGateContext } from "./spotlight-gate";
 
-export function TopicSection({ topic, mediaType }: { topic: Topic; mediaType: "movie" | "tv" }) {
+export function TopicSection({
+  topic,
+  mediaType,
+  scrollKey,
+}: {
+  topic: Topic;
+  mediaType: "movie" | "tv";
+  scrollKey: string;
+}) {
   const t = useT();
   const posterRow = usePosterRow();
   const { settings } = useSettings();
@@ -108,7 +116,7 @@ export function TopicSection({ topic, mediaType }: { topic: Topic; mediaType: "m
     if (!keywordIds || keywordIds.length === 0) return;
     const next = page + 1;
     loadingRef.current = true;
-    tmdbDiscover(settings.tmdbKey, mediaType, { ...baseParams, page: String(next) })
+    return tmdbDiscover(settings.tmdbKey, mediaType, { ...baseParams, page: String(next) })
       .then((res) => {
         const fresh = dedup(res.filter((m) => m.poster));
         setItems((prev) => [...(prev ?? []), ...fresh]);
@@ -125,7 +133,9 @@ export function TopicSection({ topic, mediaType }: { topic: Topic; mediaType: "m
 
   const title = (
     <span className="flex flex-col">
-      <span className="text-[20px] font-medium tracking-tight text-ink">{t(topic.title)}</span>
+      <span className="harbor-row-heading text-[20px] font-medium tracking-tight text-ink">
+        {t(topic.title)}
+      </span>
       <span className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-subtle">
         {t(topic.kicker)}
       </span>
@@ -133,14 +143,16 @@ export function TopicSection({ topic, mediaType }: { topic: Topic; mediaType: "m
   );
 
   return (
-    <Row {...posterRow} title={title} onEndReached={onEndReached}>
+    <Row
+      {...posterRow}
+      title={title}
+      scrollKey={items ? scrollKey : undefined}
+      onEndReached={onEndReached}
+    >
       {items
         ? items.map((m) => <PickCard key={m.id} meta={m} />)
         : Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className={`${posterRow.shape === "landscape" ? "aspect-[16/9]" : "aspect-[2/3]"} animate-pulse rounded-xl bg-elevated/40`}
-            />
+            <RowSkeletonCard key={i} shape={posterRow.shape} />
           ))}
     </Row>
   );

@@ -259,7 +259,6 @@ export default {
     "一部のデータ元が応答しません。取得できたイベントは表示しています。",
   "Some schedules are unavailable": "一部の日程を取得できません",
   "Sports navigation": "スポーツナビゲーション",
-  Standings: "順位表",
   "Start with what you love. You can explore everything else anytime.":
     "好きなものから始めましょう。ほかのスポーツもいつでも探せます。",
   "Strong match": "一致度が高い",
@@ -315,7 +314,6 @@ export default {
   League: "リーグ",
   Lineups: "ラインナップ",
   Match: "試合",
-  Points: "ポイント",
   Pos: "順位",
   pts: "点",
   vs: "対",
@@ -531,11 +529,9 @@ export default {
   "Official fight card": "公式対戦カード",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "主催者が公開した日程です。最新の対戦カードと放送情報は公式対戦カードのページをご確認ください。",
-  "Team profile": "チームプロフィール",
   Overview: "概要",
   Roster: "選手一覧",
   Statistics: "成績",
-  Results: "試合結果",
   Honors: "タイトル・受賞歴",
   "Loading team details…": "チーム情報を読み込み中…",
   "Team details could not be loaded.": "チーム情報を読み込めませんでした。",

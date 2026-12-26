@@ -1,3 +1,5 @@
+import { usesAndroidMpv } from "@/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
 import { AudioLines, Download, ExternalLink, Link2, Magnet, Maximize } from "lucide-react";
 import type { ActionSource, ContextAction } from "@/lib/context-actions";
 import type { PlayerActions } from "@/lib/player-actions";
@@ -55,6 +57,15 @@ export function playerContextSources(readCurrent: () => PlayerActions | null): {
           });
         const httpUrl =
           player.streamUrl && /^https?:\/\//i.test(player.streamUrl) ? player.streamUrl : null;
+        if (httpUrl && usesAndroidMpv())
+          actions.push({
+            id: "player:external",
+            label: t("Open in another player"),
+            icon: <ExternalLink size={16} />,
+            run: () =>
+              invoke<void>("android_system", { request: { action: "external", url: httpUrl } }),
+            group: "links",
+          });
         if (httpUrl)
           actions.push(
             {

@@ -42,6 +42,11 @@ function fixture() {
     "src/lib/providers/harbor-imdb.ts",
     {
       "@/lib/cache": { lruSet },
+      "@/lib/recent-failures": load(
+        "src/lib/recent-failures.ts",
+        { "./cache": { lruSet } },
+        { Date: { now: () => now } },
+      ),
       "@/lib/maintenance": {
         registerEvictable: (name, fn) => {
           if (name === "harbor-imdb-episodes") evict = fn;

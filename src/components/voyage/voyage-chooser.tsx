@@ -147,6 +147,7 @@ function ThemeTile({
   disabled: boolean;
   onPick: () => void;
 }) {
+  const t = useT();
   const [loaded, setLoaded] = useState(false);
   const pal = THEME_PALETTE[theme.id] ?? THEME_PALETTE.uncharted;
   return (
@@ -198,7 +199,7 @@ function ThemeTile({
           className="harbor-tile-genre text-[10px] font-semibold uppercase tracking-[0.18em]"
           style={{ "--tile-accent": theme.accent } as CSSProperties}
         >
-          {theme.genre ?? "Wildcard"}
+          {theme.genre ?? t("Wildcard")}
         </span>
         <span className="font-display text-[16px] font-medium leading-tight text-ink [text-shadow:0_1px_8px_var(--color-canvas),0_1px_3px_var(--color-canvas)]">
           {theme.label}

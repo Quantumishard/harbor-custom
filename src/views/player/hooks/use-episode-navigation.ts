@@ -114,6 +114,7 @@ export function useEpisodeNavigation(params: {
       return;
     }
     let cancelled = false;
+    setAdjacent({ prev: null, next: null });
     const cur = { season: src.episode.season, episode: src.episodeEnd ?? src.episode.episode };
     fetchAdjacentEpisodes(src.meta, cur, {
       tmdbKey: settings.tmdbKey,
@@ -121,36 +122,41 @@ export function useEpisodeNavigation(params: {
       tvdbKey: settings.tvdbKey,
       tvdbSeasonType: settings.tvdbSeasonType,
       kitsuStreamId: src.episode.kitsuStreamId,
+      sourceMetaId: src.episode.sourceMetaId,
       imdbSeason: src.episode.imdbSeason,
       imdbEpisode: src.episode.imdbEpisode,
       episodeEndOffset: Math.max(0, (src.episodeEnd ?? src.episode.episode) - src.episode.episode),
       skip: settings.episodeHiding
         ? (s, e, metaId) => isEpisodeHidden(metaId ?? src.meta.id, s, e)
         : undefined,
-    }).then((r) => {
-      if (cancelled) return;
-      if (localShowKey) {
-        const eps = localShowEpisodes(localShowKey);
-        const i = eps.findIndex((e) => e.season === cur.season && e.episode === cur.episode);
-        const localPrev = i > 0 ? eps[i - 1] : null;
-        const localNext = i >= 0 && i < eps.length - 1 ? eps[i + 1] : null;
-        setAdjacent({
-          ...r,
-          prev:
-            r.prev ??
-            (localPrev
-              ? { season: localPrev.season as number, episode: localPrev.episode as number }
-              : null),
-          next:
-            r.next ??
-            (localNext
-              ? { season: localNext.season as number, episode: localNext.episode as number }
-              : null),
-        });
-        return;
-      }
-      setAdjacent(r);
-    });
+    })
+      .then((r) => {
+        if (cancelled) return;
+        if (localShowKey) {
+          const eps = localShowEpisodes(localShowKey);
+          const i = eps.findIndex((e) => e.season === cur.season && e.episode === cur.episode);
+          const localPrev = i > 0 ? eps[i - 1] : null;
+          const localNext = i >= 0 && i < eps.length - 1 ? eps[i + 1] : null;
+          setAdjacent({
+            ...r,
+            prev:
+              r.prev ??
+              (localPrev
+                ? { season: localPrev.season as number, episode: localPrev.episode as number }
+                : null),
+            next:
+              r.next ??
+              (localNext
+                ? { season: localNext.season as number, episode: localNext.episode as number }
+                : null),
+          });
+          return;
+        }
+        setAdjacent(r);
+      })
+      .catch(() => {
+        if (!cancelled) setAdjacent({ prev: null, next: null });
+      });
     return () => {
       cancelled = true;
     };

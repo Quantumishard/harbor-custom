@@ -68,7 +68,7 @@ export default {
   "games.dock.empty": "Game Anda selalu dekat",
   "games.dock.emptyNote": "Game terpasang, lokal, dan tersimpan muncul di sini.",
   "games.dock.tryFilters": "Coba pencarian lain atau atur ulang filter.",
-  "games.badge.shown": "Tampilkan di daftar",
+  "games.badge.shown": "Lencana status",
   "games.badge.downloading": "Mengunduh",
   "games.badge.paused": "Pembaruan dijeda",
   "games.badge.validating": "Memverifikasi berkas",

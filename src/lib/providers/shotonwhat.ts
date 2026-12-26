@@ -1,4 +1,5 @@
 import { lruSet } from "../cache";
+import { recentFailures } from "../recent-failures";
 import { safeFetch } from "../safe-fetch";
 import {
   parseProductionFacts,
@@ -22,6 +23,7 @@ const HEADERS = {
 
 const cache = new Map<string, ProductionFacts | null>();
 const inflight = new Map<string, Promise<ProductionFacts | null>>();
+const failures = recentFailures(CACHE_MAX);
 const subs = new Set<() => void>();
 
 export type ProductionRequest = {
@@ -52,6 +54,7 @@ export async function fetchProductionFacts(
 ): Promise<ProductionFacts | null> {
   const key = productionKey(request);
   if (cache.has(key)) return cache.get(key) ?? null;
+  if (failures.has(key)) return null;
   const pending = inflight.get(key);
   if (pending) return pending;
 
@@ -66,6 +69,7 @@ export async function fetchProductionFacts(
 
   const promise = (async () => {
     let facts: ProductionFacts | null = null;
+    let failed = false;
     for (const slug of slugs) {
       const url = `https://shotonwhat.com/${slug}`;
       try {
@@ -73,17 +77,21 @@ export async function fetchProductionFacts(
           headers: HEADERS,
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
-        if (!res.ok) continue;
+        if (!res.ok) {
+          if (res.status !== 404) failed = true;
+          continue;
+        }
         if (!(res.headers.get("content-type") ?? "").toLowerCase().includes("text/html")) continue;
         const html = await res.text();
         if (!verifyProductionPage(html, expect)) continue;
         facts = parseProductionFacts(html, url, expect);
         break;
       } catch {
-        continue;
+        failed = true;
       }
     }
-    lruSet(cache, key, facts, CACHE_MAX);
+    if (failed && !facts) failures.add(key);
+    else lruSet(cache, key, facts, CACHE_MAX);
     subs.forEach((fn) => fn());
     return facts;
   })().finally(() => {

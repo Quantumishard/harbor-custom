@@ -357,6 +357,7 @@ export async function loadArtistExtras(
     ),
   ];
   let requests = 0;
+  let complete = true;
   for (const url of sources) {
     if (requests >= 4) break;
     try {
@@ -388,6 +389,7 @@ export async function loadArtistExtras(
           );
         } catch {
           signal?.throwIfAborted();
+          complete = false;
         }
       }
       const tour = parsed.tourLinks.find((link) => link !== url && !sources.includes(link));
@@ -397,10 +399,12 @@ export async function loadArtistExtras(
           events.push(...parseArtistExtraPage(await pageText(tour, signal), tour, profile).events);
         } catch {
           signal?.throwIfAborted();
+          complete = false;
         }
       }
     } catch {
       signal?.throwIfAborted();
+      complete = false;
     }
   }
   const result = {
@@ -417,7 +421,7 @@ export async function loadArtistExtras(
       6,
     ),
   };
-  cache.set(cacheKey, { until: Date.now() + 20 * 60_000, data: result });
+  cache.set(cacheKey, { until: Date.now() + (complete ? 20 : 1) * 60_000, data: result });
   while (cache.size > 24) cache.delete(cache.keys().next().value!);
   return result;
 }

@@ -133,6 +133,20 @@ function computeGenericEpisodeName(text: string): boolean {
   return false;
 }
 
+// Above every real Kitsu episode id, and positive: a negative id marks a provider-only row.
+const FALLBACK_EPISODE_ID_BASE = 1_000_000_000;
+
+/**
+ * Kitsu's episode list can be missing or shorter than the addon's. A row's id
+ * must still be its own across the entries of a franchise, which are shown
+ * together, so the bare episode number is not enough.
+ */
+function fallbackEpisodeId(entryId: string, episode: number): number {
+  const kitsuId = /^kitsu:(\d+)$/.exec(entryId)?.[1];
+  if (!kitsuId) return episode;
+  return FALLBACK_EPISODE_ID_BASE + Number(kitsuId) * 10_000 + episode;
+}
+
 export function buildKitsuEpisodes(
   addonMeta: AnimeKitsuMeta | null,
   kitsuRawEpisodes: KitsuEpisode[],
@@ -150,7 +164,7 @@ export function buildKitsuEpisodes(
   return addonMeta.videos.map((v): KitsuEpisode => {
     const k = kitsuById.get(v.episode);
     return {
-      id: k?.id ?? v.episode,
+      id: k?.id ?? fallbackEpisodeId(addonMeta.id, v.episode),
       number: v.episode,
       seasonNumber: v.season ?? 1,
       title: v.title || k?.title || `Episode ${v.episode}`,

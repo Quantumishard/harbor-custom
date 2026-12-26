@@ -17,7 +17,9 @@ export const realCount = (value: unknown): number | undefined => {
   const count = Number(value);
   return Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 };
-const cache = new Map<string, { at: number; value: Promise<GenreArtistStats> }>();
+const CACHE_MS = 30 * 60_000;
+const INCOMPLETE_MS = 60_000;
+const cache = new Map<string, { until: number; value: Promise<GenreArtistStats> }>();
 async function json(url: string): Promise<Obj> {
   const response = await safeFetch(url, {
     signal: AbortSignal.timeout(8000),
@@ -34,19 +36,23 @@ async function artistStats(
 ): Promise<GenreArtistStats> {
   const key = `${artist.id}:${Boolean(apiKey)}`,
     saved = cache.get(key);
-  if (saved && Date.now() - saved.at < 30 * 60_000) return saved.value;
+  if (saved && Date.now() < saved.until) return saved.value;
+  const unanswered = () => {
+    entry.until = Date.now() + INCOMPLETE_MS;
+    return null;
+  };
   const value = (async () => {
     const resolved = artist.id.startsWith("musicbrainz:artist:")
-      ? await resolveArtist(artist.name).catch(() => null)
+      ? await resolveArtist(artist.name).catch(unanswered)
       : null;
     const canonical = resolved?.canonical;
     const id = /^deezer:artist:(\d+)$/.exec(canonical?.id ?? artist.id)?.[1];
     const [deezer, lastfm] = await Promise.all([
-      id ? json(`https://api.deezer.com/artist/${id}`).catch(() => null) : null,
+      id ? json(`https://api.deezer.com/artist/${id}`).catch(unanswered) : null,
       apiKey
         ? json(
             `https://ws.audioscrobbler.com/2.0/?${new URLSearchParams({ method: "artist.getInfo", artist: artist.name, api_key: apiKey, format: "json" })}`,
-          ).catch(() => null)
+          ).catch(unanswered)
         : null,
     ]);
     const stats = object(object(lastfm?.artist).stats);
@@ -63,7 +69,8 @@ async function artistStats(
       plays: realCount(stats.playcount),
     };
   })();
-  cache.set(key, { at: Date.now(), value });
+  const entry = { until: Date.now() + CACHE_MS, value };
+  cache.set(key, entry);
   while (cache.size > 100) cache.delete(cache.keys().next().value!);
   return value;
 }

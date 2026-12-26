@@ -16,6 +16,7 @@ function harness() {
     "../movie-watched": { isMovieWatchedLocal: (id: string) => watched.has(id) },
     "../providers/tmdb": { tmdbImdbCached: (id: string) => aliases.get(id) },
     "../stremio": { episodeFromVideoId: () => null },
+    "../active-profile-id": { whoIsThere: () => "anna" },
     "./timing": { FRESH_FRACTION: 0.95, RESUME_MEMO_TTL_MS: 5000 },
   };
   const output = ts.transpileModule(readFileSync("src/lib/hover-preview/resume-index.ts", "utf8"), {

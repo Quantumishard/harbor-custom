@@ -7,6 +7,9 @@ const subtitles: Record<string, string> = {
     "Harbor wysyła swoje napisy do Twojego mpv. Wybierz je w menu napisów w mpv.",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "Napisy ze stylami (ASS) zachowują swoje kolory, rozmiar i położenie napisów ekranowych, ale używają Twojej czcionki.",
+  "{count} hidden by Subtitle languages in Settings":
+    "Ukrytych przez „Języki napisów” w Ustawieniach: {count}",
+  "No subtitles in your languages right now.": "Obecnie brak napisów w Twoich językach.",
 };
 
 export default subtitles;

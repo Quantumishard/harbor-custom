@@ -1,4 +1,4 @@
-export function ImdbIcon({ className }: { className?: string }) {
+export function imdbIconFace({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 32"
@@ -23,3 +23,5 @@ export function ImdbIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export const ImdbIcon = imdbIconFace;

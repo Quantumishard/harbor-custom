@@ -9,6 +9,8 @@ export type MyRating = {
   title: string;
   poster?: string;
   updatedAt: number;
+  /** Changed on this PC, and the account has not confirmed it. "score": the words are the account's. */
+  unsent?: true | "score";
 };
 
 export type RatingTarget = {
@@ -19,6 +21,11 @@ export type RatingTarget = {
 };
 
 export type PublicRating = {
+  /** Review-hub id and its counters. Absent on a backend without the review hub. */
+  id?: string;
+  reviewId?: string;
+  reactions?: { count: number; mine: boolean };
+  comments?: { count: number };
   itemKey: string;
   mediaType: RatingMediaType;
   score: number;

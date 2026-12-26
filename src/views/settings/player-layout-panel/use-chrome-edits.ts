@@ -1,7 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import {
-  DEFAULT_DEFAULT_CONFIG,
-  DEFAULT_STREMIO_CONFIG,
+  baselineFor,
   PANEL_META,
   type ControlVariant,
   type PanelCorner,
@@ -9,14 +8,10 @@ import {
   type PlayerChromeConfig,
   type PlayerControlConfig,
   type PlayerControlId,
+  type PlayerSlot,
   type ThemeId,
 } from "@/lib/player-chrome";
-import { moveControlOrder, moveControlSlot } from "./config-helpers";
-
-const THEME_BASELINES: Record<ThemeId, PlayerChromeConfig> = {
-  default: DEFAULT_DEFAULT_CONFIG,
-  stremio: DEFAULT_STREMIO_CONFIG,
-};
+import { moveControlOrder, moveControlSlot, placeControl } from "./config-helpers";
 
 export function useChromeEdits(
   setDraft: Dispatch<SetStateAction<PlayerChromeConfig>>,
@@ -39,6 +34,13 @@ export function useChromeEdits(
     [selectedId, setDraft],
   );
 
+  const dropControl = useCallback(
+    (id: PlayerControlId, slot: PlayerSlot | "hidden", beforeId: PlayerControlId | null) => {
+      setDraft((cur) => placeControl(cur, id, slot, beforeId));
+    },
+    [setDraft],
+  );
+
   const toggleHidden = useCallback(() => {
     if (!selectedId) return;
     setDraft((cur) => ({
@@ -59,10 +61,10 @@ export function useChromeEdits(
 
   const resetControl = useCallback(() => {
     if (!selectedId) return;
-    const baseline = THEME_BASELINES[theme].controls.find((c) => c.id === selectedId);
+    const baseline = baselineFor(theme).controls.find((c) => c.id === selectedId);
     if (!baseline) return;
     setDraft((cur) => {
-      const nextIcons = { ...(cur.customIcons ?? {}) };
+      const nextIcons = { ...cur.customIcons };
       for (const k of Object.keys(nextIcons)) {
         if (k === selectedId || k.startsWith(`${selectedId}:`)) delete nextIcons[k];
       }
@@ -77,7 +79,7 @@ export function useChromeEdits(
   const setCustomIcon = useCallback(
     (id: PlayerControlId, dataUrl: string | null, state?: string) => {
       setDraft((cur) => {
-        const nextIcons = { ...(cur.customIcons ?? {}) };
+        const nextIcons = { ...cur.customIcons };
         const k = state ? `${id}:${state}` : id;
         if (dataUrl == null) delete nextIcons[k];
         else nextIcons[k] = dataUrl;
@@ -106,7 +108,7 @@ export function useChromeEdits(
   const setPanelCorner = useCallback(
     (id: PanelId, corner: PanelCorner) => {
       setDraft((cur) => {
-        const panels = { ...(cur.panels ?? {}) };
+        const panels = { ...cur.panels };
         const prev = panels[id];
         panels[id] = { corner, hidden: prev?.hidden ?? false };
         return { ...cur, panels };
@@ -118,7 +120,7 @@ export function useChromeEdits(
   const togglePanelHidden = useCallback(
     (id: PanelId) => {
       setDraft((cur) => {
-        const panels = { ...(cur.panels ?? {}) };
+        const panels = { ...cur.panels };
         const prev = panels[id];
         panels[id] = {
           corner: prev?.corner ?? PANEL_META[id].defaultCorner,
@@ -133,6 +135,7 @@ export function useChromeEdits(
   return {
     moveSlot,
     moveOrder,
+    dropControl,
     toggleHidden,
     unhideControl,
     resetControl,

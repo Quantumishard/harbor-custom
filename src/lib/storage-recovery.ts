@@ -8,16 +8,35 @@
 // with caches and cannot answer this on their own. Keys of a few KB are not worth the risk either
 // way; this list is for what actually fills the store.
 //
+// Caches are split in two tiers. Cheap caches may be dropped at boot (per-key and aggregate size
+// caps) because a refetch is short. Expensive mirrors (Simkl, the Nuvio manifest cache and the
+// GitHub release list) are only spent under real pressure - the 32 KiB probe or a quota rescue -
+// so a merely large boot does not cost the user those pulls.
+//
 // These are prefixes, and stop before any version stamp on purpose. Pinning a version means the
 // live cache silently stops being prunable the day its owner bumps it, which is how seven of
 // these were unreachable until now.
-const PRUNABLE_PREFIXES = [
+import {
+  type DurableQuotaRescue,
+  type DurableWriteResult,
+  isDurableKey,
+  isQuotaError,
+  owedDurableKeys,
+  syncDurableStore,
+  writeWithQuotaRescue as runDurableWrite,
+} from "@/lib/durable-store";
+
+const CHEAP_PREFIXES = [
   // Only OMDb's rating and negative-result caches are rebuildable. The daily
   // request budget and key-validity state must survive recovery.
   "harbor.omdb.v",
   "harbor.omdb.misses",
   "harbor.iptv.hydration.v",
   "harbor.dead-streams.v",
+  // harbor.nuvio.watched_items. and harbor.nuvio.watch_progress. are deliberately absent: their
+  // eviction is unsafe until a failed cache write can no longer authorize Continue Watching
+  // removal (nuvio-sync.ts) and profile transfer stops rereading the cache (nuvio-profiles.ts);
+  // follow-up PR.
   "harbor.discover.events.v",
   "harbor.discover.awards.v",
   "harbor.discover.rows.v",
@@ -59,34 +78,130 @@ const PRUNABLE_PREFIXES = [
   "harbor.ebook.openlibrary.v",
   "harbor.sports.board.v",
   "harbor.tvdbo.",
+  "harbor:logo-looks",
 ];
 
-function isPrunable(key: string): boolean {
-  return PRUNABLE_PREFIXES.some((p) => key.startsWith(p));
+const EXPENSIVE_PREFIXES = ["harbor.nuvio.manifest_cache.v1.", "harbor.simkl.cache.v2."];
+// Legacy unscoped names. Exact matching keeps a future `v20`/`v10` out of the cache list.
+const EXPENSIVE_EXACT_KEYS = [
+  "harbor.nuvio.manifest_cache.v1",
+  "harbor.simkl.cache.v2",
+  "harbor.github.releases.v2",
+];
+const CHEAP_EXACT_KEYS: string[] = [];
+
+// Continue Watching frames go last, and only when a save would otherwise fail. snapshots.ts skips
+// index entries whose frame is gone.
+const FRAME_PREFIX = "harbor.snap.";
+const FRAME_RECORDS = ["harbor.snap.index", "harbor.snap.retention"];
+
+type PrunableTier = "cheap" | "expensive" | "frame";
+
+/** Which recovery tier a key belongs to, or null when it must never be pruned. */
+function tierOf(key: string): PrunableTier | null {
+  if (isDurableKey(key)) return null;
+  if (CHEAP_EXACT_KEYS.includes(key)) return "cheap";
+  if (EXPENSIVE_EXACT_KEYS.includes(key)) return "expensive";
+  if (CHEAP_PREFIXES.some((p) => key.startsWith(p))) return "cheap";
+  if (EXPENSIVE_PREFIXES.some((p) => key.startsWith(p))) return "expensive";
+  if (key.startsWith(FRAME_PREFIX) && !FRAME_RECORDS.includes(key)) return "frame";
+  return null;
 }
 
-function prunableEntries(): Array<{ key: string; size: number }> {
-  const out: Array<{ key: string; size: number }> = [];
+/** Whether the network or a recomputation gives it back. A saved frame of a film does not come back. */
+export function isRebuildable(key: string): boolean {
+  const tier = tierOf(key);
+  return tier === "cheap" || tier === "expensive";
+}
+
+type PrunableEntry = {
+  key: string;
+  chars: number;
+  tier: PrunableTier;
+  /** Only cheap caches obey the per-key and aggregate size caps at boot. */
+  sizeCapped: boolean;
+};
+
+type StorageInventory = {
+  /** Every live key's key+value characters, not just prunable ones. */
+  total: number;
+  entries: Map<string, PrunableEntry>;
+};
+
+// One lazy inventory of live char usage plus the eviction tiers. A boot restore holds it for the
+// whole loop; ordinary quota episodes rebuild it so unrelated localStorage writes cannot stale it.
+let inventory: StorageInventory | null = null;
+let inventoryHeld = false;
+
+function buildInventory(): StorageInventory {
+  const entries = new Map<string, PrunableEntry>();
+  let total = 0;
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (!key || !isPrunable(key)) continue;
-    const v = localStorage.getItem(key);
-    if (v == null) continue;
-    out.push({ key, size: v.length + key.length });
+    if (!key) continue;
+    const value = localStorage.getItem(key);
+    if (value == null) continue;
+    total += key.length + value.length;
+    const tier = tierOf(key);
+    if (tier) {
+      entries.set(key, {
+        key,
+        chars: key.length + value.length,
+        tier,
+        sizeCapped: tier === "cheap",
+      });
+    }
   }
-  out.sort((a, b) => b.size - a.size);
-  return out;
+  return { total, entries };
 }
 
-function isQuotaError(e: unknown): boolean {
-  if (e instanceof DOMException) {
-    if (e.name === "QuotaExceededError") return true;
-    if (e.name === "NS_ERROR_DOM_QUOTA_REACHED") return true;
-    if (e.code === 22) return true;
-    if (e.code === 1014) return true;
-  }
-  return false;
+function liveInventory(): StorageInventory {
+  if (inventoryHeld && inventory) return inventory;
+  return buildInventory();
 }
+
+function noteStorageWrite(key: string, value: string, previous: string | null): void {
+  if (!inventoryHeld || !inventory) return;
+  const before = previous == null ? 0 : key.length + previous.length;
+  inventory.total += key.length + value.length - before;
+  const tier = tierOf(key);
+  if (tier) {
+    inventory.entries.set(key, {
+      key,
+      chars: key.length + value.length,
+      tier,
+      sizeCapped: tier === "cheap",
+    });
+  } else {
+    inventory.entries.delete(key);
+  }
+}
+
+function noteStorageRemove(key: string, previous: string | null): void {
+  if (!inventoryHeld || !inventory) return;
+  const entry = inventory.entries.get(key);
+  inventory.total -= entry?.chars ?? (previous == null ? 0 : key.length + previous.length);
+  inventory.entries.delete(key);
+}
+
+/** Fresh scan for boot cleanup; the quota planner uses the held/lazy inventory instead. */
+function prunableEntries(): PrunableEntry[] {
+  return [...buildInventory().entries.values()]
+    .filter((entry) => entry.tier !== "frame")
+    .sort((a, b) => b.chars - a.chars);
+}
+
+const REDACTED_KEY_MAX = 40;
+/** Addon URLs in cache keys can carry tokens, so log only a short stem and never the URL. */
+function redactedKey(key: string): string {
+  const stem = key.split(".").slice(0, 3).join(".");
+  const cut = stem.search(/(?:https?|[?&])/i);
+  const safe = cut >= 0 ? stem.slice(0, cut) : stem;
+  return safe.length > REDACTED_KEY_MAX ? `${safe.slice(0, REDACTED_KEY_MAX)}…` : safe;
+}
+
+// Keys quota recovery dropped this session. A delayed cache writer must not undo the eviction.
+const evicted = new Set<string>();
 
 function pruneOne(key: string): number {
   try {
@@ -94,76 +209,52 @@ function pruneOne(key: string): number {
     if (cur == null) return 0;
     const freed = cur.length + key.length;
     localStorage.removeItem(key);
-    console.info(`[storage] pruned "${key}" to free ${freed} chars`);
+    noteStorageRemove(key, cur);
+    evicted.add(key);
+    console.info(`[storage] pruned "${redactedKey(key)}" to free ${freed} chars`);
     return freed;
   } catch {
     return 0;
   }
 }
 
-const SNAP_PREFIX = "harbor.snap.";
-const SNAP_KEEP = new Set(["harbor.snap.index", "harbor.snap.retention"]);
-
-function snapshotFrames(): Array<{ key: string; size: number }> {
-  const out: Array<{ key: string; size: number }> = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key || !key.startsWith(SNAP_PREFIX) || SNAP_KEEP.has(key)) continue;
-    const v = localStorage.getItem(key);
-    if (v == null) continue;
-    out.push({ key, size: v.length + key.length });
-  }
-  out.sort((a, b) => b.size - a.size);
-  return out;
+/** True when quota recovery already evicted this exact key in this session. */
+export function wasCacheEvicted(key: string): boolean {
+  return evicted.has(key);
 }
 
-export type StorageWriteResult = {
-  ok: boolean;
-  quota: boolean;
-  /** True only when the first write failed and pruning a cache made the retry succeed. */
-  recovered: boolean;
-  errorName?: string;
-};
-
-function writeWithRecovery(key: string, value: string, throwNonQuota: boolean): StorageWriteResult {
-  const errorName = (error: unknown) => (error instanceof Error ? error.name : typeof error);
+/** Best-effort cache write that never evicts and never resurrects a key recovery just dropped. */
+export function writeCacheBestEffort(key: string, value: string): boolean {
+  if (evicted.has(key)) return false;
+  const previous = localStorage.getItem(key);
   try {
     localStorage.setItem(key, value);
-    return { ok: true, quota: false, recovered: false };
-  } catch (error) {
-    if (!isQuotaError(error)) {
-      if (throwNonQuota) throw error;
-      return { ok: false, quota: false, recovered: false, errorName: errorName(error) };
-    }
+    noteStorageWrite(key, value, previous);
+    return true;
+  } catch {
+    return false;
   }
-  const evictable = [...prunableEntries(), ...snapshotFrames()];
-  for (const { key: candidate } of evictable) {
-    if (candidate === key) continue;
-    pruneOne(candidate);
-    try {
-      localStorage.setItem(key, value);
-      return { ok: true, quota: false, recovered: true };
-    } catch (error) {
-      if (!isQuotaError(error)) {
-        if (throwNonQuota) throw error;
-        return { ok: false, quota: false, recovered: false, errorName: errorName(error) };
-      }
-    }
-  }
-  // Never remove the previous value to make room here. If the replacement and its
-  // restoration both fail, the user's saved data is gone. A failed write must leave
-  // the old value intact.
-  console.warn("[storage] giving up after pruning every cache");
-  return { ok: false, quota: true, recovered: false, errorName: "QuotaExceededError" };
 }
 
+export type StorageWriteResult = DurableWriteResult;
+
 export function setItemWithRecovery(key: string, value: string): boolean {
-  return writeWithRecovery(key, value, true).ok;
+  const result = runDurableWrite(key, value, "throw-non-quota", durableQuotaRescue);
+  if (result.ok && isDurableKey(key)) syncDurableStore();
+  return result.ok;
+}
+
+/** localStorage.setItem that lets caches make room first; throws when that is not enough. */
+export function setItemOrThrow(key: string, value: string): void {
+  if (!setItemWithRecovery(key, value))
+    throw new DOMException("The storage is full", "QuotaExceededError");
 }
 
 /** Same write path as setItemWithRecovery, with a safe reason instead of an exception. */
 export function setItemWithRecoveryDetailed(key: string, value: string): StorageWriteResult {
-  return writeWithRecovery(key, value, false);
+  const result = runDurableWrite(key, value, "result", durableQuotaRescue);
+  if (result.ok && isDurableKey(key)) syncDurableStore();
+  return result;
 }
 
 export function freeStorageSpace(): { freedBytes: number; pruned: string[] } {
@@ -180,6 +271,60 @@ export function freeStorageSpace(): { freedBytes: number; pruned: string[] } {
 }
 
 const pendingCritical = new Map<string, string>();
+
+/**
+ * Cheapest-tier-first rescue plan computed from the live inventory. Inside the first tier that can
+ * cover the deficit, a single best-fit entry wins; otherwise its largest entries are taken and the
+ * next tier continues. An empty plan means no combination covers the deficit, so every cache stays.
+ */
+function planRescue(deficit: number, failingKey: string): string[] {
+  if (deficit <= 0) return [];
+  const entries = [...liveInventory().entries.values()].filter((entry) => entry.key !== failingKey);
+  const plan: string[] = [];
+  let remaining = deficit;
+  for (const tier of ["cheap", "expensive", "frame"] as const) {
+    const pool = entries.filter((entry) => entry.tier === tier).sort((a, b) => b.chars - a.chars);
+    if (pool.length === 0) continue;
+    const single = pool
+      .filter((entry) => entry.chars >= remaining)
+      .sort((a, b) => a.chars - b.chars)[0];
+    if (single) {
+      plan.push(single.key);
+      return plan;
+    }
+    for (const entry of pool) {
+      plan.push(entry.key);
+      remaining -= entry.chars;
+      if (remaining <= 0) return plan;
+    }
+  }
+  return [];
+}
+
+/** The eviction step durableSetItem runs when a durable write hits the quota. Each entry registers
+ *  it with setDurableQuotaRescue at boot; importing this module must not register anything. */
+export const durableQuotaRescue: DurableQuotaRescue = {
+  plan: planRescue,
+  prune: (key) => pruneOne(key) > 0,
+  usage: () => liveInventory().total,
+  beginRestore: () => {
+    inventory = buildInventory();
+    inventoryHeld = true;
+  },
+  endRestore: () => {
+    inventory = null;
+    inventoryHeld = false;
+  },
+  noteWritten: (key, value, previous) => {
+    pendingCritical.delete(key);
+    noteStorageWrite(key, value, previous);
+  },
+  noteRemoved: (key, previous) => {
+    pendingCritical.delete(key);
+    noteStorageRemove(key, previous);
+  },
+};
+
 let flushBound = false;
 
 function bindCriticalFlush(): void {
@@ -197,7 +342,11 @@ function bindCriticalFlush(): void {
   window.addEventListener("pagehide", flush);
 }
 
-export function persistCritical(key: string, value: string): boolean {
+export function persistCritical(key: string, value: string, replaceOwedRoster = false): boolean {
+  // A generated primary profile must never settle an unrestored roster's debt.
+  if (key === "harbor.profiles.v1" && !replaceOwedRoster && [...owedDurableKeys()].includes(key)) {
+    return false;
+  }
   bindCriticalFlush();
   const ok = setItemWithRecovery(key, value);
   if (ok) {
@@ -283,13 +432,15 @@ function storageRejectsWrites(): boolean {
 
 /**
  * Boot only: the store cannot take a realistic write, so free until it can and stop there.
- * Dropping every cache instead would cost the user a full refetch of the home feed to buy
- * headroom nothing is asking for.
+ * Cheap caches go first; expensive mirrors are spent only once the cheap tier is exhausted.
  */
-function freeUntilWritable(): void {
-  for (const { key } of prunableEntries()) {
-    pruneOne(key);
-    if (!storageRejectsWrites()) return;
+function freeUntilWritable(entries: PrunableEntry[]): void {
+  for (const tier of ["cheap", "expensive"] as const) {
+    for (const entry of entries) {
+      if (entry.tier !== tier) continue;
+      pruneOne(entry.key);
+      if (!storageRejectsWrites()) return;
+    }
   }
 }
 
@@ -308,18 +459,30 @@ function pruneUntilUsable(): void {
   purgeDeadCaches();
   purgeOldCacheVersions();
   capLruPrefixes();
+  // One inventory for the whole boot restore: per-key pruning subtracts from the aggregate
+  // instead of rescanning localStorage for the total.
   const entries = prunableEntries();
   let total = 0;
-  for (const { key, size } of entries) {
-    total += size;
-    if (size > PROACTIVE_PER_KEY_THRESHOLD) pruneOne(key);
+  for (const entry of entries) {
+    if (!entry.sizeCapped) continue;
+    total += entry.chars;
+    if (entry.chars > PROACTIVE_PER_KEY_THRESHOLD && pruneOne(entry.key) > 0) {
+      total -= entry.chars;
+    }
   }
   if (total > PROACTIVE_TOTAL_THRESHOLD) {
-    const r = freeStorageSpace();
-    console.info(
-      `[storage] proactive total cleanup: ${r.pruned.length} caches, ${r.freedBytes} bytes`,
-    );
-  } else if (storageRejectsWrites()) {
-    freeUntilWritable();
+    // Aggregate sweep: cheap caches only. Expensive mirrors wait for the probe below.
+    let freed = 0;
+    let count = 0;
+    for (const entry of entries) {
+      if (!entry.sizeCapped) continue;
+      const n = pruneOne(entry.key);
+      if (n > 0) {
+        freed += n;
+        count++;
+      }
+    }
+    console.info(`[storage] proactive total cleanup: ${count} caches, ${freed} bytes`);
   }
+  if (storageRejectsWrites()) freeUntilWritable(entries);
 }

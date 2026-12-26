@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useEffect, useRef, useState } from "react";
 import { ScreensaverBrand, ScreensaverClockFace, useScreensaverClock } from "./screensaver-clock";
 
@@ -40,19 +41,20 @@ function AmbientMark({ logo, title }: { logo: string; title: string }) {
   const [broken, setBroken] = useState(false);
   if (broken) {
     return (
-      <span className="mt-1 truncate text-[30px] font-semibold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
+      <span className="truncate text-[30px] font-semibold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
         {title}
       </span>
     );
   }
   return (
-    <img
+    <TitleLogo
       src={logo}
       alt={title}
       draggable={false}
       decoding="async"
       onError={() => setBroken(true)}
-      className="mt-1 max-h-[120px] w-auto max-w-full object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
+      className="max-h-[120px] w-auto max-w-full object-contain object-right rtl:object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
+      onDark
     />
   );
 }
@@ -91,12 +93,28 @@ export function AmbientOverlay({
 
   useEffect(() => {
     if (deep || items.length < 2) return;
+    let stopped = false;
+    let loading = false;
     const id = window.setInterval(() => {
+      if (loading) return;
       idxRef.current = (idxRef.current + 1) % items.length;
       const next = items[idxRef.current];
-      setLayers((prev) => [...prev.slice(-1), { key: keyRef.current++, item: next }]);
+      // Changes once the picture is there, so a title is never named over the previous one's art.
+      const picture = new Image();
+      const finish = (loaded: boolean) => {
+        loading = false;
+        if (stopped || !loaded) return;
+        setLayers((prev) => [...prev.slice(-1), { key: keyRef.current++, item: next }]);
+      };
+      loading = true;
+      picture.onload = () => finish(true);
+      picture.onerror = () => finish(false);
+      picture.src = next.bg;
     }, ROTATE_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      stopped = true;
+      window.clearInterval(id);
+    };
   }, [items, deep]);
 
   useEffect(() => {
@@ -119,7 +137,7 @@ export function AmbientOverlay({
         e.preventDefault();
         onDismiss();
       }}
-      className="fixed inset-0 z-[200] cursor-none select-none bg-black"
+      className="fixed inset-0 z-[2000] cursor-none select-none bg-black"
       style={{
         opacity: visible ? 1 : 0,
         transition: `opacity ${visible ? 900 : 420}ms ease-out`,
@@ -160,22 +178,25 @@ export function AmbientOverlay({
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-10">
         <ScreensaverBrand />
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-8 p-12">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-12 max-sm:p-8">
         <ScreensaverClockFace time={time} date={date} />
         {!deep && current && (
-          <div className="mb-2 flex max-w-[46%] flex-col items-end text-end">
+          <div className="mb-2 flex max-w-[46%] flex-col items-end text-end max-sm:max-w-full max-sm:items-start max-sm:text-start">
             {current.sub && (
               <span className="text-[13px] font-semibold uppercase tracking-[0.2em] text-white/65 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
                 {current.sub}
               </span>
             )}
-            {current.logo ? (
-              <AmbientMark key={current.logo} logo={current.logo} title={current.title} />
-            ) : (
-              <span className="mt-1 truncate text-[30px] font-semibold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
-                {current.title}
-              </span>
-            )}
+            {/* One height for every title, so the clock stays put while logos load and change. */}
+            <div className="mt-1 flex h-[120px] max-w-full items-end">
+              {current.logo ? (
+                <AmbientMark key={current.logo} logo={current.logo} title={current.title} />
+              ) : (
+                <span className="truncate text-[30px] font-semibold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
+                  {current.title}
+                </span>
+              )}
+            </div>
           </div>
         )}
       </div>

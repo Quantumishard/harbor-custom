@@ -74,7 +74,6 @@ const gap: Record<string, string> = {
   Rewatching: "Đang xem lại",
   SCORE: "ĐIỂM",
   Sat: "T7",
-  Score: "Điểm",
   Short: "Phim ngắn",
   "Showing last synced ranking": "Đang hiển thị bảng xếp hạng đồng bộ gần nhất",
   Slice: "Lát cắt",

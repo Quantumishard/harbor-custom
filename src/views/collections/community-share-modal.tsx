@@ -1,6 +1,7 @@
 import { Check, Copy, Link, Share2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { copyText } from "@/components/player/copy-link-button";
 import { useCollection } from "@/lib/collections";
@@ -131,9 +132,14 @@ export function CommunityShareModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Share collection")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-in flex w-[min(92vw,440px)] flex-col gap-5 rounded-2xl border border-edge-soft bg-elevated p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
             <Share2 size={18} strokeWidth={2} />

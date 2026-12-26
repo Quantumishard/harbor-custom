@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import { useView } from "@/lib/view";
 import { useRenderedContentContext } from "@/components/context-menu/rendered-content-context";
 import { YouTubeEmbedFrame } from "@/components/youtube-embed-frame";
 import { QuotedRating } from "@/views/profile/quoted-rating";
+import { SharedTitleCard, type SharedTitle } from "@/components/shared-title-card";
 import {
   HOVER_CARD_CLOSE_MS,
   HOVER_CARD_OPEN_MS,
@@ -46,6 +48,8 @@ export function PostBody({
   const [video, setVideo] = useState<{ id: string; target: HTMLElement } | null>(null);
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [mediaCards, setMediaCards] = useState<{ target: HTMLElement; title: SharedTitle }[]>([]);
 
   const quoted = useMemo(() => parseQuotedBody(body), [body]);
   const html = useMemo(
@@ -53,6 +57,26 @@ export function PostBody({
     [quoted.text],
   );
   const markup = useMemo(() => ({ __html: html }), [html]);
+  useLayoutEffect(() => {
+    const nodes = bodyRef.current?.querySelectorAll<HTMLElement>("[data-harbor-media]") ?? [];
+    const cards = Array.from(nodes)
+      .slice(0, 8)
+      .map((target) => {
+        const title = {
+          id: target.dataset.harborMedia!,
+          mediaType: target.dataset.harborMediaKind,
+          title: target.dataset.harborMediaTitle,
+          poster: target.dataset.harborMediaPoster,
+        };
+        target.replaceChildren();
+        target.removeAttribute("style");
+        target.removeAttribute("role");
+        target.removeAttribute("tabindex");
+        target.className = "block w-full min-w-0";
+        return { target, title };
+      });
+    setMediaCards(cards);
+  }, [html]);
 
   useEffect(() => {
     setVideo(null);
@@ -177,6 +201,7 @@ export function PostBody({
         />
       )}
       <div
+        ref={bodyRef}
         className="max-w-none select-text break-words text-[14px] leading-relaxed text-ink-muted [&_a]:break-words"
         onContextMenu={onContextMenu}
         onClick={onClick}
@@ -186,6 +211,13 @@ export function PostBody({
         onMouseOut={onMouseOut}
         dangerouslySetInnerHTML={markup}
       />
+      {mediaCards.map(({ target, title }, index) =>
+        createPortal(
+          <SharedTitleCard title={title} />,
+          target,
+          `${title.mediaType}:${title.id}:${index}`,
+        ),
+      )}
       {card && (
         <ProfileHoverCard
           handle={card.handle}

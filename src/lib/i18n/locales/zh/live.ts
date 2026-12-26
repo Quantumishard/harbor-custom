@@ -1,66 +1,4 @@
 const live: Record<string, string> = {
-  "Switch to channel list (hide program guide)": "切换到频道列表（隐藏节目指南）",
-  "Channel is taking a while": "频道加载时间较长",
-  "Channel won't load": "频道无法加载",
-  "Is the channel playing right?": "频道播放是否正常？",
-  "No favorites yet. Star a channel to pin it here.": "暂无收藏。为频道加星即可将其固定在此处。",
-  "Pick playlist": "选择播放列表",
-  "Record from live TV": "录制直播电视节目",
-  "Wrong channel or source?": "频道或来源有误？",
-  "Provider returned a webpage, not a playlist": "提供商返回的是网页，而非播放列表",
-  "Credentials are likely expired or the subscription is inactive. Edit the playlist URL above, or contact your provider.":
-    "凭据可能已过期，或订阅未激活。请编辑上方的播放列表 URL，或联系提供商。",
-  "This Xtream account is expired, banned, or disabled on the provider side. Renew or confirm with your provider.":
-    "此 Xtream 账号已过期、被封禁或被提供商停用。请续订或向提供商确认。",
-  "Xtream login was rejected": "Xtream 登录被拒绝",
-  "The server URL, username, or password is wrong. Edit the playlist and re-check the credentials your provider sent.":
-    "服务器 URL、用户名或密码错误。请编辑播放列表，并重新核对提供商发送的凭据。",
-  "The server replied with a webpage instead of Xtream data. The account may be expired, or the server URL is not an Xtream panel.":
-    "服务器返回的是网页，而非 Xtream 数据。账号可能已过期，或服务器 URL 并非 Xtream 面板地址。",
-  "The credentials in the URL are wrong. Edit the playlist and double check the username and password against what your provider sent.":
-    "URL 中的凭据错误。请编辑播放列表，并仔细核对提供商发送的用户名和密码。",
-  "Playlist URL not found": "未找到播放列表 URL",
-  "The server responded but the playlist is not at that URL. Check for typos and verify with your provider.":
-    "服务器已响应，但该 URL 下没有播放列表。请检查是否有拼写错误，并向提供商核实。",
-  "The playlist server is down or your network is blocking it. Try again in a few minutes.":
-    "播放列表服务器已宕机，或你的网络阻止了连接。请几分钟后重试。",
-  "The URL hostname is wrong or no longer exists. Many providers rotate domains; ask your provider for an updated playlist URL.":
-    "URL 主机名错误或已失效。许多提供商会更换域名，请向提供商索取更新后的播放列表 URL。",
-  "The playlist server actively refused the connection.": "播放列表服务器主动拒绝了连接。",
-  "Could not reach playlist server": "无法连接播放列表服务器",
-  "Playlist contained no channels": "播放列表中没有频道",
-  "The URL is valid but the playlist is empty. The provider may be in maintenance, or the URL is misconfigured.":
-    "URL 有效，但播放列表为空。提供商可能正在维护，或 URL 配置有误。",
-  "Playlist is too large": "播放列表过大",
-  "Could not load this playlist": "无法加载此播放列表",
-  "Loading playlist...": "正在加载播放列表…",
-  "Channel categories": "频道分类",
-  "Match EPG": "匹配 EPG",
-  "Match EPG channel": "匹配 EPG 频道",
-  "No EPG channels match. This playlist's EPG source may be empty.":
-    "没有匹配的 EPG 频道。此播放列表的 EPG 源可能为空。",
-  "Search {n} EPG channels": "搜索 {n} 个 EPG 频道",
-  "Drag to resize the channel column": "拖动以调整频道栏宽度",
-  "Connect a playlist to get started.": "连接播放列表即可开始使用。",
-  "Live EPG": "实时 EPG",
-  "M3U playlist": "M3U 播放列表",
-  "Direct .m3u or get.php URL with credentials baked in.":
-    "直接使用 .m3u 或内含凭据的 get.php URL。",
-  "Xtream codes": "Xtream codes",
-  "EPG / XMLTV only": "仅 EPG / XMLTV",
-  "Playlist URL": "播放列表 URL",
-  "EPG URL": "EPG URL",
-  "EPG / XMLTV URL": "EPG / XMLTV URL",
-  "Stored locally on this device. Credentials never leave your machine. If a channel fails to play, your provider may rate-limit shared accounts: refresh the playlist or check with them.":
-    "数据存储在此设备本地，凭据绝不会离开你的设备。如果频道无法播放，可能是提供商对共享账号进行了限流：请刷新播放列表或联系提供商确认。",
-  "Xtream provider": "Xtream 提供商",
-  "EPG source": "EPG 源",
-  "My playlist": "我的播放列表",
-  "EPG failed:": "EPG 加载失败：",
-  "No playlist": "没有播放列表",
-  "Add another playlist": "添加另一个播放列表",
-  "Export as .m3u": "导出为 .m3u",
-  "URL + EPG saved": "已保存 URL 和 EPG",
   "Switch to this playlist first": "请先切换到此播放列表",
   "M3U URL": "M3U URL",
   "Direct .m3u link": ".m3u 直链",
@@ -102,6 +40,8 @@ const live: Record<string, string> = {
   "Remote server": "远程服务器",
   "Disabled while strict remote streaming is on": "严格远程流式传输开启时不可用",
   "Remote streaming server": "远程流媒体服务器",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "你的 Harbor、Nuvio、追踪服务、音乐和媒体服务器登录信息，以及 API 和 debrid 密钥。",
   "Xtream credentials were left out of this backup.": "此备份不包含 Xtream 凭据。",
   "Adds a Playlists tab to the nav for your M3U and Xtream libraries.":
     "在导航栏中添加“播放列表”标签页，用于访问你的 M3U 和 Xtream 媒体库。",
@@ -125,7 +65,6 @@ const live: Record<string, string> = {
     "在字段上按 OK 即可输入，也可在手机上使用 Harbor 遥控器。",
   "Scan with your phone to sign in without typing on the remote.":
     "用手机扫码登录，无需通过遥控器输入。",
-  "Set up Live TV": "设置直播电视",
   'Remove playlist "{name}"?': "移除播放列表“{name}”？",
   "Turn on controller support to light up your inputs here.":
     "开启手柄支持后，你的操作会实时显示在这里。",

@@ -23,8 +23,6 @@ const settingsFill: Record<string, string> = {
   "Harbor times out-of-sync subtitles to the audio for you, on any external subtitle. It works on the mpv player and leaves embedded tracks alone, since those are already in sync.":
     "Harbor сам подгоняет под звук любые внешние субтитры, которые идут не в такт. Работает в плеере mpv; встроенные дорожки не трогает, они и так синхронны.",
   "Auto-sync subtitles": "Синхронизировать субтитры автоматически",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "Если субтитры спешат или отстают, Harbor измеряет речь и сам исправляет тайминг. По умолчанию выключено.",
   "Let structural tiers auto-apply": "Разрешить автоприменение структурных уровней",
   "Identity matches from content hashing and the community database always apply on their own. Timing worked out from the audio only offers a fix until it has earned trust. Turn this on to let those audio-derived fixes apply automatically too.":
     "Точные совпадения по хешу содержимого и по базе сообщества применяются автоматически всегда. Тайминг, вычисленный из звука, только предлагает исправление, пока не заслужит доверия. Включите, чтобы такие исправления по звуку тоже применялись автоматически.",
@@ -128,8 +126,6 @@ const settingsFill: Record<string, string> = {
     "Включите переключатель выше, и здесь появятся адреса пульта для телефона и пульта читалки манги.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "Проблемы с бета-версией? Выберите более раннюю сборку ниже и запустите её установщик поверх текущей копии. Библиотека, настройки и загрузки останутся на месте.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Пока бета-обновления включены, при следующей проверке Harbor снова предложит новейшую сборку. Отключите бета-обновления выше, чтобы остаться на прежней.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "Шейдеры изображения работают на встроенном движке mpv в настольном приложении Harbor. В браузере не действуют.",
   "Download the desktop app to use shaders.":
@@ -187,8 +183,8 @@ const settingsFill: Record<string, string> = {
   "Harbor's built-in OpenSubtitles search, on by default. If you install an OpenSubtitles addon, this steps aside automatically so your results are never duplicated.":
     "Встроенный в Harbor поиск по OpenSubtitles, включён по умолчанию. Если установить дополнение OpenSubtitles, встроенный поиск автоматически уступит место, чтобы результаты не дублировались.",
   Wyzie: "Wyzie",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Быстрый индекс субтитров от сообщества. По умолчанию выключен; включите для лучшего покрытия новых и нишевых релизов.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Ищите субтитры в сообществе Wyzie. Нужен ключ API.",
   "Subtitle addons": "Дополнения субтитров",
   SUBDL: "SUBDL",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
@@ -263,11 +259,8 @@ const settingsFill: Record<string, string> = {
   "Following addon order": "По порядку дополнений",
   "Use addon order": "Использовать порядок дополнений",
   "Not installed": "Не установлено",
-  "Remove from list": "Убрать из списка",
   "Priority applies once you have two or more stream addons.":
     "Приоритет работает, когда установлено два или более дополнения с потоками.",
-  "{n} addons don't provide streams and aren't listed.":
-    "{n} дополнений не предоставляют потоки и не показаны в списке.",
   "Moved {name} to position {n} of {total}": "{name} перемещено на позицию {n} из {total}",
   "Harbor ranking puts the best-scoring sources first. Addon order keeps each addon's results in the order it returned them, like the Stremio and Vidi apps. Stream priority below decides which addon leads, in both modes.":
     "Ранжирование Harbor ставит первыми источники с лучшей оценкой. Порядок дополнений сохраняет результаты каждого дополнения в том порядке, в каком оно их вернуло, как в приложениях Stremio и Vidi. Приоритет потоков ниже определяет, какое дополнение идёт первым, в обоих режимах.",
@@ -301,15 +294,10 @@ const settingsFill: Record<string, string> = {
   "Get your own": "Завести свой",
   "Trial for ${n}": "Пробный за ${n}",
   ElfHosted: "ElfHosted",
-  "Debridge is the part that finds you a working file. A TorBox and a Usenet account come with it, so you do not need to buy a debrid service separately. Already have Real-Debrid or AllDebrid? Plug it in instead.":
-    "Debridge – это то, что находит вам рабочий файл. В комплекте идут аккаунты TorBox и Usenet, так что отдельно покупать debrid-сервис не нужно. Уже есть Real-Debrid или AllDebrid? Просто подключите его.",
   "No Docker, no server, nothing to configure.": "Без Docker, без сервера, настраивать нечего.",
   "${n} for {days} days": "${n} за {days} дней",
   "cancel anytime": "отмена в любой момент",
   "Rather not set any of this up?": "Не хотите всё это настраивать?",
-  "Get {name} hosted, plus {n} more addons.": "Разместите {name} у нас и ещё {n} аддонов.",
-  "{n} addons run for you, with Debridge included: TorBox and Usenet accounts, so there is no debrid service to buy separately.":
-    "{n} аддонов работают за вас, с Debridge: аккаунты TorBox и Usenet, отдельный debrid-сервис покупать не нужно.",
   "Try it for ${n}": "Попробовать за ${n}",
   "Hide this": "Скрыть",
   "Includes Comet, MediaFusion, AIOStreams, StremThru, Jackettio and more, plus TorBox and Usenet accounts. No Docker, no server, no config.":
@@ -318,15 +306,11 @@ const settingsFill: Record<string, string> = {
   "Who keeps this running": "Кто всё это обеспечивает",
   "Harbor's backend runs on ElfHosted. They took it on without being asked, and Harbor has never charged for anything.":
     "Бэкенд Harbor работает на ElfHosted. Они взялись за это, хотя их не просили, а Harbor никогда ни за что не брал денег.",
-  "If you want to put money somewhere and you use Harbor, an ElfHosted subscription is the most useful place for it. You get a managed instance, and the servers Harbor depends on stay paid for.":
-    "Если вы пользуетесь Harbor и хотите куда-то вложить деньги, подписка ElfHosted – самое полезное место. Вы получаете управляемый экземпляр, а серверы, от которых зависит Harbor, остаются оплаченными.",
   "Browse ElfHosted": "Открыть ElfHosted",
   "One-off donation": "Разовое пожертвование",
   "Donating to Harbor": "Пожертвования Harbor",
   "Short version: don't. Harbor takes no donations and no cut of anything on this page.":
     "Коротко: не надо. Harbor не принимает пожертвований и не получает ничего с того, что на этой странице.",
-  "People have offered plenty of times and the answer has stayed no. If you were going to send something, send it to ElfHosted above so the infrastructure stays up, or to one of the charities below. Both do more good than paying me would.":
-    "Предлагали много раз, и ответ остаётся прежним – нет. Если хотите что-то отправить, отправьте это ElfHosted выше, чтобы инфраструктура продолжала работать, или одному из фондов ниже. И то и другое принесёт больше пользы, чем деньги мне.",
   "If you would rather give it away": "Если хотите отдать их на благотворительность",
   "No affiliation, no referral links, and Harbor gets nothing from these. They are just places where money goes further than it does here.":
     "Никакого партнёрства, никаких реферальных ссылок, Harbor не получает от этого ничего. Это просто места, где деньги приносят больше пользы, чем здесь.",
@@ -341,16 +325,10 @@ const settingsFill: Record<string, string> = {
     "Кто платит за серверы и куда вложить деньги, если хотите.",
   "Harbor's backend runs on ElfHosted. They run our servers at no cost to the community.":
     "Бэкенд Harbor работает на ElfHosted. Они содержат наши серверы бесплатно для сообщества.",
-  "Keeping Harbor's backend online costs real money, and ElfHosted covers it so the community does not have to. Becoming a subscriber is the best way to keep that going, and it is not a donation. You get proper infrastructure for your own setup, and Harbor stays funded at the same time.":
-    "Поддержание бэкенда Harbor в сети стоит реальных денег, и ElfHosted берёт это на себя, чтобы сообществу не пришлось. Оформить подписку – лучший способ сохранить это, и это не пожертвование. Вы получаете полноценную инфраструктуру для собственной настройки, и при этом Harbor остаётся профинансированным.",
-  "Private Stremio add-ons with 10x the rate limits and built-in stream proxying, from $9 a month.":
-    "Приватные аддоны Stremio с 10-кратными лимитами запросов и встроенным проксированием потоков, от $9 в месяц.",
   "Managed Plex, Emby, or Jellyfin, running in minutes with no hardware and no Docker.":
     "Управляемые Plex, Emby или Jellyfin, запуск за минуты, без оборудования и без Docker.",
   "Over 100 self-hosted apps: the *arr stack, debrid tools, books and audiobooks, and more.":
     "Более 100 самостоятельно размещаемых приложений: стек *arr, инструменты debrid, книги и аудиокниги и многое другое.",
-  "Daily backups, automatic updates, and monitoring, all handled for you.":
-    "Ежедневные резервные копии, автоматические обновления и мониторинг – всё берут на себя.",
   "Month to month, cancel anytime, and you can try the whole thing for $1 for a week.":
     "Помесячно, отмена в любой момент, а всё это можно попробовать за $1 на неделю.",
   "See what you get": "Посмотреть, что вы получите",
@@ -359,8 +337,6 @@ const settingsFill: Record<string, string> = {
   "If you were going to send something, send it to ElfHosted above so the servers stay paid for, or to one of the charities below. Both do more good with it.":
     "Если вы собирались что-то отправить, отправьте это ElfHosted выше, чтобы серверы оставались оплаченными, или одной из благотворительных организаций ниже. И то, и другое принесёт больше пользы.",
   "Badges for giving": "Значки за поддержку",
-  "Give to any charity below or subscribe to ElfHosted, and the badge lands on your profile.":
-    "Пожертвуйте любой организации ниже или оформите подписку ElfHosted – и значок появится в вашем профиле.",
   Charity: "Благотворительность",
   "For donating to a charity.": "За пожертвование благотворительной организации.",
   "Charity $100+": "Благотворительность $100+",
@@ -374,16 +350,12 @@ const settingsFill: Record<string, string> = {
     "Исследования и лечение детского рака. Семьям никогда не выставляют счёт за лечение, дорогу, жильё или питание.",
   "Funds research into less toxic, more targeted treatments for childhood cancer.":
     "Финансирует исследования менее токсичных и более точных методов лечения детского рака.",
-  "Defends privacy, free expression, and the open internet, in the courts and in the code.":
-    "Защищает приватность, свободу слова и открытый интернет – в судах и в коде.",
   "Emergency medical care in crisis zones, independent of politics.":
     "Экстренная медицинская помощь в кризисных зонах, независимо от политики.",
   "Look any of them up on Charity Navigator": "Проверьте любую из них на Charity Navigator",
   "Built on Stremio": "Построено на Stremio",
   "Harbor would not be possible without Stremio. It is the foundation everything here is built on.":
     "Harbor был бы невозможен без Stremio. Это основа, на которой построено всё здесь.",
-  "Harbor speaks Stremio's addon protocol, and the whole ecosystem of addons grows out of their work. Stremio is funded by its community, and supporters who chip in get early access to experimental features. If you have it to spare, send some their way too.":
-    "Harbor использует протокол аддонов Stremio, и вся экосистема аддонов выросла из их работы. Stremio финансируется своим сообществом, и те, кто вносит вклад, получают ранний доступ к экспериментальным функциям. Если можете, отправьте что-нибудь и им.",
   "Support Stremio": "Поддержать Stremio",
   "Stremio Supporters get a special badge on their Harbor profile.":
     "Спонсоры Stremio получают особый значок в своём профиле Harbor.",
@@ -392,8 +364,6 @@ const settingsFill: Record<string, string> = {
     "Кто поддерживает серверы, на чём построен Harbor, и куда вложить деньги, если хотите.",
   "If you were going to send something, send it to ElfHosted or Stremio above, or to one of the charities below. They all do more good with it.":
     "Если вы собирались что-то отправить, отправьте это ElfHosted или Stremio выше, или одной из благотворительных организаций ниже. Все они принесут больше пользы.",
-  "Support ElfHosted or Stremio, or give to any charity below, and the badge lands on your profile.":
-    "Поддержите ElfHosted или Stremio, или пожертвуйте любой организации ниже – и значок появится в вашем профиле.",
   "Fullscreen clock": "Часы в полноэкранном режиме",
   "Keep your local time visible during fullscreen playback and choose how it looks.":
     "Держите местное время на виду во время полноэкранного просмотра и выберите его вид.",
@@ -425,7 +395,6 @@ const settingsFill: Record<string, string> = {
     "Расширяет карточки постеров при навигации с клавиатуры или пульта по рядам постеров, используя предзагруженные широкие изображения.",
   "Add a TMDB key in Settings to identify the cast.":
     "Добавьте ключ TMDB в настройках, чтобы распознавать актёров.",
-  "No cast photos are available for this title.": "Для этого тайтла нет фотографий актёров.",
   // Big Picture setup and ten-foot settings surfaces.
   "Accounts and TMDB": "Аккаунты и TMDB",
   "Add an M3U link or Xtream Codes login": "Добавьте ссылку M3U или вход Xtream Codes",
@@ -458,7 +427,6 @@ const settingsFill: Record<string, string> = {
   "Scan with your phone to sign in without typing on the remote.":
     "Отсканируйте телефоном, чтобы войти без ввода с пульта.",
   Screen: "Экран",
-  "Set up Live TV": "Настроить прямой эфир",
   Setup: "Настройка",
   "Setup QR code": "QR-код настройки",
   "Signed in as {name}": "Вы вошли как {name}",

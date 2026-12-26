@@ -7,14 +7,17 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from "react";
-import { ExternalLink, Heart, Loader2, MessageCircle, RefreshCw } from "lucide-react";
+import { ExternalLink, Heart, Loader2, MessageCircle, RefreshCw, Users } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import type { Meta } from "@/lib/cinemeta";
+import { useLetterboxd } from "@/lib/letterboxd/use-letterboxd";
 import {
+  fetchLetterboxdFriendsReviews,
   fetchLetterboxdReviewsDirect,
   type LetterboxdReview,
   type LetterboxdReviewSort,
-} from "@/lib/letterboxd-reviews";
+} from "@/lib/letterboxd/reviews";
 import { openUrl } from "@/lib/window";
 import { LANGUAGES, useT, useUiLanguage } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
@@ -38,6 +41,8 @@ class ReviewsBoundary extends Component<{ children: ReactNode }, { failed: boole
   }
 }
 
+type Filter = "all" | "friends";
+
 const SORTS: { key: LetterboxdReviewSort; label: string }[] = [
   { key: "popular", label: "Most liked" },
   { key: "newest", label: "Most recent" },
@@ -47,8 +52,8 @@ const SORTS: { key: LetterboxdReviewSort; label: string }[] = [
 ];
 
 export function LetterboxdReviews({ meta, imdbId }: { meta: Meta; imdbId: string | null }) {
-  const { settings } = useSettings();
-  if (!settings.showLetterboxdReviews || meta.type === "series") return null;
+  const lb = useLetterboxd();
+  if (!lb.isActive || meta.type === "series") return null;
 
   return (
     <ReviewsBoundary>
@@ -59,8 +64,12 @@ export function LetterboxdReviews({ meta, imdbId }: { meta: Meta; imdbId: string
 
 function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string | null }) {
   const t = useT();
+  const lb = useLetterboxd();
   const [reviews, setReviews] = useState<LetterboxdReview[]>([]);
+  const [friendsReviews, setFriendsReviews] = useState<LetterboxdReview[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingFriends, setLoadingFriends] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
   const [filmSlug, setFilmSlug] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [showAll, setShowAll] = useState(false); // "Load more" toggle
@@ -88,8 +97,10 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
     setLoading(true);
     setReviews([]);
     // These belong to the previous film/request generation. Clear them before awaiting anything
-    // so a failed or slow next request cannot leave an old Letterboxd link behind.
+    // so a failed or slow next request cannot leave an old Letterboxd link or friends list behind.
     setFilmSlug(null);
+    setFriendsReviews([]);
+    setLoadingFriends(false);
     setShowAll(false);
     setSortUnavailable(false);
     setPartial(false);
@@ -99,8 +110,7 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
       setReviews(result.reviews);
       setSortUnavailable(result.sortUnavailable);
       setPartial(result.partial);
-      if (result.filmSlug) setFilmSlug(result.filmSlug);
-      else if (result.reviews[0]?.url) {
+      if (result.reviews[0]?.url) {
         const m = result.reviews[0].url.match(/letterboxd\.com\/film\/([^/]+)/);
         if (m) setFilmSlug(m[1]!);
       }
@@ -112,7 +122,21 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
         setTried(true);
       }
     }
-  }, [effectiveImdbId, sort]);
+
+    // Also fetch friends reviews in parallel (with a username set)
+    if (current() && lb.username) {
+      setLoadingFriends(true);
+      setFriendsReviews([]);
+      try {
+        const friends = await fetchLetterboxdFriendsReviews(lb.username, effectiveImdbId);
+        if (current()) setFriendsReviews(friends);
+      } catch (e) {
+        if (current()) console.error("[Letterboxd Reviews] friends fetch error:", e);
+      } finally {
+        if (current()) setLoadingFriends(false);
+      }
+    }
+  }, [effectiveImdbId, lb.username, sort]);
 
   useEffect(() => {
     fetchReviews();
@@ -147,14 +171,11 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
     );
   }
 
-  const filmUrl = filmSlug
-    ? "https://letterboxd.com/film/" + filmSlug + "/reviews/"
-    : effectiveImdbId
-      ? "https://letterboxd.com/imdb/" + effectiveImdbId + "/"
-      : null;
-
   // Fallback if nothing loaded
   if (tried && reviews.length === 0 && !loading && sort === "popular") {
+    const filmUrl = effectiveImdbId
+      ? `https://letterboxd.com/imdb/${effectiveImdbId}/reviews/`
+      : null;
     return (
       <section>
         <div className="mb-5 flex items-center gap-2">
@@ -177,8 +198,10 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
     );
   }
 
+  // Friends = use friends reviews (from /{username}/friends/film/{slug}/reviews/)
+  const listed = filter === "friends" ? friendsReviews : reviews;
   // Letterboxd tags each review body with its language.
-  const filtered = ownLanguage ? reviews.filter((r) => r.lang?.startsWith(uiLanguage)) : reviews;
+  const filtered = ownLanguage ? listed.filter((r) => r.lang?.startsWith(uiLanguage)) : listed;
   const languageLabel = LANGUAGES.find(({ code }) => code === uiLanguage)?.label ?? "";
 
   // Show first 5 by default, "Load more" reveals the rest
@@ -186,7 +209,7 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
   const visible = showAll ? filtered : filtered.slice(0, VISIBLE_COUNT);
   const hiddenCount = filtered.length - visible.length;
 
-  const reviewsUrl = filmSlug ? filmUrl : null;
+  const reviewsUrl = filmSlug ? `https://letterboxd.com/film/${filmSlug}/reviews/` : null;
 
   return (
     <section>
@@ -199,6 +222,32 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
           )}
         </div>
         <div className="flex items-center gap-2">
+          {/* Filters */}
+          <div className="flex items-center gap-1 rounded-lg bg-canvas p-0.5">
+            <FilterBtn
+              active={filter === "all"}
+              onClick={() => {
+                setFilter("all");
+                setShowAll(false);
+              }}
+              icon={<MessageCircle size={12} />}
+              label={t("All")}
+              count={reviews.length}
+            />
+            {lb.username && (
+              <FilterBtn
+                active={filter === "friends"}
+                onClick={() => {
+                  setFilter("friends");
+                  setShowAll(false);
+                }}
+                icon={<Users size={12} />}
+                label={t("Friends")}
+                count={loadingFriends ? undefined : friendsReviews.length}
+              />
+            )}
+          </div>
+
           {/* Refresh */}
           <HoverTooltip label={t("Refresh")} align="center" className="shrink-0">
             <button
@@ -224,16 +273,18 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Sort reviews")}>
-          {SORTS.map((s) => (
-            <SortChip
-              key={s.key}
-              active={sort === s.key}
-              onClick={() => sort !== s.key && setSort(s.key)}
-              label={t(s.label)}
-            />
-          ))}
-        </div>
+        {filter === "all" && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Sort reviews")}>
+            {SORTS.map((s) => (
+              <SortChip
+                key={s.key}
+                active={sort === s.key}
+                onClick={() => sort !== s.key && setSort(s.key)}
+                label={t(s.label)}
+              />
+            ))}
+          </div>
+        )}
         {uiLanguage !== "en" && (
           <SortChip
             active={ownLanguage}
@@ -256,7 +307,7 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
         </p>
       )}
 
-      {sortUnavailable && !loading && (
+      {sortUnavailable && filter === "all" && !loading && (
         <p role="status" className="mb-3 text-[12px] text-ink-subtle">
           {t(
             partial
@@ -270,12 +321,16 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
         <p className="text-[14px] text-ink-muted py-4">
           {ownLanguage
             ? t("No reviews in {language} here.", { language: t(languageLabel) })
-            : tried && reviews.length === 0
-              ? t("Reviews couldn't be loaded right now.")
-              : t("No reviews yet.")}
-          {filmUrl && !ownLanguage && tried && reviews.length === 0 && (
+            : filter === "friends"
+              ? loadingFriends
+                ? t("Loading friends' reviews…")
+                : t("No reviews from your friends for this film.")
+              : tried && reviews.length === 0
+                ? t("Reviews couldn't be loaded right now.")
+                : t("No reviews yet.")}
+          {filter === "all" && !ownLanguage && tried && reviews.length === 0 && (
             <button
-              onClick={() => openUrl(filmUrl)}
+              onClick={() => openUrl(`https://letterboxd.com/imdb/${effectiveImdbId}/reviews/`)}
               className="ms-2 inline-flex items-center gap-1 font-semibold text-ink transition-colors hover:text-amber-300"
             >
               {t("View on Letterboxd")}
@@ -317,7 +372,7 @@ function LetterboxdReviewsInner({ meta, imdbId }: { meta: Meta; imdbId: string |
                   {review.avatar ? (
                     <img
                       src={review.avatar}
-                      alt={review.author}
+                      alt=""
                       className="h-9 w-9 rounded-full object-cover"
                       loading="lazy"
                       referrerPolicy="no-referrer"
@@ -410,6 +465,40 @@ function SortChip({
       }`}
     >
       {label}
+    </button>
+  );
+}
+
+function FilterBtn({
+  active,
+  onClick,
+  icon,
+  label,
+  count,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon?: ReactNode;
+  label: string;
+  count?: number;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+        active ? "bg-ink text-canvas" : "text-ink-muted hover:bg-raised hover:text-ink"
+      }`}
+      {...chosen(active)}
+    >
+      {icon}
+      {label}
+      {count != null && count > 0 && (
+        <span
+          className={`rounded-full px-1 text-[9px] ${active ? "bg-canvas/20" : "bg-edge-soft/40"}`}
+        >
+          {count}
+        </span>
+      )}
     </button>
   );
 }

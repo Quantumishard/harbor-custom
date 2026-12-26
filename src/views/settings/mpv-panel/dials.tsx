@@ -1,6 +1,6 @@
 import { fillStyle } from "@/components/slider";
 import { Contrast, RotateCcw, Sun } from "../icons";
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useId, useRef, useState, type ReactNode, type ChangeEvent } from "react";
 import { advanceFocus } from "@/lib/keyboard-navigation";
 import { isRtl, navOwnsFocus } from "@/lib/keyboard-navigation/geometry";
 import { useSettings } from "@/lib/settings";
@@ -294,21 +294,30 @@ function PicturePreview({ tweaks }: { tweaks: Record<string, string> }) {
   );
 }
 
-export function PictureDialsSection() {
+const PROCESSOR_DIALS = DIALS.filter((d) => d.mpvKey !== "sharpen");
+const PROCESSOR_KEYS = PROCESSOR_DIALS.map((d) => d.mpvKey);
+const PROCESSOR_LOOKS = PICTURE_TEMPLATES.filter((tpl) =>
+  Object.keys(tpl.patch).every((k) => PROCESSOR_KEYS.includes(k)),
+);
+
+export function PictureDialsSection({ processor = false }: { processor?: boolean }) {
   const t = useT();
-  const { tweaks, setTweak, applyPatch, applyPreset } = useTweaks();
-  const anyActive = PICTURE_KEYS.some((k) => tweaks[k] != null && tweaks[k] !== "");
-  const activeLook = PICTURE_TEMPLATES.find((tpl) => matchesLook(tweaks, tpl.patch));
+  const { tweaks: all, setTweak, applyPatch, applyPreset } = useTweaks();
+  const keys = processor ? PROCESSOR_KEYS : PICTURE_KEYS;
+  const looks = processor ? PROCESSOR_LOOKS : PICTURE_TEMPLATES;
+  const tweaks = processor ? Object.fromEntries(keys.map((key) => [key, all[key]])) : all;
+  const anyActive = keys.some((k) => tweaks[k] != null && tweaks[k] !== "");
+  const activeLook = looks.find((tpl) => matchesLook(tweaks, tpl.patch));
   const lookRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const resetRef = useRef<HTMLButtonElement | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const hint = pointed ?? activeLook?.sub;
 
   const resetPicture = () => {
-    const back = lookRefs.current[PICTURE_TEMPLATES.length - 1];
+    const back = lookRefs.current[looks.length - 1];
     const btn = resetRef.current;
     if (back && btn && navOwnsFocus(btn)) advanceFocus(back, isRtl(btn) ? "right" : "left");
-    applyPatch(Object.fromEntries(PICTURE_KEYS.map((k) => [k, null])));
+    applyPatch(Object.fromEntries(keys.map((k) => [k, null])));
   };
 
   return (
@@ -325,7 +334,7 @@ export function PictureDialsSection() {
       >
         <div className="flex w-full flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            {PICTURE_TEMPLATES.map((tpl, i) => {
+            {looks.map((tpl, i) => {
               const on = activeLook?.label === tpl.label;
               return (
                 <button
@@ -335,7 +344,7 @@ export function PictureDialsSection() {
                   }}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => applyPreset(PICTURE_KEYS, tpl.patch)}
+                  onClick={() => applyPreset(keys, tpl.patch)}
                   onMouseEnter={() => setPointed(tpl.sub)}
                   onMouseLeave={() => setPointed(null)}
                   onFocus={() => setPointed(tpl.sub)}
@@ -364,7 +373,7 @@ export function PictureDialsSection() {
           <PicturePreview tweaks={tweaks} />
         </div>
         <div className="hset-picture-sliders">
-          {DIALS.map((d) => (
+          {(processor ? PROCESSOR_DIALS : DIALS).map((d) => (
             <SettingRow key={d.mpvKey} wide label={t(d.label)} desc={t(d.desc)}>
               <TweakSlider
                 tweaks={tweaks}
@@ -450,7 +459,7 @@ function ToneCurve({ kind, selected }: { kind: string; selected: boolean }) {
   );
 }
 
-export function ColorHdrSection() {
+export function ColorHdrSection({ children }: { children?: ReactNode }) {
   const t = useT();
   const { tweaks, setTweak } = useTweaks();
   const current = tweaks["tone-mapping"] ?? "";
@@ -487,13 +496,15 @@ export function ColorHdrSection() {
           })}
         </div>
       </SettingRow>
-      <ToggleRow
-        label={t("Boost SDR video toward HDR")}
-        sub={t("Expands the brightness range of standard video. Use only with an HDR display.")}
-        leading={<Sun size={18} className="text-ink-muted" />}
-        value={tweaks["inverse-tone-mapping"] === "yes"}
-        onChange={(on) => setTweak("inverse-tone-mapping", on ? "yes" : null)}
-      />
+      {children ?? (
+        <ToggleRow
+          label={t("Boost SDR video toward HDR")}
+          sub={t("Expands the brightness range of standard video. Use only with an HDR display.")}
+          leading={<Sun size={18} className="text-ink-muted" />}
+          value={tweaks["inverse-tone-mapping"] === "yes"}
+          onChange={(on) => setTweak("inverse-tone-mapping", on ? "yes" : null)}
+        />
+      )}
     </Section>
   );
 }

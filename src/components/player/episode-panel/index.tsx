@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import {
   AlertCircle,
   CheckCheck,
@@ -9,7 +10,7 @@ import {
   ToggleRight,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { HarborLoader } from "@/components/harbor-loader";
 import type { Meta } from "@/lib/cinemeta";
 import { useDebridClients } from "@/lib/debrid/registry";
@@ -21,6 +22,7 @@ import { registerStreamProxy } from "@/lib/stream-proxy";
 import { unregisterStreamProxy } from "@/lib/stream-proxy";
 import { preflightCheck } from "@/lib/streams/preflight";
 import { resolveStream, shouldPreferP2pDownload } from "@/lib/streams/resolve";
+import { playbackFileHints } from "@/lib/subtitles/file-hints";
 import { isHostedTorrentServerUrl } from "@/lib/torrent/stremio-stream";
 import { localEngineStreamRef } from "@/lib/torrent/local-engine";
 import {
@@ -33,6 +35,7 @@ import { cancelDownload, downloadsSnapshot, enqueueDownload } from "@/lib/downlo
 import { contextDownloadTask } from "@/lib/download/contextual-preparation";
 import { completedEpisodeSource } from "@/lib/download/completed-episode-source";
 import { savePlayback } from "@/lib/playback-history";
+import { saveChosenSeasonSource } from "@/lib/season-lock";
 import { usePlayerNavigation, type PlayEpisode, type PlayerStreamRef } from "@/lib/view";
 import { parseKitsuId } from "@/lib/providers/kitsu";
 import { splitFranchiseDisplaySeason } from "@/lib/streams/anime-identity-core";
@@ -45,12 +48,16 @@ import { playLocalAware } from "@/lib/local-library/playback";
 import { localPlayerSrc } from "@/lib/local-library/player-src";
 import { useT } from "@/lib/i18n";
 import { EpisodeRow } from "./episode-row";
+import { SeasonStepper } from "@/views/detail/season-stepper";
 import { SeasonPicker } from "./season-picker";
 import { EntryPicker } from "./entry-picker";
 import { StreamsView } from "./streams-view";
+import { PlayerMenuKeys } from "../menu-keys";
 import { useSeasonBrowser } from "./use-season-browser";
 import { useAnimeEntryBrowser } from "./use-anime-entries";
 import { PreDownloadNextEpisode, type PreDownloadToastKind } from "./pre-download-next";
+import { usePanelSwipe } from "./use-panel-swipe";
+import { pushBackHandler } from "@/lib/back-intercept";
 import "./pre-download-toast.css";
 import {
   dismissPreDownloadToast,
@@ -81,6 +88,9 @@ function sameEpisode(a: PlayEpisode, b: PlayEpisode): boolean {
 export function EpisodePanel({
   open,
   onClose,
+  onOpen,
+  handleRef,
+  handleVisible,
   meta,
   queueSessionAvailable,
   queuePlaybackEnabled,
@@ -100,6 +110,10 @@ export function EpisodePanel({
   engine: "html5" | "mpv";
   open: boolean;
   onClose: () => void;
+  onOpen: () => void;
+  /** The button on the screen edge that the panel can be pulled out by. */
+  handleRef: RefObject<HTMLElement | null>;
+  handleVisible: boolean;
   meta: Meta;
   queueSessionAvailable: boolean;
   queuePlaybackEnabled: boolean;
@@ -127,12 +141,13 @@ export function EpisodePanel({
   const queue = useQueue();
   const debrids = useDebridClients();
   const entryBrowser = useAnimeEntryBrowser(meta, currentEpisode, open);
-  const { seasons, season, setSeason, episodes, loading, imdbRatings } = useSeasonBrowser(
-    meta,
-    currentEpisode,
-    open,
-    entryBrowser.browsing ? entryBrowser.activeMeta : null,
-  );
+  const { seasons, season, setSeason, episodes, loading, imdbRatings, absoluteFor } =
+    useSeasonBrowser(
+      meta,
+      currentEpisode,
+      open,
+      entryBrowser.browsing ? entryBrowser.activeMeta : null,
+    );
   const playbackMeta = entryBrowser.activeMeta ?? meta;
   const nextSeason = seasons.find((n) => n > season);
   const prevSeason = [...seasons].reverse().find((n) => n < season);
@@ -145,6 +160,19 @@ export function EpisodePanel({
   useEffect(() => {
     listRef.current?.scrollTo({ top: 0 });
   }, [season]);
+  const scrolledToCurrentRef = useRef(false);
+  useEffect(() => {
+    if (!open) scrolledToCurrentRef.current = false;
+  }, [open]);
+  useEffect(() => {
+    if (!open || scrolledToCurrentRef.current || episodes.length === 0) return;
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>("[data-current-episode]");
+    if (!list || !row) return;
+    scrolledToCurrentRef.current = true;
+    const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
+  }, [open, episodes]);
   const [expandedEp, setExpandedEp] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<PlayEpisode | null>(null);
   const [downloadFor, setDownloadFor] = useState<PlayEpisode | null>(null);
@@ -235,6 +263,38 @@ export function EpisodePanel({
       setResolvingIntent(null);
     }
   }, [open]);
+  const panelRef = useRef<HTMLElement>(null);
+  const scrimRef = useRef<HTMLButtonElement>(null);
+  usePanelSwipe({
+    panel: panelRef,
+    scrim: scrimRef,
+    handle: handleRef,
+    side: corner === "top-left" || corner === "bottom-left" ? "left" : "right",
+    open,
+    handleVisible,
+    onOpen,
+    onClose,
+  });
+  // Back leaves one level at a time: a source list, then the panel, and only then the player.
+  const backRef = useRef(onClose);
+  backRef.current = () => {
+    if (resolvingFor) {
+      resolveAcRef.current?.abort();
+      setResolvingFor(null);
+      setResolvingIntent(null);
+    } else if (downloadFor) {
+      setDownloadFor(null);
+      setDownloadError(null);
+    } else if (pickingFor) setPickingFor(null);
+    else onClose();
+  };
+  useEffect(() => {
+    if (!open) return;
+    return pushBackHandler(() => {
+      backRef.current();
+      return true;
+    });
+  }, [open]);
   const manualMode = !settings.instantPlay;
   const handlePlay = (ep: PlayEpisode, restartCurrent = false) => {
     if (roomGuest) return;
@@ -320,7 +380,18 @@ export function EpisodePanel({
     setResolvingIntent("play");
     try {
       const hint = { season: ep.season ?? null, episode: ep.episode ?? null };
-      const r = await resolveStream(stream, debrids, ac.signal, true, false, hint);
+      const selection = selectionContextForMetaType(meta.type, stream, hint);
+      const r = await resolveStream(
+        stream,
+        debrids,
+        ac.signal,
+        true,
+        false,
+        hint,
+        true,
+        true,
+        selection,
+      );
       if (ac.signal.aborted) return;
       if (!r.ok) {
         setResolvingFor(null);
@@ -351,12 +422,14 @@ export function EpisodePanel({
       if (!skipPreflight) markPlaybackTrace(playbackTraceId, "preflight-ready");
       if (!preflight.ok && preflight.reason === "stub") {
         const preparedDebrid = debrids.find((debrid) => debrid.slug === r.via);
-        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint);
+        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint, selection);
         setResolvingFor(null);
         return;
       }
       onHostAdvance?.(ep);
       const streamRef = {
+        selection,
+        fileIdentity: r.data.fileIdentity,
         resolvedFilename:
           r.data.filename ??
           stream.behaviorHints?.filename ??
@@ -373,6 +446,7 @@ export function EpisodePanel({
         audioLanguages: stream.audioLanguages ?? null,
         bingeGroup: stream.behaviorHints?.bingeGroup ?? null,
         size: stream.size ?? null,
+        ...playbackFileHints(stream, r.data),
         cachedSlugs: Object.entries(stream.cached ?? {})
           .filter(([, v]) => v === true)
           .map(([k]) => k),
@@ -391,12 +465,9 @@ export function EpisodePanel({
       });
       // Record the exact release immediately so an intervening offline episode
       // cannot obscure the previous online source before the next auto-advance.
-      savePlayback(
-        playbackMeta.id,
-        { ...streamRef, url: r.data.url, title: playbackMeta.name },
-        ep.season,
-        ep.episode,
-      );
+      const entry = { ...streamRef, url: r.data.url, title: playbackMeta.name };
+      savePlayback(playbackMeta.id, entry, ep.season, ep.episode);
+      if (settings.seasonSourceLock) saveChosenSeasonSource(playbackMeta, ep, entry);
       markPlaybackTrace(playbackTraceId, "player-opened");
       traceTransferred = true;
       proxyTransferred = true;
@@ -465,6 +536,10 @@ export function EpisodePanel({
         { season: ep.season, episode: ep.episode },
         true,
         false,
+        selectionContextForMetaType(meta.type, stream, {
+          season: ep.season,
+          episode: ep.episode,
+        }),
       );
       if (ac.signal.aborted) return;
       if (!result.ok) {
@@ -529,6 +604,7 @@ export function EpisodePanel({
     <>
       <div
         aria-hidden={!open}
+        inert={!open}
         className={`pointer-events-${open ? "auto" : "none"} absolute inset-0 z-30`}
       >
         {resolvingFor && (
@@ -557,6 +633,7 @@ export function EpisodePanel({
           </div>
         )}
         <button
+          ref={scrimRef}
           aria-label={t("Dismiss episode panel")}
           onClick={onClose}
           tabIndex={open ? 0 : -1}
@@ -565,6 +642,8 @@ export function EpisodePanel({
           }`}
         />
         <aside
+          data-tv-focus-scope={open || undefined}
+          ref={panelRef}
           role="dialog"
           aria-label={t("Up next")}
           className={`absolute top-0 h-full w-full max-w-[440px] overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,0.85)] transition-transform duration-300 ease-out ${
@@ -579,6 +658,7 @@ export function EpisodePanel({
                 : "translate-x-full"
           }`}
         >
+          {open && <PlayerMenuKeys onClose={onClose} onBack={() => backRef.current()} />}
           <div className="relative flex h-full w-full flex-col overflow-hidden bg-canvas">
             {downloadFor ? (
               <StreamsView
@@ -683,7 +763,13 @@ export function EpisodePanel({
                       }
                     />
                   ) : seasons.length > 1 ? (
-                    <SeasonPicker seasons={seasons} active={season} onChange={setSeason} />
+                    <SeasonStepper
+                      keys={seasons.filter((n) => n !== 0).map(String)}
+                      activeKey={String(season)}
+                      onSelect={(key) => setSeason(Number(key))}
+                    >
+                      <SeasonPicker seasons={seasons} active={season} onChange={setSeason} />
+                    </SeasonStepper>
                   ) : null}
                 </div>
                 <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-8 pt-2">
@@ -776,6 +862,7 @@ export function EpisodePanel({
                                 episode={rowEpisode}
                                 metaId={playbackMeta.id}
                                 imdbRating={imdbRatings.get(`${ep.season}:${ep.episode}`)}
+                                absoluteNumber={absoluteFor(ep)}
                                 expanded={expandedEp === key}
                                 onToggle={() => setExpandedEp((cur) => (cur === key ? null : key))}
                                 onPlay={() => {

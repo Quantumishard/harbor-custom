@@ -28,7 +28,7 @@ export function CharactersRow({ characters }: { characters: AnimeCharacter[] }) 
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t("Characters")}</SectionTitle>
       <div
-        className={`-mx-5 flex snap-x snap-proximity gap-3.5 overflow-x-auto px-5 ${HIDE_SCROLL}`}
+        className={`-mx-5 flex snap-x snap-proximity scroll-px-5 gap-3.5 overflow-x-auto px-5 ${HIDE_SCROLL}`}
       >
         {characters.map((c) => (
           <CharacterChip key={c.id} character={c} />
@@ -79,7 +79,9 @@ export function AnimeRelatedRow({
   return (
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t(title)}</SectionTitle>
-      <div className={`-mx-5 flex snap-x snap-proximity gap-3 overflow-x-auto px-5 ${HIDE_SCROLL}`}>
+      <div
+        className={`-mx-5 flex snap-x snap-proximity scroll-px-5 gap-3 overflow-x-auto px-5 ${HIDE_SCROLL}`}
+      >
         {nodes.map((node) => (
           <RelatedCard key={node.anilistId} node={node} onOpen={onOpen} />
         ))}

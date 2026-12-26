@@ -58,7 +58,17 @@ export function usePeopleRankings({
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading", source, people: [], fromCache: false });
+    const known = peekRankSnapshot(source, dept, country);
+    setState(
+      known
+        ? {
+            status: known.list.length === 0 ? "empty" : "ready",
+            source,
+            people: known.list,
+            fromCache: true,
+          }
+        : { status: "loading", source, people: [], fromCache: false },
+    );
 
     fetchRankList(source, dept, country).then((result) => {
       if (cancelled) return;

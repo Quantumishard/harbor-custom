@@ -8,6 +8,8 @@ export type KeyShop = {
   kind: KeyShopKind;
   products: "keys" | "accounts" | "mixed" | "compare";
   url: string;
+  /** Search page address, ending where the game's name goes. */
+  search?: string;
   logo?: string;
 };
 
@@ -20,6 +22,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "keys",
     products: "keys",
     url: "https://www.eneba.com/",
+    search: "https://www.eneba.com/store/all?text=",
     logo: "eneba.png",
   },
   {
@@ -28,16 +31,32 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "keys",
     products: "mixed",
     url: "https://www.kinguin.net/",
+    search: "https://www.kinguin.net/listing?phrase=",
     logo: "kinguin.png",
   },
-  { id: "g2a", name: "G2A", kind: "keys", products: "mixed", url: "https://www.g2a.com/" },
-  { id: "gamivo", name: "GAMIVO", kind: "keys", products: "keys", url: "https://www.gamivo.com/" },
+  {
+    id: "g2a",
+    name: "G2A",
+    kind: "keys",
+    products: "mixed",
+    url: "https://www.g2a.com/",
+    search: "https://www.g2a.com/search?query=",
+  },
+  {
+    id: "gamivo",
+    name: "GAMIVO",
+    kind: "keys",
+    products: "keys",
+    url: "https://www.gamivo.com/",
+    search: "https://www.gamivo.com/search/",
+  },
   {
     id: "instant",
     name: "Instant Gaming",
     kind: "keys",
     products: "keys",
     url: "https://www.instant-gaming.com/en/",
+    search: "https://www.instant-gaming.com/en/search/?q=",
     logo: "instant.png",
   },
   {
@@ -47,6 +66,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "keys",
     products: "keys",
     url: "https://www.loaded.com/",
+    search: "https://www.loaded.com/catalogsearch/result?q=",
   },
   {
     id: "g2g",
@@ -54,6 +74,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "marketplace",
     products: "mixed",
     url: "https://www.g2g.com/",
+    search: "https://www.g2g.com/search?q=",
     logo: "g2g.png",
   },
   {
@@ -78,6 +99,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "retailer",
     products: "keys",
     url: "https://www.fanatical.com/",
+    search: "https://www.fanatical.com/en/search?search=",
     logo: "fanatical.png",
   },
   {
@@ -86,6 +108,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "retailer",
     products: "keys",
     url: "https://www.humblebundle.com/store",
+    search: "https://www.humblebundle.com/store/search?search=",
     logo: "humble.png",
   },
   {
@@ -94,6 +117,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "retailer",
     products: "keys",
     url: "https://www.greenmangaming.com/",
+    search: "https://www.greenmangaming.com/search?query=",
     logo: "gmg.ico",
   },
   {
@@ -102,6 +126,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "retailer",
     products: "keys",
     url: "https://us.gamesplanet.com/",
+    search: "https://us.gamesplanet.com/search?query=",
     logo: "gamesplanet.svg",
   },
   {
@@ -110,6 +135,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "comparison",
     products: "compare",
     url: "https://www.allkeyshop.com/blog/",
+    search: "https://www.allkeyshop.com/blog/products/?search_name=",
     logo: "allkeyshop.png",
   },
   { id: "gg", name: "GG.deals", kind: "comparison", products: "compare", url: "https://gg.deals/" },
@@ -119,6 +145,7 @@ export const KEY_SHOPS: readonly KeyShop[] = [
     kind: "comparison",
     products: "compare",
     url: "https://isthereanydeal.com/",
+    search: "https://isthereanydeal.com/search/?q=",
     logo: "itad.png",
   },
 ];
@@ -133,6 +160,8 @@ export function filterKeyShops(query: string, kind: KeyShopKind | "all") {
         .includes(term),
   );
 }
-export function keyShopUrl(shop: KeyShop, appId: number) {
-  return shop.id === "gg" ? externalKeyComparison(appId) : shop.url;
+export function keyShopUrl(shop: KeyShop, appId: number, name: string) {
+  if (shop.id === "gg") return externalKeyComparison(appId);
+  const title = name.replace(/[™®©]/g, "").trim();
+  return shop.search && title ? shop.search + encodeURIComponent(title) : shop.url;
 }

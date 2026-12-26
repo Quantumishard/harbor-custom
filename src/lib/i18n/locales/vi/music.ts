@@ -15,6 +15,13 @@ import musicPlaylists from "./music-playlists";
 import musicPossible from "./music-possible";
 import musicLegal from "./music-legal";
 const music: Record<string, string> = {
+  "music.connections.diagnosticsHelp":
+    "Sao chép thông tin phát hiện tại và các sự kiện chẩn đoán gần đây để khắc phục sự cố.",
+  "music.recovery.copyDiagnostics": "Sao chép chẩn đoán phát nhạc",
+  "music.recovery.diagnosticsCopied": "Đã sao chép chẩn đoán phát nhạc.",
+  "music.recovery.diagnosticsFailed":
+    "Không thể sao chép chẩn đoán. Nếu báo cáo xuất hiện bên dưới, hãy sao chép thủ công.",
+  "music.recovery.diagnosticsCollecting": "Đang thu thập chẩn đoán phát nhạc...",
   "music.xxl.newer": "Lớp mới hơn",
   "music.xxl.older": "Lớp trước",
   ...musicMiku,
@@ -217,6 +224,8 @@ const music: Record<string, string> = {
   "music.rollingStone.error": "Không thể tải danh sách này",
   "music.playlist.likeThis": "Tạo danh sách tương tự",
   "music.playlist.likeThisWorking": "Đang tạo…",
+  "music.library.anotherListener":
+    "Thao tác này chưa hoàn tất vì hiện có người khác đang dùng Harbor.",
   "music.playlist.likeThisName": "Giống {name}",
   "music.playlist.likeThisAsk": "Lấy nhạc từ đâu?",
   "music.playlist.likeThisFresh": "Chỉ nhạc mới với tôi",
@@ -287,7 +296,18 @@ const music: Record<string, string> = {
   "music.home.manageFolders": "Quản lý nhạc cục bộ",
   "music.tab.forYou": "Dành cho bạn",
   "music.tab.explore": "Khám phá",
+  "music.tab.radio": "Radio",
+  "music.radio.live": "Trực tiếp",
+  "music.radio.search": "Tìm đài",
+  "music.radio.countries": "Tất cả quốc gia",
+  "music.radio.favorites": "Đài yêu thích",
+  "music.radio.popular": "Đài phổ biến",
+  "music.radio.results": "Đài phát thanh",
+  "music.radio.empty": "Không tìm thấy đài nào.",
+  "music.radio.favorite": "Thêm {name} vào mục yêu thích",
+  "music.radio.disconnected": "Không thể kết nối với đài hoặc chương trình phát sóng đã kết thúc.",
   "music.tab.library": "Thư viện",
+  "music.tab.sources": "Nguồn",
   "music.search.scopeAll": "Tất cả nguồn",
   "music.hero.startCta": "Quản lý nguồn",
   "music.footer.sourceCount": "Đã kết nối {connected} trong {total}",
@@ -484,9 +504,9 @@ const music: Record<string, string> = {
   "Lyrics earlier": "Lời sớm hơn",
   "Lyrics later": "Lời muộn hơn",
   "Finding lyrics": "Đang tìm lời bài hát",
+  "Unsynced lyrics": "Lời bài hát chưa đồng bộ",
   "No lyrics for this track": "Không có lời cho bản nhạc này",
   Karaoke: "Karaoke",
-  Fullscreen: "Toàn màn hình",
   Immersive: "Đắm chìm",
   "From the motion picture": "Từ phim",
   "music.playlist.save": "Lưu",

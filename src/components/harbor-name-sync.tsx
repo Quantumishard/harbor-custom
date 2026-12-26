@@ -19,8 +19,12 @@ export function HarborNameSync() {
   const [author, setAuthor] = useState(currentAuthor);
   const { displayName, setDisplayName } = useTogether();
   const { activeProfile, updateProfile } = useProfiles();
-  const latest = useRef({ displayName, activeProfile, setDisplayName, updateProfile });
-  latest.current = { displayName, activeProfile, setDisplayName, updateProfile };
+  // The name for watch parties is still that of the last person when the next one is opened.
+  const name = activeProfile?.name ?? displayName;
+  // The profiles of a Nuvio account share one sign-in.
+  const person = activeProfile?.id.replace(/^nuvio-\d+$/, "nuvio");
+  const latest = useRef({ name, displayName, activeProfile, setDisplayName, updateProfile });
+  latest.current = { name, displayName, activeProfile, setDisplayName, updateProfile };
   const sessionRef = useRef<ReturnType<typeof createNameSyncSession> | null>(null);
 
   useEffect(() => subscribeAuthor(() => setAuthor(currentAuthor())), []);
@@ -30,7 +34,7 @@ export function HarborNameSync() {
     const accountId = author.id;
     const handle = author.handle;
     const session = createNameSyncSession({
-      name: latest.current.displayName,
+      name: latest.current.name,
       load: () => fetchProfileAlias(handle, accountId),
       save: (name) => {
         // Never overwrite Harbor author alias with a secondary profile or Nuvio profile name
@@ -68,12 +72,12 @@ export function HarborNameSync() {
       binding.dispose();
       if (sessionRef.current === session) sessionRef.current = null;
     };
-  }, [author?.id, author?.handle]);
+  }, [author?.id, author?.handle, person]);
 
   useEffect(() => {
     if (isNuvioActive(activeProfile?.id) || activeProfile?.isPrimary === false) return;
-    sessionRef.current?.update(displayName);
-  }, [displayName, activeProfile?.isPrimary]);
+    sessionRef.current?.update(name);
+  }, [name]);
 
   return null;
 }

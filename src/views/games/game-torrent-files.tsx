@@ -95,7 +95,7 @@ export function TorrentFiles({
         <span>{t("games.torrent.filesLabel")}</span>
         <span>{t("games.torrent.sizeLabel")}</span>
       </div>
-      <div className="games-torrent-files" tabIndex={0}>
+      <div role="group" className="games-torrent-files" tabIndex={0}>
         {rows.slice(0, limit).map(({ node, depth }) => {
           const count = node.files.filter((file) => selected.has(file.index)).length,
             opened = !!query.trim() || !collapsed.has(node.key),

@@ -81,6 +81,7 @@ export const TV_SERVICES_DEFAULT: string[] = [
 
 export const TV_BUILTIN_THEME_IDS: string[] = [
   "cool-grey",
+  "harbor",
   "nord",
   "stremio",
   "crunch",

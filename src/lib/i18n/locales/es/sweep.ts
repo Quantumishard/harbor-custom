@@ -14,6 +14,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "{n} canales",
   "{n} characters": "{n} personajes",
   "{n} min left": "Quedan {n} min",
+  "1 more detail": "1 detalle más",
   "{n} more details": "{n} detalles más",
   "{n} ms round trip": "{n} ms de ida y vuelta",
   "{n} nominations": "{n} nominaciones",
@@ -106,7 +107,6 @@ const sweep: Record<string, string> = {
     "Un relay que administramos. No requiere configuración y se mantiene actualizado automáticamente.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Un punto de partida para los controles. Coloca el cursor sobre uno para ver qué cambia.",
-  "A to Z": "De la A a la Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Un duplicador de luminancia entrenado y lo bastante ligero como para dejarlo activado. Es excelente para anime y fuentes con sombreado plano. Elige un radio: cuanto mayor sea, más nitidez y consumo tendrá.",
   About: "Acerca de",
@@ -154,8 +154,6 @@ const sweep: Record<string, string> = {
   "All categories": "Todas las categorías",
   "All details": "Todos los detalles",
   "All movies": "Todas las películas",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Todos empiezan activados. Desactiva los que no pagas.",
   "All selected": "Todos seleccionados",
   "All set. Everything below came over from your phone.":
     "Todo listo. Todo lo que aparece abajo se transfirió desde tu teléfono.",
@@ -163,8 +161,6 @@ const sweep: Record<string, string> = {
   "All times": "Todos los horarios",
   "All video": "Todos los videos",
   "All-time bests": "Lo mejor de todos los tiempos",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Recodificar siempre al transmitir",
   "Always stream P2P": "Transmitir siempre por P2P",
   Amber: "Ámbar",
@@ -384,7 +380,6 @@ const sweep: Record<string, string> = {
   "Clears the URL from Harbor. The Worker keeps running on Cloudflare.":
     "Borra la URL de Harbor. El Worker sigue ejecutándose en Cloudflare.",
   Click: "Haz clic",
-  Close: "Cerrar",
   "Close editor": "Cerrar editor",
   Cloudflare: "Cloudflare",
   "Code expires in {left}": "El código vence en {left}",
@@ -525,7 +520,6 @@ const sweep: Record<string, string> = {
   "Discord confirmed. Pick a username and password to finish.":
     "Discord confirmado. Elige un nombre de usuario y una contraseña para terminar.",
   "Discord linked": "Discord vinculado",
-  Dismiss: "Descartar",
   "Dismiss all": "Descartar todo",
   "Disney+": "Disney+",
   "Display language on the TV": "Idioma de la interfaz en la TV",
@@ -719,6 +713,7 @@ const sweep: Record<string, string> = {
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "Las secciones de géneros se crean a partir de TMDB. Agrega una clave en Configuración para completar esta sección.",
   Genres: "Géneros",
+  "Get a free key at sub.wyzie.io/redeem": "Consigue una clave gratis en sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Obtén una clave gratuita en opensubtitles.com",
   "Get a relay": "Obtén un relay",
   "Give each addon": "Asigna a cada complemento",
@@ -939,7 +934,6 @@ const sweep: Record<string, string> = {
     "Déjalo en blanco para usar el servidor comunitario de Harbor o ingresa la dirección de un servidor propio.",
   "Let the TV keep its own theme": "Dejar que la TV conserve su propio tema",
   Letterboxd: "Letterboxd",
-  "Letterboxd connection": "Conexión con Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Puntuaciones de Letterboxd, Trakt, Metacritic y la audiencia.",
   "Library, watch progress, and addons are syncing.":
@@ -949,7 +943,6 @@ const sweep: Record<string, string> = {
   "Lightest, for weaker cards.": "La más ligera, para tarjetas menos potentes.",
   like: "Me gusta",
   "Link a title": "Vincular un título",
-  "Link Discord": "Vincular Discord",
   "Linked as {username}": "Vinculado como {username}",
   "Linked to your Harbor account.": "Vinculado a tu cuenta de Harbor.",
   "Listening for Harbors": "Buscando instancias de Harbor",
@@ -1273,7 +1266,6 @@ const sweep: Record<string, string> = {
   Playback: "Reproducción",
   "Playback quality": "Calidad de reproducción",
   "Played last": "Última reproducción",
-  Player: "Reproductor",
   "Player audio": "Audio del reproductor",
   "Player chrome": "Interfaz del reproductor",
   "Player controls": "Controles del reproductor",
@@ -1591,7 +1583,6 @@ const sweep: Record<string, string> = {
   "Sound profile": "Perfil de sonido",
   "Sound style": "Estilo de sonido",
   "Source extension": "Extensión de la fuente",
-  Sources: "Fuentes",
   "Sources & library": "Fuentes y biblioteca",
   "Sources by addon": "Fuentes por complemento",
   "Sources in these languages sort to the top of the picker.":
@@ -1635,7 +1626,6 @@ const sweep: Record<string, string> = {
   "Stream ranking": "Clasificación de fuentes",
   "Stream this via peer-to-peer?": "¿Reproducir esta fuente entre pares?",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Catálogos de streaming (Netflix, Disney+, etc.)",
-  "Streaming server": "Servidor de streaming",
   "Streaming services on the TV": "Servicios de streaming en la TV",
   "Stremio account (email / sign out)": "Cuenta de Stremio (correo electrónico / cerrar sesión)",
   "Stremio did not accept that email and password.":
@@ -1727,7 +1717,6 @@ const sweep: Record<string, string> = {
     "El editor es una copia interactiva del reproductor. Haz clic en cualquier control para moverlo, cambiar su tamaño o estilo, u ocultarlo.",
   "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
     "El motor escucha en un puerto local y se une a la DHT para encontrar pares. Las transferencias activas son las fuentes que tiene abiertas en este momento.",
-  "The key is saved on this device only.": "La clave se guarda solo en este dispositivo.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "La etiqueta indica alta calidad (1080p / 4K), pero no coincide con el tamaño de archivo esperado ni con la ventana de estreno. Suele ser una CAM o TS con otra etiqueta. Prueba una fuente de captura de cine o revisa la lista de fuentes antes de elegir.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1793,7 +1782,6 @@ const sweep: Record<string, string> = {
   "This Harbor takes commands from this computer. Forget it to take that back.":
     "Este Harbor recibe comandos de esta computadora. Olvídalo para revocar ese acceso.",
   "This is how a subtitle will look.": "Así se verá un subtítulo.",
-  "This is how your subtitles will look.": "Así se verán tus subtítulos.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Esta es la única forma de recuperar el acceso a tu cuenta si olvidas tu contraseña. Se muestra una sola vez.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1897,7 +1885,6 @@ const sweep: Record<string, string> = {
   "Unfavorite {channel}": "Quitar {channel} de favoritos",
   Universes: "Universos",
   Unlimited: "Ilimitado",
-  Unlink: "Desvincular",
   Unraveling: "Desentrañando",
   Unreachable: "Inaccesible",
   "Unsaved changes to your layout, time format and volume style.":
@@ -1907,7 +1894,6 @@ const sweep: Record<string, string> = {
   Unverified: "Sin verificar",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Próximos episodios y películas de tus listas de Simkl En curso y Para ver",
-  "Update all": "Actualizar todo",
   Updates: "Actualizaciones",
   "Updates & backup": "Actualizaciones y copia de seguridad",
   "Updates & rollback": "Actualizaciones y reversión",

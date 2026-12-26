@@ -1,6 +1,19 @@
 @import "tailwindcss";
 @import "./harbor-cursor.css";
+@import "./words-on-pictures.css";
+@import "./themes/harbor/harbor.css";
+@import "./themes/harbor/menu.css";
 @source not "../tests";
+
+@keyframes harbor-saver-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1%, -0.8%, 0) scale(1.05);
+  }
+}
 
 @utility cursor-default {
   cursor: var(--harbor-cursor-default, default);
@@ -34,6 +47,18 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Inter Tight";
+  src: url("./assets/fonts/InterTight-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme inline {
+  --text-color-accent: var(--accent-legible, var(--color-accent));
+}
+
 @theme {
   --color-canvas: oklch(0.18 0.004 260);
   --color-surface: oklch(0.22 0.004 260);
@@ -46,6 +71,7 @@
   --color-edge-soft: oklch(0.36 0.004 260 / 0.25);
   --color-accent: oklch(0.78 0.13 60);
   --color-accent-soft: oklch(0.78 0.13 60 / 0.18);
+  --color-on-accent: #ffffff;
   --color-danger: oklch(0.55 0.18 25);
   --color-success: oklch(0.68 0.15 150);
 
@@ -157,8 +183,8 @@ html[data-os="linux"][data-mpv-embed="1"] [data-harbor-stream-switcher] *::after
   transition: none !important;
   transform: none !important;
   filter: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   will-change: auto !important;
 }
@@ -333,6 +359,7 @@ body {
 }
 
 [data-kids="on"] [data-harbor-sidebar] {
+  --color-canvas: #e5f5f5;
   background-color: #e5f5f5;
 }
 
@@ -352,7 +379,9 @@ body {
   opacity: 0;
   pointer-events: none;
 }
-html[data-theme-layout="custom"]:has([data-harbor-bigpicture]) .harbor-bp-proxy {
+/* The chrome bridge sets the flag while a theme supplies its own Big Picture control. Asking with
+   html:has(...) instead makes every DOM change re-check, and then restyle, the whole document. */
+html[data-theme-layout="custom"][data-harbor-bigpicture-slot] .harbor-bp-proxy {
   display: none;
 }
 
@@ -372,7 +401,11 @@ main[data-kids="on"]::-webkit-scrollbar-thumb:hover {
   background-color: #4fb3b9;
 }
 
+/* The fade lies in a room of its own, beside the cards: the margin takes it back outside. */
 [data-kids="on"] .harbor-row-track {
+  padding-inline: 24px;
+  margin-inline: -24px;
+  scroll-padding-inline: 24px;
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -593,6 +626,10 @@ main[data-kids="on"]::-webkit-scrollbar-thumb:hover {
     display: block;
     user-drag: none;
     -webkit-user-drag: none;
+  }
+  /* A picture that did not come and has no words of its own: see lib/broken-pictures.ts. */
+  img[data-broken][alt=""] {
+    visibility: hidden;
   }
 }
 
@@ -1429,6 +1466,60 @@ main[data-kids="on"]::-webkit-scrollbar-thumb:hover {
 
 .animate-badge-pop {
   animation: harbor-badge-pop 340ms ease-in-out backwards;
+}
+
+/* Direct-message launcher: a slow halo and staggered typing dots keep the
+   control visibly alive without becoming an attention magnet. */
+@keyframes harbor-dm-halo {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.08);
+  }
+}
+
+.harbor-dm-halo {
+  animation: harbor-dm-halo 3.4s ease-in-out infinite;
+}
+
+@keyframes harbor-dm-dot {
+  0%,
+  55%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-1.3px);
+  }
+}
+
+.harbor-dm-dot {
+  animation: harbor-dm-dot 2.2s ease-in-out infinite;
+}
+
+.harbor-dm-dot-2 {
+  animation-delay: 0.18s;
+}
+
+.harbor-dm-dot-3 {
+  animation-delay: 0.36s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harbor-dm-halo,
+  .harbor-dm-dot {
+    animation: none;
+  }
+
+  .harbor-dm-dot {
+    opacity: 1;
+  }
 }
 
 @keyframes harbor-menu-in {
@@ -2611,6 +2702,45 @@ html body .harbor-functional-pulse {
   transform-origin: top right;
 }
 
+@keyframes harbor-reaction-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-24px) scale(1.12);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-210px) scale(1);
+  }
+}
+
+@keyframes harbor-reaction-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: 1;
+  }
+}
+
+.harbor-reaction-rise {
+  animation: harbor-reaction-rise 2800ms var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harbor-reaction-rise {
+    animation-name: harbor-reaction-fade;
+  }
+}
+
 @keyframes preview-in {
   from {
     opacity: 0;
@@ -2874,6 +3004,53 @@ html body .harbor-functional-pulse {
   animation: done-check-draw 360ms var(--ease-out) 480ms both;
 }
 
+html[data-theme-primary="black"],
+html[data-theme-primary="white"] {
+  --theme-edge: var(--color-edge-soft);
+  --theme-edge-strong: var(--color-edge);
+  --theme-primary: var(--color-accent);
+  --theme-on-primary: #000;
+}
+
+/* Only a light accent stays visible as a focus ring against a dark page. */
+html[data-theme-primary="black"] {
+  --theme-focus: var(--color-accent);
+}
+
+html[data-theme-primary="white"] {
+  --theme-on-primary: #fff;
+}
+
+html[data-theme-card="crunch"] {
+  --theme-radius-scale: 0;
+}
+
+html[data-theme-card="noir"] {
+  --theme-radius-scale: 0.5;
+}
+
+html[data-theme-card="stremio"] {
+  --theme-radius-scale: 0.75;
+}
+
+html[data-theme-card="minui"],
+html[data-theme-card="glass"] {
+  --theme-radius-scale: 1.25;
+}
+
+html[data-theme-button="crunch"] {
+  --theme-button-radius: 0px;
+}
+
+html[data-theme-button="noir"] {
+  --theme-button-radius: 4px;
+}
+
+html[data-theme-button="minui"],
+html[data-theme-button="glossy"] {
+  --theme-button-radius: 999px;
+}
+
 html[data-theme-card="glass"] .bg-surface:not(button):not(.no-glass):not(.rounded-full),
 html[data-theme-card="glass"] .bg-elevated:not(button):not(.no-glass):not(.rounded-full) {
   background-image: linear-gradient(
@@ -2931,14 +3108,14 @@ html[data-theme-layout="rail"] main[data-rail-flush] {
 html[data-theme-card="glass"] .modal-panel {
   background-color: var(--color-canvas) !important;
   background-image: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border-color: color-mix(in srgb, var(--color-ink) 15%, transparent) !important;
 }
 
 html[data-theme-card="glass"] .glass-card {
-  backdrop-filter: blur(16px) saturate(135%);
   -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
   background-image: linear-gradient(
     180deg,
     color-mix(in srgb, var(--color-ink) 7%, transparent),
@@ -2948,11 +3125,6 @@ html[data-theme-card="glass"] .glass-card {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--color-ink) 16%, transparent),
     0 18px 50px -22px color-mix(in srgb, var(--color-canvas) 60%, transparent);
-}
-
-html[data-theme-button="glossy"] button,
-html[data-theme-button="glossy"] .glossy {
-  position: relative;
 }
 
 html[data-theme-button="glossy"] .bg-ink,
@@ -3126,7 +3298,7 @@ html[data-theme-card="stremio"] button.group:not([data-no-card-ring]):hover > .r
 
 html:not([data-input-modality="pointer"])
   [data-focused-card]:is(:focus-visible, [data-tv-focused="true"])
-  .harbor-poster {
+  .harbor-focus-poster {
   box-shadow:
     0 24px 48px -14px rgb(0 0 0 / 0.65),
     inset 0 0 0 2px var(--color-accent),
@@ -3159,6 +3331,12 @@ html:not([data-input-modality="pointer"])
   z-index: 0;
   box-shadow: none !important;
   transform: none;
+}
+
+/* Buttons that wait for the mouse show too while the keys stand on them, or inside their group. */
+html:not([data-input-modality="pointer"])
+  .opacity-0[class*="group-hover"][class*=":opacity-100"]:focus-within {
+  opacity: 1;
 }
 
 .harbor-lazy-cull {
@@ -3236,8 +3414,8 @@ html[data-theme-layout="stremio"] .harbor-together-pill {
   background-color: color-mix(in srgb, var(--color-canvas) 85%, transparent) !important;
   background-image: none !important;
   border-color: color-mix(in srgb, var(--color-ink) 12%, transparent) !important;
-  backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
 }
 
 html[data-theme-layout="minui"] {
@@ -3323,15 +3501,15 @@ html[data-theme-layout="minui"] .harbor-together-pill {
   background-image: none !important;
   border-color: var(--color-edge) !important;
   color: var(--color-ink) !important;
-  backdrop-filter: blur(14px) saturate(150%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--color-canvas) 28%, transparent);
 }
 
 .harbor-search-backdrop {
   background: color-mix(in srgb, var(--color-canvas) 93%, transparent);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 @keyframes harbor-search-panel-in {
@@ -3467,6 +3645,69 @@ html[data-theme-layout="minui"] .harbor-together-pill {
 }
 .harbor-layer-active > * {
   opacity: 1;
+}
+/* A change of page (src/lib/page-handover.ts): the old page lies over the new one until that has
+   something to show. A page of its own size, so that nothing in it moves. The sizes are not handed
+   down: everything in the page would be styled anew for them. */
+@property --page-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --page-width {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --page-height {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+[data-page-leaving] {
+  display: flex !important;
+  flex-direction: column;
+  position: absolute !important;
+  inset: 0 auto auto var(--page-left, 0px) !important;
+  width: var(--page-width, 100%);
+  height: var(--page-height, 100%);
+  z-index: 31;
+  overflow: hidden;
+  visibility: visible !important;
+  content-visibility: visible !important;
+  pointer-events: none;
+}
+[data-page-leaving="fading"] {
+  opacity: 0;
+  transition: opacity 140ms ease-in;
+}
+[data-page-part="waiting"] {
+  opacity: 0 !important;
+}
+/* The second click of a double click is not for a page nobody sees yet. A sheet over it and not
+   pointer-events: everything in the page would inherit that, and be styled anew when it is shown. */
+[data-page-arriving="waiting"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+}
+[data-page-part="shown"] {
+  animation: harbor-page-arrive 90ms ease-out;
+}
+@keyframes harbor-page-arrive {
+  from {
+    opacity: 0;
+  }
+}
+[data-page-arriving]:not([data-layer-inactive], [data-page-arriving="shown"]) .harbor-detail-enter {
+  animation: none;
+}
+/* Put into the document again, everything would come in anew. */
+[data-page-removed] * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
 }
 @keyframes queue-in-right {
   from {
@@ -3721,8 +3962,8 @@ html[data-theme-layout="minui"] .harbor-together-pill {
 
 html[data-theme-layout="minui"] .harbor-search-backdrop {
   background: var(--color-canvas);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 html[data-theme-layout="minui"] .harbor-service-tile {
@@ -3765,14 +4006,14 @@ html[data-theme-card="crunch"] header.fixed.top-0.z-\[60\].h-20 > div {
   background-color: var(--color-elevated) !important;
   background-image: none !important;
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-ink) 2%, transparent) !important;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   padding-left: 1.5rem;
   padding-right: 0.75rem;
   gap: 0.25rem;
 }
 
-html[data-theme-card="crunch"] header.fixed.top-0.z-\[60\].h-20 button[aria-label="Harbor home"] {
+html[data-theme-card="crunch"] header.fixed.top-0.z-\[60\].h-20 button[data-harbor-home] {
   color: var(--color-accent);
   padding-right: 0.75rem;
 }
@@ -3794,8 +4035,8 @@ html[data-theme-card="crunch"]
   background-image: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   inset: auto 10px 0 10px !important;
   height: 3px !important;
 }
@@ -3844,8 +4085,8 @@ html[data-theme-card="crunch"] .glass-card {
   background-color: var(--color-elevated) !important;
   background-image: none !important;
   border-color: var(--color-edge-soft) !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--color-canvas) 55%, transparent) !important;
 }
 
@@ -3858,14 +4099,14 @@ html[data-theme-card="crunch"] .harbor-together-pill {
   background-color: var(--color-elevated) !important;
   background-image: none !important;
   border-color: var(--color-accent-soft) !important;
-  backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
 }
 
 html[data-theme-card="crunch"] .harbor-search-backdrop {
   background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 
 html[data-theme-card="crunch"] .harbor-cinema-badge {
@@ -3907,8 +4148,8 @@ html[data-theme-card="crunch"] .harbor-profile-dropdown {
   background-color: var(--color-surface) !important;
   background-image: none !important;
   box-shadow: -10px 0 30px -10px color-mix(in srgb, var(--color-canvas) 65%, transparent) !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   overflow-y: auto !important;
   z-index: 100 !important;
 }
@@ -3966,8 +4207,8 @@ html[data-theme-card="noir"] header.fixed.top-0.z-\[60\].h-20 > div {
   background-color: var(--color-canvas) !important;
   background-image: none !important;
   box-shadow: none !important;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   padding-left: 1.5rem;
   padding-right: 0.75rem;
   gap: 0.25rem;
@@ -3991,8 +4232,8 @@ html[data-theme-card="noir"]
   background-image: none !important;
   box-shadow: none !important;
   border-radius: 9999px !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   inset: auto auto 10px 50% !important;
   width: 4px !important;
   height: 4px !important;
@@ -4031,8 +4272,8 @@ html[data-theme-card="noir"] .glass-card {
   background-color: var(--color-surface) !important;
   background-image: none !important;
   border-color: color-mix(in srgb, var(--color-ink) 4%, transparent) !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
 }
 
@@ -4041,14 +4282,14 @@ html[data-theme-card="noir"] .harbor-together-pill {
   background-color: var(--color-surface) !important;
   background-image: none !important;
   border-color: color-mix(in srgb, var(--color-ink) 8%, transparent) !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 html[data-theme-card="noir"] .harbor-search-backdrop {
   background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
-  backdrop-filter: blur(20px) saturate(120%);
   -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
 }
 
 html[data-theme-card="noir"] .harbor-cinema-badge {
@@ -4308,15 +4549,30 @@ html[data-theme-layout="minui"] .anime-award-banner-logo {
   outline: none !important;
 }
 
+/* The scene paints its ring around the active card. Keep native focus
+   during startup and when the system supplies high-contrast colors. */
+html button[data-scene-home][data-scene-ready]:focus {
+  outline: none !important;
+}
+@media (forced-colors: active) {
+  html button[data-scene-home][data-scene-ready]:focus {
+    outline: 2px solid Highlight !important;
+  }
+}
+
 html:not([data-input-modality="pointer"])
   :is(button, a, select, summary, input, textarea, [tabindex]):focus-visible:not(
     :where(
       [data-profile-picker][role="dialog"][tabindex="-1"],
       [data-harbor-player][tabindex="-1"],
       .hset-title[tabindex="-1"],
+      [role="dialog"] h2[tabindex="-1"],
       .music-library-playlist-hero[tabindex="-1"],
+      [data-bp-root] [data-bp-focus="true"],
+      [data-bp-root] input[data-bp-restore-key="bp-search-field"],
       [data-search-overlay] input,
       [data-settings-search-field] input,
+      [data-tv-text-auto],
       .music-genre-search input,
       [data-plugins-search] input
     )
@@ -4358,15 +4614,15 @@ html[data-theme-card="glass"] [data-harbor-player] {
 
 html[data-theme-card="glass"] .bg-surface:not(button):not(.no-glass):not(.rounded-full),
 html[data-theme-card="glass"] .bg-elevated:not(button):not(.no-glass):not(.rounded-full) {
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 html[data-theme-card="glass"] .glass-card {
   background-color: color-mix(in srgb, var(--color-canvas) 90%, white);
   background-image: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--color-ink) 12%, transparent),
@@ -4386,8 +4642,8 @@ html[data-theme-card="glass"] .harbor-together-pill {
   background-color: color-mix(in srgb, var(--color-canvas) 88%, white) !important;
   background-image: none !important;
   border-color: color-mix(in srgb, var(--color-ink) 14%, transparent) !important;
-  backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
 }
 
 .dir-icon {
@@ -4569,7 +4825,7 @@ html[data-scrolling] .harbor-shimmer::after {
    its first pass, so the scrollbar settles instead of guessing forever. */
 .harbor-row-shell {
   content-visibility: auto;
-  contain-intrinsic-size: auto 280px;
+  contain-intrinsic-size: auto var(--harbor-row-height, 280px);
   /* Paint containment must leave room for the outset arrows and card hovers. */
   overflow-clip-margin: 64px;
 }
@@ -5668,6 +5924,18 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
     max-inline-size: none;
   }
 
+  /* A lone arrow belongs at the end of its row, not on a line of its own. */
+  .hset-row:not([data-span]):has(> .hset-row-control > :is(svg, span[aria-hidden]):only-child) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "text control";
+  }
+
+  .hset-row:not([data-span]):has(> .hset-row-control > :is(svg, span[aria-hidden]):only-child)
+    > .hset-row-control {
+    justify-self: end;
+    inline-size: auto;
+  }
+
   .hset-row:has(> .hset-row-label):not(:has(> span[aria-hidden])) {
     row-gap: 0;
   }
@@ -5839,7 +6107,7 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
 
 .hset-brandgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(410px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
   gap: 12px;
 }
 
@@ -6243,34 +6511,44 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
    ========================================================================== */
 
 .hset-jumped {
-  border-radius: 14px;
-  animation: hset-jump 1400ms ease-in-out forwards;
+  position: relative;
+  isolation: isolate;
+}
+
+/* Paint outside the destination without moving it after scrollIntoView. */
+.hset-jumped::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.hset-main .hset-jumped::before {
+  inset: -8px calc(-1 * var(--hset-row-pad-inline));
+}
+
+.hset-main button.hset-jumped::before {
+  inset: -6px;
 }
 
 @keyframes hset-jump {
-  0% {
-    background-color: color-mix(in srgb, var(--color-accent) 11%, transparent);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 44%, transparent);
-  }
-  12% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 44%, transparent);
-  }
-  26% {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 34%, transparent);
-  }
-  64% {
-    background-color: color-mix(in srgb, var(--color-accent) 7%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 24%, transparent);
-  }
+  0%,
   100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+  }
+  12%,
+  50% {
+    opacity: 1;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hset-jumped {
-    animation: hset-jump 700ms linear forwards;
+@media (prefers-reduced-motion: no-preference) {
+  .hset-jumped::before {
+    animation: hset-jump 1400ms ease-in-out forwards;
   }
 }
 
@@ -6402,8 +6680,13 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
   overflow: hidden;
 }
 
-.brand-hero.has-art {
-  min-block-size: 400px;
+/* As high as its fullest state from the first picture on, with the words at its foot: a logo that
+   comes later moves only what stands above it. */
+.brand-hero.is-held {
+  display: flex;
+  min-block-size: 468px;
+  flex-direction: column;
+  justify-content: flex-end;
   padding-block-end: 40px;
 }
 
@@ -6459,7 +6742,13 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--color-ink-subtle);
+  color: var(--color-ink-muted);
+  transition: opacity 0.2s ease;
+}
+
+.brand-hero-kicker.is-waiting {
+  opacity: 0;
+  transition: none;
 }
 
 .brand-hero-logo {
@@ -6467,15 +6756,8 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
   max-inline-size: min(460px, 100%);
   object-fit: contain;
   object-position: left center;
-  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
-}
-
-.brand-hero-logo.is-measuring {
-  visibility: hidden;
-}
-
-.brand-hero-logo.is-dark {
-  filter: grayscale(1) invert(1) contrast(1.15) drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
+  --tw-drop-shadow: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
+  filter: var(--tw-drop-shadow);
 }
 
 .brand-hero-title {
@@ -6488,9 +6770,10 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
 }
 
 .brand-hero-facts {
+  min-block-size: 1lh;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-ink-subtle);
+  color: var(--color-ink-muted);
 }
 
 .brand-hero-sub {
@@ -6504,6 +6787,11 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
   .brand-hero {
     min-block-size: 320px;
     padding: 92px 24px 32px;
+  }
+
+  .brand-hero.is-held {
+    min-block-size: 420px;
+    padding-block-end: 32px;
   }
 
   .brand-hero-logo {
@@ -8036,10 +8324,54 @@ button.hset-rail-me:hover,
 /* Surfaces that stay readable even with the transparent look: quoted reviews and the like. */
 [data-profile-ui~="glass"] [data-profile-solid] {
   background-color: var(--profile-surface-solid, var(--color-surface));
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 [data-profile-ui~="glass"] [data-profile-solid="elevated"] {
   background-color: var(--profile-elevated-solid, var(--color-elevated));
+}
+
+/* Eased scrims keep player titles and controls legible over bright frames. */
+.player-scrim-top {
+  --scrim: 0.8;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(var(--scrim) * 1)) 0%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.74)) 16%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.54)) 30%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.38)) 43%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.26)) 55%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.16)) 66%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.09)) 77%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.04)) 87%,
+    rgb(0 0 0 / 0) 100%
+  );
+}
+.player-scrim-bottom {
+  /* Fuller in the middle than the top one: the times stand there, over a white film as well. */
+  --scrim: 0.86;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / calc(var(--scrim) * 1)) 0%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.82)) 16%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.69)) 30%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.58)) 43%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.47)) 55%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.31)) 66%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.16)) 77%,
+    rgb(0 0 0 / calc(var(--scrim) * 0.06)) 87%,
+    rgb(0 0 0 / 0) 100%
+  );
+}
+.player-legible {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.85),
+    0 0 14px rgb(0 0 0 / 0.55);
+}
+
+/* Reader-local display adjustment. Never apply to exported or cached pixels. */
+[data-manga-night-artwork],
+[data-manga-night-book] canvas {
+  filter: var(--manga-night-filter, none);
 }

@@ -66,7 +66,6 @@ export default {
   "games.hub.findVideos": "플레이 영상 찾기",
   "games.hub.resources": "ROM 핵 커뮤니티",
   "games.patch.open": "패치 적용",
-  "games.emulation.openLibrary": "레트로 라이브러리 열기",
   "games.atlas.search": "이 컬렉션 검색",
   "games.catalog.showing": "게임 {count}개 표시",
   "games.atlas.sort.discussed": "평가 많은 순",

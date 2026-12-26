@@ -1,0 +1,5 @@
+{
+  "name": "app.harbor.tv.setup",
+  "version": "1.0.0",
+  "main": "service.js"
+}

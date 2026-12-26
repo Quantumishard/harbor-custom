@@ -9,6 +9,7 @@ export type MusicDockPart =
   | "quality"
   | "source"
   | "time"
+  | "lyrics"
   | "queue"
   | "like"
   | "volume"
@@ -24,6 +25,7 @@ export const MUSIC_DOCK_PARTS: MusicDockPart[] = [
   "quality",
   "source",
   "time",
+  "lyrics",
   "queue",
   "like",
   "volume",
@@ -38,6 +40,7 @@ export const MUSIC_DOCK_PART_LABELS: Record<MusicDockPart, string> = {
   quality: "music.dock.part.quality",
   source: "music.dock.part.source",
   time: "music.dock.part.time",
+  lyrics: "Lyrics",
   queue: "music.dock.part.queue",
   like: "music.dock.part.like",
   volume: "music.volume",
@@ -55,6 +58,7 @@ function defaults(): MusicDockLayout {
     quality: false,
     source: true,
     time: true,
+    lyrics: true,
     queue: true,
     like: true,
     volume: true,

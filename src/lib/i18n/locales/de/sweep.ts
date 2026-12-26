@@ -68,7 +68,6 @@ const sweep: Record<string, string> = {
     "Ein von uns betriebener Relay-Dienst. Keine Einrichtung erforderlich, und er bleibt automatisch aktuell.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Ein Ausgangspunkt für die Regler. Fahre mit der Maus über einen Regler, um zu sehen, was er verändert.",
-  "A to Z": "A bis Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Ein trainierter Luma-Verdoppler, der sparsam genug für den Dauerbetrieb ist. Hervorragend bei Anime und Quellen mit flächigen Farben. Wähle einen Radius. Größer bedeutet schärfer, aber rechenintensiver.",
   "AMC+": "AMC+",
@@ -116,8 +115,6 @@ const sweep: Record<string, string> = {
   "All categories": "Alle Kategorien",
   "All details": "Alle Details",
   "All movies": "Alle Filme",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Alle sind anfangs aktiviert. Deaktiviere die Dienste, für die du nicht bezahlst.",
   "All selected": "Alle ausgewählt",
   "All set. Everything below came over from your phone.":
     "Alles bereit. Alles Folgende wurde von deinem Smartphone übernommen.",
@@ -125,8 +122,6 @@ const sweep: Record<string, string> = {
   "All times": "Alle Zeiten",
   "All video": "Alle Videos",
   "All-time bests": "Die Besten aller Zeiten",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Beim Casten immer neu codieren",
   "Always stream P2P": "Immer über P2P streamen",
   Amber: "Bernstein",
@@ -604,6 +599,7 @@ const sweep: Record<string, string> = {
   "General Sans": "General Sans",
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "Genre-Reihen basieren auf TMDB. Füge in den Einstellungen einen Schlüssel hinzu, um diese Reihe mit Inhalten zu füllen.",
+  "Get a free key at sub.wyzie.io/redeem": "Kostenlosen Schlüssel auf sub.wyzie.io/redeem holen",
   "Get a free key at opensubtitles.com": "Kostenlosen Schlüssel auf opensubtitles.com erhalten",
   "Get a relay": "Relay beziehen",
   "Give each addon": "Jedem Add-on geben",
@@ -807,14 +803,12 @@ const sweep: Record<string, string> = {
   "Leave this blank to use Harbor's own community server, or enter the address of a server you run yourself.":
     "Lass dieses Feld leer, um Harbors eigenen Community-Server zu verwenden, oder gib die Adresse eines selbst betriebenen Servers ein.",
   "Let the TV keep its own theme": "Eigenes Design des Fernsehers beibehalten",
-  "Letterboxd connection": "Letterboxd-Verbindung",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Letterboxd-, Trakt- und Metacritic-Bewertungen sowie Publikumswertungen.",
   "Library, watch progress, and addons are syncing.":
     "Mediathek, Wiedergabefortschritt und Add-ons werden synchronisiert.",
   "Lifestyle & Reality": "Lifestyle und Reality-TV",
   "Lightest, for weaker cards.": "Am ressourcenschonendsten, für schwächere Grafikkarten.",
-  "Link Discord": "Discord verknüpfen",
   "Link a title": "Titel verknüpfen",
   "Linked as {username}": "Als {username} verknüpft",
   "Linked to your Harbor account.": "Mit deinem Harbor-Konto verknüpft.",
@@ -1419,7 +1413,6 @@ const sweep: Record<string, string> = {
   "Stream ranking": "Stream-Rangfolge",
   "Stream this via peer-to-peer?": "Über P2P streamen?",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Streaming-Kataloge (Netflix, Disney+ usw.)",
-  "Streaming server": "Streamingserver",
   "Streaming services on the TV": "Streamingdienste auf dem Fernseher",
   "Stremio account (email / sign out)": "Stremio-Konto (E-Mail / abmelden)",
   "Stremio did not accept that email and password.":
@@ -1512,7 +1505,6 @@ const sweep: Record<string, string> = {
     "Der Editor ist eine funktionsfähige Kopie des Players. Klicke auf ein beliebiges Bedienelement, um es zu verschieben, seine Größe oder seinen Stil zu ändern oder es auszublenden.",
   "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
     "Die Engine lauscht an einem lokalen Port und tritt dem DHT bei, um Peers zu finden. Aktive Übertragungen sind die Streams, die sie derzeit geöffnet hat.",
-  "The key is saved on this device only.": "Der Schlüssel wird nur auf diesem Gerät gespeichert.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "Die Auflösungsangabe ist hoch (1080p / 4K), passt aber nicht zur erwarteten Dateigröße oder zum Veröffentlichungszeitraum. Oft ist es nur eine umbenannte CAM- oder TS-Aufnahme. Probiere einen Kinomitschnitt-Stream aus oder prüfe die Quellenliste, bevor du dich entscheidest.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1575,7 +1567,6 @@ const sweep: Record<string, string> = {
   "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
     "Diese Datei stellt ihre {n} gespeicherten Einträge wieder her und ersetzt nur diese Teile deiner Einrichtung. Alles, was sie nicht enthält, bleibt exakt unverändert.",
   "This is how a subtitle will look.": "So wird ein Untertitel aussehen.",
-  "This is how your subtitles will look.": "So werden deine Untertitel aussehen.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Nur so kannst du wieder auf dein Konto zugreifen, wenn du dein Passwort vergisst. Der Schlüssel wird nur einmal angezeigt.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1657,7 +1648,6 @@ const sweep: Record<string, string> = {
   Underline: "Unterstreichen",
   "Unfavorite {channel}": "{channel} aus Favoriten entfernen",
   Unlimited: "Unbegrenzt",
-  Unlink: "Verknüpfung aufheben",
   Unreachable: "Nicht erreichbar",
   "Unsaved changes to your layout, time format and volume style.":
     "Ungespeicherte Änderungen an Layout, Zeitformat und Lautstärkedarstellung.",
@@ -1666,7 +1656,6 @@ const sweep: Record<string, string> = {
   Unverified: "Nicht verifiziert",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Bevorstehende Folgen und Filme aus deinen Simkl-Listen „Wird angesehen“ und „Demnächst ansehen“",
-  "Update all": "Alle aktualisieren",
   "Updates & backup": "Updates & Sicherung",
   "Updates & rollback": "Updates und Rollback",
   "Updating…": "Wird aktualisiert…",
@@ -1833,6 +1822,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "{n} Kanäle",
   "{n} characters": "{n} Figuren",
   "{n} min left": "noch {n} Min.",
+  "1 more detail": "1 weiteres Detail",
   "{n} more details": "{n} weitere Details",
   "{n} ms round trip": "{n} ms Roundtrip-Zeit",
   "{n} nominations": "{n} Nominierungen",

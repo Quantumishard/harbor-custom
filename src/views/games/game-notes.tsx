@@ -1,3 +1,4 @@
+import { readDurableItem } from "@/lib/durable-store";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { ArrowDown, ArrowUp, Download, LoaderCircle, Plus, Trash2, Upload, X } from "lucide-react";
@@ -46,7 +47,7 @@ export function GameNotes({
     lock = useRef(false);
   const [initial] = useState(() => {
     try {
-      const saved = localStorage.getItem(key),
+      const saved = readDurableItem(key),
         data = parseNotebook(saved),
         draft = retained.get(key);
       return { raw: draft ? draft.raw : saved, notes: draft?.notes ?? data.notes, error: "" };
@@ -131,7 +132,7 @@ export function GameNotes({
         return;
       }
       try {
-        const next = localStorage.getItem(key),
+        const next = readDurableItem(key),
           data = parseNotebook(next);
         setRaw(next);
         setNotes(data.notes);
@@ -269,7 +270,7 @@ export function GameNotes({
   };
   const reload = () => {
     try {
-      const next = localStorage.getItem(key),
+      const next = readDurableItem(key),
         data = parseNotebook(next);
       retained.delete(key);
       setRaw(next);
@@ -288,7 +289,7 @@ export function GameNotes({
     setBusy(true);
     try {
       const data = unreadable
-        ? (localStorage.getItem(key) ?? "")
+        ? (readDurableItem(key) ?? "")
         : JSON.stringify({ version: 1, revision: 0, notes }, null, 2);
       await saveTextFileWithPath("Harbor game notes.json", data, ["json"], "Harbor", {
         nativeFailure: "throw",

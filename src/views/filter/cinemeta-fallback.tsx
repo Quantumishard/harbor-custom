@@ -1,11 +1,12 @@
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CatalogError } from "@/components/catalog/catalog-error";
 import { PickCard } from "@/components/pick-card";
-import { type Meta, topMovies, topSeries } from "@/lib/cinemeta";
+import type { Meta } from "@/lib/cinemeta";
+import { loadTopCatalog } from "@/lib/cinemeta-catalog";
 import { useT } from "@/lib/i18n";
 import type { MetaFilter } from "@/lib/view";
 
-const PAGE_SIZE = 100;
 const MAX_ITEMS = 600;
 
 export function CinemetaFallback({ filter }: { filter: MetaFilter }) {
@@ -13,6 +14,7 @@ export function CinemetaFallback({ filter }: { filter: MetaFilter }) {
   const [items, setItems] = useState<Meta[]>([]);
   const [loading, setLoading] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const seenRef = useRef<Set<string>>(new Set());
   const skipRef = useRef(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -25,14 +27,18 @@ export function CinemetaFallback({ filter }: { filter: MetaFilter }) {
     skipRef.current = 0;
     setItems([]);
     setExhausted(false);
+    setFailed(false);
   }, [genre, mediaType]);
 
   const loadMore = useCallback(async () => {
-    if (loading || exhausted || !genre) return;
+    if (loading || exhausted || failed || !genre) return;
     setLoading(true);
-    const fetcher = mediaType === "tv" ? topSeries : topMovies;
     try {
-      const batch = await fetcher(genre, skipRef.current);
+      const batch = await loadTopCatalog(
+        mediaType === "tv" ? "series" : "movie",
+        genre,
+        skipRef.current,
+      );
       const fresh = batch.filter((m) => {
         if (!m.poster) return false;
         if (seenRef.current.has(m.id)) return false;
@@ -40,17 +46,17 @@ export function CinemetaFallback({ filter }: { filter: MetaFilter }) {
         return true;
       });
       setItems((prev) => [...prev, ...fresh].slice(0, MAX_ITEMS));
-      if (batch.length < PAGE_SIZE) {
+      if (batch.length === 0) {
         setExhausted(true);
       } else {
         skipRef.current += batch.length;
       }
     } catch {
-      setExhausted(true);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [exhausted, genre, loading, mediaType]);
+  }, [exhausted, failed, genre, loading, mediaType]);
 
   useEffect(() => {
     if (items.length >= MAX_ITEMS) setExhausted(true);
@@ -108,10 +114,11 @@ export function CinemetaFallback({ filter }: { filter: MetaFilter }) {
           <Loader2 size={18} className="animate-spin" />
         </div>
       )}
+      {failed && <CatalogError onRetry={() => setFailed(false)} />}
       {exhausted && items.length > 0 && (
         <p className="pt-1 text-center text-[11.5px] text-ink-subtle">
           {t("That's everything Cinemeta has for {genre}. Add a TMDB key for deeper rails.", {
-            genre: genre ?? "",
+            genre: t(genre ?? ""),
           })}
         </p>
       )}

@@ -12,11 +12,19 @@ function harness() {
   let source: () => Promise<any[]> = async () => [{ season: 1, episode: 1, airDate: "2020-01-01" }];
   let lastOptions: any;
   let installed: any[] = [];
+  let manifestReads = 0;
   let disabled: string[] = [];
   let language = "en";
   const mocks: Record<string, any> = {
     "@/lib/addon-store": {
-      loadInstalled: () => installed,
+      addonStoreSnapshot: () => ({
+        installed: JSON.stringify(installed),
+        disabled: JSON.stringify(disabled),
+      }),
+      loadInstalled: () => {
+        manifestReads++;
+        return installed;
+      },
       loadDisabledAddons: () => new Set(disabled),
     },
     "@/lib/addons-store/reorder": { loadDisplayOrder: () => [] },
@@ -33,7 +41,12 @@ function harness() {
       MEDIA_TTL: { episodes: 5_000, stale: 30_000 },
       episodeCacheTtl: () => 2_000,
       mediaCacheGeneration: () => generation,
-      loadMedia: async (namespace: string, scope: any[], loader: () => Promise<any[]>, policy: any) => {
+      loadMedia: async (
+        namespace: string,
+        scope: any[],
+        loader: () => Promise<any[]>,
+        policy: any,
+      ) => {
         const key = JSON.stringify([namespace, scope]);
         const stored = records.get(key);
         if (stored && stored.until > now && policy.valid(stored.value))
@@ -76,17 +89,41 @@ function harness() {
     api.fetchCachedCwEpisodeList({ ...meta, id }, { tmdbKey: "test-key", signal }, owner);
   return {
     request,
-    reopen: () => { api = createCaller(); },
-    get reads() { return reads; },
-    get lastOptions() { return lastOptions; },
-    setConfig: (settings: object) => { config = JSON.stringify(settings); },
-    setInstalled: (items: any[]) => { installed = items; },
-    setDisabled: (urls: string[]) => { disabled = urls; },
-    setLanguage: (next: string) => { language = next; },
-    setSource: (fn: () => Promise<any[]>) => { source = fn; },
-    advance: (ms: number) => { now += ms; },
-    clear: () => { records.clear(); generation++; },
-    bumpGeneration: () => { generation++; },
+    manifestReads: () => manifestReads,
+    reopen: () => {
+      api = createCaller();
+    },
+    get reads() {
+      return reads;
+    },
+    get lastOptions() {
+      return lastOptions;
+    },
+    setConfig: (settings: object) => {
+      config = JSON.stringify(settings);
+    },
+    setInstalled: (items: any[]) => {
+      installed = items;
+    },
+    setDisabled: (urls: string[]) => {
+      disabled = urls;
+    },
+    setLanguage: (next: string) => {
+      language = next;
+    },
+    setSource: (fn: () => Promise<any[]>) => {
+      source = fn;
+    },
+    advance: (ms: number) => {
+      now += ms;
+    },
+    clear: () => {
+      records.clear();
+      generation++;
+    },
+    bumpGeneration: () => {
+      generation++;
+    },
   };
 }
 
@@ -116,7 +153,9 @@ test("unrelated settings rewrites do not invalidate episode lists, but metadata 
   h.setLanguage("ja");
   await h.request();
   assert.equal(h.reads, 3, "metadata language change failed to invalidate the list");
-  h.setInstalled([{ id: "a", transportUrl: "https://example.org", manifest: { id: "a", version: "1" } }]);
+  h.setInstalled([
+    { id: "a", transportUrl: "https://example.org", manifest: { id: "a", version: "1" } },
+  ]);
   await h.request();
   assert.equal(h.reads, 4, "installed addon change failed to invalidate the list");
   h.setDisabled(["https://example.org"]);
@@ -128,7 +167,9 @@ test("an expired list must revalidate and a provider outage must never reuse sta
   const h = harness();
   await h.request();
   h.advance(2_001);
-  h.setSource(async () => { throw new Error("offline"); });
+  h.setSource(async () => {
+    throw new Error("offline");
+  });
   await assert.rejects(h.request());
   assert.equal(h.reads, 2, "the stale list was incorrectly treated as current");
   h.setSource(async () => [{ season: 1, episode: 2 }]);
@@ -149,7 +190,10 @@ test("empty or malformed provider lists are not cached as completion proof", asy
 
 test("season-zero specials and episode-zero metadata remain cacheable", async () => {
   const h = harness();
-  h.setSource(async () => [{ season: 0, episode: 0 }, { season: 1, episode: 1 }]);
+  h.setSource(async () => [
+    { season: 0, episode: 0 },
+    { season: 1, episode: 1 },
+  ]);
   const first = await h.request();
   h.reopen();
   assert.deepEqual(await h.request(), first);
@@ -177,10 +221,21 @@ test("cleared or aborted cache work cannot replay an obsolete episode list", asy
   assert.equal(h.reads, 2);
 
   let release: () => void = () => {};
-  h.setSource(() => new Promise<any[]>((resolve) => { release = () => resolve([{ season: 1, episode: 3 }]); }));
+  h.setSource(
+    () =>
+      new Promise<any[]>((resolve) => {
+        release = () => resolve([{ season: 1, episode: 3 }]);
+      }),
+  );
   const pending = h.request("owner-C");
   await new Promise((resolve) => setImmediate(resolve));
   h.bumpGeneration();
   release();
   await assert.rejects(pending, /abort/i);
+});
+
+test("a Continue Watching batch reads identical manifests once", async () => {
+  const h = harness();
+  await Promise.all([h.request("A", "1"), h.request("A", "2"), h.request("A", "3")]);
+  assert.equal(h.manifestReads(), 1);
 });

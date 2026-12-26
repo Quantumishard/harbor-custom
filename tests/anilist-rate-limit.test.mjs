@@ -56,7 +56,7 @@ function limited(retryAfter) {
   };
 }
 
-function clientFixture({ token = null, responses }) {
+function clientFixture({ token = null, responses, now }) {
   const calls = [];
   const client = load(
     "src/lib/anilist/client.ts",
@@ -78,6 +78,8 @@ function clientFixture({ token = null, responses }) {
         fn();
         return 0;
       },
+      // A test that reads the cooldown's remaining time supplies its own clock.
+      ...(now ? { Date: { now } } : {}),
     },
   );
   return { client, calls };
@@ -125,6 +127,77 @@ test("a second authenticated 429 is returned instead of retried forever", async 
   });
   await assert.rejects(client.anilistRequest("query"), (error) => error.status === 429);
   assert.equal(calls.length, 2);
+});
+
+test("a rate limited authenticated request reports how long AniList asked to wait", async () => {
+  const { client } = clientFixture({
+    token: "session-token",
+    responses: [limited("60"), limited("40")],
+  });
+  await assert.rejects(
+    client.anilistRequest("query"),
+    (error) => error.status === 429 && error.retryAfterMs === 40_000,
+  );
+});
+
+test("a rate limit without a Retry-After header falls back to AniList's one minute block", async () => {
+  const { client } = clientFixture({
+    token: "session-token",
+    responses: [limited(null), limited(null)],
+  });
+  await assert.rejects(client.anilistRequest("query"), (error) => error.retryAfterMs === 60_000);
+});
+
+test("an anonymous rate limit reports the wait, also while the cooldown answers for it", async () => {
+  let clock = 1_000_000;
+  const { client, calls } = clientFixture({
+    responses: [limited("30"), jsonResponse({ data: { ok: true } })],
+    now: () => clock,
+  });
+  await assert.rejects(client.anilistRequest("query"), (error) => error.retryAfterMs === 30_000);
+  clock += 10_000;
+  await assert.rejects(client.anilistRequest("query"), (error) => error.retryAfterMs === 20_000);
+  assert.equal(calls.length, 1);
+  clock += 20_000;
+  assert.deepEqual(await client.anilistRequest("query"), { ok: true });
+});
+
+test("the anonymous cooldown does not hold back a signed in request", async () => {
+  const { client, calls } = clientFixture({
+    token: "session-token",
+    responses: [limited("60"), jsonResponse({ data: { ok: true } })],
+  });
+  await assert.rejects(client.anilistRequest("query", {}, undefined, true));
+  assert.deepEqual(await client.anilistRequest("query"), { ok: true });
+  assert.equal(calls.length, 2);
+});
+
+test("errors other than a rate limit carry no wait", async () => {
+  const { client } = clientFixture({ token: "session-token", responses: [jsonResponse({}, 500)] });
+  await assert.rejects(
+    client.anilistRequest("query"),
+    (error) => error.status === 500 && error.retryAfterMs === undefined,
+  );
+});
+
+test("AniList's answer for an anime it does not have is recognised as not found", async () => {
+  const { client } = clientFixture({
+    token: "session-token",
+    responses: [
+      jsonResponse(
+        { errors: [{ message: "Not Found.", status: 404 }], data: { Media: null } },
+        404,
+      ),
+      jsonResponse({ errors: [{ message: "Not Found.", status: 404 }], data: { Media: null } }),
+      { status: 404, ok: false, headers: { get: () => null }, text: async () => "<html></html>" },
+    ],
+  });
+  await assert.rejects(client.anilistRequest("query"), (error) => error.isNotFound === true);
+  await assert.rejects(client.anilistRequest("query"), (error) => error.isNotFound === true);
+  await assert.rejects(
+    client.anilistRequest("query"),
+    (error) => error.status === 404 && error.isNotFound === false,
+  );
 });
 
 const cache = {

@@ -1,3 +1,4 @@
+import { MusicSectionError } from "@/components/music/music-track-grid";
 import { MusicPlaylistToolbar } from "@/components/music/music-playlist-toolbar";
 import { MusicPlaylistLinkActions } from "@/components/music/music-playlist-link";
 import { MusicPlaylistDuplicateConfirm } from "@/components/music/music-playlist-duplicate-confirm";
@@ -64,6 +65,7 @@ export function MusicPlaylistPage({
   const [playlist, setPlaylist] = useState<MusicPlaylist | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -89,13 +91,14 @@ export function MusicPlaylistPage({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     void listMusicPlaylists()
       .then((playlists) => {
         if (cancelled) return;
         setPlaylist(playlists.find((item) => item.id === playlistId) ?? null);
       })
-      .catch((reason) => {
-        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason));
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -189,7 +192,7 @@ export function MusicPlaylistPage({
   });
   const visibleTracks = collection.tracks;
 
-  if (!loading && !playlist)
+  if (!loading && !playlist && !loadFailed)
     return (
       <section className="music-playlist-page">
         <BackButton label={t("music.watch.back")} onClick={close} />
@@ -203,6 +206,7 @@ export function MusicPlaylistPage({
     <section className="music-playlist-page">
       <BackButton label={t("music.watch.back")} onClick={close} />
       {loading && !playlist && <MusicPlaylistLoading />}
+      {loadFailed && <MusicSectionError onRetry={() => setRevision((r) => r + 1)} />}
       {(error || notice) && (
         <p
           className={`music-library-notice ${error ? "text-danger" : "text-ink-muted"}`}

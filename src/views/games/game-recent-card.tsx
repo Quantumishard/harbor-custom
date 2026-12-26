@@ -183,7 +183,7 @@ export function RecentSourceCard({
                     )}
                   </svg>
                 </span>
-                <strong>{adult ? "NSFW" : t("games.recent.artHidden")}</strong>
+                <strong>{adult ? t("NSFW") : t("games.recent.artHidden")}</strong>
                 <span>{t(adult ? "games.recent.adult" : "games.recent.artUnrated")}</span>
               </span>
             )}

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/spinner";
 import { createPortal } from "react-dom";
+import { besideAnchor, type BesidePlace } from "@/lib/beside-anchor";
 import { useT } from "@/lib/i18n";
 import type { SportsGame, SportsMatchDetail } from "@/lib/sports/espn";
 import { fetchMatchSummary } from "@/lib/sports/espn";
+
+const CARD_W = 300;
 
 export function SportsHoverPreview({
   game,
@@ -28,11 +31,13 @@ export function SportsHoverPreview({
     let active = true;
     timerRef.current = window.setTimeout(() => {
       setLoading(true);
-      fetchMatchSummary(game.league, game.id).then((res) => {
-        if (!active) return;
-        if (res) setDetail(res);
-        setLoading(false);
-      });
+      fetchMatchSummary(game.league, game.id)
+        .catch(() => null)
+        .then((res) => {
+          if (!active) return;
+          if (res) setDetail(res);
+          setLoading(false);
+        });
     }, 400); // 400ms hover delay before fetching
 
     return () => {
@@ -74,15 +79,16 @@ function PreviewPortal({
   loading: boolean;
 }) {
   const t = useT();
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const [pos, setPos] = useState<BesidePlace & { left: number }>({ maxHeight: 0, left: 0 });
 
   useEffect(() => {
     if (!container) return;
     const updatePos = () => {
       const rect = container.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
       setPos({
-        top: rect.top - 10,
-        left: rect.left + rect.width / 2,
+        ...besideAnchor(rect, { first: "above", enough: 230, gap: 22 }),
+        left: Math.max(8, Math.min(center - CARD_W / 2, window.innerWidth - CARD_W - 8)),
       });
     };
     updatePos();
@@ -98,8 +104,12 @@ function PreviewPortal({
 
   return createPortal(
     <div
-      className="pointer-events-none fixed z-[9999] flex w-[300px] -translate-x-1/2 -translate-y-[calc(100%+12px)] flex-col gap-3 overflow-hidden rounded-xl bg-elevated p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.78)] ring-1 ring-edge-soft animate-preview-in"
-      style={{ top: pos.top, left: pos.left, transformOrigin: "bottom" }}
+      className="pointer-events-none fixed z-[9999] flex flex-col gap-3 overflow-hidden rounded-xl bg-elevated p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.78)] ring-1 ring-edge-soft animate-preview-in"
+      style={{
+        ...pos,
+        width: CARD_W,
+        transformOrigin: pos.top === undefined ? "bottom" : "top",
+      }}
     >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
@@ -118,7 +128,7 @@ function PreviewPortal({
           <span className="text-[12px] font-bold">{game.home.abbr || game.home.name}</span>
         </div>
         <div className="text-[22px] font-black tracking-tight">
-          {game.home.score || "0"} - {game.away.score || "0"}
+          {game.state === "pre" ? t("vs") : `${game.home.score || "0"} - ${game.away.score || "0"}`}
         </div>
         <div className="flex flex-col items-center gap-2">
           {game.away.logo ? (

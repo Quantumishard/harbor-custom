@@ -1,10 +1,13 @@
+import { isAndroid } from "@/lib/platform";
 import { ArrowLeft } from "lucide-react";
 import { WindowControlButton as Control, WindowControlGlyph } from "./window-control-button";
 import { Search } from "@/components/icons/search-icon";
 import { UiIcon } from "@/components/ui-icon";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { BackChrome } from "@/chrome/back-chrome";
+import { useSidebarRoom } from "@/chrome/sidebar/use-sidebar-room";
 import { HarborMark } from "@/components/icons/harbor-mark";
 import { TogetherPopover, TogetherModalShell } from "@/components/together-modal";
 import { DownloadsButton } from "@/components/downloads-popover";
@@ -17,6 +20,7 @@ import {
   effectiveBinding,
   findHotkeyMatch,
   formatBindingForDisplay,
+  isBindingSet,
   shouldHandleGlobalKeyboardEvent,
 } from "@/lib/hotkeys";
 import { useT } from "@/lib/i18n";
@@ -78,44 +82,69 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
   const t = useT();
   const [closeConfirm, setCloseConfirm] = useState(false);
   const preview = useThemePreview();
+  const { room, harborMenu } = useSidebarRoom();
   const fullscreen = useWindowFullscreen();
   const maxed = useMaximized();
-  const blurRef = useRef<HTMLDivElement>(null);
+  const behindRef = useRef<HTMLDivElement>(null);
   const scrollBlur =
     !chromeHidden &&
     view !== "settings" &&
     settings.topbarScrollBlur &&
     settings.topbarAppearance !== "transparent";
+  // The Harbor theme keeps the page's letters from running through the bar's, unless the user
+  // chose the blur. The pages left out have a head of their own there.
+  const scrollFade =
+    harborMenu && !scrollBlur && !chromeHidden && view !== "settings" && topKind !== "picker";
+  const drawsBehind = scrollBlur || scrollFade;
   useEffect(() => {
-    const blur = blurRef.current;
-    if (!scrollBlur || !blur) return;
+    const behind = behindRef.current;
+    if (!drawsBehind || !behind) return;
     let frame = 0;
-    let main: HTMLElement | null = document.querySelector(".harbor-layer-active main");
+    let main: HTMLElement | null = document.querySelector(
+      ".harbor-layer-active:not([data-layer-inactive]) main",
+    );
     let scrolled = false;
     const update = () => {
       frame = 0;
       const next = (main?.scrollTop ?? 0) > 40;
       if (next === scrolled) return;
       scrolled = next;
-      blur.style.opacity = next ? "1" : "0";
+      behind.style.opacity = next ? "1" : "0";
+    };
+    // One title that leads to another, or a page inside Manga, takes the scroller's place without a
+    // scroll: the old one loses its size then.
+    const swaps = harborMenu
+      ? new ResizeObserver(() => {
+          if (main?.clientHeight) return;
+          const mains = document.querySelectorAll<HTMLElement>(".harbor-layer-active main");
+          follow([...mains].find((el) => el.clientHeight > 0) ?? null);
+          update();
+        })
+      : null;
+    const follow = (next: HTMLElement | null) => {
+      main = next;
+      swaps?.disconnect();
+      if (next) swaps?.observe(next);
     };
     const onScroll = (event: Event) => {
       const target = event.target;
       if (!(target instanceof HTMLElement) || target.tagName !== "MAIN") return;
       if (target !== main) {
-        if (!target.closest(".harbor-layer-active")) return;
-        main = target;
+        if (!target.closest(".harbor-layer-active:not([data-layer-inactive])")) return;
+        follow(target);
       }
       if (!frame) frame = requestAnimationFrame(update);
     };
-    blur.style.opacity = "0";
+    behind.style.opacity = "0";
+    follow(main);
     frame = requestAnimationFrame(update);
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      swaps?.disconnect();
       document.removeEventListener("scroll", onScroll, true);
     };
-  }, [scrollBlur, topKind]);
+  }, [drawsBehind, harborMenu, topKind]);
   if (chromeHidden && !connecting) return null;
   const layout = kid ? "sidebar" : preview ? preview.layout : activeLayout(settings.theme);
   const onLiveRoot = topKind === "live" && liveHasSources;
@@ -128,18 +157,27 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
     connecting ||
     topKind === "picker" ||
     inSettings;
+  // The Games page has a column of its own there, as wide as today's sidebar.
+  const gamesColumn = settings.sidebarCollapsed ? "strip" : "open";
+  const besideMenu = topKind === "games" ? gamesColumn : room;
   const sidebarOffset =
     layout === "stremio"
       ? "ps-[80px]"
-      : settings.sidebarCollapsed
-        ? "ps-[84px]"
-        : "ps-[84px] lg:ps-[260px]";
+      : besideMenu === "none"
+        ? "ps-3"
+        : besideMenu === "strip"
+          ? "ps-[84px]"
+          : "ps-[84px] lg:ps-[260px]";
   const searchWidth = canGoBack
-    ? "w-[14rem] sm:w-[18rem] lg:w-[22rem] xl:w-[24rem]"
+    ? "w-[14rem] sm:w-[18rem] lg:w-[22rem] xl:w-[28rem]"
     : "w-[14rem] sm:w-[20rem] lg:w-[24rem] xl:w-[28rem] hover:w-[18rem] sm:hover:w-[24rem] lg:hover:w-[28rem] xl:hover:w-[34rem] focus-within:w-[18rem] sm:focus-within:w-[24rem] lg:focus-within:w-[28rem] xl:focus-within:w-[34rem]";
   const dragProps = IS_TAURI && !fullscreen ? { "data-tauri-drag-region": true } : {};
   const hybridBar =
-    IS_TAURI && !settings.useNativeTitleBar && settings.hybridTitleBar && !fullscreen;
+    IS_TAURI &&
+    !isAndroid() &&
+    !settings.useNativeTitleBar &&
+    settings.hybridTitleBar &&
+    !fullscreen;
   return (
     <header
       data-cleannav={settings.topbarAppearance === "transparent" ? "on" : undefined}
@@ -147,7 +185,7 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
     >
       {scrollBlur && (
         <div
-          ref={blurRef}
+          ref={behindRef}
           aria-hidden
           className="pointer-events-none absolute inset-0 transition-opacity duration-[350ms] ease-out"
           style={{
@@ -160,10 +198,13 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
           }}
         />
       )}
+      {scrollFade && (
+        <div ref={behindRef} aria-hidden data-harbor-topbar-fade style={{ opacity: 0 }} />
+      )}
       <div
         {...dragProps}
         data-harbor-topbar-content
-        className={`relative z-10 grid h-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-8 ${
+        className={`relative z-10 grid h-full grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 px-4 sm:px-8 ${
           hybridBar ? "pt-11" : ""
         }`}
       >
@@ -217,7 +258,7 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
               {!onLiveRoot && !kid && <TogetherButton />}
             </div>
           )}
-          {IS_TAURI && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
+          {IS_TAURI && !isAndroid() && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
             <div className="ms-1 flex shrink-0 items-center gap-2">
               <Control label={t("chrome.minimize")} onClick={minimize}>
                 <WindowControlGlyph kind="minimize" />
@@ -256,12 +297,20 @@ function CloseConfirmKids({
   const t = useT();
   return createPortal(
     <div
+      data-back-layer
       className="fixed inset-0 z-[290] flex items-center justify-center bg-black/60 px-8 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-gradient-to-b from-[#3aa6c4] via-[#1c789f] to-[#0c4a6e] p-8 text-center text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Close Harbor?")}
+        data-tv-focus-scope
+        className="relative w-full max-w-md overflow-hidden rounded-2xl bg-gradient-to-b from-[#3aa6c4] via-[#1c789f] to-[#0c4a6e] p-8 text-center text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]"
+      >
+        <TvMenuKeys onClose={onCancel} />
         <img
           src="/kids/doodles/lilbluewhale.png"
           alt=""
@@ -484,12 +533,14 @@ function SearchPill() {
     >
       <Search size={16} strokeWidth={1.75} className="shrink-0 text-ink-subtle" />
       <span className="flex-1 truncate text-[14px] text-ink-subtle">{t("search.placeholder")}</span>
-      <kbd
-        aria-hidden
-        className="hidden h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-md border border-edge-soft/70 bg-canvas/60 px-1.5 font-mono text-[11px] font-medium leading-none text-ink-subtle sm:inline-flex"
-      >
-        {formatBindingForDisplay(binding)}
-      </kbd>
+      {isBindingSet(binding) && (
+        <kbd
+          aria-hidden
+          className="hidden h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-md border border-edge-soft/70 bg-canvas/60 px-1.5 font-mono text-[11px] font-medium leading-none text-ink-subtle sm:inline-flex"
+        >
+          {formatBindingForDisplay(binding)}
+        </kbd>
+      )}
     </button>
   );
 

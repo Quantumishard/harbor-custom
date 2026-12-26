@@ -70,6 +70,7 @@ function renderCard({
       useEffect: () => {},
     },
     "react/jsx-runtime": runtime,
+    "@/components/title-logo": { TitleLogo: "img" },
     "@/lib/settings": {
       useSettings: () => ({ settings: { tvCardLogoPos: "bottomStart", tvCardOptions: {} } }),
     },
@@ -90,6 +91,7 @@ function renderCard({
       peekStaticHeroArt: () => null,
       ensureStaticHeroArt: async () => {},
     },
+    "@/lib/expanding-card-artwork": { expandingCardArtworkKey: (meta) => meta.id },
   });
 
   const nodes = walk(
@@ -175,6 +177,7 @@ test("bottom-positioned scores remain unchanged", () => {
 test("ScoreStack honors the TV top-offset override", () => {
   const { ScoreStack } = load("src/components/card-score-stack.tsx", {
     "react/jsx-runtime": runtime,
+    "./icons/imdb-icon": { imdbIconFace: () => null },
   });
   const node = ScoreStack({
     badges: [{ kind: "rating", source: "imdb", value: "8.4" }],

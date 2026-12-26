@@ -46,7 +46,7 @@ function fixture(initial: LibraryItem | null) {
   let stored = initial;
   let failedRead = false;
   const writes: LibraryItem[] = [];
-  const api = load("src/lib/stremio.ts", {
+  const stremio = load("src/lib/stremio.ts", {
     "@/lib/safe-fetch": {
       safeFetch: async (url: string, options: { body: string }) => {
         const body = JSON.parse(options.body);
@@ -65,7 +65,15 @@ function fixture(initial: LibraryItem | null) {
     },
     "@/lib/resume": { readResumeEntry: () => null, readResumeSource: () => undefined },
     "@/lib/active-profile-id": { isNuvioProviderActive: () => false },
+    "@/lib/stremio-unsent-marks": { noteRecordRead: () => {}, noteRecordWrite: () => {} },
   });
+  const bookmark = load("src/lib/stremio-bookmark.ts", {
+    "@/lib/active-profile-id": { isNuvioProviderActive: () => false },
+    "@/lib/stremio": stremio,
+    "@/lib/stremio-item-lock": { withItemLock: (_id: string, change: () => unknown) => change() },
+    "@/lib/stremio-write-queue": { sendOlder: async () => true },
+  });
+  const api = { ...stremio, ...bookmark };
   const history = load("src/views/library/history-merge.ts", {
     "@/lib/stremio": api,
     "./shared": { parseTs: Date.parse },
@@ -81,7 +89,6 @@ function fixture(initial: LibraryItem | null) {
       failedRead = true;
     },
     removeBookmark: () => api.removeStremioBookmark("fixture-auth", "tt1"),
-    removeHistory: () => api.removeStremioLibraryItem("fixture-auth", "tt1"),
   };
 }
 
@@ -122,16 +129,6 @@ test("unplayed bookmarks do not acquire history or Continue Watching", async () 
   assert.equal(f.api.isCwMember(f.stored()), false);
 });
 
-test("explicit History removal still hides an unbookmarked watched entry", async () => {
-  const f = fixture(item());
-  await f.removeBookmark();
-  assert.equal(f.history.filterHistory([f.stored()]).length, 1);
-  await f.removeHistory();
-  assert.equal(f.history.filterHistory([f.stored()]).length, 0);
-  assert.equal(f.api.isCwMember(f.stored()), false);
-  assert.equal(f.stored().state?.timesWatched, 1);
-});
-
 test("repeated bookmark removal cannot resurrect intentionally removed history", async () => {
   const f = fixture({ ...item(), removed: true, temp: false });
   await f.removeBookmark();
@@ -147,6 +144,13 @@ test("adding the bookmark again retains watched data and restores Library member
   assert.deepEqual(f.stored().state, initial.state);
   assert.equal(f.tab.filterLibrary([f.stored()], true, "library").length, 1);
   assert.equal(f.history.filterHistory([f.stored()]).length, 1);
+});
+
+test("a title that is kept already is not written again", async () => {
+  // Every write counts as later than what another device has not sent yet.
+  const f = fixture(item());
+  await f.api.saveStremioBookmark("fixture-auth", "tt1", { type: "movie", name: "Fixture title" });
+  assert.equal(f.writes.length, 0);
 });
 
 test("failed reads reject for caller recovery and missing titles make no writes", async () => {
@@ -197,9 +201,9 @@ test("Library tab removal uses the bookmark operation and preserves History", as
     setRefreshSeq() {},
     stremioIdToTraktTarget: () => ({ ok: false }),
     simklConnected: () => false,
-    removeStremioLibraryItem: f.api.removeStremioLibraryItem,
     removeStremioBookmark: f.api.removeStremioBookmark,
     removeFromWatchlist() {},
+    prepareLocalRemoval: () => () => {},
     prepareRefractLibraryRemoval: () => () => {
       refractRemovals += 1;
     },

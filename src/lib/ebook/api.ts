@@ -1,5 +1,6 @@
 import { anilistRequest } from "@/lib/anilist/client";
 import { animeRelations } from "@/lib/anilist/relations";
+import { htmlToText } from "@/lib/html-text";
 import { getUiLanguage } from "@/lib/i18n";
 import { safeFetch } from "@/lib/safe-fetch";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
@@ -431,11 +432,7 @@ function cacheMetadataForSources(sources: EBook[], metadata: EBook[], complete =
 }
 
 function clean(text: string | null): string {
-  return (text ?? "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\n\s*\n+/g, "\n")
-    .trim();
+  return htmlToText((text ?? "").replace(/<br\s*\/?>/gi, "\n")).replace(/\n\s*\n+/g, "\n");
 }
 
 function fuzzyDate(value: RawEBook["startDate"]): string | undefined {
@@ -797,7 +794,8 @@ function openLibraryKey(scope: string, url: string): string {
 function openLibraryKeys(prefix: string): string[] {
   const keys: string[] = [];
   try {
-    for (let index = 0; index < localStorage.length; index += 1) {
+    const length = localStorage.length;
+    for (let index = 0; index < length; index += 1) {
       const key = localStorage.key(index);
       if (key?.startsWith(prefix)) keys.push(key);
     }
@@ -805,9 +803,21 @@ function openLibraryKeys(prefix: string): string[] {
   return keys;
 }
 
+function cacheTimestamp(raw: string) {
+  // cachedJson writes the timestamp first. Avoid decoding every book in
+  // every result set just to evict one old query on a TV.
+  const header = /^\{"at":(\d+),/.exec(raw);
+  if (header) return Number(header[1]);
+  try {
+    return Number((JSON.parse(raw) as CachedJsonValue<unknown> | null)?.at) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** A cache may not crowd out the settings beside it, so the oldest answers go first. */
 function pruneOpenLibraryCache(): void {
-  const held: { key: string; at: number; bytes: number }[] = [];
+  const held: { key: string; raw: string; at: number; bytes: number }[] = [];
   let total = 0;
   for (const key of openLibraryKeys(OPEN_LIBRARY_PREFIX)) {
     let raw: string | null = null;
@@ -816,15 +826,13 @@ function pruneOpenLibraryCache(): void {
     } catch {
       continue;
     }
-    const bytes = (raw?.length ?? 0) + key.length;
+    if (raw === null) continue;
+    const bytes = raw.length + key.length;
     total += bytes;
-    let at = 0;
-    try {
-      at = Number((JSON.parse(raw ?? "null") as CachedJsonValue<unknown> | null)?.at) || 0;
-    } catch {}
-    held.push({ key, at, bytes });
+    held.push({ key, raw, at: 0, bytes });
   }
   if (total <= OPEN_LIBRARY_BUDGET) return;
+  for (const entry of held) entry.at = cacheTimestamp(entry.raw);
   held.sort((left, right) => left.at - right.at);
   for (const entry of held) {
     if (total <= OPEN_LIBRARY_BUDGET) return;
@@ -1834,7 +1842,7 @@ SELECT DISTINCT ?item ?series ?seriesLabel ?ordinal WHERE {
 
   if (!series) return null;
   const url = new URL("https://openlibrary.org/search.json");
-  url.searchParams.set("q", `series:\"${series.replaceAll('"', "")}\"`);
+  url.searchParams.set("q", `series:"${series.replaceAll('"', "")}"`);
   url.searchParams.set("fields", OPEN_LIBRARY_FIELDS);
   url.searchParams.set("limit", "50");
   const data = await cachedJson<{ docs?: OpenLibraryDoc[] }>(url.toString()).catch(() => null);
@@ -2026,7 +2034,7 @@ export async function fetchEBookMetadata(
     for (const ebook of owned) metadataInflight.set(metadataRequestKey(ebook), ownedRequest);
     joined.add(ownedRequest);
   }
-  await Promise.allSettled([...joined]);
+  await Promise.allSettled(joined);
   if (ownedRequest) {
     for (const ebook of owned) {
       const key = metadataRequestKey(ebook);
@@ -2379,16 +2387,27 @@ export async function ebookDetail(id: string): Promise<EBook | null> {
   return data.Media ? mapEBook(data.Media) : null;
 }
 
-const ebookAdaptationCache = new Map<string, Promise<EBookAdaptations>>();
+const EBOOK_ADAPTATIONS_AGAIN_AFTER_MS = 60 * 1000;
+const ebookAdaptationCache = new Map<
+  string,
+  { request: Promise<EBookAdaptations>; until: number }
+>();
 
 export function ebookAdaptations(ebook: EBook): Promise<EBookAdaptations> {
   const cacheKey = `${ebook.anilistId ?? ""}:${ebook.wikidataId ?? ""}:${identityTitleKey(
     ebook.seriesTitle || ebook.title,
   )}`;
   const cached = ebookAdaptationCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached && Date.now() < cached.until) return cached.request;
 
-  const request = (async () => {
+  let complete = true;
+  function unanswered<T>(value: T): () => T {
+    return () => {
+      complete = false;
+      return value;
+    };
+  }
+  const load = async (): Promise<EBookAdaptations> => {
     const result: EBookAdaptations = { manga: [], anime: [], liveAction: [] };
     const add = (
       kind: EBookAdaptationKind,
@@ -2413,7 +2432,7 @@ export function ebookAdaptations(ebook: EBook): Promise<EBookAdaptations> {
       );
       if (!duplicate) result[kind].push(item);
     };
-    const matchedMetadata = await fetchEBookMetadata([ebook]).catch(() => []);
+    const matchedMetadata = await fetchEBookMetadata([ebook]).catch(unanswered([]));
     const adaptationAnilistId =
       ebook.anilistId ?? matchedMetadata.find((metadata) => metadata.anilistId)?.anilistId;
     const adaptationWikidataId =
@@ -2445,7 +2464,7 @@ export function ebookAdaptations(ebook: EBook): Promise<EBookAdaptations> {
                 attributes?: { name?: string; fileName?: string };
               }>;
             }>;
-          }>(url.toString()).catch(() => null);
+          }>(url.toString()).catch(unanswered(null));
         })()
       : Promise.resolve(null);
 
@@ -2480,7 +2499,7 @@ export function ebookAdaptations(ebook: EBook): Promise<EBookAdaptations> {
           { id: adaptationAnilistId },
           undefined,
           true,
-        ).catch(() => null)
+        ).catch(unanswered(null))
       : Promise.resolve(null);
 
     const wikidata = adaptationWikidataId
@@ -2507,7 +2526,7 @@ SELECT DISTINCT ?adaptation ?label ?description ?image WHERE {
                 image?: { value?: string };
               }>;
             };
-          }>(url.toString()).catch(() => null);
+          }>(url.toString()).catch(unanswered(null));
         })()
       : Promise.resolve(null);
 
@@ -2599,7 +2618,7 @@ SELECT DISTINCT ?adaptation ?label ?description ?image WHERE {
     const seasonMetadata = await Promise.all(
       animeEdges.map(async (edge) => {
         const node = edge.node!;
-        const relations = await animeRelations(node.id).catch(() => []);
+        const relations = await animeRelations(node.id).catch(unanswered([]));
         const seasonFormats = new Set(["TV", "TV_SHORT", "ONA"]);
         const seasons = [
           ...(seasonFormats.has(node.format ?? "")
@@ -2681,9 +2700,11 @@ SELECT DISTINCT ?adaptation ?label ?description ?image WHERE {
       else if (/live.action|television|tv series|film|movie/.test(description))
         add("liveAction", adaptation);
     }
+    if (!complete) entry.until = Date.now() + EBOOK_ADAPTATIONS_AGAIN_AFTER_MS;
     return result;
-  })();
+  };
 
-  ebookAdaptationCache.set(cacheKey, request);
-  return request;
+  const entry = { request: load(), until: Number.POSITIVE_INFINITY };
+  ebookAdaptationCache.set(cacheKey, entry);
+  return entry.request;
 }

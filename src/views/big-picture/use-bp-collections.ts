@@ -105,10 +105,20 @@ export type BpCollectionDetail = {
   parts: Meta[];
   years: string | null;
   loading: boolean;
+  failure?: "no-key" | "failed";
 };
 
-function blank(name: string, loading: boolean): BpCollectionDetail {
-  return { name, overview: "", image: null, poster: null, parts: [], years: null, loading };
+function blank(name: string, failure?: BpCollectionDetail["failure"]): BpCollectionDetail {
+  return {
+    name,
+    overview: "",
+    image: null,
+    poster: null,
+    parts: [],
+    years: null,
+    loading: !failure,
+    failure,
+  };
 }
 
 function yearRange(parts: Meta[]): string | null {
@@ -122,22 +132,22 @@ function yearRange(parts: Meta[]): string | null {
   return first === last ? String(first) : `${first} - ${last}`;
 }
 
-export function useBpCollectionDetail(collectionId: number, name: string): BpCollectionDetail {
+export function useBpCollectionDetail(collectionId: number, name: string, revision = 0) {
   const { settings } = useSettings();
-  const [state, setState] = useState<BpCollectionDetail>(() => blank(name, true));
+  const [state, setState] = useState<BpCollectionDetail>(() => blank(name));
 
   useEffect(() => {
     let alive = true;
-    setState(blank(name, true));
+    setState(blank(name));
     if (!settings.tmdbKey) {
-      setState(blank(name, false));
+      setState(blank(name, "no-key"));
       return;
     }
     void resolveBpCollection(settings.tmdbKey, collectionId, name)
       .then((found) => {
         if (!alive) return;
         if (!found) {
-          setState(blank(name, false));
+          setState(blank(name, "failed"));
           return;
         }
         setState({
@@ -151,12 +161,12 @@ export function useBpCollectionDetail(collectionId: number, name: string): BpCol
         });
       })
       .catch(() => {
-        if (alive) setState(blank(name, false));
+        if (alive) setState(blank(name, "failed"));
       });
     return () => {
       alive = false;
     };
-  }, [collectionId, name, settings.tmdbKey]);
+  }, [collectionId, name, settings.tmdbKey, revision]);
 
   return state;
 }

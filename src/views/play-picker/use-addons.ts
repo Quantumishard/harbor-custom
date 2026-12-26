@@ -1,3 +1,4 @@
+import { filterAdultAddons } from "@/lib/addons-store/adult-filter";
 import { useEffect, useState } from "react";
 import { fetchInstalledAddons, fetchManifestAt, filterEnabled } from "@/lib/addon-store";
 import { cachedUserAddons, withDebridKeys, type Addon } from "@/lib/addons";
@@ -84,17 +85,18 @@ export function useAddons(
       const nuvioAddonMode = settings.nuvioAddonMode ?? "separate";
 
       const stremioKey = resolveEffectiveStremioAuthKey(authKey);
-      const stremioAddons =
+      const answer =
         (!isNuvio || nuvioAddonMode === "combined") && stremioKey
-          ? filterEnabled(await cachedUserAddons(stremioKey).catch(() => []))
+          ? await cachedUserAddons(stremioKey).catch(() => null)
           : [];
+      const stremioAddons = filterEnabled(answer ?? []);
       const nuvioAddons =
         (isNuvio || nuvioAddonMode === "combined") && isNuvioSignedIn()
           ? filterEnabled(await fetchNuvioAddons().catch(() => []))
           : [];
       const installed = filterEnabled(await fetchInstalledAddons().catch(() => []));
       if (cancelled) return;
-      if (!isNuvio || nuvioAddonMode === "combined") {
+      if (answer && (!isNuvio || nuvioAddonMode === "combined")) {
         recordStremioAddons(stremioAddons);
       }
       if (nuvioAddons.length > 0) recordNuvioAddons(nuvioAddons);
@@ -120,7 +122,7 @@ export function useAddons(
       const resolved = await resolveManifests(merged);
       if (cancelled) return;
       merged.length = 0;
-      merged.push(...resolved);
+      merged.push(...filterAdultAddons(resolved, settings.hideContent.adult !== false));
       const savedOrder = loadDisplayOrder();
       if (savedOrder.length > 0) {
         const ordered = applyOrderToItems(merged, savedOrder);
@@ -130,6 +132,9 @@ export function useAddons(
       const userStreamCount = merged.filter(declaresStream).length;
       setUserHasStreamAddons(userStreamCount > 0);
       const list = withDebridKeys(merged, debridKeys);
+      console.info(
+        `[picker] authKey=${authKey ? "yes" : "no"} tbKey=${settings.tbKey ? "set" : "EMPTY"} stremioAddons=${stremioAddons.length} installed=${installed.length} merged=${merged.length} userStreamCount=${userStreamCount}`,
+      );
       // The store is read even while the switch keeps the extensions back: an item that names the
       // plugin that listed it is still that plugin's to answer, and answering needs the installed
       // set. Reading it starts no runtime; only querying one does.
@@ -172,6 +177,7 @@ export function useAddons(
     nuvioTick,
     settings.nuvioAddonMode,
     settings.accountProvider,
+    settings.hideContent.adult,
   ]);
 
   return { addons, userHasStreamAddons };

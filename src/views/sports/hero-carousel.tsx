@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { useInViewport, usePageVisible } from "@/lib/visibility";
+import { usePageInSight } from "@/lib/page-in-sight";
+import { useInViewport } from "@/lib/visibility";
 import type { SportsGame } from "@/lib/sports/espn";
 import { HeroSlide } from "./hero-slide";
 import "./hero-carousel.css";
@@ -32,7 +33,7 @@ export function SportsHeroCarousel({
   const rtl = isRtl(lang);
   const rootRef = useRef<HTMLElement>(null);
   const inView = useInViewport(rootRef, true);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const slides = useMemo(() => games.slice(0, MAX_SLIDES), [games]);
@@ -100,7 +101,7 @@ export function SportsHeroCarousel({
   const seq = nav.seq;
   const exiting = nav.from ? (slides.find((g) => g.id === nav.from) ?? null) : null;
   const live = active.state === "in";
-  const clockPaused = !pageVisible || !inView;
+  const clockPaused = !pageInSight || !inView;
   const ticking = !clockPaused;
   const autoAdvance = slides.length > 1 && !reduce;
   const Back = rtl ? ChevronRight : ChevronLeft;

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { WowAddonReviewRequest } from "@/lib/generated/games-requests-ipc";
 
 export type WowManagedAddon = {
   id: number;
@@ -18,9 +19,7 @@ export type WowAddonWorkspace = {
   recoveryPending: boolean;
   canAdopt?: boolean;
 };
-export type WowAddonRequest =
-  | { action: "install" | "remove" | "adopt"; addonId: number }
-  | { action: "restore"; backup: string };
+export type WowAddonRequest = WowAddonReviewRequest;
 export type WowAddonReview = {
   token: string;
   id: string;

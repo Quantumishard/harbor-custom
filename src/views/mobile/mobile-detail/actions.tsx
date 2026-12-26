@@ -5,7 +5,7 @@ import { Play } from "@/components/icons/play-filled";
 import type { Meta } from "@/lib/cinemeta";
 import type { TmdbDetail } from "@/lib/providers/tmdb";
 import type { RemoteLibraryAction, RemoteLibraryItem } from "@/lib/remote/protocol";
-import { resolveTrailerId } from "@/lib/trailer";
+import { resolveTrailerCandidates } from "@/lib/trailer-resolver";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { useMobileRemote } from "../mobile-remote";
@@ -31,21 +31,27 @@ export function DetailActions({
   const { settings } = useSettings();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
-  const [trailer, setTrailer] = useState<string | null>(trailerId);
+  const [trailer, setTrailer] = useState<string | null>(null);
 
   useEffect(() => {
-    setTrailer(trailerId);
-    if (trailerId || !settings.tmdbKey) return;
+    setTrailer(null);
     let alive = true;
-    resolveTrailerId(meta, settings.tmdbKey)
-      .then((id) => {
-        if (alive && id) setTrailer(id);
+    resolveTrailerCandidates(meta, settings.tmdbKey, {
+      candidateIds: [trailerId ?? "", ...(detail?.trailerCandidates ?? [])],
+      excludedIds: (detail?.extraVideos ?? [])
+        .filter((v) => !/^(Trailer|Teaser)$/i.test(v.type))
+        .map((video) => video.ytId),
+      aliases: detail?.originalTitle ? [detail.originalTitle] : [],
+      year: detail?.year,
+    })
+      .then((ids) => {
+        if (alive) setTrailer(ids[0] ?? null);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [trailerId, meta.id, settings.tmdbKey]);
+  }, [trailerId, meta, detail, settings.tmdbKey]);
 
   return (
     <>
@@ -113,7 +119,7 @@ function ActionsSheet({
 }) {
   const t = useT();
   const [reduced] = useState(prefersReducedMotion);
-  const { openOnHost, sendCommand, connected, snapshot } = useMobileRemote();
+  const { openOnHost, sendCommand, connected, snapshot, refused } = useMobileRemote();
   const poster = meta.poster ?? detail?.poster;
   const imdbId = detail?.imdbId;
   const library = snapshot.library;
@@ -133,21 +139,30 @@ function ActionsSheet({
   useEffect(() => setFavOpt(null), [favBase]);
   useEffect(() => setWatchlistOpt(null), [watchlistBase]);
   useEffect(() => setHistoryOpt(null), [historyBase]);
+  useEffect(() => {
+    if (!refused?.library) return;
+    setFavOpt(null);
+    setWatchlistOpt(null);
+    setHistoryOpt(null);
+  }, [refused]);
 
   const isFav = favOpt ?? favBase;
   const inWatchlist = watchlistOpt ?? watchlistBase;
   const isWatched = historyOpt ?? historyBase;
 
-  const send = (op: RemoteLibraryAction) =>
-    sendCommand({
-      action: "libraryAction",
-      metaId: meta.id,
-      metaType: meta.type,
-      name: title || meta.name,
-      poster,
-      imdbId,
-      op,
-    });
+  const send = (op: RemoteLibraryAction, onResult?: (ok: boolean) => void) =>
+    sendCommand(
+      {
+        action: "libraryAction",
+        metaId: meta.id,
+        metaType: meta.type,
+        name: title || meta.name,
+        poster,
+        imdbId,
+        op,
+      },
+      onResult,
+    );
 
   const syncServices = [trackers?.trakt ? "Trakt" : null, trackers?.simkl ? "Simkl" : null].filter(
     (name): name is string => name !== null,
@@ -259,10 +274,12 @@ function ActionsSheet({
 
         {online && trackers && (
           <TrackGroup
+            title={title || meta.name}
             trackers={trackers}
             isAnime={isAnime}
             isSeriesLike={isSeriesLike}
             reduced={reduced}
+            refused={refused}
             send={send}
           />
         )}

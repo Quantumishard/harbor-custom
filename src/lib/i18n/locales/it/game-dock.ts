@@ -68,7 +68,7 @@ export default {
   "games.dock.empty": "I tuoi giochi a portata di mano",
   "games.dock.emptyNote": "Qui trovi i giochi installati, locali e salvati.",
   "games.dock.tryFilters": "Prova un’altra ricerca o reimposta i filtri.",
-  "games.badge.shown": "Mostra nell'elenco",
+  "games.badge.shown": "Etichette di stato",
   "games.badge.downloading": "Download in corso",
   "games.badge.paused": "Aggiornamento in pausa",
   "games.badge.validating": "Verifica dei file",

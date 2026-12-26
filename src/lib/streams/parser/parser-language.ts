@@ -1,4 +1,4 @@
-const LANG_TOKENS: Record<string, string> = {
+export const LANG_TOKENS: Record<string, string> = {
   ENG: "English",
   ENGLISH: "English",
   ITA: "Italian",
@@ -81,7 +81,7 @@ const LANG_TOKENS: Record<string, string> = {
 const LANG_RX =
   /\b(ENG(?:LISH)?|ITA(?:LIAN)?|RUS(?:SIAN)?|HIN(?:DI)?|ESP|SPA(?:NISH)?|LAT(?:INO|AM)?|CASTELLANO|KOR(?:EAN)?|JPN|JAPANESE|JAP|CHN|CHI(?:NESE)?|ZHO|MAN(?:DARIN)?|CANTONESE|POR(?:TUGUESE)?|PTBR|DUBLADO|GER(?:MAN)?|DEU|FRA|FRENCH|FRE|VFF|VFQ|VOSTFR|TUR(?:KISH)?|ARA(?:BIC)?|TAM(?:IL)?|TEL(?:UGU)?|CES|CZECH|CZE|DAN(?:ISH)?|FIN(?:NISH)?|HEB(?:REW)?|HUN(?:GARIAN)?|NLD|DUTCH|DUT|NOR(?:WEGIAN)?|POL(?:ISH)?|RON|ROM|ROMANIAN|SWE(?:DISH)?|THA|THAI|UKR(?:AINIAN)?|VIE(?:TNAMESE)?|MULTI|DUAL)\b/gi;
 
-const FLAG_TO_LANGUAGE: Record<string, string> = {
+export const FLAG_TO_LANGUAGE: Record<string, string> = {
   US: "English",
   GB: "English",
   CA: "English",
@@ -147,7 +147,7 @@ const FLAG_TO_LANGUAGE: Record<string, string> = {
   IR: "Persian",
 };
 
-const FLAG_RX = /[\u{1F1E6}-\u{1F1FF}][\u{1F1E6}-\u{1F1FF}]/gu;
+export const FLAG_RX = /[\u{1F1E6}-\u{1F1FF}][\u{1F1E6}-\u{1F1FF}]/gu;
 const ISO_PAIR_RX =
   /(?:^|[\.\-_\s\[(])(EN|FR|ES|IT|DE|PT|RU|JA|JP|KO|KR|ZH|CN|HI|AR|TR|NL|PL|RO|SV|SE|DA|FI|CS|CZ|HU|TH|UK|UA|VI|GB|US|MX|BR|CA|AU|NZ|TW|HK|IL|HE|SA|AE|EG|GR|ID|MY|PH|IR|FA)(?:[\.\-_\s\])]|$)/g;
 const ISO_PAIR_TO_LANGUAGE: Record<string, string> = {

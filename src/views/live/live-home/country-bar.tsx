@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Globe } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import { flagUrl, type Country } from "@/lib/iptv/country-detect";
 
@@ -64,6 +65,7 @@ function Chip({
           ? "border-transparent bg-ink text-canvas"
           : "border-edge-soft/60 bg-elevated text-ink-muted hover:border-edge hover:text-ink"
       }`}
+      {...chosen(active)}
     >
       {code ? (
         <FlagMark code={code} short={short ?? code} active={active} />

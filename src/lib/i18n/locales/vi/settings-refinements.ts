@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "Xem trên Harbor",
+  "View Episode on Harbor": "Xem tập trên Harbor",
+  "Answer three questions to turn off the adult content filter.":
+    "Trả lời ba câu hỏi để tắt bộ lọc nội dung người lớn.",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "Ẩn nội dung người lớn và ngăn các tiện ích bổ sung cũng như plugin dành cho người lớn hoạt động. Mặc định bật.",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "Để cài đặt tiện ích bổ sung này, hãy tắt “Ẩn nội dung người lớn” trong phần Cài đặt.",
+  "Lock controls": "Khóa điều khiển",
+  "Change these in Settings.": "Bạn có thể thay đổi điều này trong Cài đặt.",
+  "Hide shortcut in tooltip": "Ẩn phím tắt trong chú giải",
+  "Show shortcut in tooltip": "Hiện phím tắt trong chú giải",
+  "Show player shortcuts in tooltips": "Hiện phím tắt của trình phát trong chú giải",
+  "Display player shortcuts in tooltips throughout the player.":
+    "Hiện phím tắt trong các chú giải trên toàn bộ trình phát.",
   "Prefer IMDb IDs for anime": "Ưu tiên ID IMDb cho anime",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "Sử dụng ID IMDb để tìm luồng anime khi có ánh xạ đã xác minh. Nếu không, sử dụng ID anime thông thường.",
@@ -86,7 +101,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "Duyệt các trang",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "Duyệt danh sách anime trong Harbor và cập nhật tiến độ tập khi xem. Đăng nhập AniList để kết nối.",
-  "Browser details": "Thông tin trình duyệt",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "Tạo bộ lọc có tên một lần, rồi áp dụng trong bộ chọn nguồn để thu gọn danh sách luồng dài về đúng những gì bạn muốn.",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -437,8 +451,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "Phát trailer ở khu vực nổi bật sau một khoảng dừng ngắn.",
   "Play preview": "Phát bản xem trước",
-  "Playback and navigation preferences stay as they are.":
-    "Tùy chọn phát và điều hướng được giữ nguyên.",
+  "settings.hotkeys.resetEffects":
+    "Các phím tắt sẽ trở về mặc định. Phím tắt đã ẩn sẽ hiển thị lại trong chú giải công cụ nếu tính năng này đang bật.",
   "Playback buffering": "Bộ đệm phát",
   "Playback controls": "Nút điều khiển phát",
   "Please check the details you entered and try again.":
@@ -504,6 +518,10 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "Đang lưu {name}…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "Tìm phụ đề nhiều ngôn ngữ trên SUBDL. Cần khóa API.",
+  "Wyzie API key": "Khóa API Wyzie",
+  "Paste your Wyzie API key": "Dán khóa API Wyzie của bạn",
+  "Wyzie returns nothing until a key is saved here.":
+    "Wyzie sẽ không trả kết quả cho đến khi bạn lưu khóa tại đây.",
   "Search the Subsource community database. Requires an API key.":
     "Tìm trong cơ sở dữ liệu cộng đồng Subsource. Cần khóa API.",
   "Secondary copy sits here": "Nội dung phụ hiển thị ở đây",
@@ -688,6 +706,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "Dung lượng không rõ vẫn được chấp nhận. Để trống hoặc nhập 0 để chấp nhận mọi dung lượng.",
   "Unrecognized file.": "Không nhận dạng được tệp.",
+  "Translate missing text": "Dịch văn bản còn thiếu",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "Khi TMDB không có bản dịch, tiêu đề và mô tả sẽ được dịch máy sang ngôn ngữ ở trên. Harbor gửi văn bản đó đến nhà cung cấp Tìm kiếm AI của bạn, hoặc đến Google Dịch nếu không có khóa.",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "Nội dung chưa dịch vẫn hiển thị bằng tiếng Anh. Chọn ngôn ngữ, rồi chọn Áp dụng và tải lại.",
   "Unwatched episodes": "Tập chưa xem",
@@ -749,8 +770,8 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "Phiên của bạn đã hết hạn. Hãy đăng nhập lại.",
   "Your sign-in, the services that track what you watch, and your relay.":
     "Đăng nhập, các dịch vụ theo dõi nội dung bạn xem và chuyển tiếp của bạn.",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "{n} phím tắt tùy chỉnh sẽ trở về mặc định.",
+  "settings.hotkeys.resetCounts":
+    "Phím tắt tùy chỉnh ({bindings}) · Gợi ý phím tắt đã ẩn ({hints})",
   code: "mã",
   "each poster": "từng áp phích",
   "on hover": "khi di chuột lên",
@@ -789,6 +810,185 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  "Previous season": "Mùa trước",
+  "Next season": "Mùa sau",
+  "Jump to the next unwatched episode": "Nhảy tới tập chưa xem tiếp theo",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Cuộn danh sách tập tới tập đầu tiên bạn chưa xem khi mở một chương trình hoặc đổi mùa.",
+  "Loading releases…": "Đang tải lịch phát hành…",
+  "Checking {done} of {total} titles": "Đang kiểm tra {done}/{total} tựa",
+  "Undo skip": "Hoàn tác bỏ qua",
+  "Hide Undo skip": "Ẩn Hoàn tác bỏ qua",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Quay lại vị trí trước lần bỏ qua gần nhất, khi nút Hoàn tác bỏ qua còn hiển thị.",
+  "Skip intro / credits": "Bỏ qua phần mở đầu / phần kết",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Bỏ qua phần mở đầu, phần tóm tắt, phần kết hoặc quảng cáo đang phát.",
+  "Auto-skip": "Tự động bỏ qua",
+  Recaps: "Phần tóm tắt",
+  Credits: "Phần kết",
+  "Injected ads": "Quảng cáo chèn vào",
+  "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
+  Resumed: "Đã tiếp tục",
+  "Speed pop-up": "Bảng tốc độ",
+  "Speed pop-up while watching": "Hiện tốc độ khi xem",
+  "Speed pop-up position": "Vị trí bảng tốc độ",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Tải lại trang điều khiển từ xa của Harbor để cập nhật các nút điều khiển trình đọc.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
+  "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Nhập mã này trên máy tính đó. Chỉ ghép nối các máy tính bạn tin tưởng.",
+  "Another computer": "Máy tính khác",
+  "Paired computers": "Máy tính đã ghép nối",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Các máy tính này đã ghép nối với Harbor này và có thể gửi nội dung đến nó bằng Play on.",
+  "No computer has paired with this Harbor yet.": "Chưa có máy tính nào ghép nối với Harbor này.",
+  "Review theme script": "Xem lại tập lệnh của giao diện",
+  "{name} includes JavaScript.": "{name} có chứa JavaScript.",
+  "Import with script off": "Nhập và tắt tập lệnh",
+  "Import and run script": "Nhập và chạy tập lệnh",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "Harbor đã chặn tập lệnh này vì giao diện chứa mã không an toàn.",
+  "This theme's script is turned off": "Tập lệnh của chủ đề này đang tắt",
+  "This theme's script is running": "Tập lệnh của chủ đề này đang chạy",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tập lệnh chủ đề có toàn quyền truy cập Harbor và tệp của bạn. Chỉ chạy tập lệnh từ chủ đề bạn tin tưởng.",
+  "Run this theme's script": "Chạy tập lệnh của chủ đề này",
+  "Turn off script": "Tắt tập lệnh",
+  "Previous channel (Live TV)": "Kênh trước (TV trực tiếp)",
+  "Stop GIF recording": "Dừng quay GIF",
+  "Save the last {n} seconds": "Lưu {n} giây gần nhất",
+  "Clip length": "Độ dài clip",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Số giây mà Lưu clip video giữ lại, tính ngược từ vị trí hiện tại.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Lưu những giây cuối của video, theo Độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào Pictures/Harbor.",
+  "Cycle subtitles backward": "Chuyển phụ đề ngược lại",
+  "Cycle through subtitle tracks in reverse order.": "Chuyển qua các phụ đề theo thứ tự ngược.",
+  "Set loop start (A)": "Đặt điểm bắt đầu lặp (A)",
+  "Mark where the A-B loop starts.": "Đánh dấu nơi vòng lặp A-B bắt đầu.",
+  "Set loop end (B)": "Đặt điểm kết thúc lặp (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Đánh dấu nơi vòng lặp A-B kết thúc; sau đó phát lặp giữa hai điểm.",
+  "Clear the A-B loop and play on normally.": "Xóa vòng lặp A-B và phát tiếp bình thường.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Nhấp vào phím tắt bất kỳ để đổi. Nhấn Esc trong khi ghi để hủy. Shift được tính, nên K và Shift+K có thể làm việc khác nhau.",
+  "A-B loop": "Lặp A-B",
+  "Looping {a} – {b}": "Đang lặp {a} – {b}",
+  "Start set at {a}": "Điểm đầu {a}",
+  "Show stats": "Hiện thống kê",
+  "Hide stats": "Ẩn thống kê",
+  "Open search": "Mở tìm kiếm",
+  "Open or close the search overlay.": "Mở hoặc đóng ô tìm kiếm.",
+  "Next room": "Mục tiếp theo",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Chuyển sang mục tiếp theo trên thanh bên. Tắt khi trình phát đang mở.",
+  "Previous room": "Mục trước",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Chuyển sang mục trước trên thanh bên. Tắt khi trình phát đang mở.",
+  "Go to room 1-9": "Đến mục 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Giữ phím bổ trợ này và nhấn 1-9 để mở mục đó trên thanh bên. Để thay đổi, nhấn một chữ số bất kỳ cùng phím bổ trợ bạn muốn, hoặc Delete để tắt. Tắt khi trình phát đang mở.",
+  "Toggle window fullscreen": "Bật/tắt toàn màn hình cửa sổ",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Cho cửa sổ Harbor phủ kín màn hình hoặc khôi phục lại.",
+  "Toggle memory monitor": "Bật/tắt theo dõi bộ nhớ",
+  "Show or hide the memory and cache monitor.": "Hiện hoặc ẩn bảng theo dõi bộ nhớ và bộ nhớ đệm.",
+  "Show test error page": "Hiện trang lỗi thử nghiệm",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Mở trang lỗi của Harbor với một lỗi mẫu để kiểm tra giao diện.",
+  "Jump through video 0-9": "Nhảy trong video 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "Nhấn 0-9 để nhảy đến phần mười đó của video (0 là đầu, 5 là giữa). Để thay đổi, nhấn một chữ số bất kỳ cùng phím bổ trợ bạn muốn.",
+  "Write a chat message": "Viết tin nhắn trò chuyện",
+  "Open the watch-party chat box (in a Together room).":
+    "Mở ô trò chuyện của buổi xem chung (trong phòng Together).",
+  "Enter or exit fullscreen while reading.": "Bật hoặc tắt toàn màn hình khi đọc.",
+  "Press {key}": "Nhấn {key}",
+  "Press a modifier + digit…": "Nhấn phím bổ trợ + chữ số…",
+  Developer: "Nhà phát triển",
+  "Jump to {time}": "Chuyển đến {time}",
+  "Start set": "Đã đặt điểm đầu",
+  "End set": "Đã đặt điểm cuối",
+  "Checking GitHub for a newer build.": "Đang kiểm tra bản dựng mới hơn trên GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor kiểm tra phiên bản mới trên GitHub và cài đặt trực tiếp. Không có gì được cài đặt cho đến khi bạn chọn, và bản cập nhật đã bỏ qua sẽ không nhắc lại.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor sẽ đề xuất lại bản dựng mới nhất ở lần kiểm tra tiếp theo. Hãy bỏ qua bản cập nhật đó để giữ phiên bản trước.",
+  "Disk cache": "Bộ nhớ đệm trên đĩa",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Đệm luồng vào một thư mục trên đĩa thay vì bộ nhớ. Hữu ích cho máy ít bộ nhớ hoặc bản remux lớn. Khi tắt, việc đệm vẫn ở trong bộ nhớ.",
+  "Cache streams on disk": "Lưu đệm luồng trên đĩa",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv ghi video đã đệm vào thư mục bộ nhớ đệm, tối đa đến giới hạn dung lượng. Thư mục được dọn trống khi đóng Harbor và bị xóa khi bạn tắt tùy chọn này. Áp dụng từ lần phát tiếp theo.",
+  "Cache size limit": "Giới hạn dung lượng bộ nhớ đệm",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Dung lượng đĩa tối đa cho bộ nhớ đệm của một video, phía trước và phía sau.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Chọn ổ đĩa còn nhiều chỗ trống. Harbor chỉ ghi vào thư mục con của riêng nó.",
+  "Disk cache folder": "Thư mục bộ nhớ đệm trên đĩa",
+  "Local subtitles": "Phụ đề cục bộ",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Chọn một thư mục để tự động tải phụ đề phù hợp cho phim và tập phim.",
+  "Subtitle folder": "Thư mục phụ đề",
+  "No folder selected": "Chưa chọn thư mục",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor không thể đọc thư mục này nên sẽ không tải phụ đề nào từ đó. Hãy chọn lại hoặc chọn thư mục khác.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Dịch vụ debrid của bạn không thể cung cấp tệp đã chọn từ nguồn này. Hãy chọn nguồn khác.",
+  "Send anyway": "Vẫn gửi",
+  "Discard message": "Bỏ tin nhắn",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Tin nhắn này có thể đã được gửi đến. Gửi lại có thể khiến nó bị đăng hai lần.",
+  "Save the last": "Lưu đoạn cuối",
+  Shorter: "Ngắn hơn",
+  Longer: "Dài hơn",
+  "Right-click or hold for more options": "Nhấp chuột phải hoặc giữ để xem thêm tùy chọn",
+  "Short seek": "Tua ngắn",
+  "Change seek steps": "Đổi bước tua",
+  Started: "Đã bắt đầu",
+  Screenshots: "Ảnh chụp màn hình",
+  GIFs: "GIF",
+  "Video clips": "Clip video",
+  "Player captures": "Ảnh và clip từ trình phát",
+  "Pictures/Harbor": "Ảnh/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Lưu khung hình hiện tại (chỉ video, không phụ đề) thành PNG vào thư mục ảnh chụp màn hình.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Bắt đầu hoặc dừng ghi GIF từ video (không phụ đề). Lưu vào thư mục GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Lưu những giây cuối của video, theo độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào thư mục clip video.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Bắt đầu tải video bạn đang xem, hoặc hủy lượt tải đang chạy.",
+  "Open the list of devices to cast to.": "Mở danh sách thiết bị để truyền.",
+  "Cycle audio tracks backward": "Chuyển rãnh âm thanh lùi",
+  "Switch to the previous audio track.": "Chuyển sang rãnh âm thanh trước.",
+  "Drop here": "Thả vào đây",
+  "Drop here to hide": "Thả vào đây để ẩn",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Nhấp vào một nút điều khiển để chỉnh sửa, hoặc kéo nó sang chỗ mới.",
+  "Show {label}, or drag it onto the player": "Hiện {label}, hoặc kéo nó lên trình phát",
+  "Open the layout editor over the video, without leaving playback.":
+    "Mở trình chỉnh sửa bố cục ngay trên video mà không rời khỏi phát lại.",
+  Example: "Ví dụ",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "Đăng nhập vào tài khoản Harbor để liên kết Discord một lần cho mọi thiết bị.",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "Cho phép Harbor trên trang Discord vừa mở. Nếu được hỏi mã, hãy nhập mã này:",
+  "Discord didn't link. Try again.": "Chưa liên kết được Discord. Hãy thử lại.",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "Liên kết Discord một lần là dùng được trên mọi thiết bị đã đăng nhập tài khoản Harbor của bạn. Máy chủ Harbor giữ quyền này ở dạng mã hóa cho đến khi bạn hủy liên kết.",
+  "Open Discord": "Mở Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "Quét mã này bằng điện thoại, hoặc mở địa chỉ và nhập mã.",
 };
 
 export default settingsRefinements;

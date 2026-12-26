@@ -9,8 +9,9 @@ export function useXtreamEpgFallback(
   source: IptvPlaylistSource | null,
   channels: IptvChannel[],
   base: EpgIndex | null,
+  scope: string,
 ): EpgIndex | null {
-  const [augmented, setAugmented] = useState<EpgIndex | null>(null);
+  const [augmented, setAugmented] = useState<{ scope: string; index: EpgIndex } | null>(null);
 
   const creds = useMemo(() => {
     if (source?.kind !== "xtream" || !source.xtream) return null;
@@ -28,13 +29,13 @@ export function useXtreamEpgFallback(
     let cancelled = false;
     hydrateShortEpg(creds, subset, base)
       .then((idx) => {
-        if (!cancelled && idx && idx !== base) setAugmented(idx);
+        if (!cancelled && idx && idx !== base) setAugmented({ scope, index: idx });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [creds, baseEmpty, subset, base]);
+  }, [creds, baseEmpty, subset, base, scope]);
 
-  return augmented && baseEmpty ? augmented : base;
+  return creds && augmented?.scope === scope && baseEmpty ? augmented.index : base;
 }

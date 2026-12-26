@@ -158,7 +158,6 @@ const catalog09: Record<string, string> = {
   "Open library": "Otwórz bibliotekę",
   "Open manga details": "Otwórz szczegóły mangi",
   "Open on IMDb": "Otwórz w IMDb",
-  "Open on Letterboxd": "Otwórz w Letterboxd",
   "Open on computer": "Otwórz na komputerze",
   "Open or close the episode panel.": "Otwórz lub zamknij panel odcinków.",
   "Open or close the in-player stream switcher.":
@@ -664,7 +663,6 @@ const catalog09: Record<string, string> = {
   "Playback speed {label}": "Prędkość odtwarzania {label}",
   "Playback stats · press I to hide": "Statystyki odtwarzania · naciśnij I, aby ukryć",
   "Played last": "Ostatnio odtwarzane",
-  Player: "Odtwarzacz",
   "Player & quality": "Odtwarzacz i jakość",
   "Player audio": "Dźwięk odtwarzacza",
   "Player chrome": "Elementy interfejsu odtwarzacza",
@@ -733,7 +731,6 @@ const catalog09: Record<string, string> = {
   "Popular Manga": "Popularne mangi",
   "Popular Movies": "Popularne filmy",
   "Popular Series": "Popularne seriale",
-  "Popular This Week": "Popularne w tym tygodniu",
   "Popular community addons ranked by the public directory's stars. Install anything else by URL on the Browse tab.":
     "Popularne dodatki społeczności uporządkowane według liczby gwiazdek w publicznym katalogu. Inne dodatki możesz zainstalować przez adres URL na karcie Przeglądaj.",
   "Popular eBooks": "Popularne e-booki",
@@ -744,7 +741,6 @@ const catalog09: Record<string, string> = {
   Popularity: "Popularność",
   Port: "Port",
   "Portuguese (Brazil)": "Portugalski (Brazylia)",
-  Position: "Położenie",
   "Position and size only": "Tylko położenie i rozmiar",
   "Position {position}": "Pozycja {position}",
   Possession: "Posiadanie piłki",

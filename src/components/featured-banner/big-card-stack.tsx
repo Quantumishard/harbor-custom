@@ -1,7 +1,8 @@
+import { TitleLogo } from "@/components/title-logo";
 import { NavArrow } from "@/components/nav-arrow";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
-import { useT } from "@/lib/i18n";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 import { peekCachedLogo, resolveLogo } from "@/lib/logo";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -37,6 +38,7 @@ export function BigCardStack({
   const { settings } = useSettings();
   const { openMeta } = useView();
   const t = useT();
+  const rtl = isRtl(useUiLanguage());
   const current = items[active] ?? items[0];
   const onContextMenu = useTitleContext(current, upsizeTmdb(current.background ?? current.poster));
   const resolvedImdb = useTmdbImdbId(current.id);
@@ -99,7 +101,7 @@ export function BigCardStack({
     (e: React.PointerEvent<HTMLDivElement>) => {
       const d = dragRef.current;
       if (!d || d.pointerId !== e.pointerId) return;
-      const dx = e.clientX - d.x;
+      const dx = (e.clientX - d.x) * (rtl ? -1 : 1);
       const moved = d.moved;
       dragRef.current = null;
       setDragging(false);
@@ -110,7 +112,7 @@ export function BigCardStack({
         openMeta({ ...current, logo: logos[current.id] ?? current.logo });
       }
     },
-    [current, onNext, onPrev, openMeta, logos],
+    [current, onNext, onPrev, openMeta, logos, rtl],
   );
 
   const handlePointerCancel = useCallback(() => {
@@ -131,10 +133,10 @@ export function BigCardStack({
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           openMeta({ ...current, logo: logos[current.id] ?? current.logo });
-        } else if (e.key === "ArrowLeft") {
+        } else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
           e.preventDefault();
           onPrev?.();
-        } else if (e.key === "ArrowRight") {
+        } else if (e.key === (rtl ? "ArrowLeft" : "ArrowRight")) {
           e.preventDefault();
           onNext?.();
         }
@@ -275,27 +277,21 @@ export function BigCardStack({
 }
 
 function TitlePlate({ title, logo }: { title: string; logo?: string }) {
-  const [logoLoaded, setLogoLoaded] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => {
-    setLogoLoaded(false);
     setLogoFailed(false);
   }, [logo]);
   const showLogo = !!logo && !logoFailed;
   return (
     <div className="relative flex min-h-[64px] flex-col justify-end">
       {showLogo ? (
-        <img
+        <TitleLogo
           src={logo}
           alt={title}
           decoding="async"
-          onLoad={() => setLogoLoaded(true)}
           onError={() => setLogoFailed(true)}
           className="max-h-[88px] w-auto max-w-[58%] object-contain object-left rtl:object-right drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
-          style={{
-            opacity: logoLoaded ? 1 : 0,
-            transition: "opacity 420ms cubic-bezier(0.32, 0.72, 0.24, 1)",
-          }}
+          fade="420ms cubic-bezier(0.32, 0.72, 0.24, 1)"
         />
       ) : (
         <h3 className="font-display text-[42px] font-medium leading-[1.0] tracking-tight text-ink drop-shadow-[0_2px_22px_rgba(0,0,0,0.6)]">

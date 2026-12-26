@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { playsInHarbor } from "@/lib/player/docked-navigation";
 import { useTogether, type ChatMessage } from "@/lib/together/provider";
 import { useView } from "@/lib/view";
 
@@ -7,7 +8,7 @@ const MAX_TOASTS = 3;
 
 export function TogetherChatToast() {
   const { chat, modalOpen, clientId, snapshot } = useTogether();
-  const { player } = useView();
+  const isCovered = playsInHarbor(useView().player);
   const seenAtRef = useRef<number>(Date.now());
   const [toasts, setToasts] = useState<ChatMessage[]>([]);
 
@@ -16,20 +17,20 @@ export function TogetherChatToast() {
     const latest = chat[chat.length - 1];
     if (latest.at <= seenAtRef.current) return;
     seenAtRef.current = latest.at;
-    if (modalOpen || player) return;
+    if (modalOpen || isCovered) return;
     if (latest.from === clientId) return;
     setToasts((cur) => [...cur, latest].slice(-MAX_TOASTS));
-  }, [chat, modalOpen, clientId, player]);
+  }, [chat, modalOpen, clientId, isCovered]);
 
   useEffect(() => {
-    if (modalOpen || player) setToasts([]);
-  }, [modalOpen, player]);
+    if (modalOpen || isCovered) setToasts([]);
+  }, [modalOpen, isCovered]);
 
   const expire = useCallback((id: string) => {
     setToasts((cur) => cur.filter((m) => `${m.from}-${m.at}` !== id));
   }, []);
 
-  if (player) return null;
+  if (isCovered) return null;
   if (snapshot.state !== "joined") return null;
   if (toasts.length === 0) return null;
 

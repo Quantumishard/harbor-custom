@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { List, Star, type LucideIcon } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useMangaFavorites } from "@/lib/manga-favorites";
+import { useMangaProgressList } from "@/lib/manga-progress";
 import { mangaLists } from "@/lib/manga-lists";
 import type { MangaSummary } from "@/lib/manga/types";
 import { MyListsTab } from "../library/my-lists-tab";
@@ -9,6 +10,7 @@ import { VirtualGrid } from "@/components/virtual-grid";
 import { useMangaContext } from "@/lib/use-manga-context";
 import { observeWithin } from "@/lib/visibility";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
+import { useView } from "@/lib/view";
 import { useOpenTitle } from "./use-open-title";
 
 type LibrarySection = "favorites" | "lists";
@@ -80,6 +82,7 @@ function FavCell({
 
 export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLElement | null> }) {
   const t = useT();
+  const { topKind } = useView();
   const { open, missing } = useOpenTitle();
   const openRef = useRef(open);
   openRef.current = open;
@@ -89,6 +92,7 @@ export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLEle
     [],
   );
   const { items } = useMangaFavorites();
+  const completed = useMangaProgressList().filter((item) => item.titleStatus === "completed");
   const favs = useMemo(
     (): MangaSummary[] => [...items.values()].sort((a, b) => b.addedAt - a.addedAt),
     [items],
@@ -195,11 +199,31 @@ export function MangaLibrary({ scrollRef }: { scrollRef: React.RefObject<HTMLEle
           )}
         </section>
 
+        {completed.length > 0 && (
+          <section id="manga-completed" className="flex flex-col gap-4">
+            <h2 className="text-[22px] font-medium tracking-tight text-ink">
+              {t("Completed manga")}
+            </h2>
+            <VirtualGrid
+              items={completed}
+              scrollRef={scrollRef}
+              minColumnWidth={150}
+              gapX={16}
+              gapY={28}
+              estimateRowHeight={270}
+              getKey={(m) => m.id}
+              renderItem={(m) => (
+                <FavCell m={m} onOpen={openRailTitle} missing={missing.has(m.id)} />
+              )}
+            />
+          </section>
+        )}
         <section id="manga-lists" className="flex flex-col gap-4 -mx-4 px-4 pb-4 -mb-4">
           <h2 className="text-[22px] font-medium tracking-tight text-ink">{t("Lists")}</h2>
           <MyListsTab
             store={mangaLists}
             showSearch={false}
+            active={topKind === "manga"}
             emptyCopy={{
               title: t("Create your first manga list"),
               body: t("Group the manga you love. Reading now, backlog, all-time favorites."),

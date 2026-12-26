@@ -112,7 +112,6 @@ const esportsArena: Record<string, string> = {
   "Recorded team match": "기록된 팀 경기",
   "Reported roster": "보고된 로스터",
   Results: "결과",
-  Retry: "다시 시도",
   "Runes collected": "획득한 룬",
   "Sample matches": "표본 경기 수",
   "Scores and schedules: Riot Games · OpenDota · Bo3.gg":
@@ -143,7 +142,6 @@ const esportsArena: Record<string, string> = {
   "Tracked account history": "집계된 계정 이력",
   "Tracked account match": "집계된 계정 경기",
   "Try another team, tournament or date.": "다른 팀, 대회 또는 날짜를 선택해 보세요.",
-  Upcoming: "예정",
   Updated: "업데이트됨",
   "View player history": "선수 이력 보기",
   W: "승",

@@ -1,3 +1,4 @@
+import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -13,6 +14,7 @@ function load(path, mocks) {
   const module = { exports: {} };
   new Function("require", "module", "exports", outputText)(
     (name) => {
+      if (name === "@/lib/addons-store/adult-filter") return adultFilter;
       assert.ok(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`);
       return mocks[name];
     },
@@ -60,6 +62,7 @@ test("manga detail recommendations use the title source and retain routed result
     },
   };
   const { searchMangaForTitleSource } = load("src/lib/manga/api.ts", {
+    "./portable-title": { isPortableMangaId: () => false },
     "@/lib/storage-recovery": {},
     "./sources": {
       ensureMangaSources: async () => {},
@@ -72,6 +75,7 @@ test("manga detail recommendations use the title source and retain routed result
       routeById: (id) => (id === "opened::book" ? { provider: titleSource, orig: "book" } : null),
     },
     "./sources/suwayomi/source-events": {},
+    "./sources/suwayomi/source-order": { suwayomiSourceOrderRevision: () => 0 },
     "./library-events": {},
     "./lang-filter": {},
     "./model": {},
@@ -118,7 +122,8 @@ test("manga browse loading does not run behind details or another page", async (
     settings: { mangaEnabled: true },
     isBrowse: false,
     topKind: "manga",
-    setFeatured: () => {},
+    sourceId: "first",
+    setFeed: () => {},
     popularManga: async () => {
       requests++;
       return [];
@@ -134,6 +139,28 @@ test("manga browse loading does not run behind details or another page", async (
   effectFor("src/views/manga.tsx", "popularManga(0)", { ...globals, isBrowse: true })();
   await Promise.resolve();
   assert.equal(requests, 1);
+});
+
+test("the manga hero and shelf receive the full page only from the current source", async () => {
+  const updates = [];
+  const items = Array.from({ length: 15 }, (_, i) => ({ id: String(i) }));
+  const load = (sourceId) =>
+    effectFor("src/views/manga.tsx", "popularManga(0)", {
+      settings: { mangaEnabled: true },
+      isBrowse: true,
+      topKind: "manga",
+      sourceId,
+      setFeed: (update) => updates.push(update(updates.at(-1))),
+      popularManga: async () => items,
+    })();
+  const cancel = load("first");
+  cancel();
+  load("second");
+  await Promise.resolve();
+  assert.deepEqual(updates, [{ sourceId: "second", items }]);
+  load("second");
+  await Promise.resolve();
+  assert.equal(updates[1], updates[0]);
 });
 
 test("ebook catalog subscriptions only run while browsing and invalidate late results on exit", () => {
@@ -154,6 +181,8 @@ test("ebook catalog subscriptions only run while browsing and invalidate late re
     subscribeEBookSources: subscribe,
     subscribeEBookExtensions: subscribe,
     sourceSeq: { current: 1 },
+    searchSeq: { current: 1 },
+    searchController: { current: null },
     searchTimer: { current: undefined },
     window: { clearTimeout() {} },
   };
@@ -168,6 +197,7 @@ test("ebook catalog subscriptions only run while browsing and invalidate late re
   assert.equal(subscriptions, 2);
   cleanup();
   assert.equal(globals.sourceSeq.current, 2);
+  assert.equal(globals.searchSeq.current, 2);
   assert.equal(unsubscribed, 2);
 });
 
@@ -190,7 +220,7 @@ test("background ebook searches keep a separate worker from user-selected source
     loadEBookExtensions: async () => {},
     installedEBookPlugins: () => [{ id: "one", name: "One", enabled: true }],
   };
-  mocks["./sources"] = { listEBookSources: () => [] };
+  mocks["./sources"] = { listEBookSources: () => [], subscribeEBookSources: () => () => {} };
   mocks["./api"] = { dedupeEBooks: (items) => items, mergeEBookMetadata: (items) => items };
   mocks["@/lib/manga/plugins/worker-host"] = {
     PluginWorker: class {
@@ -205,6 +235,9 @@ test("background ebook searches keep a separate worker from user-selected source
       }
     },
   };
+  // Exercise the actual cache and deadline helpers; this test only isolates the plugin transport.
+  mocks["./search-performance"] = load("src/lib/ebook/search-performance.ts", {});
+  mocks["./local-details"] = { applyLocalEBookDetails: (item) => item };
   const api = load(path, mocks);
   await api.searchSourceEBookCatalog("Title", "all", { background: true });
   await api.searchSourceEBookCatalog("Title", "plugin:one");

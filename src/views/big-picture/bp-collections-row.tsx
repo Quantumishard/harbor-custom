@@ -1,3 +1,4 @@
+import { isTvBuild } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { BpCollectionCard, BpCollectionCardSkeleton } from "./bp-collection-card";
 import { useBpT } from "./bp-i18n";
@@ -21,7 +22,9 @@ export function BpCollectionsRow({
 }) {
   const t = useBpT();
   const { settings } = useSettings();
-  const { entries, settled, rowRef } = useBpCuratedRow(limit);
+  // The native webOS viewport clips the observer's 400px margin. Start
+  // resolving the collection art as soon as the rail prepares this row.
+  const { entries, settled, rowRef } = useBpCuratedRow(limit, isTvBuild());
   if (!settings.tmdbKey) return null;
   if (settled && entries.length === 0) return null;
 
@@ -59,6 +62,7 @@ export function BpCollectionsRow({
                   })
                 : undefined
             }
+            eager={isTvBuild() && i < 8}
             autofocus={autofocusFirst && i === 0}
             width={CELL_WIDTH}
           />

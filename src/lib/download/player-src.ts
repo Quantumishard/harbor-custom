@@ -20,7 +20,7 @@ export function downloadPlayerSrc(
     subtitle: item.subtitle ?? undefined,
     notWebReady: true,
     isAnime: opts?.isAnime,
-    streamRef: { resolvedFilename: filename },
+    streamRef: { resolvedFilename: filename, filenameBuilt: true },
   };
 }
 

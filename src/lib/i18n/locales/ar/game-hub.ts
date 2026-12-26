@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "ملفات المشروع",
-  "games.hub.videoUnavailable": "تعذّر تحميل فيديوهات اللعب.",
-  "games.hub.noVideos": "لا توجد فيديوهات لهذه التعديلات حتى الآن.",
   "games.media.exploreNote": "أفلام ومسلسلات من عوالم الألعاب التي تلعبها.",
   "games.hub.search": "ابحث عن تعديلات ROM…",
   "games.hub.allOriginals": "كل الألعاب الأصلية",
@@ -16,9 +14,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "جارٍ فحص الملفات…",
   "games.hub.creatorNotes": "تعليمات المنشئ",
   "games.hub.fromLibrary": "الألعاب الأصلية في مكتبتك",
-  "games.hub.originalNote": "اختر لعبة للاطلاع على تعديلاتها.",
-  "games.hub.resources": "مجتمعات تعديل ROM",
-  "games.hub.toolkitNote": "نزّل رقعة لاستخدامها مع لعبتك الأصلية.",
   "games.hub.communityMade": "من صنع المجتمع",
   "games.hub.title": "تعديلات ROM",
   "games.hub.note":
@@ -27,8 +22,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "اكتشف ما صنعه المجتمع انطلاقًا من هذه اللعبة.",
   "games.hub.how": "كيفية لعب تعديل ROM",
   "games.hub.stepFind": "افتح التعديل للعثور على موقع المشروع واللعبة الأصلية المطلوبة.",
-  "games.hub.stepPatch":
-    "اختر ملف ROM الأصلي ورقعة BPS أو IPS. يتحقق Harbor منهما ويحفظ نسخة منفصلة.",
   "games.hub.stepPlay":
     "أضف النسخة إلى مكتبتك. العب الأنظمة المدعومة في Harbor أو استخدم المحاكي الذي أعددته.",
   "games.hub.byOriginal": "التعديلات حسب اللعبة الأصلية",

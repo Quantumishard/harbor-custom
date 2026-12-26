@@ -1,4 +1,6 @@
-import { Heart, User } from "lucide-react";
+import type { ReactNode } from "react";
+import { SceneTracks, sceneHomeEnabled } from "../home/scene-home";
+import { User } from "lucide-react";
 import { useCharacterFavorites } from "@/lib/character-favorites";
 import type { AnimeCharacter } from "@/lib/providers/anime-characters";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
@@ -13,12 +15,42 @@ import type { BpAnimeDetail } from "./use-bp-anime-detail";
 const BOX: BpArtBox = { min: 124, vw: 10, max: 196 };
 const CELL_W = bpBoxCss(BOX);
 
+let formatter: Intl.NumberFormat | undefined;
 function formatCount(n: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return (formatter ??= new Intl.NumberFormat(undefined, {
     notation: "compact",
     maximumFractionDigits: 1,
-  }).format(n);
+  })).format(n);
 }
+
+function heart(favorite: boolean, focused: boolean) {
+  return (
+    <span
+      className={`absolute end-[7px] top-[7px] flex h-[34px] w-[34px] items-center justify-center rounded-full transition-opacity duration-[var(--bp-dur-fast)] motion-reduce:transition-none ${
+        favorite ? "bg-[var(--bp-on)] text-ink" : "bg-[var(--bp-void)]/92 text-ink-muted "
+      } ${!favorite && !focused ? "opacity-0 group-data-[bp-focus=true]:opacity-100" : ""}`}
+    >
+      <svg
+        aria-hidden
+        width={17}
+        height={17}
+        viewBox="0 0 24 24"
+        fill={favorite ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={favorite ? 0 : 2}
+        strokeLinejoin="round"
+      >
+        <path d="M12 21C9 18 2 13.6 2 8.3A5.4 5.4 0 0 1 12 5.5A5.4 5.4 0 0 1 22 8.3C22 13.6 15 18 12 21Z" />
+      </svg>
+    </span>
+  );
+}
+
+const focusOverlay = (
+  <div>
+    <span className="absolute inset-[7px]">{heart(false, true)}</span>
+  </div>
+);
 
 // The desktop card is a plain div with a separate heart button inside it. A
 // nested button would be a second focusable in one cell and a second thing for
@@ -34,6 +66,25 @@ function BpCharacterCell({
   onToggle: () => void;
 }) {
   const src = useProxiedImageSrc(bpCardArt(character.image, bpBoxPx(BOX)));
+  return characterTile(
+    character,
+    favorite,
+    onToggle,
+    src ? (
+      <BpArt src={src} className="object-cover" />
+    ) : (
+      <User size={26} className="text-ink-subtle" strokeWidth={1.7} />
+    ),
+  );
+}
+
+function characterTile(
+  character: AnimeCharacter,
+  favorite: boolean,
+  onToggle: () => void,
+  art: ReactNode,
+  scene = false,
+) {
   // Raw, like the desktop card. character.role is provider data, not a UI string,
   // and putting runtime values through t() is a key-collision surface: AniList
   // normalises to Main / Supporting / Background, and "Background" already exists
@@ -63,27 +114,8 @@ function BpCharacterCell({
         className="relative flex w-full items-center justify-center overflow-hidden bg-[var(--bp-panel-2)]"
         style={{ aspectRatio: "2 / 3" }}
       >
-        {src ? (
-          <BpArt src={src} className="object-cover" />
-        ) : (
-          <User size={26} className="text-ink-subtle" strokeWidth={1.7} />
-        )}
-        {/* State is always on screen, the affordance only when the ring is here.
-            Favourited is the one saturated fill on this card, and it earns it by
-            being the thing pressing Enter does. */}
-        <span
-          className={`absolute end-[7px] top-[7px] flex h-[34px] w-[34px] items-center justify-center rounded-full transition-opacity duration-[var(--bp-dur-fast)] motion-reduce:transition-none ${
-            favorite
-              ? "bg-[var(--bp-on)] text-ink"
-              : "bg-[var(--bp-void)]/92 text-ink-muted opacity-0 group-data-[bp-focus=true]:opacity-100"
-          }`}
-        >
-          <Heart
-            size={17}
-            fill={favorite ? "currentColor" : "none"}
-            strokeWidth={favorite ? 0 : 2}
-          />
-        </span>
+        {art}
+        {(!scene || favorite) && heart(favorite, false)}
       </span>
       <span className="flex w-full flex-col gap-0.5 p-[clamp(9px,0.9vw,15px)]">
         <span className="line-clamp-1 w-full text-[clamp(17px,2.4vh,22px)] font-semibold leading-tight text-ink">
@@ -117,7 +149,7 @@ export function BpAnimeCharactersRow({ anime }: { anime: BpAnimeDetail }) {
 
   if (characters.length === 0) return null;
 
-  return (
+  const native = () => (
     <section data-bp-row data-bp-row-key="characters" className="relative">
       <h2 className={BP_DETAIL_HEADING}>{t("Characters")}</h2>
       <div data-bp-scroll-x className={BP_DETAIL_TRACK}>
@@ -131,5 +163,59 @@ export function BpAnimeCharactersRow({ anime }: { anime: BpAnimeDetail }) {
         ))}
       </div>
     </section>
+  );
+  if (
+    !sceneHomeEnabled() ||
+    characters.some((c) => c.image && !/^https:\/\/s[0-9]+\.anilist\.co\//.test(c.image))
+  )
+    return native();
+  return (
+    <SceneTracks
+      scope={anime.canonicalId + ":characters"}
+      rows={[
+        {
+          key: "characters",
+          title: t("Characters"),
+          trackClass: BP_DETAIL_TRACK,
+          wide: false,
+          ranked: false,
+          focusOverlay,
+          items: characters.map((character) => {
+            const id = String(character.id);
+            const pressed = has(id);
+            const onToggle = () => toggle({ id, name: character.name, image: character.image });
+            return {
+              meta: {
+                id: "character:" + id,
+                type: "other",
+                name: character.name,
+                description: character.role ?? undefined,
+                poster: character.image ?? undefined,
+              },
+              pressed,
+              paintKey: String(character.favourites),
+              template: (_, loaded) =>
+                characterTile(
+                  character,
+                  pressed,
+                  onToggle,
+                  loaded ? (
+                    <img alt="" className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-ink-subtle">{character.name.slice(0, 1)}</span>
+                  ),
+                  true,
+                ),
+              activate() {
+                SFX.click();
+                onToggle();
+              },
+            };
+          }),
+        },
+      ]}
+    >
+      {native}
+    </SceneTracks>
   );
 }

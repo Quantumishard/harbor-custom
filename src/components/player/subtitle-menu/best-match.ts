@@ -19,8 +19,8 @@ export type MatchVerdict = {
 
 const SYNCED_SCORE = 10_000;
 
-function isSyncedTrack(track: TrackInfo): boolean {
-  return /^Synced \((?:SRT|VTT)\)/i.test(track.title ?? "");
+export function isSyncedTrack(track: TrackInfo): boolean {
+  return /^Synced \((?:SRT|VTT|ASS|SSA)\)/i.test(track.title ?? "");
 }
 
 function releaseEvidenceOf(track: TrackInfo): string {

@@ -27,10 +27,12 @@ import {
   type PreviewFlags,
 } from "../card-badges-panel";
 import { TV_CARD_MIN } from "@/components/row";
+import { useHarborRows } from "@/themes/harbor/use-harbor-rows";
 
 export function CardsTab() {
   const { settings: baseSettings, update } = useSettings();
   const [layout, setLayout] = useState<"poster" | "tv">(baseSettings.rowCardStyle);
+  const harborPosters = useHarborRows({ rowCardStyle: layout });
   const settings =
     layout === "tv" ? { ...baseSettings, ...baseSettings.tvCardOptions } : baseSettings;
   const tvPreviewCardWidth = Math.max(72, Math.round(TV_CARD_MIN * settings.posterScale));
@@ -76,7 +78,7 @@ export function CardsTab() {
 
   const prevBadgeCountRef = useRef(enabledBadgeCount);
   useEffect(() => {
-    if (layout !== "poster") return;
+    if (layout !== "poster" || harborPosters) return;
     const prev = prevBadgeCountRef.current;
     prevBadgeCountRef.current = enabledBadgeCount;
     if (enabledBadgeCount > prev && enabledBadgeCount > settings.cardBadgeLimit) {
@@ -113,86 +115,103 @@ export function CardsTab() {
           widePreview={layout === "tv"}
           widePreviewWidth={tvPreviewCardWidth + 40}
           preview={
-            <CardOverlayPreview
-              layout={layout}
-              settings={settings}
-              cardWidth={tvPreviewCardWidth}
-            />
+            !harborPosters && (
+              <CardOverlayPreview
+                layout={layout}
+                settings={settings}
+                cardWidth={tvPreviewCardWidth}
+              />
+            )
           }
         >
-          <SettingRow
-            wide
-            label={t("Award display mode")}
-            desc={t(
-              layout === "tv"
-                ? t(
-                    "Choose how award wins appear on cards. TV award tabs are always shown at the top.",
-                  )
-                : t("Choose how award wins appear on cards. You can position award tabs below."),
-            )}
-            icon={<Award size={18} strokeWidth={2} />}
-          >
-            <Segmented
-              value={settings.cardAwardDisplay}
-              options={[
-                { value: "tabs", label: t("Award tabs") },
-                { value: "badge", label: t("Award badge") },
-                { value: "none", label: t("No award") },
-              ]}
-              onChange={(v) => {
-                const display = v as "tabs" | "badge" | "none";
-                updateCard({
-                  cardAwardDisplay: display,
-                });
-              }}
+          {harborPosters ? (
+            <ToggleRow
+              label={t("Awards")}
+              leading={<Award size={18} strokeWidth={2} />}
+              value={settings.cardAwardDisplay !== "none"}
+              onChange={(v) => updateCard({ cardAwardDisplay: v ? "tabs" : "none" })}
             />
-          </SettingRow>
-          {layout === "poster" && settings.cardAwardDisplay === "tabs" && (
-            <Nested>
+          ) : (
+            <>
               <SettingRow
                 wide
-                label={t("Award tab position")}
-                desc={t("Where the laurel tab sits relative to the score chips on the poster.")}
+                label={t("Award display mode")}
+                desc={t(
+                  layout === "tv"
+                    ? t(
+                        "Choose how award wins appear on cards. TV award tabs are always shown at the top.",
+                      )
+                    : t(
+                        "Choose how award wins appear on cards. You can position award tabs below.",
+                      ),
+                )}
+                icon={<Award size={18} strokeWidth={2} />}
               >
                 <Segmented
-                  value={settings.awardTabPosition}
+                  value={settings.cardAwardDisplay}
                   options={[
-                    { value: "above", label: t("Above ratings") },
-                    { value: "below", label: t("Below ratings") },
-                    { value: "top", label: t("Top of card") },
+                    { value: "tabs", label: t("Award tabs") },
+                    { value: "badge", label: t("Award badge") },
+                    { value: "none", label: t("No award") },
                   ]}
-                  onChange={(v) => updateCard({ awardTabPosition: v as "above" | "below" | "top" })}
+                  onChange={(v) => {
+                    const display = v as "tabs" | "badge" | "none";
+                    updateCard({
+                      cardAwardDisplay: display,
+                    });
+                  }}
                 />
               </SettingRow>
-            </Nested>
-          )}
-          <ToggleRow
-            label={t("Top 10 ribbon")}
-            newId="library:top-10"
-            leading={<Trophy size={18} strokeWidth={2} />}
-            sub={t(
-              "Mark Top 10 titles with a corner ribbon. Bookmarks move down when they share its corner.",
-            )}
-            value={settings.top10Ribbon}
-            onChange={(v) => updateCard({ top10Ribbon: v })}
-          />
-          {settings.top10Ribbon && (
-            <Nested>
-              <SettingRow
-                wide
-                label={t("Ribbon corner")}
-                desc={t("Which top corner of the poster the ribbon folds over.")}
-              >
-                <Segmented
-                  value={settings.top10RibbonSide}
-                  options={[
-                    { value: "left", label: t("Top left") },
-                    { value: "right", label: t("Top right") },
-                  ]}
-                  onChange={(v) => updateCard({ top10RibbonSide: v as "left" | "right" })}
-                />
-              </SettingRow>
-            </Nested>
+              {layout === "poster" && settings.cardAwardDisplay === "tabs" && (
+                <Nested>
+                  <SettingRow
+                    wide
+                    label={t("Award tab position")}
+                    desc={t("Where the laurel tab sits relative to the score chips on the poster.")}
+                  >
+                    <Segmented
+                      value={settings.awardTabPosition}
+                      options={[
+                        { value: "above", label: t("Above ratings") },
+                        { value: "below", label: t("Below ratings") },
+                        { value: "top", label: t("Top of card") },
+                      ]}
+                      onChange={(v) =>
+                        updateCard({ awardTabPosition: v as "above" | "below" | "top" })
+                      }
+                    />
+                  </SettingRow>
+                </Nested>
+              )}
+              <ToggleRow
+                label={t("Top 10 ribbon")}
+                newId="library:top-10"
+                leading={<Trophy size={18} strokeWidth={2} />}
+                sub={t(
+                  "Mark Top 10 titles with a corner ribbon. Bookmarks move down when they share its corner.",
+                )}
+                value={settings.top10Ribbon}
+                onChange={(v) => updateCard({ top10Ribbon: v })}
+              />
+              {settings.top10Ribbon && (
+                <Nested>
+                  <SettingRow
+                    wide
+                    label={t("Ribbon corner")}
+                    desc={t("Which top corner of the poster the ribbon folds over.")}
+                  >
+                    <Segmented
+                      value={settings.top10RibbonSide}
+                      options={[
+                        { value: "left", label: t("Top left") },
+                        { value: "right", label: t("Top right") },
+                      ]}
+                      onChange={(v) => updateCard({ top10RibbonSide: v as "left" | "right" })}
+                    />
+                  </SettingRow>
+                </Nested>
+              )}
+            </>
           )}
           <WatchlistControl
             value={settings.watchlistBadge}
@@ -230,22 +249,26 @@ export function CardsTab() {
           widePreview={layout === "tv"}
           widePreviewWidth={tvPreviewCardWidth + 40}
           preview={
-            <CardScoresPreview
-              settings={settings}
-              flags={badgeFlags}
-              enabledBadgeCount={enabledBadgeCount}
-              layout={layout}
-              cardWidth={tvPreviewCardWidth}
-            />
+            !harborPosters && (
+              <CardScoresPreview
+                settings={settings}
+                flags={badgeFlags}
+                enabledBadgeCount={enabledBadgeCount}
+                layout={layout}
+                cardWidth={tvPreviewCardWidth}
+              />
+            )
           }
         >
           <RatingsMatrix settings={settings} update={updateCard} />
-          <CardBadgesPanel
-            settings={settings}
-            update={updateCard}
-            enabledBadgeCount={enabledBadgeCount}
-            layout={layout}
-          />
+          {!harborPosters && (
+            <CardBadgesPanel
+              settings={settings}
+              update={updateCard}
+              enabledBadgeCount={enabledBadgeCount}
+              layout={layout}
+            />
+          )}
           {layout === "tv" && (
             <ToggleRow
               label={t("Scale TV score badges")}
@@ -292,7 +315,7 @@ export function CardsTab() {
           label={t("Peek at a title on hover")}
           leading={<Eye size={18} strokeWidth={2} />}
           sub={t(
-            "Rest the cursor on a poster to peek at the rating, story, and quick actions without opening it. Off by default.",
+            "Rest the cursor on a poster to peek at the rating, story, and quick actions without opening it.",
           )}
           value={settings.hoverPreviewEnabled}
           onChange={(v) => update({ hoverPreviewEnabled: v })}
@@ -333,6 +356,13 @@ export function CardsTab() {
             </SettingGroup>
           </Nested>
         )}
+        <ToggleRow
+          label={t("Friends’ ratings on posters")}
+          leading={<Eye size={18} strokeWidth={2} />}
+          sub={t("Show friends who rated a title without hovering.")}
+          value={baseSettings.showPosterFriendRatings}
+          onChange={(v) => update({ showPosterFriendRatings: v })}
+        />
         <ToggleRow
           label={t("Poster shine on hover")}
           leading={<Sparkles size={18} strokeWidth={2} />}

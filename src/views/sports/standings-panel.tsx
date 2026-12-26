@@ -1,5 +1,6 @@
 import { TeamProfileLink } from "./team-profile-link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import { ListOrdered } from "lucide-react";
 import { MatchDisclosure } from "./match-disclosure";
@@ -113,6 +114,7 @@ function GroupTabs({
               ? "border-transparent bg-ink text-canvas"
               : "border-edge-soft/60 bg-elevated text-ink-muted hover:border-edge hover:text-ink"
           }`}
+          {...chosen(group.id === selected)}
         >
           {group.name}
         </button>

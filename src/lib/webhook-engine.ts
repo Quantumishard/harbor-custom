@@ -1,3 +1,4 @@
+import { usesAndroidMpv } from "@/lib/platform";
 import {
   fetchCalendarRange,
   fetchCustomCalendar,
@@ -162,6 +163,24 @@ function loadIptvFavorites(): Set<string> {
   } catch {
     return new Set();
   }
+}
+
+export async function upcomingTvAlerts(rules: Settings["webhookRules"]) {
+  const events = [];
+  for (const rule of rules) {
+    if (!rule.enabled || !rule.channels.desktop || rule.trigger.event !== "liveTvEvent") continue;
+    const lead = (rule.trigger.leadMinutes ?? 15) * 60000;
+    const rows = await fetchLiveTvEvents(
+      24 * 60,
+      rule.trigger.favoritesOnly !== false,
+      rule.trigger.channelIds ?? null,
+    );
+    for (const row of rows) {
+      const at = Number(row.id.split(":").at(-1)) - lead;
+      if (at > Date.now()) events.push({ at, title: "Harbor TV", body: row.name });
+    }
+  }
+  return events.sort((a, b) => a.at - b.at).slice(0, 200);
 }
 
 async function fetchLiveTvEvents(
@@ -364,6 +383,7 @@ export async function runWebhookTick(
     if (newMatched.length === 0) continue;
     const targets = (["discord", "telegram", "desktop"] as const).filter(
       (c) =>
+        !(c === "desktop" && isLive && settings.androidBackground && usesAndroidMpv()) &&
         rule.channels[c] &&
         (c === "discord" ? !!discordUrl : c === "telegram" ? !!telegramUrl : desktopEnabled),
     );

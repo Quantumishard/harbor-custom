@@ -1,33 +1,45 @@
-import { LiveTvRow } from "./live-tv-row";
-import { MusicRow } from "./music-row";
-import { EBookRow } from "./ebook-row";
-import { X, Loader2, CornerDownLeft, CalendarRange, Tag, Globe, Languages } from "lucide-react";
+import { searchLocale } from "@/lib/search-locale";
+import {
+  ArrowLeft,
+  Ellipsis,
+  X,
+  Loader2,
+  CornerDownLeft,
+  CalendarRange,
+  Tag,
+  Globe,
+  Languages,
+} from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { createPortal } from "react-dom";
 import { TvModalClose } from "@/components/tv-modal-close";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { useT } from "@/lib/i18n";
 import type { Meta } from "@/lib/cinemeta";
+import type { SearchIntent } from "@/lib/search";
 import { useSearch } from "@/lib/search-context";
-import { searchLocale } from "@/lib/search-locale";
 import { matchPersonForQuery } from "@/lib/search-top-match";
 import { useView } from "@/lib/view";
 import { MOVIE_GENRES, TV_GENRES } from "@/lib/feed/tags";
 import { warmAnimeResolution } from "@/lib/anime-detect";
 import { AnimeRow } from "./anime-row";
 import { MangaRow } from "./manga-row";
+import { MusicRow } from "./music-row";
+import { EBookRow } from "./ebook-row";
 import { SportsRow } from "./sports-row";
 import { CharacterGroup } from "./character-group";
 import { EmptyState } from "./empty-state";
-import { GuideModal } from "./guide-modal";
-import { TopMatch } from "./top-match";
+import { LiveTvRow } from "./live-tv-row";
+import { TopMatch, TopMatchPlaceholder } from "./top-match";
 import { CollectionHitsRow } from "./collection-pane";
 import { ExplorePane, type ExploreFrame } from "./explore-pane";
 import { PersonTopMatch } from "./person-top-match";
 import { PeopleRow } from "./people-row";
 import { collectionForTitle, useCollectionHits } from "./use-collection-hits";
+import { useHeldResults } from "./use-held-results";
+import { RestoringResults } from "./result-list";
 import { MetaList } from "./meta-list";
 import { SearchFilterBar, type SearchFilter, type SearchFilterKey } from "./search-filter-bar";
 import { requestMusicSearch } from "@/lib/music/navigation";
@@ -40,13 +52,18 @@ import { AiModeButton } from "./ai-mode-button";
 import { providerTabFor } from "@/lib/ai-models";
 import { getSearchDisplayState } from "@/lib/search-display-state";
 import { AiExampleHint, SEARCH_EXAMPLES } from "@/components/ai-example-hint";
+import { useFrozenBackdrop } from "@/lib/scene/scene-page";
 import { useSettings } from "@/lib/settings";
+import { isMobilePhoneLayout } from "@/lib/platform";
+import { pushBackHandler } from "@/lib/back-intercept";
+import { topBackLayer } from "@/lib/back-layer";
 import { useExitPresence } from "@/lib/use-exit-presence";
 import { useWindowFullscreen } from "@/lib/use-window-fullscreen";
 import { isMagnetInput, isDirectVideoUrl } from "@/lib/torrent/magnet";
 import { useProfiles } from "@/lib/profiles";
-import { useInstallFeatures } from "@/lib/features/install";
+import { useInstallFeatures, useInstallFeaturesReady } from "@/lib/features/install";
 import { steamStoreQuery } from "@/lib/games/steam-store-search";
+const GuideModal = lazy(() => import("./guide-modal").then((m) => ({ default: m.GuideModal })));
 const SteamStoreSearch = lazy(() =>
   import("./steam-store-search").then((module) => ({ default: module.SteamStoreSearch })),
 );
@@ -57,16 +74,21 @@ export function SearchOverlay() {
     setOpen,
     query,
     setQuery,
-    results,
+    results: found,
     status,
     clear,
     closeForNavigation,
     recordRecent,
     setAiHold,
   } = useSearch();
+  const results = useHeldResults(
+    found,
+    !!found && !!matchPersonForQuery(found.people, found.query, found.topMatch),
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const resultsBodyRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLButtonElement>(null);
   const scrollMemory = useRef({ key: "", top: 0 });
   const backdropGesture = useRef<(() => void) | null>(null);
   const { openFilter, openMeta, openPerson, setView, topPath } = useView();
@@ -77,30 +99,47 @@ export function SearchOverlay() {
   const [aiActive, setAiActive] = useState(false);
   const [aiMode, setAiMode] = useState(false);
   const [aiRunSignal, setAiRunSignal] = useState(0);
+  const mobile = isMobilePhoneLayout();
   const [mediaFilter, setMediaFilter] = useState<SearchFilter>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersButton = useRef<HTMLButtonElement>(null);
   const { activeProfile } = useProfiles();
   const { settings, update } = useSettings();
-  const gamesEnabled = useInstallFeatures().games;
+  const installFeatures = useInstallFeatures();
+  const installFeaturesReady = useInstallFeaturesReady();
+  const gamesEnabled = !mobile && installFeaturesReady && installFeatures.games;
+  const musicEnabled = installFeaturesReady && installFeatures.music;
   const storeQuery =
     activeProfile?.kid || !gamesEnabled
       ? null
       : steamStoreQuery(query, settings.steamSearchShortcut);
   useEffect(() => {
     setMediaFilter("all");
+    setFiltersOpen(false);
   }, [query]);
+  useEffect(() => {
+    if (open) return;
+    setFiltersOpen(false);
+    setGuideOpen(false);
+  }, [open]);
   const { mounted, closing } = useExitPresence(open, 150);
   // The destination has its own entrance. Take the result tree out of the
   // same frames once navigation commits, while ordinary dismissal still fades.
   const present =
-    mounted && (open || navigationOrigin.current == null || navigationOrigin.current === topPath);
+    (mounted || (mobile && open)) &&
+    (open || navigationOrigin.current == null || navigationOrigin.current === topPath);
+  useFrozenBackdrop(backdropRef, settings, present);
   const fullscreen = useWindowFullscreen();
   // The exit animation unmounts the panel; retain its position outside that DOM.
   const scrollKey = JSON.stringify([activeProfile?.id, query, mediaFilter, aiMode, explore]);
   useLayoutEffect(() => {
+    const previousTop = scrollMemory.current.top;
     if (scrollMemory.current.key !== scrollKey) {
       scrollMemory.current = { key: scrollKey, top: 0 };
     }
-    if (present && resultsBodyRef.current) {
+    // Even writing zero forces Blink to lay out the freshly replaced tree.
+    // The scroll listener already tracks whether a reset is needed.
+    if (present && resultsBodyRef.current && (previousTop || scrollMemory.current.top)) {
       resultsBodyRef.current.scrollTop = scrollMemory.current.top;
     }
   }, [present, scrollKey]);
@@ -119,13 +158,23 @@ export function SearchOverlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topMatchId]);
 
+  const dismissFilters = () => {
+    setFiltersOpen(false);
+    filtersButton.current?.focus({ preventScroll: true });
+  };
+
   const close = () => {
     backdropGesture.current?.();
-    if (query.trim() && (results || storeQuery !== null)) recordRecent(query);
+    if (query.trim() && (results || status === "loading" || storeQuery !== null))
+      recordRecent(query);
     setOpen(false);
   };
 
   const handleModalClose = () => {
+    if (filtersOpen) {
+      dismissFilters();
+      return;
+    }
     if (explore.length > 0) {
       setExplore((s) => s.slice(0, -1));
       return;
@@ -133,32 +182,65 @@ export function SearchOverlay() {
     close();
   };
 
-  const commit = () => {
-    backdropGesture.current?.();
-    if (query.trim() && results) recordRecent(query);
-    finishNavigation();
-  };
-
-  const finishNavigation = () => {
+  const finishNavigation = useCallback(() => {
     navigationOrigin.current = topPath;
     closeForNavigation();
-  };
+  }, [topPath, closeForNavigation]);
+  const received = !!results;
+  const commit = useCallback(() => {
+    backdropGesture.current?.();
+    if (query.trim() && received) recordRecent(query);
+    finishNavigation();
+  }, [query, received, recordRecent, finishNavigation]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     navigationOrigin.current = null;
     const prevFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 30);
+    if (mobile) inputRef.current?.focus({ preventScroll: true });
+    const id = mobile
+      ? undefined
+      : window.setTimeout(() => {
+          inputRef.current?.focus({ preventScroll: true });
+          // The last search is still there; typing replaces it.
+          inputRef.current?.select();
+        }, 30);
     document.body.style.overflow = "hidden";
     return () => {
-      window.clearTimeout(id);
+      if (id !== undefined) window.clearTimeout(id);
       document.body.style.overflow = "";
       if (prevFocused && document.body.contains(prevFocused)) {
         tvFocus(prevFocused);
       }
     };
-  }, [open]);
+  }, [mobile, open]);
+
+  useLayoutEffect(() => {
+    if (!mobile || !present) return;
+    const viewport = window.visualViewport;
+    const panel = panelRef.current;
+    if (!viewport || !panel) return;
+    const sync = () => {
+      panel.style.setProperty("--search-visible-height", `${viewport.height}px`);
+      panel.style.setProperty("--search-visible-top", `${viewport.offsetTop}px`);
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, [mobile, present]);
+
+  useEffect(() => {
+    if (!mobile || !open) return;
+    return pushBackHandler(() => {
+      handleModalClose();
+      return true;
+    });
+  }, [mobile, open, filtersOpen, explore.length, query, results, status]);
 
   useEffect(() => {
     setExplore((s) => (s.length === 0 ? s : []));
@@ -173,13 +255,15 @@ export function SearchOverlay() {
     const onKey = (e: KeyboardEvent) => {
       if (document.activeElement?.closest("[data-harbor-context-layer]")) return;
       if (e.key !== "Escape") return;
+      // A guide or picker opened from Search closes first and leaves Search open.
+      if (topBackLayer()?.matches("[data-search-overlay]") === false) return;
       e.preventDefault();
       e.stopPropagation();
       handleModalClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, explore.length]);
+  }, [open, explore.length, filtersOpen]);
 
   // Modal Tab trap: cycle input -> actions -> results in DOM order. Native Tab
   // can skip result stops and drop focus onto the page behind the scrim, after
@@ -291,14 +375,14 @@ export function SearchOverlay() {
     status,
   );
 
-  const trimmed = query.trim();
-  const magnetInput = !!trimmed && isMagnetInput(trimmed);
-  const urlInput = !!trimmed && !magnetInput && isDirectVideoUrl(trimmed);
-  const directInput = magnetInput || urlInput;
-  const intent =
-    !directInput && !aiMode && storeQuery === null
-      ? (currentResults?.intent ?? searchLocale(trimmed))
-      : null;
+  const intentLabel = (intent: NonNullable<SearchIntent>) => {
+    if (intent.kind === "year") return t("Movies from {year}", { year: intent.year });
+    const genre = t(intent.genre);
+    return intent.mediaType === "movie"
+      ? t("{genre} movies", { genre })
+      : t("{genre} shows", { genre });
+  };
+
   const onIntent = () => {
     if (!intent) return;
     if (intent.kind === "genre") {
@@ -326,6 +410,7 @@ export function SearchOverlay() {
     });
   };
 
+  const trimmed = query.trim();
   const filterCounts: Partial<Record<SearchFilterKey, number>> = currentResults
     ? {
         movies: currentResults.movies.length,
@@ -356,21 +441,43 @@ export function SearchOverlay() {
     trimmed,
     currentResults?.topMatch,
   );
+  const magnetInput = !!trimmed && isMagnetInput(trimmed);
+  const urlInput = !!trimmed && !magnetInput && isDirectVideoUrl(trimmed);
+  const directInput = magnetInput || urlInput;
+  const intent =
+    trimmed && !directInput && !aiMode && storeQuery === null
+      ? (currentResults?.intent ?? searchLocale(trimmed))
+      : null;
+  const mobileFiltersAvailable =
+    mobile &&
+    !!trimmed &&
+    !directInput &&
+    !aiMode &&
+    !aiActive &&
+    explore.length === 0 &&
+    Object.values(filterCounts).filter((count) => count > 0).length +
+      addonPills.filter((addon) => addon.count > 0).length >=
+      2;
+  const visibleTopMatch = mediaFilter === "all" && !personMatch ? currentResults?.topMatch : null;
+  const includeOtherResults = mediaFilter === "all";
+
   return createPortal(
     <div
       ref={panelRef}
-      className={`fixed inset-0 z-[200] flex flex-col overflow-hidden ${closing ? "pointer-events-none" : ""}`}
+      className={`fixed inset-0 z-[200] flex flex-col overflow-clip ${closing ? "pointer-events-none" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={t("Search")}
       data-search-overlay="true"
+      data-mobile-search={mobile ? "" : undefined}
       data-tv-focus-scope={closing ? undefined : "true"}
     >
-      <TvModalClose onClose={handleModalClose} label={t("Close search")} />
+      {!mobile && <TvModalClose onClose={handleModalClose} label={t("Close search")} />}
       <button
         tabIndex={-1}
         aria-label={t("Close search")}
         onMouseDown={beginDragOrClose}
+        ref={backdropRef}
         className={`harbor-search-backdrop no-press absolute -inset-6 cursor-default ${
           closing ? "harbor-search-scrim-out" : "harbor-search-scrim-in"
         }`}
@@ -378,26 +485,41 @@ export function SearchOverlay() {
 
       <div
         onMouseDown={beginDragOrClose}
+        data-search-frame
         className="relative mx-auto flex h-full w-full max-w-[1200px] flex-col px-6 py-6 sm:px-10 sm:py-10"
       >
         <div
-          className={`modal-panel relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-transparent bg-elevated shadow-[0_24px_80px_-30px_rgba(0,0,0,0.7)] ${
+          className={`modal-panel relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-transparent bg-elevated/70 shadow-[0_24px_80px_-30px_rgba(0,0,0,0.7)] ${
             closing ? "harbor-search-panel-out" : "harbor-search-panel-in"
           }`}
         >
           <div
             data-tv-focus-container
+            data-search-toolbar
             className="flex shrink-0 items-center gap-3 border-b border-edge-soft/60 px-6"
           >
-            <Search
-              size={22}
-              className={`shrink-0 transition-colors ${aiMode ? "text-accent" : "text-ink-muted"}`}
-              strokeWidth={1.9}
-            />
+            {mobile ? (
+              <button
+                type="button"
+                aria-label={t("Back")}
+                onClick={handleModalClose}
+                className="mobile-search-control"
+              >
+                <ArrowLeft size={20} className="dir-icon" />
+              </button>
+            ) : (
+              <Search
+                size={22}
+                className={`shrink-0 transition-colors ${aiMode ? "text-accent" : "text-ink-muted"}`}
+                strokeWidth={1.9}
+              />
+            )}
             <div className="relative min-w-0 flex-1">
               <input
                 ref={inputRef}
                 type="text"
+                aria-label={mobile ? t("Search Harbor") : undefined}
+                enterKeyHint={mobile ? "search" : undefined}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -422,6 +544,11 @@ export function SearchOverlay() {
                     return;
                   }
                   if (e.key !== "Enter") return;
+                  if (mobile) {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                    if (!aiMode) return;
+                  }
                   if (aiMode) {
                     if (query.trim()) {
                       e.preventDefault();
@@ -429,20 +556,19 @@ export function SearchOverlay() {
                     }
                     return;
                   }
-                  if (e.nativeEvent.isComposing) return;
                   if (intent?.kind === "country" || intent?.kind === "language") {
                     e.preventDefault();
                     onIntent();
                     return;
                   }
-                  if (personMatch) {
+                  if (personMatch && includeOtherResults) {
                     e.preventDefault();
                     pushExplore({ kind: "person", id: personMatch.id, name: personMatch.name });
                     return;
                   }
-                  if (currentResults?.topMatch) {
+                  if (visibleTopMatch) {
                     e.preventDefault();
-                    const meta = currentResults.topMatch.meta;
+                    const meta = visibleTopMatch.meta;
                     commit();
                     openMeta(meta);
                   }
@@ -452,7 +578,11 @@ export function SearchOverlay() {
                     ? t("games.storeSearch.empty")
                     : aiMode
                       ? ""
-                      : t("Search movies, shows, people, genres, years...")
+                      : t(
+                          mobile
+                            ? "Search Harbor"
+                            : "Search movies, shows, people, genres, years...",
+                        )
                 }
                 className="h-16 w-full bg-transparent text-[20px] text-ink placeholder:text-ink-subtle focus:outline-none sm:text-[22px]"
                 spellCheck={false}
@@ -464,14 +594,14 @@ export function SearchOverlay() {
                   hidden={query.trim().length > 0}
                   examples={SEARCH_EXAMPLES}
                   prefix=""
-                  sizeClass="text-[20px] sm:text-[22px]"
+                  sizeClass={mobile ? "ps-3 text-[14px]" : "text-[20px] sm:text-[22px]"}
                 />
               )}
             </div>
             {status === "loading" && storeQuery === null && (
-              <Loader2 size={18} className="shrink-0 harbor-functional-spin text-ink-subtle" />
+              <Loader2 size={18} className="shrink-0 animate-spin text-ink-subtle" />
             )}
-            <Hint />
+            {!mobile && <Hint />}
             {storeQuery === null && (settings.aiSearchKey.trim() || settings.aiGroqKey.trim()) && (
               <AiModeButton
                 active={aiMode}
@@ -487,14 +617,58 @@ export function SearchOverlay() {
               <button
                 type="button"
                 aria-label={t("Clear")}
-                onClick={clear}
+                onClick={() => {
+                  clear();
+                  if (mobile) inputRef.current?.focus();
+                }}
                 className="flex h-10 w-10 items-center justify-center rounded-full text-ink-subtle transition-[color,background-color,transform] duration-150 hover:bg-canvas/60 hover:text-ink active:scale-90"
               >
                 <X size={18} strokeWidth={2.2} />
               </button>
             )}
+            {mobileFiltersAvailable && (
+              <button
+                ref={filtersButton}
+                type="button"
+                className="mobile-search-control"
+                aria-label={t("Filters")}
+                aria-expanded={filtersOpen}
+                aria-controls="mobile-search-filters"
+                data-filter-active={mediaFilter !== "all" || undefined}
+                onClick={() => {
+                  inputRef.current?.blur();
+                  setFiltersOpen((value) => !value);
+                }}
+              >
+                <Ellipsis size={22} />
+              </button>
+            )}
           </div>
 
+          {mobileFiltersAvailable && filtersOpen && (
+            <div id="mobile-search-filters" className="mobile-search-filter-panel">
+              <div className="mb-2 flex items-center justify-between font-semibold">
+                {t("Filters")}
+                <button
+                  type="button"
+                  className="mobile-search-control"
+                  aria-label={t("Close filters")}
+                  onClick={dismissFilters}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <SearchFilterBar
+                counts={filterCounts}
+                addons={addonPills}
+                value={mediaFilter}
+                onChange={(value) => {
+                  setMediaFilter(value);
+                  dismissFilters();
+                }}
+              />
+            </div>
+          )}
           <div
             ref={resultsBodyRef}
             onScroll={(event) => {
@@ -528,11 +702,15 @@ export function SearchOverlay() {
                   commit();
                   openPerson(id);
                 }}
-                onOpenMusic={(q) => {
-                  commit();
-                  requestMusicSearch(q);
-                  setView("music");
-                }}
+                onOpenMusic={
+                  musicEnabled
+                    ? (q) => {
+                        commit();
+                        requestMusicSearch(q);
+                        setView("music");
+                      }
+                    : undefined
+                }
               />
             ) : (
               <>
@@ -556,12 +734,12 @@ export function SearchOverlay() {
                     className="harbor-search-section mb-5 flex h-14 w-full items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-5 text-start transition-colors hover:bg-accent/15"
                   >
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/20 text-accent">
-                      {intent.kind === "year" ? (
-                        <CalendarRange size={16} strokeWidth={2.1} />
-                      ) : intent.kind === "country" ? (
-                        <Globe size={16} strokeWidth={2.1} />
+                      {intent.kind === "country" ? (
+                        <Globe size={16} />
                       ) : intent.kind === "language" ? (
-                        <Languages size={16} strokeWidth={2.1} />
+                        <Languages size={16} />
+                      ) : intent.kind === "year" ? (
+                        <CalendarRange size={16} strokeWidth={2.1} />
                       ) : (
                         <Tag size={16} strokeWidth={2.1} />
                       )}
@@ -570,7 +748,11 @@ export function SearchOverlay() {
                       <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
                         {t("Browse")}
                       </span>
-                      <span className="text-[15px] font-semibold text-ink">{intent.label}</span>
+                      <span className="text-[15px] font-semibold text-ink">
+                        {intent.kind === "year" || intent.kind === "genre"
+                          ? intentLabel(intent)
+                          : intent.label}
+                      </span>
                     </span>
                     <CornerDownLeft size={15} className="ms-auto text-ink-subtle" />
                   </button>
@@ -600,120 +782,153 @@ export function SearchOverlay() {
                   !aiActive &&
                   !aiMode &&
                   currentResults && (
-                    <div className="harbor-search-section flex flex-col gap-6 pb-2">
-                      <SearchFilterBar
-                        counts={filterCounts}
-                        addons={addonPills}
-                        value={mediaFilter}
-                        onChange={setMediaFilter}
-                      />
-                      {mediaFilter === "all" && personMatch ? (
-                        <PersonTopMatch
-                          person={personMatch}
+                    <RestoringResults
+                      value={scrollMemory.current.key === scrollKey && scrollMemory.current.top > 0}
+                    >
+                      <div className="harbor-search-section flex flex-col gap-6 pb-2">
+                        {!mobile && (
+                          <SearchFilterBar
+                            counts={filterCounts}
+                            addons={addonPills}
+                            value={mediaFilter}
+                            onChange={setMediaFilter}
+                          />
+                        )}
+                        {mediaFilter === "all" &&
+                          !personMatch &&
+                          currentResults.topMatchPending && <TopMatchRoom />}
+                        {mediaFilter === "all" && personMatch ? (
+                          <PersonTopMatch
+                            person={personMatch}
+                            onClose={commit}
+                            onOpenPerson={(p) =>
+                              pushExplore({ kind: "person", id: p.id, name: p.name })
+                            }
+                          />
+                        ) : mediaFilter !== "all" ? null : !currentResults.topMatch ? (
+                          status === "loading" &&
+                          currentResults.movies.length + currentResults.series.length > 0 && (
+                            <TopMatchPlaceholder />
+                          )
+                        ) : (
+                          currentResults.topMatch && (
+                            <TopMatch
+                              match={currentResults.topMatch}
+                              onClose={commit}
+                              collection={(() => {
+                                const hit = collectionForTitle(
+                                  currentResults.topMatch.meta.name,
+                                  collectionHits,
+                                );
+                                return hit
+                                  ? {
+                                      name: hit.name,
+                                      onOpen: () =>
+                                        pushExplore({
+                                          kind: "collection",
+                                          id: hit.id,
+                                          name: hit.name,
+                                          image: hit.image,
+                                        }),
+                                    }
+                                  : undefined;
+                              })()}
+                            />
+                          )
+                        )}
+                        <LiveTvRow
+                          items={showKind("live") ? currentResults.liveTv : []}
+                          onClose={commit}
+                        />
+                        {includeOtherResults && (
+                          <AddonHits hits={currentResults.addons} onClose={commit} />
+                        )}
+                        <PeopleRow
+                          people={
+                            !showKind("people")
+                              ? []
+                              : personMatch
+                                ? currentResults.people.filter((p) => p.id !== personMatch.id)
+                                : currentResults.people
+                          }
                           onClose={commit}
                           onOpenPerson={(p) =>
                             pushExplore({ kind: "person", id: p.id, name: p.name })
                           }
                         />
-                      ) : (
-                        mediaFilter === "all" &&
-                        currentResults.topMatch && (
-                          <TopMatch
-                            match={currentResults.topMatch}
+                        <div
+                          className={`grid gap-8 ${
+                            showKind("movies") && showKind("shows") ? "lg:grid-cols-2" : ""
+                          }`}
+                        >
+                          <MetaList
+                            title={t("Movies")}
+                            items={
+                              showKind("movies")
+                                ? mobile
+                                  ? currentResults.movies.filter(
+                                      (meta) => meta.id !== visibleTopMatch?.meta.id,
+                                    )
+                                  : currentResults.movies
+                                : []
+                            }
                             onClose={commit}
-                            collection={(() => {
-                              const hit = collectionForTitle(
-                                currentResults.topMatch.meta.name,
-                                collectionHits,
-                              );
-                              return hit
-                                ? {
-                                    name: hit.name,
-                                    onOpen: () =>
-                                      pushExplore({
-                                        kind: "collection",
-                                        id: hit.id,
-                                        name: hit.name,
-                                        image: hit.image,
-                                      }),
-                                  }
-                                : undefined;
-                            })()}
+                            stagger={!mobile}
                           />
-                        )
-                      )}
-                      <LiveTvRow
-                        items={showKind("live") ? currentResults.liveTv : []}
-                        onClose={commit}
-                      />
-                      <AddonHits hits={currentResults.addons} onClose={commit} />
-                      <PeopleRow
-                        people={
-                          !showKind("people")
-                            ? []
-                            : personMatch
-                              ? currentResults.people.filter((p) => p.id !== personMatch.id)
-                              : currentResults.people
-                        }
-                        onClose={commit}
-                        onOpenPerson={(p) =>
-                          pushExplore({ kind: "person", id: p.id, name: p.name })
-                        }
-                      />
-                      <div
-                        className={`grid gap-8 ${
-                          showKind("movies") && showKind("shows") ? "lg:grid-cols-2" : ""
-                        }`}
-                      >
-                        <MetaList
-                          title={t("Movies")}
-                          items={showKind("movies") ? currentResults.movies : []}
+                          <MetaList
+                            title={t("Series")}
+                            items={
+                              showKind("shows")
+                                ? mobile
+                                  ? currentResults.series.filter(
+                                      (meta) => meta.id !== visibleTopMatch?.meta.id,
+                                    )
+                                  : currentResults.series
+                                : []
+                            }
+                            onClose={commit}
+                            stagger={!mobile}
+                          />
+                        </div>
+                        {includeOtherResults && collectionHits.length > 0 && (
+                          <CollectionHitsRow
+                            hits={collectionHits}
+                            onOpen={(h) =>
+                              pushExplore({
+                                kind: "collection",
+                                id: h.id,
+                                name: h.name,
+                                image: h.image,
+                              })
+                            }
+                          />
+                        )}
+                        <AnimeRow
+                          items={showKind("anime") ? currentResults.anime : []}
                           onClose={commit}
-                          stagger
                         />
-                        <MetaList
-                          title={t("Series")}
-                          items={showKind("shows") ? currentResults.series : []}
+                        <MangaRow
+                          items={showKind("manga") ? currentResults.manga : []}
                           onClose={commit}
-                          stagger
                         />
+                        <MusicRow
+                          items={showKind("music") ? currentResults.music : []}
+                          onClose={commit}
+                        />
+                        <EBookRow
+                          items={showKind("ebooks") ? currentResults.ebooks : []}
+                          onClose={commit}
+                        />
+                        <SportsRow
+                          items={showKind("sports") ? currentResults.sports : []}
+                          onClose={commit}
+                        />
+                        {includeOtherResults && (
+                          <CharacterGroup items={currentResults.characters} onClose={commit} />
+                        )}
+                        <AddonResults groups={shownAddonGroups} onClose={commit} />
                       </div>
-                      {collectionHits.length > 0 && (
-                        <CollectionHitsRow
-                          hits={collectionHits}
-                          onOpen={(h) =>
-                            pushExplore({
-                              kind: "collection",
-                              id: h.id,
-                              name: h.name,
-                              image: h.image,
-                            })
-                          }
-                        />
-                      )}
-                      <AnimeRow
-                        items={showKind("anime") ? currentResults.anime : []}
-                        onClose={commit}
-                      />
-                      <MangaRow
-                        items={showKind("manga") ? currentResults.manga : []}
-                        onClose={commit}
-                      />
-                      <MusicRow
-                        items={showKind("music") ? currentResults.music : []}
-                        onClose={commit}
-                      />
-                      <EBookRow
-                        items={showKind("ebooks") ? currentResults.ebooks : []}
-                        onClose={commit}
-                      />
-                      <SportsRow
-                        items={showKind("sports") ? currentResults.sports : []}
-                        onClose={commit}
-                      />
-                      <CharacterGroup items={currentResults.characters} onClose={commit} />
-                      <AddonResults groups={shownAddonGroups} onClose={commit} />
-                    </div>
+                    </RestoringResults>
                   )}
 
                 {noResults && !intent && !directInput && !aiActive && !aiMode && (
@@ -737,16 +952,31 @@ export function SearchOverlay() {
           </div>
         </div>
       </div>
-      {guideOpen && <GuideModal onClose={() => setGuideOpen(false)} />}
+      {guideOpen && (
+        <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+          <GuideModal onClose={() => setGuideOpen(false)} />
+        </Suspense>
+      )}
     </div>,
     document.body,
+  );
+}
+
+/** As high as the large first place, so that the lists do not move when somebody gets it. */
+function TopMatchRoom() {
+  return (
+    <div
+      aria-hidden
+      data-search-top-match-room
+      className="h-[190px] shrink-0 animate-pulse rounded-2xl bg-raised/50 ring-1 ring-edge-soft/40"
+    />
   );
 }
 
 function LoadingRows() {
   return (
     <div className="harbor-search-section flex flex-col gap-3">
-      <div className="h-[128px] animate-pulse rounded-2xl bg-raised/50 ring-1 ring-edge-soft/40" />
+      <TopMatchRoom />
       {[0, 1, 2, 3].map((i) => (
         <div
           key={i}
@@ -759,10 +989,11 @@ function LoadingRows() {
 }
 
 function Hint() {
+  const t = useT();
   return (
     <span className="hidden shrink-0 items-center gap-1 text-[11px] font-medium uppercase tracking-[0.16em] text-ink-subtle sm:flex">
       <kbd className="rounded-md border border-edge-soft bg-canvas/60 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-        Esc
+        {t("Esc")}
       </kbd>
     </span>
   );

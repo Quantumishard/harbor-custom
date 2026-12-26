@@ -61,7 +61,8 @@ function harness() {
                 return { state: { timeOffset: 900000, duration: 1000000, season: 1, episode: 1 } };
               },
             };
-          if (name.endsWith("/storage-recovery")) return { setItemWithRecovery: storage.setItem };
+          if (name.endsWith("/storage-recovery"))
+            return { setItemWithRecovery: storage.setItem, setItemOrThrow: storage.setItem };
           if (name.endsWith("/series-episodes"))
             return {
               fetchAdjacentEpisodes: async () => ({
@@ -77,6 +78,9 @@ function harness() {
           if (name.endsWith("/stremio-write-queue"))
             return {
               cloudLibraryPut: async () => {
+                cloudWrites++;
+              },
+              cloudClearPosition: async () => {
                 cloudWrites++;
               },
             };

@@ -70,7 +70,6 @@ const sweep: Record<string, string> = {
     "Một relay do chúng tôi vận hành. Không cần thiết lập và luôn tự động cập nhật.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Điểm khởi đầu cho các thông số. Di chuột qua từng mục để xem mục đó thay đổi gì.",
-  "A to Z": "A đến Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Bộ tăng gấp đôi độ phân giải luma đã qua huấn luyện, đủ nhẹ để luôn bật. Rất phù hợp với anime và nguồn có mảng màu phẳng. Chọn bán kính; càng lớn càng sắc nét nhưng càng nặng.",
   "AMC+": "AMC+",
@@ -118,8 +117,6 @@ const sweep: Record<string, string> = {
   "All categories": "Tất cả danh mục",
   "All details": "Tất cả chi tiết",
   "All movies": "Tất cả phim điện ảnh",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Ban đầu tất cả đều được bật. Hãy bỏ chọn những dịch vụ bạn không trả phí.",
   "All selected": "Đã chọn tất cả",
   "All set. Everything below came over from your phone.":
     "Đã xong. Mọi thứ bên dưới đã được chuyển từ điện thoại của bạn.",
@@ -127,8 +124,6 @@ const sweep: Record<string, string> = {
   "All times": "Mọi thời điểm",
   "All video": "Tất cả video",
   "All-time bests": "Hay nhất mọi thời đại",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Luôn mã hóa lại khi truyền phát",
   "Always stream P2P": "Luôn phát trực tuyến P2P",
   Amber: "Hổ phách",
@@ -598,6 +593,7 @@ const sweep: Record<string, string> = {
   "General Sans": "General Sans",
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "Các kệ thể loại được tạo từ TMDB. Thêm khóa trong phần Thiết lập để hiển thị kệ này.",
+  "Get a free key at sub.wyzie.io/redeem": "Nhận khóa miễn phí tại sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Nhận khóa miễn phí tại opensubtitles.com",
   "Get a relay": "Nhận relay",
   "Give each addon": "Cấp cho từng tiện ích bổ sung",
@@ -797,14 +793,12 @@ const sweep: Record<string, string> = {
   "Leave this blank to use Harbor's own community server, or enter the address of a server you run yourself.":
     "Để trống để dùng máy chủ cộng đồng của Harbor hoặc nhập địa chỉ máy chủ do bạn tự vận hành.",
   "Let the TV keep its own theme": "Giữ nguyên giao diện riêng của TV",
-  "Letterboxd connection": "Kết nối Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Điểm Letterboxd, Trakt, Metacritic và khán giả.",
   "Library, watch progress, and addons are syncing.":
     "Đang đồng bộ thư viện, tiến độ xem và tiện ích bổ sung.",
   "Lifestyle & Reality": "Đời sống & Truyền hình thực tế",
   "Lightest, for weaker cards.": "Nhẹ nhất, dành cho card yếu hơn.",
-  "Link Discord": "Liên kết Discord",
   "Link a title": "Liên kết một tựa phim",
   "Linked as {username}": "Đã liên kết với tên {username}",
   "Linked to your Harbor account.": "Đã liên kết với tài khoản Harbor của bạn.",
@@ -1399,7 +1393,6 @@ const sweep: Record<string, string> = {
   "Stream this via peer-to-peer?": "Phát nội dung này qua peer-to-peer?",
   "Streaming catalogs (Netflix, Disney+, etc.)":
     "Danh mục nội dung trực tuyến (Netflix, Disney+, v.v.)",
-  "Streaming server": "Máy chủ phát trực tuyến",
   "Streaming services on the TV": "Dịch vụ phát trực tuyến trên TV",
   "Stremio account (email / sign out)": "Tài khoản Stremio (email / đăng xuất)",
   "Stremio did not accept that email and password.":
@@ -1492,7 +1485,6 @@ const sweep: Record<string, string> = {
     "Trình chỉnh sửa là bản sao đang hoạt động của trình phát. Nhấp vào bất kỳ nút điều khiển nào để di chuyển, đổi kích thước, đổi kiểu hoặc ẩn nút đó.",
   "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
     "Công cụ lắng nghe trên một cổng cục bộ và tham gia DHT để tìm máy ngang hàng. Các lượt truyền đang hoạt động là các luồng hiện đang được mở.",
-  "The key is saved on this device only.": "Khóa chỉ được lưu trên thiết bị này.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "Nhãn ghi chất lượng cao (1080p / 4K) nhưng không khớp với kích thước tệp hoặc thời điểm phát hành dự kiến. Thường là bản CAM hoặc TS được đổi nhãn. Hãy thử luồng Theater Capture hoặc kiểm tra danh sách nguồn trước khi xem.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1553,7 +1545,6 @@ const sweep: Record<string, string> = {
   "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
     "Tệp này khôi phục {n} mục đã lưu và chỉ thay thế các phần thiết lập tương ứng. Mọi nội dung không có trong tệp sẽ được giữ nguyên.",
   "This is how a subtitle will look.": "Phụ đề sẽ hiển thị như thế này.",
-  "This is how your subtitles will look.": "Phụ đề của bạn sẽ hiển thị như thế này.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Đây là cách duy nhất để truy cập lại tài khoản nếu bạn quên mật khẩu. Thông tin này chỉ hiển thị một lần.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1630,7 +1621,6 @@ const sweep: Record<string, string> = {
   Underline: "Gạch chân",
   "Unfavorite {channel}": "Bỏ yêu thích {channel}",
   Unlimited: "Không giới hạn",
-  Unlink: "Hủy liên kết",
   Unreachable: "Không thể kết nối",
   "Unsaved changes to your layout, time format and volume style.":
     "Các thay đổi về bố cục, định dạng thời gian và kiểu âm lượng chưa được lưu.",
@@ -1639,7 +1629,6 @@ const sweep: Record<string, string> = {
   Unverified: "Chưa xác minh",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Các tập và phim sắp ra mắt trong danh sách đang xem và dự định xem trên Simkl",
-  "Update all": "Cập nhật tất cả",
   "Updates & backup": "Cập nhật & sao lưu",
   "Updates & rollback": "Cập nhật & khôi phục phiên bản",
   "Updating…": "Đang cập nhật…",
@@ -1806,6 +1795,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "{n} kênh",
   "{n} characters": "{n} nhân vật",
   "{n} min left": "Còn {n} phút",
+  "1 more detail": "1 chi tiết khác",
   "{n} more details": "{n} chi tiết khác",
   "{n} ms round trip": "{n} ms khứ hồi",
   "{n} nominations": "{n} đề cử",

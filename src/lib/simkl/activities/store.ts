@@ -1,4 +1,5 @@
 import { activeProfileId } from "@/lib/active-profile-id";
+import { wasCacheEvicted } from "@/lib/storage-recovery";
 import type { WatchlistStatus } from "../list-status";
 
 export type SimklCacheItem = {
@@ -64,10 +65,14 @@ export function saveLocalCache(cache: SimklCache) {
   memoryCacheLoaded = true;
   if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   if (writeTimeout !== null) return;
+  // Capture now: the profile may change before the delayed write fires.
+  const key = cacheKey();
   writeTimeout = window.setTimeout(() => {
     writeTimeout = null;
+    // Quota recovery may have evicted this key; do not spend room resurrecting it.
+    if (!memoryCache || wasCacheEvicted(key)) return;
     try {
-      if (memoryCache) localStorage.setItem(cacheKey(), JSON.stringify(memoryCache));
+      localStorage.setItem(key, JSON.stringify(memoryCache));
     } catch (e) {
       console.error("Failed to save SIMKL cache asynchronously", e);
     }

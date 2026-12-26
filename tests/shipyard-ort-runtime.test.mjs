@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -31,41 +40,46 @@ const run = (fn, releaseDir, fail = false) => {
   return output;
 };
 
+test("every sidecar core build stages the ONNX Runtime DLLs after cargo", () => {
+  for (const script of ["build-shipyard-modules.ps1", "build-shipyard-modular-music.ps1"]) {
+    const text = readFileSync(new URL(`../scripts/${script}`, import.meta.url), "utf8");
+    const cargo = text.indexOf("asr-whisper");
+    const stage = text.indexOf("Stage-OrtRuntimeDlls -ReleaseDir (Join-Path $coreDir 'release')");
+    assert.ok(cargo >= 0 && stage > cargo, script);
+    assert.match(text, /\. \(Join-Path \$PSScriptRoot 'shipyard-ort-runtime\.ps1'\)/, script);
+  }
+});
+
 test(
-  "Shipyard supports both ort-sys Cargo output layouts and packages real DLL copies",
-  {
-    skip: process.platform !== "win32",
-  },
-  () => {
-    const scratch = mkdtempSync(join(tmpdir(), "harbor-ort-copy-"));
+  "Shipyard replaces ort-sys runtime DLL symlinks with real copies",
+  { skip: process.platform !== "win32" },
+  (t) => {
+    const scratch = mkdtempSync(join(tmpdir(), "harbor-ort-link-"));
     try {
+      const cache = join(scratch, "ort-cache");
       const releaseDir = join(scratch, "release");
-      run("Initialize-OrtRuntimeDirectories", releaseDir);
-      for (const base of [releaseDir, join(releaseDir, "build")]) {
-        for (const subdir of ["examples", "deps"]) {
-          assert.equal(existsSync(join(base, subdir)), true, `${base}/${subdir}`);
+      mkdirSync(cache);
+      mkdirSync(releaseDir);
+      writeFileSync(join(cache, "DirectML.dll"), "DirectML sample");
+      writeFileSync(join(cache, "onnxruntime.dll"), "ONNX runtime sample");
+      try {
+        for (const name of ["DirectML.dll", "onnxruntime.dll"]) {
+          symlinkSync(join(cache, name), join(releaseDir, name), "file");
         }
+      } catch (error) {
+        if (error.code === "EPERM") return t.skip("creating symlinks needs Developer Mode");
+        throw error;
       }
 
-      const nestedRuntime = join(releaseDir, "build", "onnxruntime.dll");
-      const nestedDirectML = join(releaseDir, "build", "DirectML.dll");
-      writeFileSync(nestedRuntime, Buffer.from("ONNX runtime sample"));
-      writeFileSync(nestedDirectML, Buffer.from("DirectML sample"));
       run("Stage-OrtRuntimeDlls", releaseDir);
-      assert.equal(
-        readFileSync(join(releaseDir, "onnxruntime.dll"), "utf8"),
-        "ONNX runtime sample",
-      );
-      assert.equal(readFileSync(join(releaseDir, "DirectML.dll"), "utf8"), "DirectML sample");
-
-      rmSync(nestedRuntime);
-      rmSync(nestedDirectML);
-      // Legacy Cargo layouts already place the runtime beside harbor.exe.
-      run("Stage-OrtRuntimeDlls", releaseDir);
-      assert.equal(
-        readFileSync(join(releaseDir, "onnxruntime.dll"), "utf8"),
-        "ONNX runtime sample",
-      );
+      for (const [name, text] of [
+        ["DirectML.dll", "DirectML sample"],
+        ["onnxruntime.dll", "ONNX runtime sample"],
+      ]) {
+        assert.equal(lstatSync(join(releaseDir, name)).isSymbolicLink(), false, name);
+        assert.equal(readFileSync(join(releaseDir, name), "utf8"), text);
+        assert.equal(readFileSync(join(cache, name), "utf8"), text);
+      }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }
@@ -79,9 +93,8 @@ test(
     const scratch = mkdtempSync(join(tmpdir(), "harbor-ort-static-"));
     try {
       const releaseDir = join(scratch, "release");
-      run("Initialize-OrtRuntimeDirectories", releaseDir);
-      const nestedDirectML = join(releaseDir, "build", "DirectML.dll");
-      writeFileSync(nestedDirectML, "DirectML sample");
+      mkdirSync(releaseDir);
+      writeFileSync(join(releaseDir, "DirectML.dll"), "DirectML sample");
       run("Stage-OrtRuntimeDlls", releaseDir);
       assert.equal(readFileSync(join(releaseDir, "DirectML.dll"), "utf8"), "DirectML sample");
       assert.equal(existsSync(join(releaseDir, "onnxruntime.dll")), false);
@@ -98,7 +111,7 @@ test(
     const scratch = mkdtempSync(join(tmpdir(), "harbor-ort-missing-"));
     try {
       const releaseDir = join(scratch, "release");
-      run("Initialize-OrtRuntimeDirectories", releaseDir);
+      mkdirSync(releaseDir);
       const error = run("Stage-OrtRuntimeDlls", releaseDir, true);
       assert.match(error, /did not stage a valid DirectML\.dll/);
       writeFileSync(join(releaseDir, "DirectML.dll"), "");

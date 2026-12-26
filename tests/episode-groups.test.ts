@@ -123,12 +123,15 @@ test("the per-season fallback renders number-only and standard episodes in order
     "CinemetaFallback",
     {
       "react/jsx-runtime": { jsx, jsxs: jsx },
+      "@/lib/spoilers": { episodeSpoilerMasks: () => new Map() },
+      "@/lib/episode-absolute": { absoluteNumberFor: () => undefined },
       "../episode-groups": { episodeNumber, groupEpisodes },
       "@/lib/i18n": { useT: () => (text: string) => text },
       "../cinemeta-episodes": { CinemetaEpisodeRow: "episode-row" },
     },
   );
   const tree = h.render({
+    watchedFor: () => false,
     meta: { id: "another-series", type: "series", name: "Another series" },
     season: 2,
     videos: [

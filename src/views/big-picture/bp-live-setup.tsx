@@ -159,41 +159,44 @@ export function BpLiveSetup({
         </p>
       </div>
 
-      <div
-        data-bp-row
-        data-bp-rail-row={rowAt("kind")}
-        className="flex gap-[clamp(9px,0.9vw,18px)]"
-      >
-        {KINDS.map((k) => {
-          const on = k.id === form.kind;
-          return (
-            <button
-              key={k.id}
-              type="button"
-              data-bp-focusable
-              data-bp-tile="wide"
-              data-bp-restore-key={`live-setup-kind:${k.id}`}
-              onClick={() => {
-                SFX.click();
-                setForm((f) => ({ ...f, kind: k.id }));
-              }}
-              aria-pressed={on}
-              className={`flex min-w-0 flex-1 flex-col items-start gap-[clamp(5px,0.7vh,11px)] rounded-[var(--bp-r-md)] border p-[clamp(14px,1.5vw,26px)] text-start ${
-                on
-                  ? "border-transparent bg-[var(--bp-on)]"
-                  : "border-[var(--bp-edge-2)] bg-[var(--bp-panel)]"
-              }`}
-            >
-              <span className={on ? "text-ink" : "text-ink-subtle"}>{k.icon}</span>
-              <span className="text-[clamp(19px,2.5vh,24px)] font-semibold text-ink">
-                {t(k.label)}
-              </span>
-              <span className="text-[clamp(15px,1.9vh,18px)] font-medium leading-snug text-ink-subtle">
-                {t(k.sub)}
-              </span>
-            </button>
-          );
-        })}
+      <div data-bp-rail-row={rowAt("kind")}>
+        <>
+          <div data-bp-row className="flex gap-[clamp(9px,0.9vw,18px)]">
+            {KINDS.map((k) => {
+              const on = k.id === form.kind;
+              return (
+                <button
+                  key={k.id}
+                  type="button"
+                  data-bp-focusable
+                  data-bp-tile="wide"
+                  data-bp-autofocus={!onBack && on ? "true" : undefined}
+                  data-bp-restore-key={`live-setup-kind:${k.id}`}
+                  onClick={() => {
+                    SFX.click();
+                    setForm((f) => ({ ...f, kind: k.id }));
+                  }}
+                  aria-pressed={on}
+                  className={`flex min-w-0 flex-1 flex-col items-start gap-[clamp(5px,0.7vh,11px)] rounded-[var(--bp-r-md)] border p-[clamp(14px,1.5vw,26px)] text-start ${
+                    on
+                      ? "border-transparent bg-[var(--bp-on)]"
+                      : "border-[var(--bp-edge-2)] bg-[var(--bp-panel)]"
+                  }`}
+                >
+                  <span className={on ? "text-ink" : "text-ink-subtle"}>{k.icon}</span>
+                  <span className="text-[clamp(19px,2.5vh,24px)] font-semibold text-ink">
+                    {t(k.label)}
+                  </span>
+                  <span
+                    className={`text-[clamp(15px,1.9vh,22px)] font-medium leading-snug ${on ? "text-ink-muted" : "text-ink-subtle"}`}
+                  >
+                    {t(k.sub)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       </div>
 
       {fields.map((f) => (

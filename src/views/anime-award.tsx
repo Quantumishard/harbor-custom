@@ -1,6 +1,7 @@
 import { ArrowUpRight, Trophy, X } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
 import {
   animeAwardId,
@@ -8,6 +9,7 @@ import {
   type AnimeAwardCategory,
   type AwardSourceId,
 } from "@/lib/anime-awards";
+import { safeFetch } from "@/lib/safe-fetch";
 import { resolveAwardIcon, useAwardPacks } from "@/lib/award-icons";
 import { useSettings } from "@/lib/settings";
 import { useScrollMemory, useView } from "@/lib/view";
@@ -35,11 +37,7 @@ export function AnimeAwardView({
   const [query, setQuery] = useState("");
   useScrollMemory(`anime-award:${sourceId}`, scrollRef, active);
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
-    setYear(null);
-    setQuery("");
-  }, [sourceId]);
+  useScrollMemory(`anime-award:${sourceId}`, scrollRef);
 
   const tint = SOURCE_TINTS[sourceId] ?? "#E8AA6C";
   const totalWins = data.categories.reduce((n, c) => n + c.winners.length, 0);
@@ -261,6 +259,7 @@ function YearChip({
         background: active ? tint : "transparent",
         border: active ? `1px solid ${tint}` : "1px solid var(--color-edge-soft)",
       }}
+      {...chosen(active)}
     >
       {children}
     </button>
@@ -368,7 +367,7 @@ async function searchTmdb(
   if (type === "movie") params.set("year", String(year));
   else params.set("first_air_date_year", String(year));
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
+    const res = await safeFetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
     if (!res.ok) return null;
     const data: any = await res.json();
     const hit = data?.results?.[0];

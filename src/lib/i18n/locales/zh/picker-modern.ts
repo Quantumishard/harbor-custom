@@ -1,0 +1,65 @@
+// The Harbor Modern picker look.
+const pickerModern: Record<string, string> = {
+  "Single episode": "单集",
+  Batch: "合集",
+  Subbed: "字幕版",
+  Dubbed: "配音版",
+  Dual: "双音轨",
+  "More filters": "更多筛选",
+  "Fewer filters": "收起筛选",
+  "{n} source so far": "目前 {n} 个片源",
+  "{n} sources so far": "目前 {n} 个片源",
+  "{ready} ready to start at once": "{ready} 个可立即播放",
+  "No source matches these filters.": "没有片源符合这些筛选条件。",
+  "None of the {n} sources match these filters.": "{n} 个片源均不符合这些筛选条件。",
+  "Harbor's pick is {name} in {resolution}, {size}.":
+    "Harbor 首选是 {name}，{resolution}，{size}。",
+  "With these filters, Harbor's pick is {name} in {resolution}, {size}.":
+    "按这些筛选条件，Harbor 首选是 {name}，{resolution}，{size}。",
+  "Harbor's pick comes from {addon}, in {resolution}, {size}.":
+    "Harbor 首选来自 {addon}，{resolution}，{size}。",
+  "With these filters, Harbor's pick comes from {addon}, in {resolution}, {size}.":
+    "按这些筛选条件，Harbor 首选来自 {addon}，{resolution}，{size}。",
+  "unknown quality": "画质未知",
+  "size unknown": "大小未知",
+  "Played last time.": "上次播放过。",
+  "In your {providers} library.": "在你的 {providers} 媒体库中。",
+  "Cached on {providers}, so it starts at once.": "已缓存在 {providers} 上，可立即播放。",
+  "Cached, so it starts at once.": "已缓存，可立即播放。",
+  "Not cached yet, so {provider} has to fetch it first.": "尚未缓存，需要 {provider} 先获取。",
+  "Not cached yet.": "尚未缓存。",
+  "Streams from peers.": "通过对等节点传输。",
+  "Most seeders at {resolution}.": "{resolution} 中做种者最多。",
+  "Exactly this episode.": "正是这一集。",
+  "A batch.": "合集。",
+  "With {first} and {second}.": "带 {first} 和 {second}。",
+  "With {format}.": "带 {format}。",
+  "In Harbor ranking order.": "按 Harbor 排序。",
+  "In addon order.": "按插件顺序。",
+  "In Watch Together order, the host's source first.": "按“一起看”顺序，房主的来源在前。",
+  "Click a heading to sort by it.": "点击列标题即可按该列排序。",
+  "Sorted by release, A to Z.": "按发行版排序，A 到 Z。",
+  "Sorted by release, Z to A.": "按发行版排序，Z 到 A。",
+  "Sorted by resolution, highest first.": "按分辨率排序，最高在前。",
+  "Sorted by resolution, lowest first.": "按分辨率排序，最低在前。",
+  "Sorted by seeders, most first.": "按做种者排序，最多在前。",
+  "Sorted by seeders, fewest first.": "按做种者排序，最少在前。",
+  "Sorted by size, largest first.": "按大小排序，最大在前。",
+  "Sorted by size, smallest first.": "按大小排序，最小在前。",
+  "Back to Harbor ranking": "返回 Harbor 排序",
+  "Back to addon order": "返回插件顺序",
+  "Back to Watch Together order": "返回“一起看”顺序",
+  "The list has changed.": "列表有变化。",
+  Seeders: "做种者",
+  "Harbor's pick": "Harbor 首选",
+  "Harbor Modern": "Harbor Modern",
+  "Harbor Modern puts the picture and the filters at the side and every source in one list you sort by its headings.":
+    "“Harbor Modern”将图片和筛选条件放在侧边，所有来源放在一个列表中，可通过列标题排序。",
+  "In Harbor Modern it shows file names in full, and the addon's whole description where there is no file name.":
+    "在“Harbor Modern”中，会完整显示文件名；没有文件名时，显示插件的完整描述。",
+  "Artwork behind the picker": "选择器背景图",
+  "Fades the title's artwork in behind the whole picker. Harbor Modern only.":
+    "让影片的图片淡入整个选择器的背景。仅限“Harbor Modern”。",
+};
+
+export default pickerModern;

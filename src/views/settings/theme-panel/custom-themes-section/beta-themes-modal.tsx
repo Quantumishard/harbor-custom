@@ -7,8 +7,9 @@ import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import { useT } from "@/lib/i18n";
 import { openUrl } from "@/lib/window";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
+import { recentFailures } from "@/lib/recent-failures";
 import { requestOpenProfile } from "@/lib/social/open-profile";
-import { fetchSummary } from "@/views/profile/profile-api";
+import { fetchSummary, ProfileNotFound } from "@/views/profile/profile-api";
 import { Avatar, VerifiedCheck } from "@/views/profile/profile-bits";
 import type { ProfileSummary } from "@/views/profile/profile-types";
 import { ROW_TITLE } from "../../shared";
@@ -222,6 +223,7 @@ function BetaCard({
 // come from the same public summary the profile screen reads, so the line matches that screen; a
 // handle that cannot be read falls back to the stored name and the initial `Avatar` draws.
 const profileCache = new Map<string, ProfileSummary | null>();
+const profileFailures = recentFailures();
 
 function useCreditProfile(handle: string | undefined) {
   const [profile, setProfile] = useState<ProfileSummary | null>(() =>
@@ -234,15 +236,17 @@ function useCreditProfile(handle: string | undefined) {
       setProfile(cached);
       return;
     }
+    if (profileFailures.has(handle)) return;
     const controller = new AbortController();
     fetchSummary(handle, controller.signal)
       .then((summary) => {
         profileCache.set(handle, summary);
         setProfile(summary);
       })
-      .catch(() => {
-        // Unknown or unreachable handle: the stored name is enough, so it is not retried this run.
-        if (!controller.signal.aborted) profileCache.set(handle, null);
+      .catch((error) => {
+        // The stored name is enough for an unknown handle, so that one is not asked for again.
+        if (error instanceof ProfileNotFound) profileCache.set(handle, null);
+        else if (!controller.signal.aborted) profileFailures.add(handle);
       });
     return () => controller.abort();
   }, [handle]);

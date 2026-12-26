@@ -2,27 +2,58 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   BookOpen,
+  ArrowDownUp,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
   GalleryHorizontal,
+  Hand,
+  Maximize,
+  Minimize,
   Monitor,
+  Music2,
   MousePointerClick,
   MoveHorizontal,
   MoveVertical,
   Settings,
+  ChevronUp,
   X,
 } from "lucide-react";
-import { useT } from "@/lib/i18n";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useMobileRemote } from "../mobile-remote";
 import { RendererSheet } from "../renderer-sheet";
 import { MangaPageSurface } from "./manga-page-surface";
 import { MangaRemoteEmpty } from "./manga-remote-empty";
 import { useOptimisticPage } from "./use-optimistic-page";
+import { spreadAt, buildSpreads, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
 import { useRemoteLayout, useStripPreview, type RemoteLayout } from "./use-remote-layout";
 import { useHistoryBackGuard } from "./use-history-guard";
 import { clampZoom, type TurnDir } from "./gesture-math";
+import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
+import { useReaderWakeLock } from "../manga-read/hooks/use-reader-wake-lock";
+import { MusicMiniPlayer } from "./music-mini-player";
+import { PrecisionTouchpad } from "./precision-touchpad";
+import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
+import {
+  downloadablePageNumbers,
+  fetchPageDownload,
+  savePageDownload,
+  readPageDownloadDestination,
+  writePageDownloadDestination,
+  pageDownloadRequestId,
+  type PageDownloadDestination,
+} from "./page-download";
+import { PageDownloadButton, PageDownloadDestinationDialog } from "./page-download-controls";
+
+type DownloadTarget = {
+  page: number;
+  url: string;
+  title: string;
+  chapter: string;
+  scope: string;
+  quality: "off" | "fast" | "best";
+};
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -67,9 +98,11 @@ function TapPagesIcon({ size = 18, double = false }: { size?: number; double?: b
 
 export function MangaRemote({
   standalone = false,
+  active = true,
   onReadHere,
 }: {
   standalone?: boolean;
+  active?: boolean;
   onReadHere?: () => void;
 }) {
   const { connected, snapshot, sendCommand } = useMobileRemote();
@@ -80,9 +113,87 @@ export function MangaRemote({
   const [deviceOpen, setDeviceOpen] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [downloadMode, setDownloadMode] = useState(false);
+  const [destination, setDestination] = useState(readPageDownloadDestination);
+  const [downloadDialog, setDownloadDialog] = useState<{ target?: DownloadTarget } | null>(null);
+  const [downloadingPage, setDownloadingPage] = useState<number | null>(null);
+  const [pcRequest, setPCRequest] = useState<string | null>(null);
+  const pendingPhoneDownload = useRef<DownloadTarget | null>(null);
+  const receivingDownload = useRef<string | null>(null);
+  const downloadBusy = useRef(false);
+  const [downloadNotice, setDownloadNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const downloadNoticeTimer = useRef(0);
+  const notifyDownload = (ok: boolean, text: string) => {
+    setDownloadNotice({ ok, text });
+    window.clearTimeout(downloadNoticeTimer.current);
+    downloadNoticeTimer.current = window.setTimeout(() => setDownloadNotice(null), 2500);
+  };
+  useEffect(() => () => window.clearTimeout(downloadNoticeTimer.current), []);
+  const finishDownload = () => {
+    downloadBusy.current = false;
+    setDownloadingPage(null);
+    setPCRequest(null);
+    pendingPhoneDownload.current = null;
+    receivingDownload.current = null;
+  };
+  useEffect(() => {
+    if (!pcRequest) return;
+    const result = m?.pageDownloadResults?.find((r) => r.requestId === pcRequest);
+    if (!result) return;
+    if (receivingDownload.current === pcRequest) return;
+    const target = pendingPhoneDownload.current;
+    if (target && result.ok && result.url?.startsWith("/manga-upscaled/") && result.quality) {
+      receivingDownload.current = pcRequest;
+      void fetchPageDownload(result.url, target.title, target.chapter, target.page, result.quality)
+        .then(async (file) => {
+          const original = result.originalUrl?.startsWith("/manga-upscaled/")
+            ? await fetchPageDownload(result.originalUrl, target.title, target.chapter, target.page)
+            : undefined;
+          if (receivingDownload.current !== pcRequest) return;
+          savePageDownload(file);
+          if (original) savePageDownload(original);
+          notifyDownload(true, t("Download started"));
+        })
+        .catch(() => {
+          if (receivingDownload.current === pcRequest)
+            notifyDownload(false, t("Could not download page"));
+        })
+        .finally(() => {
+          if (receivingDownload.current === pcRequest) finishDownload();
+        });
+      return;
+    }
+    finishDownload();
+    notifyDownload(
+      result.ok && !target,
+      t(result.ok && !target ? "Page saved on PC" : "Could not download page"),
+    );
+  }, [pcRequest, m?.pageDownloadResults]);
+  useEffect(() => {
+    if (!pcRequest) return;
+    const timer = window.setTimeout(() => {
+      finishDownload();
+      notifyDownload(false, t("Page download was not confirmed by the PC"));
+    }, 300000);
+    return () => window.clearTimeout(timer);
+  }, [pcRequest]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
+  const [touchpadOpen, setTouchpadOpen] = useState(false);
+  const [openTool, setOpenTool] = useState<"auto" | "music" | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  useEffect(() => {
+    if (!chromeHidden) return;
+    setToolsOpen(false);
+    setOpenTool(null);
+    setDownloadDialog(null);
+  }, [chromeHidden]);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(
+    Boolean(m?.open) && active,
+    setChromeHidden,
+  );
+  useReaderWakeLock(Boolean(m?.open) && active);
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef(0);
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -113,6 +224,7 @@ export function MangaRemote({
     [],
   );
   const [layout, setLayout] = useRemoteLayout();
+  const appRtl = isRtl(useUiLanguage());
   const [showPreview, setShowPreview] = useStripPreview();
   const prevMode = useRef<string | null>(null);
   useEffect(() => {
@@ -132,9 +244,10 @@ export function MangaRemote({
   const [feedPage, setFeedPage] = useState<number | null>(null);
   const feedState = useRef({ page: -1, frac: -1, t: 0, seq: -1 });
   useEffect(() => {
+    setDownloadDialog(null);
     setFeedPage(null);
     feedState.current = { page: -1, frac: -1, t: 0, seq: -1 };
-  }, [m?.chapterId]);
+  }, [m?.scope, m?.chapterId, m?.mangaId, connected]);
 
   useHistoryBackGuard(true);
 
@@ -142,10 +255,14 @@ export function MangaRemote({
   const { displayPage, advance } = useOptimisticPage(
     m?.pageIndex ?? 0,
     count,
-    m?.chapterId ?? "",
+    JSON.stringify([m?.scope ?? m?.mangaId, m?.chapterId, m?.mode, m?.rtl, m?.doubleSpreads]),
     m?.seq ?? 0,
+    m?.mode === "double" || m?.mode === "book" ? m.doubleSpreads : undefined,
+    m?.mode === "book",
+    connected,
   );
-  const feedUrls = useMemo(() => m?.pageUrls ?? [], [m?.chapterId, m?.pageCount]);
+  const feedSignature = JSON.stringify(m?.pageUrls ?? []);
+  const feedUrls = useMemo<string[]>(() => JSON.parse(feedSignature), [feedSignature]);
 
   useEffect(() => {
     if (feedPage == null || displayPage === feedPage) return;
@@ -175,6 +292,8 @@ export function MangaRemote({
     else flash(t("Reconnecting to your computer"));
   };
   const reportFeedPage = (page: number, scroll?: number, vel?: number) => {
+    // Do not echo the host-driven page movement back as a manual seek.
+    if (m.autoScroll?.running) return;
     setFeedPage(page);
     const last = feedState.current;
     const frac =
@@ -182,14 +301,24 @@ export function MangaRemote({
         ? page === last.page
           ? last.frac
           : 0.5
-        : Math.max(0, Math.min(1, Math.round(scroll * 1000) / 1000));
+        : Math.max(0, Math.min(1, Math.round(scroll * 100000) / 100000));
     const v = vel == null || !Number.isFinite(vel) ? 0 : Math.round(vel * 100000) / 100000;
     if (page === last.page && frac === last.frac) return;
     feedState.current = { page, frac, t: performance.now(), seq: m?.seq ?? -1 };
     sendCommand(
       scroll == null
-        ? { action: "mangaSetPage", page }
-        : { action: "mangaSetPage", page, scroll: frac, vel: v },
+        ? {
+            action: "mangaSetPage",
+            page,
+            scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+          }
+        : {
+            action: "mangaSetPage",
+            page,
+            scroll: frac,
+            vel: v,
+            scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+          },
     );
   };
   const flipProgress = (p: number) => {
@@ -229,9 +358,92 @@ export function MangaRemote({
   const chromeVisible = !chromeHidden;
   const zoomBadgeVisible = (chromeVisible && zoomPct !== 100) || zoomFlash;
   const total = Math.max(1, count);
-  const spreadNums = (m.spread ?? []).filter((n) => n > 0);
-  const isSpread = (m.mode === "book" || m.mode === "double") && spreadNums.length >= 2;
-  const spreadLabel = isSpread ? `${Math.min(...spreadNums)}-${Math.max(...spreadNums)}` : "";
+  const spreadMode = m.mode === "book" || m.mode === "double";
+  const actual = (m.spread ?? []).filter((n) => n > 0 && n <= total);
+  const nextGroup = spreadAt(m.doubleSpreads ?? buildSpreads(count, [], false), displayPage);
+  const spreadNums =
+    displayPage === m.pageIndex && actual.length
+      ? actual
+      : visibleSpreadNumbers(nextGroup, m.rtl, total);
+  const isSpread = spreadMode && spreadNums.length >= 2;
+  const spreadLabel = isSpread ? spreadNums.join("-") : "";
+  const nextLeft = layout === "strip" ? appRtl : m.rtl;
+  const stripLayout = layout === "strip" || layout === "strip-h";
+  const downloadPage = stripLayout && feedPage != null ? feedPage : displayPage;
+  const downloadPages = downloadablePageNumbers(
+    feedUrls,
+    downloadPage,
+    !stripLayout && isSpread ? spreadNums : undefined,
+  );
+  const downloadTarget = (page: number): DownloadTarget => ({
+    page,
+    url: feedUrls[page - 1],
+    title: m.title,
+    chapter: m.chapterLabel,
+    scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+    quality: m.upscaleMode ?? "off",
+  });
+  const download = async (target: DownloadTarget, to: PageDownloadDestination) => {
+    if (downloadBusy.current || !connected || !target.url) return;
+    if (target.scope !== (m.scope ?? JSON.stringify([m.mangaId, m.chapterId]))) return;
+    downloadBusy.current = true;
+    setDownloadingPage(target.page);
+    setDownloadDialog(null);
+    if (to === "pc" || target.quality !== "off") {
+      pendingPhoneDownload.current = to === "phone" ? target : null;
+      const requestId = pageDownloadRequestId();
+      if (
+        !m.canDownloadPageToPC ||
+        !sendCommand({
+          action: "mangaDownloadPage",
+          page: target.page,
+          requestId,
+          destination: to,
+          quality: target.quality,
+          scope: target.scope,
+        })
+      ) {
+        finishDownload();
+        notifyDownload(false, t("Could not download page"));
+        return;
+      }
+      setPCRequest(requestId);
+      return;
+    }
+    try {
+      savePageDownload(
+        await fetchPageDownload(target.url, target.title, target.chapter, target.page),
+      );
+      notifyDownload(true, t("Download started"));
+    } catch {
+      notifyDownload(false, t("Could not download page"));
+    } finally {
+      finishDownload();
+    }
+  };
+  const requestDownload = (page: number, forceChoice = false) => {
+    if (!downloadPages.includes(page) || downloadBusy.current || !connected) return;
+    const target = downloadTarget(page);
+    if (forceChoice || !destination || (destination === "pc" && !m.canDownloadPageToPC))
+      setDownloadDialog({ target });
+    else void download(target, destination);
+  };
+  const renderDownloadButton = (page: number) =>
+    downloadMode && chromeVisible && downloadPages.includes(page) ? (
+      <PageDownloadButton
+        label={t("Download page {n}", { n: page })}
+        onPress={() => requestDownload(page)}
+        onHold={() => requestDownload(page, true)}
+        disabled={!connected || downloadingPage !== null}
+        busy={downloadingPage === page}
+        className="pointer-events-auto flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg bg-canvas/90 px-2 text-accent shadow-md ring-1 ring-edge-soft/50 backdrop-blur-md active:scale-90"
+      >
+        {!stripLayout && isSpread && (
+          <span className="text-xs font-semibold tabular-nums">{page}</span>
+        )}
+      </PageDownloadButton>
+    ) : null;
+
   const chipPage =
     (layout === "strip" || layout === "strip-h") && feedPage != null
       ? String(Math.min(feedPage + 1, total))
@@ -242,18 +454,30 @@ export function MangaRemote({
   return (
     <>
       <div
-        className={`relative flex h-full select-none flex-col ${layout === "strip" ? "[touch-action:pan-y]" : layout === "strip-h" ? "[touch-action:pan-x]" : "touch-none"}`}
+        data-manga-fullscreen={fullscreen ? "" : undefined}
+        className={`${fullscreen ? "fixed inset-0 z-[70] bg-canvas" : "relative"} flex h-full select-none flex-col ${layout === "strip" ? "[touch-action:pan-y]" : layout === "strip-h" ? "[touch-action:pan-x]" : "touch-none"}`}
         style={{
-          paddingBottom: standalone
-            ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
-            : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
+          paddingBottom: fullscreen
+            ? 0
+            : standalone
+              ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
+              : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
         }}
       >
-        <div className={`flex items-center gap-2 px-3 pt-3 ${chromeCls}`}>
+        <div
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-canvas to-transparent pb-6" : ""} flex items-center gap-2 px-3 pt-3 ${chromeCls}`}
+          style={
+            fullscreen ? { paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" } : undefined
+          }
+        >
           <button
             type="button"
             aria-label={t("Close reader")}
-            onClick={() => sendCommand({ action: "mangaCloseReader" })}
+            onClick={() => {
+              exitFullscreen();
+              sendCommand({ action: "mangaCloseReader" });
+            }}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
           >
             <X size={22} strokeWidth={2.2} />
@@ -276,7 +500,10 @@ export function MangaRemote({
           {onReadHere && (
             <button
               type="button"
-              onClick={onReadHere}
+              onClick={() => {
+                exitFullscreen();
+                onReadHere();
+              }}
               aria-label={t("Read on this device")}
               className="ms-auto flex h-11 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[12.5px] font-semibold text-canvas transition-transform active:scale-95"
             >
@@ -294,6 +521,20 @@ export function MangaRemote({
           </button>
           <button
             type="button"
+            aria-label={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+            aria-pressed={fullscreen}
+            title={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+            onClick={toggleFullscreen}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
+          >
+            {fullscreen ? (
+              <Minimize size={20} strokeWidth={2.2} />
+            ) : (
+              <Maximize size={20} strokeWidth={2.2} />
+            )}
+          </button>
+          <button
+            type="button"
             aria-label={t("Reader settings")}
             onClick={() => setSettingsOpen(true)}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
@@ -305,7 +546,8 @@ export function MangaRemote({
         <button
           type="button"
           onClick={() => setChaptersOpen(true)}
-          className={`mx-auto mt-3.5 flex max-w-[86%] items-center gap-2 rounded-full bg-elevated/70 px-4 py-1.5 transition-transform active:scale-95 ${chromeCls}`}
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute start-1/2 top-[calc(env(safe-area-inset-top,0px)+56px)] z-20 -translate-x-1/2" : ""} mx-auto mt-3.5 flex max-w-[86%] items-center gap-2 rounded-full bg-elevated/70 px-4 py-1.5 transition-transform active:scale-95 ${chromeCls}`}
         >
           <span className="truncate text-[13.5px] font-semibold text-ink">{m.chapterLabel}</span>
           <span className="shrink-0 text-[12.5px] tabular-nums text-ink-subtle">
@@ -320,7 +562,25 @@ export function MangaRemote({
           spreadLabel={spreadLabel || undefined}
           layout={layout}
           pageUrls={feedUrls}
-          initialPage={feedPage ?? displayPage}
+          enhancedUrls={m.upscaledPageUrls}
+          stripSegments={m.upscaledStripSegments}
+          downloadPages={downloadPages}
+          renderDownloadButton={renderDownloadButton}
+          cropBorders={m.display?.cropBorders}
+          initialPage={m.readingPosition?.page ?? displayPage}
+          initialFraction={m.readingPosition?.fraction}
+          onNextChapter={
+            m.hasNext
+              ? () =>
+                  sendCommand({
+                    action: "mangaJumpChapter",
+                    index: m.nextChapterIndex ?? m.chapterIndex + 1,
+                  })
+              : undefined
+          }
+          nextChapterLabel={
+            m.chapters.find((c) => c.index === (m.nextChapterIndex ?? m.chapterIndex + 1))?.label
+          }
           rtl={m.rtl}
           showPreview={showPreview}
           onPageVisible={reportFeedPage}
@@ -343,13 +603,30 @@ export function MangaRemote({
           }}
         />
 
-        <div className={`flex items-center justify-center gap-2 px-4 ${chromeCls}`}>
+        <div
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex ${nextLeft === appRtl ? "" : "flex-row-reverse"} items-center justify-center gap-2 px-4 ${chromeCls}`}
+          style={
+            fullscreen
+              ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }
+              : undefined
+          }
+        >
           <DockButton
             label={t("Previous chapter")}
             disabled={!m.hasPrev}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: m.chapterIndex - 1 })}
+            onPress={() =>
+              sendCommand({
+                action: "mangaJumpChapter",
+                index: m.prevChapterIndex ?? m.chapterIndex - 1,
+              })
+            }
           >
-            <ChevronsLeft size={24} strokeWidth={2.2} />
+            {nextLeft ? (
+              <ChevronsRight size={24} strokeWidth={2.2} />
+            ) : (
+              <ChevronsLeft size={24} strokeWidth={2.2} />
+            )}
           </DockButton>
           <div
             role="group"
@@ -398,10 +675,129 @@ export function MangaRemote({
           <DockButton
             label={t("Next chapter")}
             disabled={!m.hasNext}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: m.chapterIndex + 1 })}
+            onPress={() =>
+              sendCommand({
+                action: "mangaJumpChapter",
+                index: m.nextChapterIndex ?? m.chapterIndex + 1,
+              })
+            }
           >
-            <ChevronsRight size={24} strokeWidth={2.2} />
+            {nextLeft ? (
+              <ChevronsLeft size={24} strokeWidth={2.2} />
+            ) : (
+              <ChevronsRight size={24} strokeWidth={2.2} />
+            )}
           </DockButton>
+        </div>
+
+        <div
+          hidden={!m.canZoom && !m.autoScroll && !snapshot.music}
+          inert={chromeHidden}
+          className={`absolute start-4 z-30 ${chromeCls}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+        >
+          <button
+            type="button"
+            aria-label={t("Reader tools")}
+            title={t("Reader tools")}
+            aria-expanded={toolsOpen}
+            onClick={() => {
+              setToolsOpen((v) => !v);
+              setOpenTool(null);
+            }}
+            className={`relative grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${toolsOpen ? "text-accent" : "text-ink-muted"}`}
+          >
+            {toolsOpen ? (
+              <ChevronDown size={20} strokeWidth={2.4} />
+            ) : (
+              <ChevronUp size={20} strokeWidth={2.4} />
+            )}
+            {(m.autoScroll?.running || snapshot.music?.phase === "playing") && (
+              <span
+                aria-hidden="true"
+                className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-elevated"
+              />
+            )}
+          </button>
+          {toolsOpen && !openTool && (
+            <div
+              role="group"
+              aria-label={t("Reader tools")}
+              className="absolute bottom-full start-0 mb-2 flex flex-col items-start gap-2 rounded-full bg-canvas/80 p-1 ring-1 ring-edge-soft/50"
+            >
+              {m.canZoom && (
+                <button
+                  type="button"
+                  aria-label={t("Precision touchpad")}
+                  onClick={() => {
+                    setOpenTool(null);
+                    setToolsOpen(false);
+                    setTouchpadOpen(true);
+                  }}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"
+                >
+                  <Hand size={20} />
+                </button>
+              )}
+              {m.autoScroll && (
+                <button
+                  type="button"
+                  aria-label={t("Auto-scroll")}
+                  onClick={() => setOpenTool("auto")}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${m.autoScroll.running ? "text-accent" : "text-ink-muted"}`}
+                >
+                  <ArrowDownUp size={20} />
+                </button>
+              )}
+              {snapshot.music && (
+                <button
+                  type="button"
+                  aria-label={t("Music mini-player")}
+                  onClick={() => setOpenTool("music")}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}
+                >
+                  <Music2 size={20} />
+                </button>
+              )}
+            </div>
+          )}
+          {toolsOpen && openTool === "auto" && m.autoScroll && (
+            <AutoScrollControl
+              state={m.autoScroll}
+              paged={m.mode !== "long" && m.mode !== "long-h"}
+              disabled={!connected || !m.autoScroll.available}
+              expanded
+              hideTrigger
+              onExpandedChange={(open) => {
+                if (!open) setOpenTool(null);
+              }}
+              update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })}
+            />
+          )}
+          {toolsOpen && openTool === "music" && snapshot.music && (
+            <div className="absolute bottom-full start-0 z-50 mb-2 max-h-[min(22rem,65dvh)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl">
+              <MusicMiniPlayer
+                music={snapshot.music}
+                connected={connected}
+                send={sendCommand}
+                onClose={() => setOpenTool(null)}
+              />
+            </div>
+          )}
+        </div>
+
+        <div
+          inert={chromeHidden}
+          className={`absolute end-4 z-30 ${chromeCls}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+        >
+          <PageDownloadButton
+            label={t("Download page")}
+            pressed={downloadMode}
+            onPress={() => setDownloadMode((v) => !v)}
+            onHold={() => setDownloadDialog({})}
+            className={`grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 transition-transform active:scale-90 ${downloadMode ? "text-accent" : "text-ink-muted"}`}
+          />
         </div>
 
         {m.canZoom && (
@@ -412,7 +808,7 @@ export function MangaRemote({
             className={`absolute end-4 z-40 rounded-full bg-elevated/70 px-2.5 py-1 text-[11.5px] font-semibold tabular-nums ring-1 ring-edge-soft/50 backdrop-blur-xl transition-opacity duration-200 motion-reduce:transition-none ${
               zoomBadgeVisible ? "text-ink opacity-100" : "pointer-events-none opacity-0"
             }`}
-            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 138px)" }}
           >
             {zoomPct}%
           </button>
@@ -440,6 +836,45 @@ export function MangaRemote({
         </div>
       )}
 
+      {downloadNotice && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex justify-center px-4"
+          style={{ paddingTop: "calc(env(safe-area-inset-top,0px) + 12px)" }}
+        >
+          <span
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${downloadNotice.ok ? "bg-ink text-canvas" : "bg-danger text-white"}`}
+          >
+            {downloadNotice.text}
+          </span>
+        </div>
+      )}
+      {downloadDialog && (
+        <PageDownloadDestinationDialog
+          preferred={destination}
+          canPC={!!m.canDownloadPageToPC}
+          page={downloadDialog.target?.page}
+          onClose={() => setDownloadDialog(null)}
+          onConfirm={(to, remember) => {
+            const target = downloadDialog.target;
+            setDestination(remember ? to : null);
+            writePageDownloadDestination(remember ? to : null);
+            setDownloadDialog(null);
+            if (target) void download(target, to);
+          }}
+        />
+      )}
+
+      {touchpadOpen && (
+        <PrecisionTouchpad
+          zoom={m.zoom}
+          minZoom={m.mode === "book" ? 1 : 0.5}
+          connected={connected}
+          onZoom={zoomAbs}
+          onPan={(dx, dy) => sendPan(m.mode === "book" ? dx : -dx, m.mode === "book" ? dy : -dy)}
+          onClose={() => setTouchpadOpen(false)}
+        />
+      )}
       <RendererSheet open={deviceOpen} onClose={() => setDeviceOpen(false)} title={t("Read on")} />
       <Suspense fallback={null}>
         {chaptersOpen && (

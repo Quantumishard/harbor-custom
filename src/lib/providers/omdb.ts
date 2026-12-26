@@ -46,6 +46,7 @@ const MISS_TTL_MS = 24 * 60 * 60 * 1000;
 const PREFETCH_THRESHOLD = 0.9;
 const CERTIFIED_FRESH_MIN_VOTES = 50000;
 const DEFAULT_LIMIT = 1000;
+const LIMIT_REACHED = /limit|exceeded|daily|reached/i;
 
 const cache = new Map<string, OmdbScores>();
 const misses = new Map<string, number>();
@@ -77,6 +78,7 @@ function load() {
     if (raw) {
       const obj = JSON.parse(raw) as Record<string, OmdbScores>;
       for (const [k, v] of Object.entries(obj)) cache.set(k, v);
+      cacheCopy.writtenAt = Date.now();
     }
   } catch {
     /* ignore */
@@ -89,6 +91,7 @@ function load() {
       for (const [k, ts] of Object.entries(obj)) {
         if (now - ts < MISS_TTL_MS) misses.set(k, ts);
       }
+      missCopy.writtenAt = now;
     }
   } catch {
     /* ignore */
@@ -126,22 +129,54 @@ function freshBudget(): OmdbBudget {
   };
 }
 
+// writtenAt: when this window last stored the map or found it on disk (0: never).
+// floor: entries older than this were on disk when the stored copy was dropped.
+type StoredCopy = { writtenAt: number; floor: number };
+const cacheCopy: StoredCopy = { writtenAt: 0, floor: 0 };
+const missCopy: StoredCopy = { writtenAt: 0, floor: 0 };
+
+/**
+ * Writes the entries of `map` that may go to disk. When the stored copy is gone since our last
+ * write, quota recovery (or a cache clear) needed that room: what was on disk then stays in memory
+ * for this session but is not written back. When the store refuses the write, the newer half goes
+ * to disk and memory keeps everything, so nothing is fetched again against the daily budget.
+ */
+function writeCopy<V>(
+  key: string,
+  map: Map<string, V>,
+  timeOf: (v: V) => number,
+  copy: StoredCopy,
+) {
+  if (copy.writtenAt > 0 && localStorage.getItem(key) === null) copy.floor = copy.writtenAt;
+  const entries = [...map].filter(([, v]) => timeOf(v) >= copy.floor);
+  const writtenAt = Date.now();
+  try {
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    entries.sort((a, b) => timeOf(a[1]) - timeOf(b[1]));
+    const newer = entries.slice(Math.floor(entries.length / 2));
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(newer)));
+    } catch {
+      return;
+    }
+  }
+  copy.writtenAt = writtenAt;
+}
+
 function persistSoon() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     saveTimer = null;
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(cache)));
-      localStorage.setItem(MISS_KEY, JSON.stringify(Object.fromEntries(misses)));
+      writeCopy(CACHE_KEY, cache, (v) => v.fetchedAt, cacheCopy);
     } catch {
-      const sorted = [...cache.entries()].sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
-      cache.clear();
-      for (const [k, v] of sorted.slice(Math.floor(sorted.length / 2))) cache.set(k, v);
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(cache)));
-      } catch {
-        /* give up */
-      }
+      /* storage unreadable: the next persist tries again */
+    }
+    try {
+      writeCopy(MISS_KEY, misses, (ts) => ts, missCopy);
+    } catch {
+      /* storage unreadable: the next persist tries again */
     }
   }, 5000);
 }
@@ -188,6 +223,13 @@ function markKeyInvalid() {
   budget = { ...budget, keyInvalid: true };
   persistBudget();
   notifyBudget();
+}
+
+/** OMDb answers 401 for a wrong key and also for a good one that is used up for today. */
+async function markRefused(res: Response) {
+  const refusal = (await res.json().catch(() => null)) as { Error?: string } | null;
+  if (LIMIT_REACHED.test(refusal?.Error ?? "")) markExhausted();
+  else markKeyInvalid();
 }
 
 function markKeyValid() {
@@ -321,9 +363,9 @@ async function performFetch(
   try {
     let url = `https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
-    const res = await fetch(url);
+    const res = await safeFetch(url);
     if (res.status === 401) {
-      markKeyInvalid();
+      await markRefused(res);
       return null;
     }
     if (!res.ok) return null;
@@ -334,7 +376,7 @@ async function performFetch(
         markKeyInvalid();
         return null;
       }
-      if (/limit|exceeded|daily|reached/i.test(err)) {
+      if (LIMIT_REACHED.test(err)) {
         markExhausted();
         return null;
       }
@@ -513,7 +555,7 @@ async function performSeasonFetch(
         markKeyInvalid();
         return fallback();
       }
-      if (/limit|exceeded|daily|reached/i.test(err)) {
+      if (LIMIT_REACHED.test(err)) {
         markExhausted();
         return fallback();
       }

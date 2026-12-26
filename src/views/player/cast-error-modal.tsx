@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect } from "react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 
 export type CastErrorInfo = {
@@ -29,11 +30,19 @@ export function CastErrorModal({
   if (!error) return null;
 
   return createPortal(
-    <div className="pointer-events-auto fixed inset-0 z-[210] flex animate-[harbor-cast-err-in_180ms_ease-out] items-center justify-center bg-canvas/85 backdrop-blur-md">
+    <div
+      data-back-layer
+      className="pointer-events-auto fixed inset-0 z-[210] flex animate-[harbor-cast-err-in_180ms_ease-out] items-center justify-center bg-canvas/85 backdrop-blur-md"
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={error.title}
+        data-tv-focus-scope
         className="relative mx-6 w-full max-w-[440px] rounded-xl border border-edge bg-elevated p-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
         onClick={(e) => e.stopPropagation()}
       >
+        <TvMenuKeys onClose={onDismiss} />
         <div className="mb-5 flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-400/15 text-rose-200">
             <svg

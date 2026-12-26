@@ -2,6 +2,7 @@ import { Check, Loader2, UserPlus, X } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { addGroupMember, type GroupDetail } from "@/lib/social/groups";
 import { searchUsers, type UserHit } from "@/lib/social/user-search";
 import { currentAuthor } from "@/lib/theme-auth";
@@ -97,13 +98,19 @@ export function InviteMemberModal({
 
   return createPortal(
     <div
+      data-back-layer
       className="animate-fade-in fixed inset-0 z-[240] flex items-start justify-center bg-canvas/80 p-4 pt-[12vh]"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Invite member")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-in flex w-[min(94vw,460px)] flex-col rounded-2xl border border-edge-soft bg-elevated shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-center justify-between px-5 pt-5">
           <h2 className="font-display text-[19px] font-medium text-ink">{t("Invite member")}</h2>
           <button

@@ -1,3 +1,4 @@
+import { decodeEntities } from "@/lib/html-text";
 import type { ReleaseNote } from "./release-notes";
 
 export type GithubRelease = {
@@ -40,26 +41,6 @@ export function normalizeReleaseTag(
     version: `${match[1]}.${match[2]}.${match[3]}`,
     channel: match[4]?.toLowerCase() === "beta" ? "beta" : "stable",
   };
-}
-
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-
-function decodeEntities(text: string): string {
-  return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, code: string) => {
-    if (code[0] === "#") {
-      const hex = code[1]?.toLowerCase() === "x";
-      const value = parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
-      return Number.isFinite(value) ? String.fromCodePoint(value) : match;
-    }
-    return ENTITIES[code.toLowerCase()] ?? match;
-  });
 }
 
 function cleanInline(text: string): string {

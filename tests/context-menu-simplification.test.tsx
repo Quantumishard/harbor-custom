@@ -106,13 +106,17 @@ function harness() {
     "@/lib/deep-link": { shareDeepLink: (type: string, id: string) => `${type}:${id}` },
     "@/lib/auth": { useAuth: () => ({ user: null }) },
     "@/lib/queue": {
+      useQueueSubscriptions: () => [],
       queueAdd: (meta: { id: string }) => queued.push(meta.id),
       queueIndexOf: (meta: { id: string }) => queued.indexOf(meta.id),
     },
     "@/lib/membership-operations": {},
     "@/lib/stremio": {},
     "@/lib/queue-resolve-episode": {},
-    "@/hooks/use-queue-surface": { useQueueSurface: () => queueSurface },
+    "@/hooks/use-queue-surface": {
+      useQueueSurface: () => queueSurface,
+      useCanQueueHere: () => !!queueSurface,
+    },
     "@/lib/player-actions": { usePlayerActions: () => player, currentPlayerActions: () => player },
     "@/lib/playback-history": {
       capturePlaybackActor: () => "fixture",
@@ -155,9 +159,6 @@ function harness() {
         </>
       ),
     },
-    "@/components/drop-show-confirm-modal": { DropShowConfirmModal: () => null },
-    "@/lib/anime-cw-ids": { getAnimeCanonicalId: () => null, getAnimeCwId: () => null },
-    "@/lib/drop-show-eligibility": { useCanDropShow: () => false },
     "@/lib/settings": {
       useSettings: () => ({
         settings: { navCustomization: { order: [], hidden: [] } },
@@ -216,6 +217,7 @@ function harness() {
     "./context-menu/menu-brand-footer": {
       MenuBrandFooter: () => <div data-context-brand-footer />,
     },
+    "./context-menu/poster-picker": {},
     "./context-menu/player-actions": playerSources,
   };
   const output = ts.transpileModule(
@@ -379,6 +381,8 @@ test("rendered movie menu retains expanded tools and preserves focus as watched 
       "Save to library",
       "Add to favorites",
       "Add to list",
+      "Mark as watched",
+      "Mark as unwatched",
       "Share as link",
       "Image",
       "Open my profile",
@@ -410,14 +414,24 @@ test("the official queue command remains available on queue-enabled surfaces", a
     meta: { id: "queue-movie", type: "movie", name: "Queue movie" },
   };
   try {
-    await h.open(target);
-    assert.ok(h.labels().includes("Add to watching queue"));
+    const openQueue = async () => {
+      await h.open(target);
+      const menu = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+        (button) => button.textContent === "Watching queue",
+      );
+      assert.ok(menu);
+      menu.getBoundingClientRect = () => new window.DOMRect(10, 10, 160, 30);
+      menu.closest<HTMLElement>("[data-harbor-menu-panel]")!.getBoundingClientRect = () =>
+        new window.DOMRect(0, 0, 220, 460);
+      await React.act(async () => menu.click());
+    };
+    await openQueue();
     const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === "Add to watching queue",
     )!;
     await React.act(async () => add.click());
     assert.deepEqual(h.queued, ["queue-movie"]);
-    await h.open(target);
+    await openQueue();
     const existing = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === "In your watching queue",
     )!;

@@ -1,5 +1,5 @@
 import { readActiveStremioAuthKey } from "@/lib/auth";
-import { isMembershipProfileCurrent, type MembershipProfile } from "@/lib/membership-operations";
+import { isSharedProfileCurrent, type MembershipProfile } from "@/lib/membership-operations";
 import {
   ANIME_CLOUD_ID,
   invalidateLibraryCache,
@@ -7,11 +7,12 @@ import {
   libraryPut,
 } from "@/lib/stremio";
 import { withItemLock } from "@/lib/stremio-item-lock";
+import { dropUnsent } from "@/lib/stremio-unsent-marks";
 
 type HistoryAccount = { authKey: string; profile: MembershipProfile };
 
 export function isStremioHistoryAccountCurrent({ authKey, profile }: HistoryAccount): boolean {
-  return !!authKey && isMembershipProfileCurrent(profile) && readActiveStremioAuthKey() === authKey;
+  return !!authKey && isSharedProfileCurrent(profile) && readActiveStremioAuthKey() === authKey;
 }
 
 export const HISTORY_PREVIOUS_ACCOUNT_MESSAGE =
@@ -58,6 +59,7 @@ export async function clearStremioTitleHistory(request: {
       manualWatched: false,
       _mtime: new Date().toISOString(),
     });
+    dropUnsent(authKey, id);
     invalidateLibraryCache();
     if (!isStremioHistoryAccountCurrent({ authKey, profile })) {
       throw new Error(HISTORY_PREVIOUS_ACCOUNT_MESSAGE);

@@ -232,9 +232,10 @@ export function setPreferredRemoteTarget(target: RemoteTarget): void {
 
 function episodeFromSrc(src: PlayerSrc | null): RemoteEpisodeRef | null {
   if (!src?.episode) return null;
+  // Only ever shown, so numbered as the title page numbers it.
   return {
-    season: src.episode.season,
-    episode: src.episode.episode,
+    season: src.episode.imdbSeason ?? src.episode.season,
+    episode: src.episode.imdbEpisode ?? src.episode.episode,
     name: src.episode.name,
   };
 }
@@ -331,7 +332,7 @@ export function buildRemoteSnapshot(positionSec?: number): RemoteSnapshot {
   };
 }
 
-function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
+export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
   const b = binding;
   if (!b?.src) {
     if (sticky) return snapshotFromSticky();
@@ -388,6 +389,7 @@ function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
     playing,
     volume: b.snap.volume,
     muted: b.snap.muted,
+    rate: b.snap.rate,
     target,
     castDevices,
     castDiscovering,

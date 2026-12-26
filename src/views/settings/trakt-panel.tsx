@@ -2,7 +2,7 @@ import { TrackerConnect } from "./tracker-connect";
 import { LogOut } from "./icons";
 import { useEffect, useState } from "react";
 import { TraktDeviceModal } from "@/components/trakt/trakt-device-modal";
-import { useProfiles } from "@/lib/profiles";
+import { useNewServiceAvatar, useServiceAvatar } from "@/lib/account/service-avatar";
 import { useSettings } from "@/lib/settings";
 import { fetchTraktAvatar } from "@/lib/trakt/profile";
 import { useTrakt } from "@/lib/trakt/provider";
@@ -12,15 +12,11 @@ import traktLogo from "@/assets/trakt.svg";
 import { ModalButton, ROW_ACTION_DANGER, SettingsModal } from "./kit";
 import { TrackerIdentity } from "./tracker-identity";
 import { WatchlistSync } from "./trakt-panel/watchlist-sync";
-import { isNuvioProviderActive } from "@/lib/active-profile-id";
-import { resolveNuvioProfileIndex } from "@/lib/nuvio/nuvio-sync";
-import { updateNuvioProfile } from "@/lib/nuvio/nuvio-profiles";
 
 export function TraktPanel() {
   const t = useT();
   const { isConnected, username, disconnect, session } = useTrakt();
   const { settings, update } = useSettings();
-  const { activeProfile, updateProfile } = useProfiles();
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [traktAvatar, setTraktAvatar] = useState<string | null>(null);
@@ -39,31 +35,8 @@ export function TraktPanel() {
     };
   }, [isConnected]);
 
-  const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
-  const pushAvatar = (url: string | null) => {
-    if (isNuvio) {
-      const slot = resolveNuvioProfileIndex();
-      void updateNuvioProfile(slot, { avatar_url: url });
-    } else if (activeProfile) {
-      updateProfile(activeProfile.id, { avatar: url });
-    }
-  };
-
-  useEffect(() => {
-    if (settings.useTraktAvatar && traktAvatar && settings.harborAvatar !== traktAvatar) {
-      pushAvatar(traktAvatar);
-    }
-  }, [settings.useTraktAvatar, traktAvatar]);
-
-  const toggleTraktAvatar = (on: boolean) => {
-    if (on) {
-      if (traktAvatar) pushAvatar(traktAvatar);
-      update({ useTraktAvatar: true });
-    } else {
-      update({ useTraktAvatar: false });
-      if (settings.harborAvatar === traktAvatar) pushAvatar(null);
-    }
-  };
+  useNewServiceAvatar("trakt", username, traktAvatar);
+  const { worn, wear } = useServiceAvatar("trakt", username, traktAvatar);
 
   return (
     <>
@@ -99,8 +72,8 @@ export function TraktPanel() {
             <ToggleRow
               label={t("Use my Trakt avatar as my Harbor avatar")}
               sub={t("Wear your Trakt profile picture across Harbor instead of the default.")}
-              value={settings.useTraktAvatar}
-              onChange={toggleTraktAvatar}
+              value={worn}
+              onChange={wear}
             />
           )}
           <SettingsModal
@@ -115,10 +88,7 @@ export function TraktPanel() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (settings.useTraktAvatar && settings.harborAvatar === traktAvatar) {
-                      pushAvatar(null);
-                    }
-                    update({ useTraktAvatar: false });
+                    if (worn) wear(false);
                     disconnect();
                     setConfirmDisconnect(false);
                   }}

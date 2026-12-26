@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { isTvBuild } from "@/lib/platform";
+import { useMemo, useState } from "react";
+import { TitleLogo } from "@/components/title-logo";
 import type { Meta } from "@/lib/cinemeta";
 import type { TmdbDetail } from "@/lib/providers/tmdb/tmdb-details";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
@@ -7,7 +9,7 @@ import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
 import tmdbIcon from "@/assets/addon-logos/tmdb.png";
 import { useBpFocusedMeta } from "./bp-focus-meta";
 import { useBpEnrich } from "./use-bp-enrich";
-import { BP_COPY_IN, BP_COPY_OUT, useBpCopyGate } from "./bp-backdrop-commit";
+import { BP_COPY_IN, BP_COPY_OUT, BP_META_SETTLE_MS, useBpCopyGate } from "./bp-backdrop-commit";
 import type { BpPagePhase } from "./bp-catalog-page";
 import { MetaAwardsCorner } from "@/components/meta-awards-corner";
 import { BpScoreChips } from "./bp-score-chips";
@@ -28,19 +30,9 @@ const TITLE =
   "line-clamp-2 font-display text-[clamp(36px,5.6vh,54px)] font-semibold leading-[1.12] tracking-[-0.02em] text-ink drop-shadow-[0_3px_16px_rgba(0,0,0,0.6)]";
 
 export function BpSpotlight(_props: { phase?: BpPagePhase }) {
-  // The copy is NOT settled. It updates on the frame focus lands.
-  //
-  // This file used to hold it on BP_META_SETTLE_MS so it could never arrive
-  // ahead of its own artwork. Two things were tried and both are worse than
-  // simply being fast. Holding the old copy leaves the previous title's logo,
-  // score and synopsis describing a card the ring already left, for the settle
-  // plus the backdrop's decode plus the cross-fade. Blanking it for the same
-  // window reads as even slower, because now nothing is there at all.
-  //
-  // Netflix does neither: the title changes the instant you move and the
-  // backdrop catches up behind it. The backdrop keeps its own settle in
-  // bp-ambient, so scrubbing a row still does not fire a fetch per card.
-  const meta = useBpFocusedMeta();
+  // On webOS a single early logo or badge update can stall the first
+  // glide. Let the backdrop and the copy subscribe to the same settled title.
+  const meta = useBpFocusedMeta(isTvBuild() ? BP_META_SETTLE_MS : 0);
   const detail = useBpEnrich(meta);
   const { settings } = useSettings();
   const slides = useMemo(() => (meta ? [meta] : []), [meta?.id]);
@@ -74,6 +66,7 @@ export function BpSpotlight(_props: { phase?: BpPagePhase }) {
     };
   }, [meta, detail, facts, badges, heroLogo]);
 
+  const [badLogo, setBadLogo] = useState<string | null>(null);
   const { shown, on } = useBpCopyGate(subject, `card:${meta?.id ?? ""}`);
 
   if (!shown) return <div data-bp-hero-box className={HERO_H} />;
@@ -86,7 +79,7 @@ export function BpSpotlight(_props: { phase?: BpPagePhase }) {
     <div
       key={shown.meta.id}
       data-bp-hero-box
-      className={`relative [animation:bp-hero-land_var(--bp-dur-slow)_var(--bp-ease)_both] motion-reduce:[animation:none] ${HERO_H}`}
+      className={`relative [animation:bp-hero-land_var(--bp-dur-slow)_var(--bp-ease)_backwards] motion-reduce:[animation:none] ${HERO_H}`}
     >
       <div
         data-bp-xfade
@@ -104,28 +97,20 @@ export function BpSpotlight(_props: { phase?: BpPagePhase }) {
           />
         )}
 
-        {logo ? (
-          <>
-            <img
-              src={logo}
-              alt=""
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-                const h = e.currentTarget.nextElementSibling;
-                if (h instanceof HTMLElement) h.removeAttribute("hidden");
-              }}
-              // This block is keyed on the promoted title, so the logo is a fresh
-              // element on every title change and its decode would otherwise land
-              // synchronously in the frame that mounts it, beside the backdrop
-              // commit and the copy fade.
-              decoding="async"
-              data-bp-hero-logo
-              className="max-h-[clamp(104px,16.2vh,188px)] w-auto max-w-[min(32vw,380px)] self-start object-contain drop-shadow-[0_5px_22px_rgba(0,0,0,0.7)]"
-            />
-            <h1 hidden data-bp-hero-title className={`${TITLE} ${COPY_W}`}>
-              {shown.meta.name}
-            </h1>
-          </>
+        {logo && logo !== badLogo ? (
+          <TitleLogo
+            keep={shown.meta.id}
+            src={logo}
+            alt={shown.meta.name}
+            onError={() => setBadLogo(logo)}
+            // This block is keyed on the promoted title, so the logo is a fresh
+            // element on every title change and its decode would otherwise land
+            // synchronously in the frame that mounts it, beside the backdrop
+            // commit and the copy fade.
+            decoding="async"
+            data-bp-hero-logo
+            className="max-h-[clamp(104px,16.2vh,188px)] w-auto max-w-[min(32vw,380px)] self-start object-contain object-left rtl:object-right drop-shadow-[0_5px_22px_rgba(0,0,0,0.7)]"
+          />
         ) : (
           <h1 data-bp-hero-title className={`${TITLE} ${COPY_W}`}>
             {shown.meta.name}

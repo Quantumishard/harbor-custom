@@ -7,6 +7,7 @@ import {
 import { getUiLanguage, getUiRegion, setUiLanguage, subscribe } from "../src/lib/i18n/store.ts";
 import { t, sourceTranslationKey } from "../src/lib/i18n/translate.ts";
 import { ensureUiLocale } from "../src/lib/i18n/load-locale.ts";
+import { failedFeedLabel } from "../src/lib/sports/hub-data.ts";
 import { getLeagueLabel, leagueByTag } from "../src/lib/sports/espn-leagues.ts";
 
 test("Soccer is limited to US English; other English regions use Football", () => {
@@ -53,6 +54,10 @@ test("region-only settings changes update translation subscribers and preserve o
     assert.equal(t("Soccer"), "Football");
     await ensureUiLocale("es");
     setUiLanguage("es", "US");
+    assert.equal(failedFeedLabel("SOCCER_ALL@today"), t("Soccer"));
+    assert.equal(failedFeedLabel("UNKNOWN_FEED@tomorrow"), t("Sports"));
+    const league = leagueByTag("NCAAMSOCCER")!;
+    assert.equal(failedFeedLabel(league.key + "@today"), getLeagueLabel(league));
     assert.equal(t("Soccer"), "Fútbol");
     assert.equal(getLeagueLabel(leagueByTag("NCAAMSOCCER")!), "Fútbol masculino de la NCAA");
     setUiLanguage("en");

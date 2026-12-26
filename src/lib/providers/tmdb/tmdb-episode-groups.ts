@@ -35,7 +35,8 @@ export async function tmdbEpisodeGroups(
 ): Promise<{ id: string; name: string } | null> {
   if (groupIdCache.has(tvId)) return groupIdCache.get(tvId) ?? null;
   const data = await get<GroupsList>(key, `tv/${tvId}/episode_groups`);
-  const arcs = (data?.results ?? []).filter((r) => r.type === 5);
+  if (!data) return null;
+  const arcs = (data.results ?? []).filter((r) => r.type === 5);
   const pick = arcs.sort((a, b) => (b.group_count ?? 0) - (a.group_count ?? 0))[0] ?? null;
   const out = pick ? { id: pick.id, name: pick.name } : null;
   groupIdCache.set(tvId, out);
@@ -46,7 +47,8 @@ export async function tmdbEpisodeGroup(key: string, groupId: string): Promise<St
   const cached = arcsCache.get(groupId);
   if (cached) return cached;
   const data = await get<GroupDetail>(key, `tv/episode_group/${groupId}`);
-  const arcs: StoryArc[] = (data?.groups ?? [])
+  if (!data) return [];
+  const arcs: StoryArc[] = (data.groups ?? [])
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((g) => ({

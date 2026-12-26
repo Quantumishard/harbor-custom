@@ -90,6 +90,7 @@ function asState(raw: unknown): SyncStateResponse {
   }
   return {
     rev: typeof r.rev === "number" ? r.rev : 0,
+    unchanged: r.unchanged === true,
     serverTime: typeof r.serverTime === "string" ? r.serverTime : "",
     docs,
   };
@@ -127,10 +128,45 @@ export function resultKey(result: PushResult): string {
   return result.ok ? "" : result.current.key;
 }
 
-export async function fetchSyncState(signal?: AbortSignal): Promise<SyncStateResponse> {
-  return asState(await socialGet<unknown>(STATE_PATH, signal));
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/**
+ * One request runs at a time, so one that never ends would stop sync until a restart: a device that
+ * goes to sleep can leave it hanging. It is given up on here even if the network stack ignores the
+ * abort.
+ */
+function withDeadline<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  caller?: AbortSignal,
+): Promise<T> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (caller?.aborted) abort();
+  caller?.addEventListener("abort", abort);
+  let timer = 0;
+  const late = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      abort();
+      reject(new Error("sync: no answer"));
+    }, REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request(controller.signal), late]).finally(() => {
+    window.clearTimeout(timer);
+    caller?.removeEventListener("abort", abort);
+  });
+}
+
+/** With `since`, a server that has nothing newer answers without the documents. */
+export async function fetchSyncState(
+  signal?: AbortSignal,
+  since?: number,
+): Promise<SyncStateResponse> {
+  const path = since ? `${STATE_PATH}?since=${since}` : STATE_PATH;
+  return asState(await withDeadline((deadline) => socialGet<unknown>(path, deadline), signal));
 }
 
 export async function pushSyncWrites(writes: PushWrite[]): Promise<PushResponse> {
-  return asPushResponse(await socialPost<unknown>(PUSH_PATH, { writes }));
+  return asPushResponse(
+    await withDeadline((deadline) => socialPost<unknown>(PUSH_PATH, { writes }, deadline)),
+  );
 }

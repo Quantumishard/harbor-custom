@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { ListX } from "lucide-react";
 
 export function SharedListLoading() {
@@ -30,6 +31,7 @@ export function SharedListMissing({
   onBack: () => void;
   onRetry?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex min-h-[55vh] flex-col items-center justify-center gap-4 text-center">
       <div className="grid h-16 w-16 place-items-center rounded-full bg-surface ring-1 ring-edge-soft">
@@ -37,12 +39,12 @@ export function SharedListMissing({
       </div>
       <div className="flex flex-col gap-1.5">
         <h2 className="font-display text-[22px] text-ink">
-          {kind === "error" ? "Could not load this list" : "List not found"}
+          {kind === "error" ? t("Could not load this list") : t("List not found")}
         </h2>
         <p className="max-w-sm text-[13.5px] leading-relaxed text-ink-muted">
           {kind === "error"
-            ? "Something went wrong reaching Harbor. Check your connection and try again."
-            : "This list may be private, unlisted, or no longer shared by its maker."}
+            ? t("Something went wrong reaching Harbor. Check your connection and try again.")
+            : t("This list may be private, unlisted, or no longer shared by its maker.")}
         </p>
       </div>
       <div className="mt-1 flex items-center gap-2.5">
@@ -51,7 +53,7 @@ export function SharedListMissing({
           onClick={onBack}
           className="inline-flex min-h-11 items-center rounded-md bg-surface px-4 text-[14px] font-medium text-ink ring-1 ring-edge transition-colors hover:bg-raised"
         >
-          Go back
+          {t("Go back")}
         </button>
         {kind === "error" && onRetry && (
           <button
@@ -59,7 +61,7 @@ export function SharedListMissing({
             onClick={onRetry}
             className="inline-flex min-h-11 items-center rounded-md bg-ink px-4 text-[14px] font-semibold text-canvas transition-opacity hover:opacity-90"
           >
-            Try again
+            {t("Try again")}
           </button>
         )}
       </div>

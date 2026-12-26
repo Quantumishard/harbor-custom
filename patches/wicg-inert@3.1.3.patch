@@ -1,0 +1,39 @@
+diff --git a/dist/inert.esm.js b/dist/inert.esm.js
+index 0efcc036a16ae5554e69d9246c62339355567732..67ec741b60fef8bea8734a1f9a667e7eb37f293d 100644
+--- a/dist/inert.esm.js
++++ b/dist/inert.esm.js
+@@ -81,7 +81,7 @@ function _classCallCheck(instance, Constructor) { if (!(instance instanceof Cons
+       // - attribute changes: if `tabindex` is added, or removed from an intrinsically focusable
+       //   element, make that node a managed node.
+       this._observer = new MutationObserver(this._onMutation.bind(this));
+-      this._observer.observe(this._rootElement, { attributes: true, childList: true, subtree: true });
++      this._observer.observe(this._rootElement, { attributeFilter: ['tabindex', 'inert'], childList: true, subtree: true });
+     }
+ 
+     /**
+@@ -547,13 +547,14 @@ function _classCallCheck(instance, Constructor) { if (!(instance instanceof Cons
+        * All managed nodes known to this InertManager. In a map to allow looking up by Node.
+        * @type {!Map<!Node, !InertNode>}
+        */
+-      this._managedNodes = new Map();
++      // These lookup tables must not retain removed screens and their descendants.
++      this._managedNodes = new WeakMap();
+ 
+       /**
+        * All inert roots known to this InertManager. In a map to allow looking up by Node.
+        * @type {!Map<!Node, !InertRoot>}
+        */
+-      this._inertRoots = new Map();
++      this._inertRoots = new WeakMap();
+ 
+       /**
+        * Observer for mutations on `document.body`.
+@@ -692,7 +693,7 @@ function _classCallCheck(instance, Constructor) { if (!(instance instanceof Cons
+         }, this);
+ 
+         // Comment this out to use programmatic API only.
+-        this._observer.observe(this._document.body || this._document.documentElement, { attributes: true, subtree: true, childList: true });
++        this._observer.observe(this._document.body || this._document.documentElement, { attributeFilter: ['inert'], subtree: true, childList: true });
+       }
+ 
+       /**

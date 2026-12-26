@@ -1,3 +1,5 @@
+import { navigationSurfaces } from "@/lib/keyboard-navigation/surfaces";
+
 type VisibilityProbe = { checkVisibility?: (opts: Record<string, boolean>) => boolean };
 
 export function bpStyleVisible(el: HTMLElement): boolean {
@@ -14,7 +16,15 @@ export function bpStyleVisible(el: HTMLElement): boolean {
 // of each hidden and EARLIER in document order, so any document-wide lookup
 // filters through here or it answers with the one nobody can see.
 export function bpFirstVisible(sel: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+  const elements =
+    sel === "[data-bp-root]"
+      ? navigationSurfaces("root")
+      : sel === "[data-bp-top-bar]"
+        ? navigationSurfaces("bar")
+        : sel === "[data-bp-hint-bar]"
+          ? navigationSurfaces("hints")
+          : document.querySelectorAll<HTMLElement>(sel);
+  for (const el of elements) {
     if (bpStyleVisible(el)) return el;
   }
   return null;

@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { durableRemoveItem, durableSetItem, syncDurableStore } from "./durable-store";
+import { setItemWithRecovery } from "./storage-recovery";
 import type { AddonProgress } from "./streams/addons";
 import type { PlayerSrc } from "./view";
 import type { PlaybackAudioChoice } from "./player/audio-choice";
@@ -18,6 +20,7 @@ import { subtitleMediaKey, subtitleStreamKey } from "./subtitles/subtitle-memory
 import {
   activeScopedProfileId,
   isNuvioProviderActive,
+  nuvioAccountId,
   stremioProfileId,
 } from "./active-profile-id";
 import { cwProfileScope } from "./cw-profile";
@@ -39,6 +42,13 @@ export type PlaybackEntry = {
   size?: number | null;
   bingeGroup?: string | null;
   cachedSlugs?: string[];
+  /**
+   * In-memory only: a continuation may carry the selection intent of the
+   * source it replays so a restored torrent keeps its exact file. Not part of
+   * the persisted preference shape.
+   */
+  selection?: import("./streams/selection").SelectionContext;
+  fileIdentity?: import("./streams/selection").FileIdentity;
   savedAt: number;
   /** Written by observed player activity, never by source selection or watched edits. */
   actual?: ActualPlayback;
@@ -102,17 +112,6 @@ function notifyPlayback(): void {
   playbackRevision += 1;
   noteNotify("store:playback");
   listeners.forEach((listener) => listener());
-}
-
-function nuvioAccountId(): string | null {
-  try {
-    const raw =
-      localStorage.getItem("harbor.nuvio.state.v1") ?? localStorage.getItem("harbor.nuvio.state");
-    const userId = JSON.parse(raw ?? "null")?.session?.user?.id;
-    return typeof userId === "string" && userId ? userId : null;
-  } catch {
-    return null;
-  }
 }
 
 export function capturePlaybackActor(): PlaybackActor {
@@ -234,7 +233,7 @@ function saveOnlineSource(metaId: string, entry: PlaybackEntry): void {
     // A standalone source preference must never preserve an online transport URL.
     all[metaId] = persistablePlaybackPreference(entry);
     const sorted = Object.entries(all).sort((a, b) => b[1].savedAt - a[1].savedAt);
-    localStorage.setItem(
+    setItemWithRecovery(
       onlineSourceStoreKey(),
       JSON.stringify(Object.fromEntries(sorted.slice(0, MAX_ENTRIES))),
     );
@@ -252,7 +251,8 @@ function migrateLegacy(): void {
     if (!pid) return;
     const perKey = STORAGE_KEY_PREFIX + pid;
     if (!localStorage.getItem(perKey)) localStorage.setItem(perKey, legacy);
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    durableRemoveItem(LEGACY_STORAGE_KEY);
+    syncDurableStore();
   } catch {
     /* noop */
   }
@@ -266,6 +266,7 @@ const scopeEvents = [
   "harbor:nuvio-profile-changed",
   "harbor:nuvio-state-changed",
   "harbor:account-provider-changed",
+  "harbor:stremio-account-changed",
 ];
 let stopScopeEvents: (() => void) | null = null;
 
@@ -411,7 +412,7 @@ function readAll(includeExpired = false): Record<string, PlaybackEntry> {
     }
     if (scrubbed) {
       try {
-        localStorage.setItem(storeKey(), JSON.stringify(fresh));
+        durableSetItem(storeKey(), JSON.stringify(fresh));
       } catch {
         // Reads remain safe when storage is unavailable; a later read can retry.
       }
@@ -456,7 +457,7 @@ function writeAll(map: Record<string, PlaybackEntry>): void {
       const sorted = Object.entries(map).sort((a, b) => b[1].savedAt - a[1].savedAt);
       map = Object.fromEntries(sorted.slice(0, MAX_ENTRIES));
     }
-    localStorage.setItem(storeKey(), JSON.stringify(persistableEntries(map)));
+    durableSetItem(storeKey(), JSON.stringify(persistableEntries(map)));
   } catch {
     // A failed replacement must leave the last persisted source/session intact.
     return;
@@ -555,7 +556,7 @@ export function recordActualPlayback(playback: ActualPlayback): boolean {
   };
   const entries = Object.entries(next).sort((a, b) => b[1].savedAt - a[1].savedAt);
   try {
-    localStorage.setItem(
+    durableSetItem(
       storeKey(),
       JSON.stringify(persistableEntries(Object.fromEntries(entries.slice(0, MAX_ENTRIES)))),
     );
@@ -841,7 +842,7 @@ export function cacheActualPlaybackSubtitle(
     },
   };
   try {
-    localStorage.setItem(storeKey(), JSON.stringify(persistableEntries(all)));
+    durableSetItem(storeKey(), JSON.stringify(persistableEntries(all)));
   } catch {
     return false;
   }
@@ -877,7 +878,7 @@ export function clearPlayback(metaId: string, season?: number, episode?: number)
   ) {
     delete remembered[metaId];
     try {
-      localStorage.setItem(onlineSourceStoreKey(), JSON.stringify(remembered));
+      setItemWithRecovery(onlineSourceStoreKey(), JSON.stringify(remembered));
     } catch {
       /* noop */
     }
@@ -987,16 +988,56 @@ export function watchTitleKey(name: string | null | undefined): string {
     .replace(/[^a-z0-9]+/g, "");
 }
 
+// Only the derived membership index is reusable. Playback entries are
+// mutable and must still go through the usual validation on every edit.
+let watchedIndex:
+  | { key: string; raw: string; watched: WatchedSet; from: number; until: number }
+  | undefined;
 export function recentlyPlayed(): WatchedSet {
+  const now = Date.now();
+  const key = storeKey();
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+    if (
+      watchedIndex &&
+      watchedIndex.key === key &&
+      raw === watchedIndex.raw &&
+      now >= watchedIndex.from &&
+      now <= watchedIndex.until
+    ) {
+      const { ids, titles } = watchedIndex.watched;
+      return { ids: new Set(ids), titles: new Set(titles) };
+    }
+  } catch {
+    // The regular history reader handles unavailable storage.
+  }
+  watchedIndex = undefined;
+  let until = Infinity;
   const ids = new Set<string>();
   const titles = new Set<string>();
   for (const [key, entry] of Object.entries(readAll())) {
+    until = Math.min(until, Number(entry.savedAt) + TTL_MS);
     const base = key.split("|")[0];
     if (base) ids.add(base);
     const parsed = watchTitleKey(entry.parsedTitle);
     if (parsed) titles.add(parsed);
     const raw = watchTitleKey(entry.title);
     if (raw) titles.add(raw);
+  }
+  try {
+    // A migration or credential scrub may have rewritten the input.
+    if (raw && ids.size && raw === localStorage.getItem(key)) {
+      watchedIndex = {
+        key,
+        raw,
+        from: now,
+        until,
+        watched: { ids: new Set(ids), titles: new Set(titles) },
+      };
+    }
+  } catch {
+    // Skip reuse if we could not verify the snapshot.
   }
   return { ids, titles };
 }
@@ -1011,16 +1052,18 @@ export function useWatchedCount(): number {
 
 export function playbackEntries(): Array<{
   metaId: string;
+  episode: boolean;
   savedAt: number;
   title?: string;
   parsedTitle?: string;
 }> {
-  const out: Array<{ metaId: string; savedAt: number; title?: string; parsedTitle?: string }> = [];
+  const out: ReturnType<typeof playbackEntries> = [];
   for (const [key, entry] of Object.entries(readAll())) {
-    const metaId = key.split("|")[0];
+    const [metaId, episode] = key.split("|");
     if (!metaId || typeof entry.savedAt !== "number") continue;
     out.push({
       metaId,
+      episode: episode !== undefined,
       savedAt: entry.savedAt,
       title: entry.title ?? undefined,
       parsedTitle: entry.parsedTitle ?? undefined,

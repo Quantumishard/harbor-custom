@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type AutoDlStop =
   | { kind: "off" }
@@ -68,7 +69,7 @@ function load(): AutoDlSeries[] {
 
 function persist(next: AutoDlSeries[]): void {
   // The enabled state is a persisted rule, not an optimistic transfer status.
-  localStorage.setItem(KEY, JSON.stringify(next));
+  durableSetItem(KEY, JSON.stringify(next));
   items = next;
   listeners.forEach((l) => l());
 }

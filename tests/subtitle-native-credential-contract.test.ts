@@ -43,8 +43,8 @@ test("URL and Request inputs retain the guarded native fetch path", () => {
 
 test("sensitive requests cannot use the browser direct-host fast path", () => {
   const safeFetch = read("src/lib/safe-fetch.ts");
-  assert.match(
-    safeFetch,
-    /const directHost = hasSensitiveRequestHeaders\(init\?\.headers\) \? null : directHostFor\(input\)/,
-  );
+  assert.match(safeFetch, /const directHost = directHostForRequest\(input, init\?\.headers\)/);
+  const policy = read("src/lib/direct-host-policy.ts");
+  assert.match(policy, /const sensitive = sensitiveRequestHeaderNames\(headers\)/);
+  assert.match(policy, /const allowed = CREDENTIALED_DIRECT_HEADERS\[host\]/);
 });

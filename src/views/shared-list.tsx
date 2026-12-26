@@ -22,7 +22,7 @@ export function SharedListView({
   const signedIn = !!currentAuthor();
 
   return (
-    <div className="relative h-full overflow-y-auto bg-canvas">
+    <div data-scene-page="primary" className="relative h-full overflow-y-auto bg-canvas">
       <SharedListBackdrop banner={summary?.bannerUrl} />
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center gap-12 px-6 pb-24 pt-[15vh]">
         {state === "loading" && <SharedListLoading />}

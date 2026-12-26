@@ -22,6 +22,7 @@ import { MusicTrackRow } from "@/components/music/music-track-row";
 import { playMusic } from "@/lib/music/player";
 import { useT } from "@/lib/i18n";
 import { activeProfileId } from "@/lib/active-profile-id";
+import { forWhoBegan } from "@/components/music/for-who-began";
 import { addTracksToMusicPlaylist, createMusicPlaylist } from "@/lib/music/library";
 import { requestMusicExplore, requestMusicPlaylist } from "@/lib/music/navigation";
 import { nowPlayingMatches } from "@/lib/music/now-playing-key";
@@ -273,13 +274,15 @@ export function SpooktoberPlaylist({
     setSaving(true);
     setSaveFailed(false);
     try {
-      let id = unfinishedCopies.get(saveKey);
-      if (!id) {
-        id = (await createMusicPlaylist(title)).id;
-        unfinishedCopies.set(saveKey, id);
-      }
-      if (`${activeProfileId()}:${playlistId}` !== saveKey) throw new Error("Profile changed");
-      await addTracksToMusicPlaylist(id, tracks);
+      const id = await forWhoBegan(async (whose) => {
+        let id = unfinishedCopies.get(saveKey);
+        if (!id) {
+          id = (await createMusicPlaylist(title, whose)).id;
+          unfinishedCopies.set(saveKey, id);
+        }
+        await addTracksToMusicPlaylist(id, tracks, whose);
+        return id;
+      });
       unfinishedCopies.delete(saveKey);
       savedCopies.set(saveKey, id);
       if (generation.current === run) setSavedId(id);

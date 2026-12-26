@@ -41,10 +41,11 @@ function subscribe(cb: () => void): () => void {
   };
 }
 
-export function useTop10Version(): number {
-  return useSyncExternalStore(
-    subscribe,
-    () => version,
-    () => version,
-  );
+const currentVersion = () => version;
+const noVersion = () => 0;
+const ignoreChanges = () => () => {};
+
+export function useTop10Version(enabled = true): number {
+  const snapshot = enabled ? currentVersion : noVersion;
+  return useSyncExternalStore(enabled ? subscribe : ignoreChanges, snapshot, snapshot);
 }

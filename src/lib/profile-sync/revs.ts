@@ -7,8 +7,7 @@ type SentMap = Record<string, string>;
 /**
  * The hydration gate is in memory and is NEVER persisted. A cold TV must always pull
  * before it is allowed to push, or a second device signing in with an empty local store
- * overwrites the account. publishCollections does exactly that today with no gate, and
- * collections have been push-only ever since.
+ * overwrites the account.
  */
 const hydrated = new Set<string>();
 

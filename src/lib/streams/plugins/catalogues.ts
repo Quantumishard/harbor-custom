@@ -1,3 +1,4 @@
+import { adultContentHidden, adultMetaVisible } from "@/lib/addons-store/adult-filter";
 import type { Meta, MetaType } from "@/lib/cinemeta";
 import { pluginCatalogueSources } from "./runnable";
 import { bridgeProviders, extensionsSupported, warmBridge } from "./extension/bridge";
@@ -53,7 +54,8 @@ export function subscribeExtensionCatalogues(cb: () => void): () => void {
 }
 
 export function extensionCataloguesSync(): PluginCatalogue[] {
-  return cache;
+  if (!adultContentHidden()) return cache;
+  return cache.filter((row) => !streamPluginById(row.pluginId)?.nsfw);
 }
 
 export function budget(plugin: InstalledStreamPlugin, ceiling: number): number {
@@ -180,7 +182,8 @@ export async function extensionCataloguePage(
   const parsed = parseExtensionCatalogueBase(base);
   if (!parsed || !extensionsSupported()) return [];
   const plugin = streamPluginById(parsed.pluginId);
-  if (!plugin || plugin.format !== "android-extension") return [];
+  if (!plugin || plugin.format !== "android-extension" || (plugin.nsfw && adultContentHidden()))
+    return [];
   await warmBridge();
   const cat: PluginCatalogue = {
     pluginId: plugin.id,
@@ -190,7 +193,8 @@ export async function extensionCataloguePage(
     type,
     row,
   };
-  return gated(plugin, `${row} page ${page}`, budget(plugin, PAGE_TIMEOUT_MS), () =>
-    extensionCatalogueMetas(cat, page),
+  const metas = await gated(plugin, `${row} page ${page}`, budget(plugin, PAGE_TIMEOUT_MS), () =>
+    plugin.nsfw && adultContentHidden() ? Promise.resolve([]) : extensionCatalogueMetas(cat, page),
   );
+  return plugin.nsfw && adultContentHidden() ? [] : metas.filter(adultMetaVisible);
 }

@@ -27,7 +27,7 @@ export function stripAwardSequelNumber(base: string): string {
   if (!m || m.index === undefined) return base;
   const n = Number(m[1]);
   if (n < 2 || n > 20) return base;
-  const head = base.slice(0, m.index).replace(/[\s:.\-]+$/, "");
+  const head = base.slice(0, m.index).replace(/[\s:.-]+$/, "");
   if (!/[A-Za-z]/.test(head)) return base;
   if (/\b(?:No|Vol|Ver|Chapter|Part|Cour|Ep|Episode)\.?$/i.test(head)) return base;
   return head;
@@ -308,10 +308,15 @@ export function groupWinsBySource(
     .sort((a, b) => SOURCE_META[b.source].prestige - SOURCE_META[a.source].prestige);
 }
 
-export function uniqueWinnerFranchisesAcrossSources(): Map<string, AwardWin> {
+// This projection depends only on the sorted, bundled index. Both layouts
+// consult it again for every catalog response.
+let winners: ReadonlyMap<string, AwardWin> | undefined;
+export function uniqueWinnerFranchisesAcrossSources(): ReadonlyMap<string, AwardWin> {
+  if (winners) return winners;
   const out = new Map<string, AwardWin>();
   for (const [fk, wins] of INDEX.entries()) {
     out.set(fk, wins[0]);
   }
+  winners = out;
   return out;
 }

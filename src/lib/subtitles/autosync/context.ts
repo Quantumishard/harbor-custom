@@ -476,6 +476,7 @@ function consensusConfig(
       opensubtitles: enabled?.opensubtitles !== false,
     },
     preferredLangs: langs,
+    wyzieApiKey: enabled?.wyzie === true ? settings.wyzieApiKey || null : null,
     netAllowed: true,
     authKey: authKey ?? null,
   };

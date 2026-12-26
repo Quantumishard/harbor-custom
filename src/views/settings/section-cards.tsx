@@ -1,12 +1,7 @@
-import { icons } from "./icons";
+import { SetIcon } from "./set-icon";
 import { useT } from "@/lib/i18n";
 import { SECTION_ICONS } from "./section-icons";
 import type { SectionId } from "./shared";
-
-function Glyph({ name, size }: { name: string; size: number }) {
-  const Icon = icons[name as keyof typeof icons] ?? icons.Circle;
-  return <Icon size={size} strokeWidth={2} />;
-}
 
 export function SectionCards({
   sections,
@@ -23,7 +18,7 @@ export function SectionCards({
       {sections.map((id) => (
         <button key={id} type="button" onClick={() => onOpen(id)} className="hset-card">
           <span className="hset-card-icon">
-            <Glyph name={SECTION_ICONS[id]} size={21} />
+            <SetIcon name={SECTION_ICONS[id]} size={21} strokeWidth={2} />
           </span>
           <span className="hset-card-text">
             <span className="hset-card-title">{t(meta[id].label)}</span>

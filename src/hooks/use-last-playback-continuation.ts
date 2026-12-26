@@ -112,6 +112,8 @@ export function useLastPlaybackContinuation() {
               if (/^\/[a-z]:\//i.test(local)) local = local.slice(1);
               if (url.hostname) local = `//${url.hostname}${local}`;
             }
+            // The last video can sit outside the standard folders the fs scope covers.
+            await import("@/lib/fs-scope").then((m) => m.allowFsPaths([local]));
             try {
               return (await stat(local)).isFile;
             } catch (error) {

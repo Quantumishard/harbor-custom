@@ -107,7 +107,10 @@ export function ForestSidebar() {
               aria-label={t("chrome.harborHome")}
               className="flex items-center gap-2.5 text-ink"
             >
-              <HarborMark className="h-[26px] w-[26px] shrink-0 drop-shadow-[0_0_11px_var(--color-accent-soft)]" />
+              <HarborMark
+                bootDock
+                className="h-[26px] w-[26px] shrink-0 drop-shadow-[0_0_11px_var(--color-accent-soft)]"
+              />
               {!collapsed && (
                 <span
                   className="hidden text-[27px] font-medium leading-none lg:inline"

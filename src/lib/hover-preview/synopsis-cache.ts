@@ -1,6 +1,7 @@
 import { lruSet } from "../cache";
 import { meta as cinemetaMeta, narrowMediaType, type Meta, type MetaType } from "../cinemeta";
 import { registerCache } from "../memory-profiler";
+import { recentFailures } from "../recent-failures";
 
 export type PreviewMeta = {
   description?: string;
@@ -13,7 +14,9 @@ export type PreviewMeta = {
 
 const CAP = 200;
 const TTL_MS = 6 * 60 * 60 * 1000;
-const cache = new Map<string, { v: PreviewMeta | null; t: number }>();
+const cache = new Map<string, { v: PreviewMeta; t: number }>();
+/** Cinemeta gives nothing both for an unknown title and for a failed answer. */
+const misses = recentFailures();
 const inflight = new Map<string, Promise<PreviewMeta | null>>();
 let chain: Promise<unknown> = Promise.resolve();
 
@@ -42,7 +45,7 @@ function prune(full: Meta): PreviewMeta {
 export function previewMetaCached(id: string): PreviewMeta | null | undefined {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.t < TTL_MS) return hit.v;
-  return undefined;
+  return misses.has(id) ? null : undefined;
 }
 
 export function previewMeta(type: MetaType | undefined, id: string): Promise<PreviewMeta | null> {
@@ -54,11 +57,16 @@ export function previewMeta(type: MetaType | undefined, id: string): Promise<Pre
   const p = chain
     .then(() => cinemetaMeta(narrowMediaType(type), id))
     .then((full) => {
-      const v = full ? prune(full) : null;
+      if (!full) throw new Error("no answer");
+      const v = prune(full);
       lruSet(cache, id, { v, t: Date.now() }, CAP);
+      misses.answered(id);
       return v;
     })
-    .catch(() => null)
+    .catch(() => {
+      misses.add(id);
+      return null;
+    })
     .finally(() => inflight.delete(id));
   chain = p;
   inflight.set(id, p);

@@ -42,6 +42,12 @@ function harness(opts: { privateId?: string | null; nuvio?: boolean; activeId?: 
           getNuvioActiveSlot: () => 1,
         };
       }
+      if (name === "./durable-store") {
+        return {
+          durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+          syncDurableStore: () => {},
+        };
+      }
       throw new Error(`Unexpected dependency ${name}`);
     },
     exports,
@@ -159,7 +165,10 @@ test("signed-out removal and Clear All survive a fresh read of both visible stor
   h.api.clearLocalCw("tt1");
   const fresh = harness();
   for (const [k, v] of h.data) fresh.data.set(k, v);
-  assert.deepEqual(fresh.api.listLocalCwMerged().map((e: Entry) => e.id), ["tt2"]);
+  assert.deepEqual(
+    fresh.api.listLocalCwMerged().map((e: Entry) => e.id),
+    ["tt2"],
+  );
   fresh.api.clearAllLocalCw();
   assert.deepEqual(fresh.api.listLocalCwMerged(), []);
   assert.ok(JSON.parse(fresh.data.get(PRIVATE_PREFIX + "b")!).tt1);

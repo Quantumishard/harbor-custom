@@ -119,6 +119,7 @@ function simklFixture(state) {
     },
     "./ids": { simklTargetIds: () => ({ imdb: "tt1" }) },
     "./list-status": { readSimklStateStrict: async () => state },
+    "./session": { getSession: () => null, subscribeSession: () => {} },
   });
   return { watchlist, calls };
 }

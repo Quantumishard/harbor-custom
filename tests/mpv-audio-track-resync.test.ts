@@ -40,11 +40,7 @@ test("the resync seeks to the current position only during playback", () => {
 });
 
 test("every audio track surface goes through mpv_set_property", () => {
-  for (const file of [
-    "src/lib/player/mpv.ts",
-    "src/lib/player/mpv-forward.ts",
-    "src/views/video-pip-settings.tsx",
-  ]) {
+  for (const file of ["src/lib/player/mpv.ts", "src/views/video-pip-settings.tsx"]) {
     assert.match(readFileSync(at(file), "utf8"), /mpv_set_property[\s\S]*?"aid"/, file);
   }
 });

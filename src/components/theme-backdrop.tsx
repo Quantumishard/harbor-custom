@@ -1,5 +1,6 @@
 import { AuroraBokeh } from "@/components/aurora-bokeh";
 import { useEffect } from "react";
+import { playsInHarbor } from "@/lib/player/docked-navigation";
 import { useSettings } from "@/lib/settings";
 import { getThemeById } from "@/lib/theme";
 import { useThemePreview } from "@/lib/theme-preview";
@@ -8,6 +9,7 @@ import { useView } from "@/lib/view";
 export function ThemeBackdrop() {
   const { settings } = useSettings();
   const { player, view } = useView();
+  const isCovered = playsInHarbor(player);
   const preview = useThemePreview();
 
   const preset = settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
@@ -18,11 +20,11 @@ export function ThemeBackdrop() {
   // canvas macOS needs; drop that paint while the image is up.
   useEffect(() => {
     const root = document.documentElement;
-    root.toggleAttribute("data-harbor-backdrop", !!img && !player);
+    root.toggleAttribute("data-harbor-backdrop", !!img && !isCovered);
     return () => root.removeAttribute("data-harbor-backdrop");
-  }, [img, player]);
+  }, [img, isCovered]);
 
-  if (player) return null;
+  if (isCovered) return null;
 
   const dim = Math.max(
     0,

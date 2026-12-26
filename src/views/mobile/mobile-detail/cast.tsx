@@ -70,7 +70,7 @@ export function CastRow({ cast, onPerson }: { cast: CastEntry[]; onPerson?: OnPe
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t("Cast")}</SectionTitle>
       <div
-        className={`-mx-5 flex snap-x snap-proximity gap-3.5 overflow-x-auto px-5 ${HIDE_SCROLL}`}
+        className={`-mx-5 flex snap-x snap-proximity scroll-px-5 gap-3.5 overflow-x-auto px-5 ${HIDE_SCROLL}`}
       >
         {shown.map((c, i) => (
           <CastChip key={`${c.id}-${i}`} cast={c} onPerson={onPerson} />

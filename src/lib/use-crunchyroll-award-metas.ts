@@ -17,6 +17,7 @@ const CACHE_KEY = "harbor.anime_awards.metas.v6";
 // runs after the page has settled and can never take more than a handful.
 const CRAWL_BUDGET = 12;
 const CRAWL_IDLE_TIMEOUT_MS = 15000;
+const CRAWL_AGAIN_AFTER_MS = 60 * 1000;
 
 function awardMetaYear(m: Meta): number {
   const n = Number.parseInt(String(m.releaseInfo ?? "").slice(0, 4), 10);
@@ -37,7 +38,9 @@ function loadCache(): Record<string, CacheValue> {
   }
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    memCache = raw ? JSON.parse(raw) : {};
+    const stored = raw ? (JSON.parse(raw) as Record<string, CacheValue>) : {};
+    // A none counts for this run only: jikan adds titles later, and it may have been a failure.
+    memCache = Object.fromEntries(Object.entries(stored).filter(([, meta]) => meta));
   } catch {
     memCache = {};
   }
@@ -76,19 +79,27 @@ function awardQuery(title: string): string {
 // produce, so the bundled id is the answer and the network is the exception.
 // Art is deliberately absent: a card with an anime id and no poster hydrates
 // through useBpArt when it scrolls into view, off the jikan queue entirely.
+const bundledWinners = new WeakMap<AwardWin, Meta | null>();
 function bundledMeta(win: AwardWin): Meta | null {
+  // The built-in index reuses these immutable winners across tab visits.
+  // A result with fetched artwork still takes priority in loadCache().
+  const existing = bundledWinners.get(win);
+  if (existing !== undefined) return existing;
   const id = animeAwardId(win.title);
-  if (!id) return null;
-  return { id, type: "series", name: awardQuery(win.title) };
+  const meta: Meta | null = id ? { id, type: "series", name: awardQuery(win.title) } : null;
+  bundledWinners.set(win, meta);
+  return meta;
 }
 
 let crawlPromise: Promise<void> | null = null;
+let crawlAgainAt = Number.POSITIVE_INFINITY;
 
 async function crawlMisses(
   misses: Array<[string, AwardWin]>,
   onProgress: () => void,
 ): Promise<void> {
-  if (crawlPromise) return crawlPromise;
+  if (crawlPromise && Date.now() < crawlAgainAt) return crawlPromise;
+  crawlAgainAt = Number.POSITIVE_INFINITY;
   crawlPromise = (async () => {
     const cache = loadCache();
     let spent = 0;
@@ -105,7 +116,8 @@ async function crawlMisses(
         const earliest = [...matches].sort((a, b) => awardMetaYear(a) - awardMetaYear(b))[0];
         cache[fk] = exact ?? earliest ?? null;
       } catch {
-        cache[fk] = null;
+        crawlAgainAt = Date.now() + CRAWL_AGAIN_AFTER_MS;
+        continue;
       }
       scheduleSave();
       invalidateAnimeAwardSynonyms();
@@ -151,14 +163,14 @@ export function useCrunchyrollAwardMetas(bundledIds = false): AwardWinnerEntry[]
 
   useEffect(() => {
     let cancelled = false;
-    const cache = loadCache();
-    const misses: Array<[string, AwardWin]> = [];
-    for (const [fk, win] of winnerMap.entries()) {
-      if (fk in cache || animeAwardId(win.title)) continue;
-      misses.push([fk, win]);
-    }
-    if (misses.length === 0) return;
     const stop = whenIdle(() => {
+      const cache = loadCache();
+      const misses: Array<[string, AwardWin]> = [];
+      for (const [fk, win] of winnerMap.entries()) {
+        if (fk in cache || (bundledIds ? bundledMeta(win) : animeAwardId(win.title))) continue;
+        misses.push([fk, win]);
+      }
+      if (misses.length === 0) return;
       void crawlMisses(misses, () => {
         if (cancelled) return;
         setTick((t) => t + 1);
@@ -168,7 +180,7 @@ export function useCrunchyrollAwardMetas(bundledIds = false): AwardWinnerEntry[]
       cancelled = true;
       stop();
     };
-  }, [winnerMap]);
+  }, [winnerMap, bundledIds]);
 
   return useMemo(() => {
     const cache = loadCache();

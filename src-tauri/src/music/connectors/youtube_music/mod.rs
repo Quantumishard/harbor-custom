@@ -3,6 +3,7 @@ pub(crate) mod auth;
 mod catalog;
 #[cfg(test)]
 mod clients;
+pub(crate) mod extraction_cooldown;
 mod fields;
 mod innertube;
 mod items;
@@ -10,8 +11,8 @@ mod parse;
 #[cfg(test)]
 mod player;
 mod rows;
-mod ytdlp;
 mod video_page;
+mod ytdlp;
 
 use super::super::connector::{ConnectorHealth, HealthCell, MusicConnector};
 use super::super::{
@@ -80,7 +81,11 @@ impl MusicConnector for YouTubeMusicConnector {
         limit: usize,
         interviews: bool,
     ) -> Result<Vec<MusicTrack>, String> {
-        let result = if interviews { ytdlp::search_interviews(app, query, limit).await } else { catalog::videos(&self.client, app, query, limit, false).await };
+        let result = if interviews {
+            ytdlp::search_interviews(app, query, limit).await
+        } else {
+            catalog::videos(&self.client, app, query, limit, false).await
+        };
         self.record(&result);
         result
     }
@@ -154,6 +159,15 @@ impl MusicConnector for YouTubeMusicConnector {
             rows.extend(charts);
         }
         Ok(rows)
+    }
+
+    async fn search_discovery_albums(
+        &self,
+        app: &tauri::AppHandle,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<MusicAlbumRef>, String> {
+        catalog::albums(&self.client, app, query, limit).await
     }
 
     async fn album_tracks(

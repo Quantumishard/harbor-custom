@@ -14,7 +14,7 @@ function harness() {
     deleted: { movies: 1, shows: 1, episodes: 2 },
     not_found: {},
   };
-  let simklState = { status: null as string | null, watched: new Set<string>() };
+  let simklState = { status: null as string | null, watched: new Set<string>(), rated: false };
   let readFails = false;
   let animeAccounts = false;
   let traktReadFails = false;
@@ -47,7 +47,10 @@ function harness() {
     "./cinemeta": { meta: async () => null },
     "./auth": { readActiveStremioAuthKey: () => null },
     "./stremio": { ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/ },
-    "./stremio-item-lock": {},
+    "./stremio-episode-watched": {},
+    "./stremio-bookmark": {},
+    "./stremio-open-marks": {},
+    "./stremio-unsent-marks": {},
     "./stremio-watched-sync": {},
     "./trakt/client": { traktRequest: request("Trakt") },
     "./trakt/session": { isAuthenticated: () => true, getSession: () => traktSession },
@@ -105,7 +108,7 @@ function harness() {
     "./publicmetadb/lists": {},
     "./publicmetadb/scrobble": { pmdbDeleteResumesForTitle: async () => {} },
     "./publicmetadb/dropped": { dropPmdbShow: async () => true },
-    "./nuvio/nuvio-client": { isNuvioSignedIn: () => false, isNuvioProviderActive: () => false },
+    "./nuvio/nuvio-client": { getNuvioAccountId: () => null, isNuvioProviderActive: () => false },
     "./nuvio/nuvio-sync": {
       resolveNuvioProfileIndex: () => 0,
       pushWatchedItemToNuvio: async () => {},
@@ -163,8 +166,8 @@ function harness() {
     response: (next: unknown) => {
       response = next;
     },
-    state: (status: string | null, watched: string[] = []) => {
-      simklState = { status, watched: new Set(watched) };
+    state: (status: string | null, watched: string[] = [], rated = false) => {
+      simklState = { status, watched: new Set(watched), rated };
     },
     failRead: () => {
       readFails = true;
@@ -209,6 +212,17 @@ test("Simkl plan-to-watch with history is left untouched", async () => {
     .find((w) => w.provider === "Simkl")!
     .run(current);
   assert.match(result!, /history|Simkl/);
+  assert.deepEqual(h.calls, []);
+});
+
+test("Simkl plan-to-watch with a rating is left untouched", async () => {
+  const h = harness();
+  h.state("plantowatch", [], true);
+  const result = await h.providers
+    .watchlistProviderWrites(series, false)
+    .find((w) => w.provider === "Simkl")!
+    .run(current);
+  assert.equal(typeof result, "string");
   assert.deepEqual(h.calls, []);
 });
 
@@ -281,11 +295,14 @@ test("movie Unwatched asks before removing a completed Simkl library item", asyn
 test("movie Unwatched removes a completed title from the Simkl library and history", async () => {
   const h = harness();
   h.state("completed");
-  const result = await h.providers
-    .watchedProviderWrites(movie, false, { episodes: [] })
-    .find((w) => w.provider === "Simkl")!
-    .run(current);
-  assert.equal(result, undefined);
+  const unwatch = (allowSimklLibraryRemoval?: boolean) =>
+    h.providers
+      .watchedProviderWrites(movie, false, { episodes: [], allowSimklLibraryRemoval })
+      .find((w) => w.provider === "Simkl")!
+      .run(current);
+  assert.match((await unwatch()) ?? "", /Simkl/);
+  assert.deepEqual(h.calls, [], "not without a yes");
+  assert.equal(await unwatch(true), undefined);
   assert.equal(h.calls[0]?.path, "/sync/history/remove");
   assert.deepEqual(h.calls[0]?.body, { movies: [{ ids: { imdb: "tt123" } }] });
 });
@@ -308,7 +325,7 @@ test("movie Unwatched requires Simkl to confirm the removal", async () => {
   await assert.rejects(
     () =>
       h.providers
-        .watchedProviderWrites(movie, false, { episodes: [] })
+        .watchedProviderWrites(movie, false, { episodes: [], allowSimklLibraryRemoval: true })
         .find((w) => w.provider === "Simkl")!
         .run(current),
     /confirm/,

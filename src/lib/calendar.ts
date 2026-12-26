@@ -7,7 +7,7 @@ import {
   sendNotification as tauriSendNotification,
 } from "@tauri-apps/plugin-notification";
 import { emitDeepLinkOpen, parseHarborOpen } from "@/lib/deep-link";
-import { isLinuxDesktop, isMacDesktop, isWeb, isWindowsDesktop } from "@/lib/platform";
+import { isAndroid, isLinuxDesktop, isMacDesktop, isWeb, isWindowsDesktop } from "@/lib/platform";
 import { ensureNotifyPermission } from "@/lib/reminders";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { focusWindow } from "@/lib/window";
@@ -473,12 +473,18 @@ async function fetchPosterBytes(url: string): Promise<number[] | undefined> {
 }
 
 function isDesktopTauri(): boolean {
-  return isWindowsDesktop() || isMacDesktop() || isLinuxDesktop();
+  return isWindowsDesktop() || isMacDesktop() || isLinuxDesktop() || isAndroid();
 }
 
 export async function ensureDesktopNotifyPermission(): Promise<boolean> {
   if (isWeb()) return ensureNotifyPermission();
   try {
+    if (isAndroid()) {
+      // A denial can be cached by the WebView after the user enables notifications in Android settings.
+      if (await hasDesktopNotifyPermission()) return true;
+      await invoke("plugin:notification|request_permission");
+      return hasDesktopNotifyPermission();
+    }
     if (await tauriNotifyGranted()) return true;
     return (await tauriNotifyRequest()) === "granted";
   } catch {
@@ -526,7 +532,7 @@ export async function sendDesktopNotification(
   }
   if (isDesktopTauri()) {
     try {
-      const imageBytes = posterUrl ? await fetchPosterBytes(posterUrl) : undefined;
+      const imageBytes = posterUrl && !isAndroid() ? await fetchPosterBytes(posterUrl) : undefined;
       await invoke("send_clickable_notification", {
         title,
         body,
@@ -561,7 +567,23 @@ export async function fireWebhook(
     let attempted = 0;
     if (payload.items.length === 0) {
       attempted = 1;
-      if (await sendDesktopNotification("Harbor", payload.text, undefined, HARBOR_ICON_PATH)) {
+      if (isDesktopTauri()) {
+        try {
+          // Do not hide the OS/identity error behind a generic false boolean.
+          const imageBytes = isAndroid() ? undefined : await fetchPosterBytes(HARBOR_ICON_PATH);
+          await invoke("send_clickable_notification", {
+            title: "Harbor",
+            body: payload.text,
+            deepLink: null,
+            imageBytes: imageBytes ?? null,
+          });
+          delivered = 1;
+        } catch (error) {
+          return { ok: false, status: 0, error: String(error) };
+        }
+      } else if (
+        await sendDesktopNotification("Harbor", payload.text, undefined, HARBOR_ICON_PATH)
+      ) {
         delivered = 1;
       }
     } else {

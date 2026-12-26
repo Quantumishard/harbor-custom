@@ -272,7 +272,7 @@
   .music-top-result > span:first-child {
     width: 96px;
   }
-  .music-top-result > span:nth-child(2) > span:first-child {
+  .music-top-result > :first-child + span > span:first-child {
     flex-wrap: wrap;
   }
   .music-top-result [title] {

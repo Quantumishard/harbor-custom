@@ -20,7 +20,13 @@ export function trackViewportBottom(): () => void {
   let frame = 0;
   const measure = () =>
     view ? viewportBottomGap(root.clientHeight, view.height, view.offsetTop) : 0;
-  const commit = (gap: number) => root.style.setProperty(VIEWPORT_BOTTOM_VAR, `${gap}px`);
+  // Writing it restyles everything that inherits from the root, so only a new gap is written.
+  let shown = 0;
+  const commit = (gap: number) => {
+    if (gap === shown) return;
+    shown = gap;
+    root.style.setProperty(VIEWPORT_BOTTOM_VAR, `${gap}px`);
+  };
   const apply = () => commit(measure());
   // A window resize fires before the visual viewport settles, so a gap measured mid-resize is
   // stale. Zero commits at once; lifting the dock waits for the same gap on a second frame.

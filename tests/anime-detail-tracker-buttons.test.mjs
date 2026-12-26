@@ -14,6 +14,8 @@ const common = {
   "lucide-react": { Check: icon, ChevronDown: icon, Plus: icon, Trash2: icon, Lock: icon },
   "@/components/anchored-menu": { AnchoredMenu: () => null },
   "@/components/hover-tooltip": { HoverTooltip: ({ children }) => children },
+  "@/lib/tracker-removal": { confirmTrackerRemoval: async () => true },
+  "@/components/lists/list-toast": { emitListToast: () => {} },
   "@/lib/i18n": { useT: () => t },
   "@/lib/tracker-status-events": {
     useTrackerStatusVersion: () => 0,
@@ -51,7 +53,11 @@ const cases = [
     name: "AniList",
     component: sourceComponent("src/views/detail/add-to-anilist-button.tsx", "AddToAnilistButton", {
       "@/lib/anilist/provider": { useAnilist: () => ({ isConnected: true }) },
-      "@/lib/anilist/sync": { resolveAnilistMediaId: async (id) => Number(id.split(":")[1]) },
+      "@/lib/anilist/sync": {
+        resolveAnilistMediaIdStrict: async (id) => Number(id.split(":")[1]),
+      },
+      "@/lib/anilist/errors": { isAnilistNotFound: () => false },
+      "@/lib/anilist/load-retry": { anilistLoadRetry: () => null },
       "@/lib/anilist/mutations": {
         fetchListEntry: async (id) => ({ entry: { id, status: status.get(`kitsu:${id}`).ani } }),
       },
@@ -71,7 +77,9 @@ const cases = [
     name: "Simkl",
     component: sourceComponent("src/views/detail/add-to-simkl-button.tsx", "AddToSimklButton", {
       "@/lib/simkl/client": { SimklApiError: class extends Error {} },
-      "@/lib/simkl/ids": { resolveSimklTarget: async () => ({ kind: "anime", ids: { mal: null } }) },
+      "@/lib/simkl/ids": {
+        resolveSimklTarget: async () => ({ kind: "anime", ids: { mal: null } }),
+      },
       "@/lib/simkl/provider": { useSimkl: () => ({ isConnected: true }) },
       "@/lib/settings": { useSettings: () => ({ settings: { simklEnableUserRatings: false } }) },
       "@/lib/simkl/list-status": {
@@ -91,7 +99,11 @@ test("switching anime seasons rebinds one button per tracker without reconciliat
   const dom = new JSDOM("<!doctype html><html><body><div id='app'></div></body></html>", {
     url: "http://localhost/",
   });
-  const old = { window: globalThis.window, document: globalThis.document, HTMLElement: globalThis.HTMLElement };
+  const old = {
+    window: globalThis.window,
+    document: globalThis.document,
+    HTMLElement: globalThis.HTMLElement,
+  };
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.HTMLElement = dom.window.HTMLElement;
@@ -102,15 +114,26 @@ test("switching anime seasons rebinds one button per tracker without reconciliat
     for (const season of [1, 6, 1, 6]) {
       await act(async () => {
         root.render(
-          React.createElement("div", null,
+          React.createElement(
+            "div",
+            null,
             cases.map(({ name, component, type }) =>
-              React.createElement(component, { key: `${name.toLowerCase()}:kitsu:${season}`, harborId: `kitsu:${season}`, title: "JoJo", type }),
+              React.createElement(component, {
+                key: `${name.toLowerCase()}:kitsu:${season}`,
+                harborId: `kitsu:${season}`,
+                title: "JoJo",
+                type,
+              }),
             ),
           ),
         );
       });
       const buttons = [...element.querySelectorAll("button")];
-      assert.equal(buttons.length, cases.length, `season ${season} rendered exactly one button per tracker`);
+      assert.equal(
+        buttons.length,
+        cases.length,
+        `season ${season} rendered exactly one button per tracker`,
+      );
       const expected = season === 1 ? "Completed" : "Watching";
       for (const [i, item] of cases.entries()) {
         assert.equal(buttons[i].textContent.trim(), expected, `${item.name} on season ${season}`);

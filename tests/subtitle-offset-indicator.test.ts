@@ -55,8 +55,9 @@ test("subtitle offsets are displayed as signed milliseconds", () => {
 });
 
 test("both subtitle delay shortcuts show the current offset", () => {
-  const down = keyboardSource.match(/match\("playerSubDelayDown"\)[\s\S]*?return;/)?.[0] ?? "";
-  const up = keyboardSource.match(/match\("playerSubDelayUp"\)[\s\S]*?return;/)?.[0] ?? "";
+  const down =
+    keyboardSource.match(/matchOrShifted\("playerSubDelayDown"\)[\s\S]*?return;/)?.[0] ?? "";
+  const up = keyboardSource.match(/matchOrShifted\("playerSubDelayUp"\)[\s\S]*?return;/)?.[0] ?? "";
 
   assert.match(down, /showSubtitleOffset\(delay\)/);
   assert.match(up, /showSubtitleOffset\(delay\)/);

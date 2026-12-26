@@ -72,7 +72,6 @@ const sweep: Record<string, string> = {
     "Un relais que nous gérons. Rien à configurer, et il reste automatiquement à jour.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Un point de départ pour les réglages. Survolez-en un pour voir ce qu’il modifie.",
-  "A to Z": "De A à Z",
   "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
     "Un doubleur de luminance entraîné, assez peu gourmand pour rester activé. Excellent pour les anime et les sources aux aplats de couleurs. Choisissez un rayon, plus il est grand, plus l’image est nette et le traitement exigeant.",
   About: "À propos",
@@ -120,8 +119,6 @@ const sweep: Record<string, string> = {
   "All categories": "Toutes les catégories",
   "All details": "Tous les détails",
   "All movies": "Tous les films",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Ils sont tous activés au départ. Désactivez ceux auxquels vous n’êtes pas abonné.",
   "All selected": "Tout est sélectionné",
   "All set. Everything below came over from your phone.":
     "Tout est prêt. Tout ce qui suit a été transféré depuis votre téléphone.",
@@ -129,8 +126,6 @@ const sweep: Record<string, string> = {
   "All times": "Toutes les périodes",
   "All video": "Toutes les vidéos",
   "All-time bests": "Les meilleurs de tous les temps",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Toujours réencoder lors du cast",
   "Always stream P2P": "Toujours diffuser en P2P",
   Amber: "Ambre",
@@ -346,7 +341,6 @@ const sweep: Record<string, string> = {
   "Clears the URL from Harbor. The Worker keeps running on Cloudflare.":
     "Efface l’URL de Harbor. Le Worker continue de fonctionner sur Cloudflare.",
   Click: "Cliquer",
-  Close: "Fermer",
   "Close editor": "Fermer l’éditeur",
   Cloudflare: "Cloudflare",
   "Code expires in {left}": "Le code expire dans {left}",
@@ -681,6 +675,7 @@ const sweep: Record<string, string> = {
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "Les rayons par genre sont créés à partir de TMDB. Ajoutez une clé dans la configuration pour remplir celui-ci.",
   Genres: "Genres",
+  "Get a free key at sub.wyzie.io/redeem": "Obtenez une clé gratuite sur sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Obtenez une clé gratuite sur opensubtitles.com",
   "Get a relay": "Obtenir un relais",
   "Give each addon": "Donnez à chaque extension",
@@ -900,17 +895,15 @@ const sweep: Record<string, string> = {
     "Laissez ce champ vide pour utiliser le serveur communautaire de Harbor, ou saisissez l’adresse d’un serveur que vous gérez vous-même.",
   "Let the TV keep its own theme": "Conserver le thème du téléviseur",
   Letterboxd: "Letterboxd",
-  "Letterboxd connection": "Connexion à Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Notes de Letterboxd, Trakt, Metacritic et du public.",
   "Library, watch progress, and addons are syncing.":
     "Synchronisation de la bibliothèque, de la progression de lecture et des extensions.",
   "Lifestyle & Reality": "Art de vivre et téléréalité",
-  Light: "Léger",
+  Light: "Clair",
   "Lightest, for weaker cards.": "Le plus léger, pour les cartes graphiques modestes.",
   like: "J’aime",
   "Link a title": "Associer un titre",
-  "Link Discord": "Associer Discord",
   "Linked as {username}": "Associé sous le nom {username}",
   "Linked to your Harbor account.": "Associé à votre compte Harbor.",
   "Listening for Harbors": "Détection des Harbor",
@@ -1233,7 +1226,6 @@ const sweep: Record<string, string> = {
   Playback: "Lecture",
   "Playback quality": "Qualité de lecture",
   "Played last": "Lu en dernier",
-  Player: "Lecteur",
   "Player audio": "Audio du lecteur",
   "Player chrome": "Interface du lecteur",
   "Player controls": "Commandes du lecteur",
@@ -1553,7 +1545,6 @@ const sweep: Record<string, string> = {
   "Sound profile": "Profil sonore",
   "Sound style": "Style sonore",
   "Source extension": "Extension de source",
-  Sources: "Sources",
   "Sources & library": "Sources et médiathèque",
   "Sources by addon": "Sources par extension",
   "Sources in these languages sort to the top of the picker.":
@@ -1598,7 +1589,6 @@ const sweep: Record<string, string> = {
   "Stream ranking": "Classement des flux",
   "Stream this via peer-to-peer?": "Diffuser ceci en pair à pair ?",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Catalogues de streaming (Netflix, Disney+, etc.)",
-  "Streaming server": "Serveur de streaming",
   "Streaming services on the TV": "Services de streaming sur la TV",
   "Stremio account (email / sign out)": "Compte Stremio (e-mail / déconnexion)",
   "Stremio did not accept that email and password.":
@@ -1690,7 +1680,6 @@ const sweep: Record<string, string> = {
     "L’éditeur est une copie fonctionnelle du lecteur. Cliquez sur une commande pour la déplacer, la redimensionner, modifier son style ou la masquer.",
   "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
     "Le moteur écoute sur un port local et rejoint la DHT pour trouver des pairs. Les transferts actifs correspondent aux flux qu’il a actuellement ouverts.",
-  "The key is saved on this device only.": "La clé est enregistrée uniquement sur cet appareil.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "La qualité affichée semble élevée (1080p / 4K), mais ne correspond ni à la taille de fichier attendue ni à la fenêtre de sortie. Il s’agit souvent d’un CAM ou d’un TS réétiqueté. Essayez un flux de capture en salle ou vérifiez la liste des sources avant de vous lancer.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1754,7 +1743,6 @@ const sweep: Record<string, string> = {
   "This Harbor takes commands from this computer. Forget it to take that back.":
     "Ce Harbor reçoit les commandes de cet ordinateur. Oubliez-le pour révoquer cette autorisation.",
   "This is how a subtitle will look.": "Voici à quoi ressemblera un sous-titre.",
-  "This is how your subtitles will look.": "Voici à quoi ressembleront vos sous-titres.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "C’est votre seul moyen de récupérer votre compte si vous oubliez votre mot de passe. Il ne s’affiche qu’une seule fois.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1857,7 +1845,6 @@ const sweep: Record<string, string> = {
   "Unfavorite {channel}": "Retirer {channel} des favoris",
   Universes: "Univers",
   Unlimited: "Illimité",
-  Unlink: "Dissocier",
   Unraveling: "Démêler",
   Unreachable: "Injoignable",
   "Unsaved changes to your layout, time format and volume style.":
@@ -1867,7 +1854,6 @@ const sweep: Record<string, string> = {
   Unverified: "Non vérifié",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Épisodes et films à venir de vos listes Simkl « En cours » et « À voir »",
-  "Update all": "Tout mettre à jour",
   Updates: "Mises à jour",
   "Updates & backup": "Mises à jour et sauvegarde",
   "Updates & rollback": "Mises à jour et restauration",
@@ -1893,7 +1879,6 @@ const sweep: Record<string, string> = {
   "Video tuning": "Paramètres vidéo",
   "Violence & Gore": "Violence et scènes sanglantes",
   visible: "visible",
-  Volume: "Volume",
   "Waiting for the next line": "En attente de la ligne suivante",
   "Waiting for your TV to hand over what it needs. This takes a moment.":
     "En attente des informations nécessaires transmises par votre téléviseur. Cela prend un instant.",
@@ -2034,6 +2019,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "{n} chaînes",
   "{n} characters": "{n} personnages",
   "{n} min left": "{n} min restantes",
+  "1 more detail": "1 détail supplémentaire",
   "{n} more details": "{n} détails supplémentaires",
   "{n} ms round trip": "{n} ms aller-retour",
   "{n} nominations": "{n} nominations",

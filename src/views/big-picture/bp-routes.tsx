@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import { preloadableView } from "@/lib/lazy-view";
 
 /**
  * What a split route shows while its chunk resolves.
@@ -29,23 +30,36 @@ export function BpRouteFallback() {
  *
  * The cost of splitting is a first navigation that has to wait for a chunk, so
  * bpWarmRoutes below pulls them in the moment the home screen is up. By the
- * time anyone presses a direction the module is already resolved and lazy
- * settles without ever showing a fallback.
+ * time anyone presses a direction a warmed route can render synchronously,
+ * without suspending for another dynamic import of the same module.
  */
-export const BpAnime = lazy(() => import("./bp-anime").then((m) => ({ default: m.BpAnime })));
-export const BpShows = lazy(() => import("./bp-shows").then((m) => ({ default: m.BpShows })));
-export const BpMovies = lazy(() => import("./bp-movies").then((m) => ({ default: m.BpMovies })));
+export const BpChristmas = lazy(() => import("./bp-christmas"));
+export const BpAnime = preloadableView<Parameters<typeof import("./bp-anime").BpAnime>[0]>(() =>
+  import("./bp-anime").then((m) => m.BpAnime),
+);
+export const BpShows = preloadableView<Parameters<typeof import("./bp-shows").BpShows>[0]>(() =>
+  import("./bp-shows").then((m) => m.BpShows),
+);
+export const BpMovies = preloadableView<Parameters<typeof import("./bp-movies").BpMovies>[0]>(() =>
+  import("./bp-movies").then((m) => m.BpMovies),
+);
 export const BpLive = lazy(() => import("./bp-live").then((m) => ({ default: m.BpLive })));
 export const BpSports = lazy(() => import("./bp-sports").then((m) => ({ default: m.BpSports })));
 export const BpSportsEvent = lazy(() =>
   import("./sports/bp-sports-event").then((m) => ({ default: m.BpSportsEvent })),
 );
-export const BpDiscover = lazy(() =>
-  import("./bp-discover").then((m) => ({ default: m.BpDiscover })),
+export const BpDiscover = preloadableView<Parameters<typeof import("./bp-discover").BpDiscover>[0]>(
+  () => import("./bp-discover").then((m) => m.BpDiscover),
 );
-export const BpSearch = lazy(() => import("./bp-search").then((m) => ({ default: m.BpSearch })));
-export const BpLibrary = lazy(() => import("./bp-library").then((m) => ({ default: m.BpLibrary })));
-export const BpDetail = lazy(() => import("./bp-detail").then((m) => ({ default: m.BpDetail })));
+export const BpSearch = preloadableView<Parameters<typeof import("./bp-search").BpSearch>[0]>(() =>
+  import("./bp-search").then((m) => m.BpSearch),
+);
+export const BpLibrary = preloadableView<Parameters<typeof import("./bp-library").BpLibrary>[0]>(
+  () => import("./bp-library").then((m) => m.BpLibrary),
+);
+export const BpDetail = preloadableView<Parameters<typeof import("./bp-detail").BpDetail>[0]>(() =>
+  import("./bp-detail").then((m) => m.BpDetail),
+);
 export const BpPerson = lazy(() => import("./bp-person").then((m) => ({ default: m.BpPerson })));
 export const BpCollection = lazy(() =>
   import("./bp-collection").then((m) => ({ default: m.BpCollection })),
@@ -57,6 +71,7 @@ export const BpCollectionDetail = lazy(() =>
   import("./bp-collection-detail").then((m) => ({ default: m.BpCollectionDetail })),
 );
 export const BpService = lazy(() => import("./bp-service").then((m) => ({ default: m.BpService })));
+export const BpDevices = lazy(() => import("./bp-devices").then((m) => ({ default: m.BpDevices })));
 export const BpAddon = lazy(() =>
   import("./addons/bp-addon").then((m) => ({ default: m.BpAddon })),
 );
@@ -69,15 +84,18 @@ export const BpStreams = lazy(() => import("./bp-streams").then((m) => ({ defaul
 // away, a title is two, and settings is buried. Sequential on purpose: firing
 // sixteen imports at once on a television puts the parse cost straight back
 // onto the frame budget the home screen is still using to draw itself.
+const PRIMARY = [
+  BpDetail.preload,
+  BpSearch.preload,
+  BpShows.preload,
+  BpMovies.preload,
+  BpAnime.preload,
+  BpLibrary.preload,
+  BpDiscover.preload,
+];
 const WARM: Array<() => Promise<unknown>> = [
-  () => import("./bp-detail"),
-  () => import("./bp-search"),
-  () => import("./bp-shows"),
-  () => import("./bp-movies"),
-  () => import("./bp-anime"),
-  () => import("./bp-library"),
+  ...PRIMARY,
   () => import("./bp-streams"),
-  () => import("./bp-discover"),
   () => import("./bp-live"),
   () => import("./bp-sports"),
   () => import("./bp-collections"),
@@ -87,7 +105,7 @@ const WARM: Array<() => Promise<unknown>> = [
 
 let warmed = false;
 
-export function bpWarmRoutes(): void {
+export function bpWarmRoutes(primaryOnly = false): void {
   if (warmed) return;
   warmed = true;
   let i = 0;
@@ -96,6 +114,7 @@ export function bpWarmRoutes(): void {
       ? (cb) => requestIdleCallback(() => cb(), { timeout: 2000 })
       : (cb) => window.setTimeout(cb, 120);
   const next = () => {
+    if (primaryOnly && i >= PRIMARY.length) return;
     const step = WARM[i];
     i += 1;
     if (!step) return;

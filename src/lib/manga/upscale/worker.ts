@@ -5,6 +5,8 @@ import type { MangaUpscaleRequest, MangaUpscaleResponse } from "./protocol";
 
 const scope = self as DedicatedWorkerGlobalScope;
 let queue = Promise.resolve();
+let activeId: number | null = null;
+let cancelled = false;
 
 function fail(id: number, error: unknown) {
   const response: MangaUpscaleResponse = {
@@ -27,11 +29,15 @@ async function handle(request: MangaUpscaleRequest): Promise<void> {
       scope.postMessage(response);
       return;
     }
+    if (request.type !== "upscale") return;
     try {
-      const result = await upscaleBitmap(request.bitmap, request.quality);
+      activeId = request.id;
+      cancelled = false;
+      const result = await upscaleBitmap(request.bitmap, request.quality, () => cancelled);
       const response: MangaUpscaleResponse = { id: request.id, ok: true, result };
       scope.postMessage(response);
     } finally {
+      activeId = null;
       request.bitmap.close();
     }
   } catch (error) {
@@ -41,6 +47,10 @@ async function handle(request: MangaUpscaleRequest): Promise<void> {
 
 scope.addEventListener("message", (event: MessageEvent<MangaUpscaleRequest>) => {
   const request = event.data;
+  if (request.type === "cancel") {
+    if (activeId === request.id) cancelled = true;
+    return;
+  }
   queue = queue.then(
     () => handle(request),
     () => handle(request),

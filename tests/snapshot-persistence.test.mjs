@@ -30,6 +30,9 @@ function load(file, store, mocks = {}, durable = false) {
   const api = {};
   new Function("require", "exports", "localStorage", "indexedDB", code)(
     (name) => {
+      if (name === "@/lib/storage-quota") return { LOCAL_STORAGE_CHARS: 5242880 };
+      if (name === "@/lib/durable-store")
+        return load("durable-store", store, { "@tauri-apps/api/core": {} });
       assert.ok(name in mocks, name);
       return mocks[name];
     },

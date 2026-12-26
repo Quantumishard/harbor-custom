@@ -1,8 +1,10 @@
 import { BookOpen, Star } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
-import { useEffect, useState } from "react";
-import { usePageVisible } from "@/lib/visibility";
+import { useEffect, useRef, useState } from "react";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
 import { useT } from "@/lib/i18n";
+import { isMobileDesktopPreview } from "@/lib/platform";
 import { useMangaContext } from "@/lib/use-manga-context";
 import { NavArrow } from "@/components/nav-arrow";
 import {
@@ -40,14 +42,17 @@ export function MangaHero({
   const [shown, setShown] = useState(0);
   const [visible, setVisible] = useState(true);
   const [paused, setPaused] = useState(false);
+  const picture = useRef<HTMLElement | null>(null);
   const { toggle } = useMangaFavorites();
 
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   useEffect(() => {
-    if (paused || featured.length < 2 || !pageVisible) return;
-    const id = window.setInterval(() => setActive((i) => (i + 1) % featured.length), ROTATE_MS);
+    if (paused || featured.length < 2 || !pageInSight) return;
+    const id = window.setInterval(() => {
+      if (!keysAreIn(picture.current)) setActive((i) => (i + 1) % featured.length);
+    }, ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [paused, featured.length, pageVisible]);
+  }, [paused, featured.length, pageInSight]);
 
   useEffect(() => {
     if (active >= featured.length) setActive(0);
@@ -75,8 +80,8 @@ export function MangaHero({
   const meta = current
     ? [
         current.year != null ? String(current.year) : null,
-        statusLabel(current.status),
-        current.lastChapter ? `${current.lastChapter} chapters` : null,
+        current.status ? t(statusLabel(current.status) ?? "") : null,
+        current.lastChapter ? t("{n} chapters", { n: current.lastChapter }) : null,
       ].filter(Boolean)
     : [];
 
@@ -89,14 +94,17 @@ export function MangaHero({
 
   return (
     <section
-      ref={current ? context.ref : undefined}
+      ref={(node) => {
+        picture.current = node;
+        if (current) context.ref(node);
+      }}
       className="group relative harbor-hero-bleed harbor-hero-bleed-top overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div className="absolute inset-0 z-0">
-        <img
-          src="/mangahero.png"
+        <CoverImg
+          src={(isMobileDesktopPreview() && current?.cover) || "/mangahero.png"}
           alt=""
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
@@ -113,7 +121,10 @@ export function MangaHero({
         />
       </div>
 
-      <div className="relative z-10 flex min-h-[440px] items-center gap-10 px-20 pt-28 pb-14">
+      <div
+        data-manga-hero-content
+        className="relative z-10 flex min-h-[440px] items-center gap-10 px-20 pt-28 pb-14"
+      >
         {current && (
           <>
             <div className="flex max-w-[540px] flex-1 flex-col gap-5" style={fade}>
@@ -215,26 +226,32 @@ export function MangaHero({
             onClick={() => setActive((i) => (i - 1 + featured.length) % featured.length)}
             label={t("Previous")}
             size={38}
-            className="absolute start-2 top-1/2 z-20 h-14 w-14 -translate-y-1/2 opacity-25 group-hover:opacity-100"
+            className="manga-hero-arrow absolute start-2 top-1/2 z-20 h-14 w-14 -translate-y-1/2 opacity-25 group-hover:opacity-100"
           />
           <NavArrow
             dir="right"
             onClick={() => setActive((i) => (i + 1) % featured.length)}
             label={t("Next")}
             size={38}
-            className="absolute end-2 top-1/2 z-20 h-14 w-14 -translate-y-1/2 opacity-25 group-hover:opacity-100"
+            className="manga-hero-arrow absolute end-2 top-1/2 z-20 h-14 w-14 -translate-y-1/2 opacity-25 group-hover:opacity-100"
           />
-          <div className="absolute bottom-6 start-20 z-10 flex gap-1.5">
+          <div data-manga-hero-indicators className="absolute bottom-6 start-20 z-10 flex gap-1.5">
             {featured.map((_, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => setActive(i)}
                 aria-label={t("Slide {n}", { n: i + 1 })}
-                className={`h-1.5 rounded-full transition-all duration-200 ${
-                  i === active ? "w-8 bg-accent" : "w-4 bg-ink-subtle/40 hover:bg-ink-subtle/70"
-                }`}
-              />
+                aria-current={i === active ? "true" : undefined}
+                className="grid h-6 min-w-6 place-items-center"
+              >
+                <span
+                  aria-hidden
+                  className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${
+                    i === active ? "w-7 bg-accent" : "w-2 bg-ink-subtle/60"
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </>

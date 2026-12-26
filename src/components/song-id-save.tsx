@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Check, Heart, LoaderCircle } from "@/components/icons/music-icons";
+import { forWhoBegan } from "@/components/music/for-who-began";
 import { useT } from "@/lib/i18n";
 import { searchTyped } from "@/lib/music/catalog";
 import { artistIdentityKey } from "@/lib/music/artist-authority";
 import { toggleMusicLiked } from "@/lib/music/player";
+import { AnotherListener, musicLibraryName } from "@/lib/music/whose-library";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Song = { title: string; artist: string; album: string; artwork: string };
@@ -33,10 +35,13 @@ export function SongIdSave({ song, compact }: { song: Song; compact: boolean }) 
     if (state === "saving" || state === "saved") return;
     setState("saving");
     try {
-      const results = await searchTyped(`${song.artist} ${song.title}`.trim(), 12);
-      const track = bestMatch(results.tracks, song);
-      if (!track) throw new Error("no match");
-      toggleMusicLiked(track);
+      await forWhoBegan(async (whose) => {
+        const results = await searchTyped(`${song.artist} ${song.title}`.trim(), 12);
+        const track = bestMatch(results.tracks, song);
+        if (!track) throw new Error("no match");
+        if (musicLibraryName() !== whose) throw new AnotherListener();
+        toggleMusicLiked(track);
+      });
       setState("saved");
     } catch {
       setState("error");

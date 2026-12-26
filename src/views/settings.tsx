@@ -1,3 +1,9 @@
+import { ChevronLeft, Monitor, X, Loader2 } from "lucide-react";
+import { PairedNavigation, pairedPage } from "./settings/paired-navigation";
+import { useDevices } from "@/lib/devices/network";
+import { editPreferences, type EditorState } from "@/lib/devices/editor";
+import { DEFAULT } from "@/lib/settings/defaults";
+import type { SettingsDevice } from "@/lib/view";
 import {
   lazy,
   startTransition,
@@ -17,13 +23,16 @@ import { SubTabsProvider, type SubTabReg } from "./settings/sub-tabs";
 import { SettingsSidebar } from "./settings/settings-sidebar";
 import { tabsFor } from "./settings/tab-registry";
 import {
+  applySettingsTabRequest,
   glideSettingsToTop,
   useSettingsAnchor,
   type SettingsAnchorRequest,
+  type SettingsTabRequest,
 } from "./settings/anchor-navigation";
 import { PageActionsProvider, type PageActionReg } from "./settings/page-actions";
 import { SettingsFooter } from "./settings/settings-footer";
-import { SettingsActiveContext, type SectionId } from "./settings/shared";
+import { SettingsActiveContext, settingsAnchor, type SectionId } from "./settings/shared";
+import { ApplyPageRow } from "./settings/apply-page-row";
 import { SectionCards } from "./settings/section-cards";
 import { LicensesPanel } from "./settings/licenses-panel";
 import { IconsPanel } from "./settings/icons-panel";
@@ -31,10 +40,13 @@ import "./settings/tv-panel/store";
 import { useThemeLibraryOpen } from "./settings/theme-panel/library-open-store";
 import { BackToTop } from "@/components/back-to-top";
 import { resetOmdbBudget } from "@/lib/providers/omdb";
-import { useSettings } from "@/lib/settings";
+import { SettingsEditorProvider, useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
+import { usePhoneShell } from "@/hooks/use-phone-shell";
+import { pushBackHandler } from "@/lib/back-intercept";
 import { useT } from "@/lib/i18n";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { focusTvPageDefault } from "@/lib/keyboard-navigation";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 
 const IS_WEB = typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
@@ -98,6 +110,9 @@ const AwardIconsPanel = lazy(() =>
 const WebhooksPanel = lazy(() =>
   import("./settings/webhooks-panel").then((m) => ({ default: m.WebhooksPanel })),
 );
+const DmNotificationsPanel = lazy(() =>
+  import("./settings/dm-notifications-panel").then((m) => ({ default: m.DmNotificationsPanel })),
+);
 const BugReportPanel = lazy(() =>
   import("./settings/bug-report-panel").then((m) => ({ default: m.BugReportPanel })),
 );
@@ -146,6 +161,7 @@ const SECTION_PRELOAD: Partial<Record<SectionId, () => Promise<unknown>>> = {
   badges: () => import("./settings/stream-badges-panel"),
   awardIcons: () => import("./settings/award-icons-panel"),
   webhooks: () => import("./settings/webhooks-panel"),
+  dmNotifications: () => import("./settings/dm-notifications-panel"),
   bug: () => import("./settings/bug-report-panel"),
   support: () => import("./settings/support-panel"),
   licenses: () => import("./settings/licenses-panel"),
@@ -201,7 +217,7 @@ const SECTION_META: Record<SectionId, { label: string; sub: string }> = {
   },
   letterboxd: {
     label: "Letterboxd",
-    sub: "Show public Letterboxd reviews on movie pages.",
+    sub: "Shows Letterboxd reviews on film pages, and your friends' reviews once you add your username.",
   },
   relay: {
     label: "Harbor Relay",
@@ -273,6 +289,10 @@ const SECTION_META: Record<SectionId, { label: string; sub: string }> = {
     label: "Webhooks",
     sub: "Push upcoming releases to Discord, Telegram, or your desktop. Pick which calendars feed the notifications.",
   },
+  dmNotifications: {
+    label: "Direct messages",
+    sub: "Choose how Harbor alerts you about incoming direct messages.",
+  },
   bug: {
     label: "Report a bug",
     sub: "Send a bug report straight to the Harbor team. Screenshots and screen recordings welcome.",
@@ -343,7 +363,82 @@ function measureTopChrome(shell: HTMLElement): number {
 
 type SavedKey = LibraryKey | DebridKey;
 
+const PairedPages = lazy(() => import("./settings/paired-pages"));
+
 export function Settings({ visible = true }: { visible?: boolean }) {
+  const {
+    settingsSectionRequest: { device, nonce },
+  } = useView();
+  if (!device) return <SettingsScreen visible={visible} />;
+  return <PairedSettings key={nonce} device={device} visible={visible} />;
+}
+
+function PairedSettings({ device, visible }: { device: SettingsDevice; visible: boolean }) {
+  const { links } = useDevices();
+  const peer = links.find(
+    ([link, caps]) => caps.manage && device.id === link.id && device.host === link.host,
+  )?.[0];
+  const [retry, setRetry] = useState(0);
+  const [reply, setReply] = useState<{ link: typeof peer; state: EditorState | null }>();
+  useEffect(() => {
+    setReply(undefined);
+    if (peer && visible)
+      return editPreferences(peer, DEFAULT, (state) => setReply({ link: peer, state }));
+  }, [peer, visible, retry]);
+  const editor = peer && reply?.link === peer ? reply.state : undefined;
+  return (
+    <PairedNavigation.Provider value={true}>
+      <SettingsEditorProvider
+        settings={editor?.settings ?? DEFAULT}
+        update={editor?.update ?? (() => {})}
+      >
+        <SettingsScreen
+          visible={visible}
+          remote={{ device, offline: !peer, editor, retry: () => setRetry((v) => v + 1) }}
+        />
+      </SettingsEditorProvider>
+    </PairedNavigation.Provider>
+  );
+}
+
+type RemoteScreen = {
+  device: SettingsDevice;
+  offline: boolean;
+  editor?: EditorState | null;
+  retry: () => void;
+};
+
+function DevicePill({ remote }: { remote: RemoteScreen }) {
+  const t = useT();
+  const { openSettings } = useView();
+  const label = t("Changing settings on {device}", {
+    device: "\u2068" + remote.device.name + "\u2069",
+  });
+  return (
+    <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-full bg-accent/15 ps-3.5 text-sm font-semibold text-ink ring-1 ring-inset ring-accent/25">
+      {remote.editor?.saving ? (
+        <Loader2 aria-hidden size={16} className="shrink-0 animate-spin" />
+      ) : (
+        <Monitor aria-hidden size={16} className="shrink-0" />
+      )}
+      <span className="truncate" title={label}>
+        {label}
+      </span>
+      {remote.offline && <span className="shrink-0 text-danger">{t("Offline")}</span>}
+      <button
+        type="button"
+        title={t("Return to this device")}
+        aria-label={t("Return to this device")}
+        onClick={() => openSettings("remotes")}
+        className="grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function SettingsScreen({ visible, remote }: { visible: boolean; remote?: RemoteScreen }) {
   const t = useT();
   const { settings, update } = useSettings();
   const [tmdbDraft, setTmdbDraft] = useState(settings.tmdbKey);
@@ -357,10 +452,15 @@ export function Settings({ visible = true }: { visible?: boolean }) {
   const [pmDraft, setPmDraft] = useState(settings.pmKey);
   const [dlDraft, setDlDraft] = useState(settings.dlKey);
   const [savedKey, setSavedKey] = useState<SavedKey | null>(null);
-  const { settingsSectionRequest, topKind, chromeHidden: viewChromeHidden } = useView();
+  const { settingsSectionRequest, topKind, goBack, chromeHidden: viewChromeHidden } = useView();
+  const mobile = usePhoneShell();
+  const [mobileDetail, setMobileDetail] = useState(!!settingsSectionRequest.section);
+  const mobileTabs = useRef<HTMLElement>(null);
+  const mobileRowRef = useRef<HTMLElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const TRACKER_IDS = ["trakt", "anilist", "mal", "simkl", "letterboxd"];
   const resolveSection = (id: SectionId | null | undefined): SectionId => {
-    if (!id) return "account";
+    if (!id) return remote ? "mpv" : "account";
     if (TRACKER_IDS.includes(id)) {
       requestTracker(id);
       return "trackers";
@@ -368,17 +468,36 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     return id;
   };
   const [landing, setLanding] = useState<string | null>(null);
-  const [active, setActive] = useState<SectionId>(resolveSection(settingsSectionRequest.section));
+  const [active, setActive] = useState<SectionId>(() =>
+    resolveSection(settingsSectionRequest.section),
+  );
   const [relayMode, setRelayMode] = useState<RelayMode>("panel");
   const [pendingAnchor, setPendingAnchor] = useState<SettingsAnchorRequest | null>(null);
   const [pendingPage, setPendingPage] = useState<{ section: SectionId; tab?: string } | null>(null);
   const [query, setQuery] = useState("");
-  const compact = useMediaQuery("(max-width: 899px)");
+  const narrow = useMediaQuery("(max-width: 899px)");
+  const compact = narrow && !mobile;
   const [browseOpen, setBrowseOpen] = useState(false);
   const browseRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+
+  // On a cold load the top bar can receive default focus while the sidebar
+  // is still suspended. Leave any control the user already reached alone.
+  useEffect(() => {
+    if (!visible || !settings.tvNavigation || compact || mobile) return;
+    const frame = requestAnimationFrame(() => {
+      const current = document.activeElement;
+      if (
+        current === document.body ||
+        current?.matches('[data-harbor-topbar-leading] [data-tv-focused="true"]')
+      ) {
+        focusTvPageDefault();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visible, settings.tvNavigation, compact, mobile]);
 
   useEffect(() => {
     if (!compact) setBrowseOpen(false);
@@ -397,7 +516,32 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     return () => window.removeEventListener("keydown", dismiss, true);
   }, [compact, browseOpen]);
 
+  const returnToIndex = () => {
+    setMobileDetail(false);
+    requestAnimationFrame(() =>
+      (mobileRowRef.current ?? titleRef.current)?.focus({ preventScroll: true }),
+    );
+  };
+
+  useEffect(() => {
+    if (!mobile || !visible || !mobileDetail) return;
+    return pushBackHandler(() => {
+      returnToIndex();
+      return true;
+    });
+  }, [mobile, visible, mobileDetail]);
+
   const closeBrowse = () => {
+    if (mobile) {
+      if (
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement.closest(".hset-rail")
+      ) {
+        mobileRowRef.current = document.activeElement;
+      }
+      setMobileDetail(true);
+      requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
+    }
     if (!compact) return;
     setBrowseOpen(false);
     requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
@@ -405,35 +549,25 @@ export function Settings({ visible = true }: { visible?: boolean }) {
 
   useLayoutEffect(() => {
     const shell = shellRef.current;
-    if (!shell) return;
-    let raf = 0;
+    if (!visible || !shell) return;
+    // ResizeObserver delivers the initial sizes after layout and before
+    // paint. A separate immediate read and rAF both forced layout on the LG,
+    // including when Settings had already been covered by the next page.
     let last = -1;
-    const apply = () => {
-      raf = 0;
+    const ro = new ResizeObserver(() => {
       const next = measureTopChrome(shell);
       if (next === last) return;
       last = next;
       shell.style.setProperty("--hset-chrome-h", `${next}px`);
-    };
-    const schedule = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(apply);
-    };
-    apply();
-    const ro = new ResizeObserver(schedule);
+    });
     ro.observe(document.documentElement);
     ro.observe(shell);
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(CHROME_QUERY))) {
       if (el !== shell && !shell.contains(el)) ro.observe(el);
     }
-    window.addEventListener("resize", schedule);
-    schedule();
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      ro.disconnect();
-      window.removeEventListener("resize", schedule);
-    };
+    return () => ro.disconnect();
   }, [
+    visible,
     settings.theme,
     settings.hybridTitleBar,
     settings.useNativeTitleBar,
@@ -442,8 +576,9 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     viewChromeHidden,
   ]);
 
-  const pendingTab = useRef<string | null>(null);
+  const pendingTab = useRef<SettingsTabRequest | null>(null);
   const handleNav = (id: SectionId, anchor?: string, tab?: string) => {
+    if (remote && !pairedPage(id, tab)) return;
     closeBrowse();
     setLanding(null);
     setPendingPage(null);
@@ -452,24 +587,20 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     const isTracker = (TRACKER_IDS as string[]).includes(id);
     const target = isTracker ? ("trackers" as SectionId) : id;
     const wantTab = isTracker ? (tab ?? id) : tab;
-    pendingTab.current = wantTab ?? null;
-    if (wantTab && target === active) {
-      subRegRef.current?.onChange(wantTab);
+    pendingTab.current = wantTab ? { section: target, tab: wantTab } : null;
+    if (target === active && applySettingsTabRequest(subRegRef.current, pendingTab.current)) {
       pendingTab.current = null;
     }
-    startTransition(() => {
+    const updateDestination = () => {
       setActive(target);
       setPendingAnchor(anchor ? { anchor, tab: wantTab } : null);
-    });
+    };
+    // Enter the mobile detail screen and select its section in the same commit.
+    if (mobile) updateDestination();
+    else startTransition(updateDestination);
   };
 
   const selectFromRail = (id: SectionId, tab?: string) => {
-    if (id === active) {
-      closeBrowse();
-      setPendingPage(null);
-      if (tab) subRegRef.current?.onChange(tab);
-      return;
-    }
     handleNav(id, undefined, tab);
   };
 
@@ -479,10 +610,15 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     setPendingPage({ section: id, tab });
   };
 
-  useEffect(() => {
-    if (!settingsSectionRequest.section) return;
-    setLanding(null);
-    setActive(resolveSection(settingsSectionRequest.section));
+  useLayoutEffect(() => {
+    const { section, tab, anchor } = settingsSectionRequest;
+    if (!section) {
+      if (mobile) setMobileDetail(false);
+      return;
+    }
+    handleNav(section, anchor ? settingsAnchor(anchor) : undefined, tab);
+    // A request is a one-shot navigation event, not a subscription to panel state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsSectionRequest]);
 
   useEffect(() => {
@@ -494,6 +630,13 @@ export function Settings({ visible = true }: { visible?: boolean }) {
   const subReg = subRegRaw?.section === active && subRegRaw.tabs.length > 0 ? subRegRaw : null;
   const subRegRef = useRef<SubTabReg>(null);
   subRegRef.current = subReg;
+  useLayoutEffect(() => {
+    if (mobileDetail)
+      mobileTabs.current
+        ?.querySelector('[aria-current="page"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [mobileDetail, subReg?.value, active]);
+
   useEffect(() => {
     if (!import.meta.env.DEV || !subReg) return;
     const listed = tabsFor(active).map((tab) => tab.id);
@@ -506,13 +649,8 @@ export function Settings({ visible = true }: { visible?: boolean }) {
       );
     }
   }, [active, subReg]);
-  useEffect(() => {
-    const want = pendingTab.current;
-    if (!want || !subReg) return;
-    if (subReg.tabs.some((tab) => tab.id === want)) {
-      pendingTab.current = null;
-      if (subReg.value !== want) subReg.onChange(want);
-    }
+  useLayoutEffect(() => {
+    if (applySettingsTabRequest(subReg, pendingTab.current)) pendingTab.current = null;
   }, [subReg]);
 
   useEffect(() => {
@@ -599,12 +737,21 @@ export function Settings({ visible = true }: { visible?: boolean }) {
     <SettingsActiveContext.Provider value={{ setActive: handleNav, openPage }}>
       <PageActionsProvider value={{ reg: pageActions, setReg: setPageActions }}>
         <SubTabsProvider value={{ section: active, reg: subReg, setReg: setSubReg }}>
-          <div ref={shellRef} className="harbor-settings-shell flex h-full flex-col bg-canvas">
+          <div
+            ref={shellRef}
+            data-mobile-settings={mobile ? (mobileDetail ? "detail" : "index") : undefined}
+            className="harbor-settings-shell flex h-full flex-col bg-canvas"
+          >
             <div
               data-tauri-drag-region
               className="hset-top-space shrink-0"
               style={{ blockSize: "var(--hset-chrome-h, 92px)" }}
             />
+            {remote && (mobile || compact) && (
+              <div className="flex shrink-0 justify-center px-4 py-2">
+                <DevicePill remote={remote} />
+              </div>
+            )}
             <div className="hset-grid" data-browse-open={compact && browseOpen ? "" : undefined}>
               <SettingsTools
                 query={query}
@@ -615,10 +762,36 @@ export function Settings({ visible = true }: { visible?: boolean }) {
                 onSubmit={handleNav}
               />
               <div className="hset-heading">
-                <div className="hset-content">
+                {mobile && (
+                  <button
+                    type="button"
+                    aria-label={t(mobileDetail ? "Back to settings" : "common.back")}
+                    onClick={mobileDetail ? returnToIndex : goBack}
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-elevated"
+                  >
+                    <ChevronLeft size={22} className="dir-icon" />
+                  </button>
+                )}
+                <div
+                  className="hset-content"
+                  style={
+                    remote && !mobile && !compact
+                      ? { flexDirection: "row", alignItems: "center", gap: 16 }
+                      : undefined
+                  }
+                >
                   <h1 ref={titleRef} tabIndex={-1} className="hset-title">
-                    {t(landingGroup?.label ?? SECTION_META[active].label)}
+                    {t(
+                      mobile && !mobileDetail
+                        ? "Settings"
+                        : (landingGroup?.label ?? SECTION_META[active].label),
+                    )}
                   </h1>
+                  {remote && !mobile && !compact && (
+                    <div className="flex max-w-[58%] min-w-0">
+                      <DevicePill remote={remote} />
+                    </div>
+                  )}
                 </div>
                 <button
                   ref={browseRef}
@@ -632,15 +805,74 @@ export function Settings({ visible = true }: { visible?: boolean }) {
                 </button>
               </div>
               <SettingsSidebar
+                key={mobile ? settingsSectionRequest.nonce : undefined}
+                mobile={mobile}
                 active={active}
                 activeTab={subReg?.value ?? null}
+                shown={visible && (!compact || browseOpen)}
                 meta={SECTION_META}
                 query={query}
                 onSelect={selectFromRail}
                 onJump={handleNav}
               />
+              {mobile && mobileDetail && subReg && (
+                <nav
+                  ref={mobileTabs}
+                  className="mobile-settings-subtabs"
+                  aria-label={t("Settings pages")}
+                >
+                  {subReg.tabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-current={tab.id === subReg.value ? "page" : undefined}
+                      onClick={() => subReg.onChange(tab.id)}
+                    >
+                      {t(tab.label)}
+                    </button>
+                  ))}
+                </nav>
+              )}
               <main
                 ref={scrollRef}
+                onTouchStart={
+                  mobile && mobileDetail
+                    ? (event) => {
+                        const touch = event.touches[0];
+                        const fromStart =
+                          document.documentElement.dir === "rtl"
+                            ? window.innerWidth - touch?.clientX
+                            : touch?.clientX;
+                        swipeStart.current =
+                          event.touches.length === 1 && fromStart <= 24
+                            ? { x: touch.clientX, y: touch.clientY }
+                            : null;
+                      }
+                    : undefined
+                }
+                onTouchEnd={
+                  mobile && mobileDetail
+                    ? (event) => {
+                        const start = swipeStart.current;
+                        swipeStart.current = null;
+                        const touch = event.changedTouches[0];
+                        if (!start || !touch) return;
+                        const direction = document.documentElement.dir === "rtl" ? -1 : 1;
+                        if (
+                          (touch.clientX - start.x) * direction > 64 &&
+                          Math.abs(touch.clientY - start.y) < 45
+                        )
+                          returnToIndex();
+                      }
+                    : undefined
+                }
+                onTouchCancel={
+                  mobile
+                    ? () => {
+                        swipeStart.current = null;
+                      }
+                    : undefined
+                }
                 inert={compact && browseOpen}
                 className="hset-main"
                 data-hset-wide={wide ? "" : undefined}
@@ -654,115 +886,149 @@ export function Settings({ visible = true }: { visible?: boolean }) {
                       />
                     }
                   >
-                    {landingGroup && (
-                      <SectionCards
-                        sections={landingGroup.children}
-                        meta={SECTION_META}
-                        onOpen={(id) => handleNav(id)}
-                      />
+                    {remote ? (
+                      remote.editor ? (
+                        <PairedPages key={active} section={active} />
+                      ) : (
+                        <div
+                          role="status"
+                          className="flex items-center gap-4 rounded-2xl bg-elevated p-5 text-ink-muted"
+                        >
+                          {remote.offline
+                            ? t("Offline")
+                            : remote.editor === null
+                              ? t("Connection failed")
+                              : t("Loading settings")}
+                          {remote.editor === null && (
+                            <button
+                              type="button"
+                              className="rounded-xl bg-raised px-4 py-3 font-semibold text-ink"
+                              onClick={remote.retry}
+                            >
+                              {t("common.retry")}
+                            </button>
+                          )}
+                        </div>
+                      )
+                    ) : (
+                      <>
+                        {landingGroup && (
+                          <SectionCards
+                            sections={landingGroup.children}
+                            meta={SECTION_META}
+                            onOpen={(id) => handleNav(id)}
+                          />
+                        )}
+                        <div
+                          key={active}
+                          className={`harbor-cascade flex flex-col ${landingGroup ? "hidden" : ""}`}
+                        >
+                          {active === "basics" && <BasicsPanel />}
+
+                          {active === "account" && <AccountStub />}
+
+                          {active === "library" && (
+                            <LibraryPanel
+                              tmdbDraft={tmdbDraft}
+                              omdbDraft={omdbDraft}
+                              rpdbDraft={rpdbDraft}
+                              fanartDraft={fanartDraft}
+                              tvdbDraft={tvdbDraft}
+                              setTmdbDraft={setTmdbDraft}
+                              setOmdbDraft={setOmdbDraft}
+                              setRpdbDraft={setRpdbDraft}
+                              setFanartDraft={setFanartDraft}
+                              setTvdbDraft={setTvdbDraft}
+                              savedKey={savedKey}
+                              saveKey={saveKey}
+                            />
+                          )}
+
+                          {active === "relay" && (
+                            <RelaySection mode={relayMode} onModeChange={setRelayMode} />
+                          )}
+
+                          {active === "streaming" && (
+                            <StreamingSourcesPanel
+                              rdDraft={rdDraft}
+                              tbDraft={tbDraft}
+                              adDraft={adDraft}
+                              pmDraft={pmDraft}
+                              dlDraft={dlDraft}
+                              setRdDraft={setRdDraft}
+                              setTbDraft={setTbDraft}
+                              setAdDraft={setAdDraft}
+                              setPmDraft={setPmDraft}
+                              setDlDraft={setDlDraft}
+                              savedKey={savedKey}
+                              saveKey={saveKey}
+                            />
+                          )}
+
+                          {active === "streamFilters" && <StreamFiltersPanel />}
+
+                          {active === "p2p" && <P2PPanel />}
+
+                          {active === "plugins" && <PluginsPanel />}
+
+                          {active === "language" && <LanguagePanel />}
+                          {active === "subtitles" && <SubtitlesPanel />}
+
+                          {active === "player" && <QualityPanel />}
+
+                          {active === "mpv" && <MpvPanel />}
+
+                          {active === "anime" && <AnimePanel />}
+
+                          {active === "shaders" && <ShadersPanel />}
+
+                          {active === "playerLayout" && <PlayerLayoutPanel />}
+
+                          {active === "hotkeys" && <HotkeysPanel />}
+
+                          {active === "controllers" && <ControllersPanel />}
+
+                          {active === "theme" && <ThemePanel />}
+
+                          {active === "badges" && <StreamBadgesPanel />}
+                          {active === "awardIcons" && <AwardIconsPanel />}
+
+                          {active === "webhooks" && <WebhooksPanel />}
+                          {active === "dmNotifications" && <DmNotificationsPanel />}
+
+                          {active === "bug" && <BugReportPanel />}
+                          {active === "support" && <SupportPanel />}
+
+                          {active === "remotes" && <RemotesPanel />}
+
+                          {active === "tv" && <TvPanel />}
+
+                          {active === "bigPicture" && <BigPicturePanel />}
+
+                          {active === "storage" && <StoragePanel />}
+
+                          {active === "trackers" && <TrackersPanel />}
+
+                          {active === "updates" && <UpdatesPanel />}
+
+                          {active === "advanced" && <AdvancedPanel />}
+
+                          {active === "licenses" && <LicensesPanel />}
+                          {active === "icons" && <IconsPanel />}
+                        </div>
+                        {!landingGroup && !chromeHidden && (
+                          <ApplyPageRow section={active} title={t(SECTION_META[active].label)} />
+                        )}
+                      </>
                     )}
-                    <div
-                      key={active}
-                      className={`harbor-cascade flex flex-col ${landingGroup ? "hidden" : ""}`}
-                    >
-                      {active === "basics" && <BasicsPanel />}
-
-                      {active === "account" && <AccountStub />}
-
-                      {active === "library" && (
-                        <LibraryPanel
-                          tmdbDraft={tmdbDraft}
-                          omdbDraft={omdbDraft}
-                          rpdbDraft={rpdbDraft}
-                          fanartDraft={fanartDraft}
-                          tvdbDraft={tvdbDraft}
-                          setTmdbDraft={setTmdbDraft}
-                          setOmdbDraft={setOmdbDraft}
-                          setRpdbDraft={setRpdbDraft}
-                          setFanartDraft={setFanartDraft}
-                          setTvdbDraft={setTvdbDraft}
-                          savedKey={savedKey}
-                          saveKey={saveKey}
-                        />
-                      )}
-
-                      {active === "relay" && (
-                        <RelaySection mode={relayMode} onModeChange={setRelayMode} />
-                      )}
-
-                      {active === "streaming" && (
-                        <StreamingSourcesPanel
-                          rdDraft={rdDraft}
-                          tbDraft={tbDraft}
-                          adDraft={adDraft}
-                          pmDraft={pmDraft}
-                          dlDraft={dlDraft}
-                          setRdDraft={setRdDraft}
-                          setTbDraft={setTbDraft}
-                          setAdDraft={setAdDraft}
-                          setPmDraft={setPmDraft}
-                          setDlDraft={setDlDraft}
-                          savedKey={savedKey}
-                          saveKey={saveKey}
-                        />
-                      )}
-
-                      {active === "streamFilters" && <StreamFiltersPanel />}
-
-                      {active === "p2p" && <P2PPanel />}
-
-                      {active === "plugins" && <PluginsPanel />}
-
-                      {active === "language" && <LanguagePanel />}
-                      {active === "subtitles" && <SubtitlesPanel />}
-
-                      {active === "player" && <QualityPanel />}
-
-                      {active === "mpv" && <MpvPanel />}
-
-                      {active === "anime" && <AnimePanel />}
-
-                      {active === "shaders" && <ShadersPanel />}
-
-                      {active === "playerLayout" && <PlayerLayoutPanel />}
-
-                      {active === "hotkeys" && <HotkeysPanel />}
-
-                      {active === "controllers" && <ControllersPanel />}
-
-                      {active === "theme" && <ThemePanel />}
-
-                      {active === "badges" && <StreamBadgesPanel />}
-                      {active === "awardIcons" && <AwardIconsPanel />}
-
-                      {active === "webhooks" && <WebhooksPanel />}
-
-                      {active === "bug" && <BugReportPanel />}
-                      {active === "support" && <SupportPanel />}
-
-                      {active === "remotes" && <RemotesPanel />}
-
-                      {active === "tv" && <TvPanel />}
-
-                      {active === "bigPicture" && <BigPicturePanel />}
-
-                      {active === "storage" && <StoragePanel />}
-
-                      {active === "trackers" && <TrackersPanel />}
-
-                      {active === "updates" && <UpdatesPanel />}
-
-                      {active === "advanced" && <AdvancedPanel />}
-
-                      {active === "licenses" && <LicensesPanel />}
-                      {active === "icons" && <IconsPanel />}
-                    </div>
                   </Suspense>
                 </div>
-                {pageActions && !chromeHidden && <SettingsFooter reg={pageActions} />}
+                {pageActions && (!remote || remote.editor) && !chromeHidden && (
+                  <SettingsFooter reg={pageActions} />
+                )}
               </main>
             </div>
-            <BackToTop scrollRef={scrollRef} />
+            {(!mobile || mobileDetail) && <BackToTop scrollRef={scrollRef} />}
           </div>
         </SubTabsProvider>
       </PageActionsProvider>

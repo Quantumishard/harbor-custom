@@ -1,14 +1,22 @@
 import { bpHeroArt } from "./bp-art";
+import type { Meta } from "@/lib/cinemeta";
+import { BpMediaGrid } from "./bp-media-grid";
 import { BP_POSTER_COLUMNS, BpGrid, BpGridScroller } from "./bp-grid";
 
 const SCRIM =
   "linear-gradient(to bottom, color-mix(in oklab, var(--bp-void) 55%, transparent) 0%, color-mix(in oklab, var(--bp-void) 88%, transparent) 58%, var(--bp-void) 100%)";
 
 export function BpCollectionShell({
+  title,
+  metas,
+  onSelect,
   backdrop,
   header,
   children,
 }: {
+  title: string;
+  metas: Meta[];
+  onSelect: (meta: Meta) => void;
   backdrop: string | null;
   header: React.ReactNode;
   children: React.ReactNode;
@@ -35,7 +43,9 @@ export function BpCollectionShell({
         {header}
       </div>
 
-      <BpGridScroller>{children}</BpGridScroller>
+      <BpMediaGrid title={title} metas={metas} onSelect={onSelect}>
+        <BpGridScroller>{children}</BpGridScroller>
+      </BpMediaGrid>
     </div>
   );
 }

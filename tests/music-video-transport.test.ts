@@ -135,6 +135,9 @@ test("the music video path no longer drives mpv", () => {
 const hostMock = () => ({
   releaseMusicVideoHostSource: () => {},
   primeMusicVideoHostPosition: () => {},
+  setMusicVideoHostSource: () => ({}),
+  waitForMusicVideoHostReady: async () => {},
+  startMusicVideoHostPlayback: async () => {},
 });
 
 test("the video-host mock covers every import the session takes, or a real regression hides behind it", () => {
@@ -151,25 +154,38 @@ test("the video-host mock covers every import the session takes, or a real regre
   }
 });
 
-function loadSession(resolveStream: () => Promise<any>) {
+function loadSession(resolveStream: () => Promise<any>, decoder?: () => Promise<void>) {
+  let terminal: (() => void) | undefined;
   let released = 0;
+  let activated = 0;
   const engine = { active: true };
   const surfaces = evaluate("video-surfaces.ts", (name: string) => {
     throw Error(name);
   });
   const session = evaluate("video-session.ts", (name: string) => {
     if (name === "./video-surfaces") return surfaces;
-    if (name === "./video-host") return hostMock();
+    if (name === "./video-host")
+      return {
+        ...hostMock(),
+        setMusicVideoHostSource: (_key: string, _stream: unknown, failed: () => void) => {
+          terminal = failed;
+          return {};
+        },
+        waitForMusicVideoHostReady: decoder ?? (async () => {}),
+      };
     if (name === "./player")
       return {
-        activateMusicVideo: async () => ({
-          volume: 0.5,
-          position: 12.5,
-          paused: false,
-          release: async () => {
-            released += 1;
-          },
-        }),
+        activateMusicVideo: async () => {
+          activated++;
+          return {
+            volume: 0.5,
+            position: 12.5,
+            paused: false,
+            release: async () => {
+              released += 1;
+            },
+          };
+        },
         getMusicState: () => ({ current: track, phase: "playing" }),
         isMusicVideoActive: () => engine.active,
         subscribeMusic: () => () => {},
@@ -184,6 +200,7 @@ function loadSession(resolveStream: () => Promise<any>) {
       };
     if (name === "./video-pages")
       return { searchMusicVideoPage: async () => ({ tracks: [], next: null }) };
+    if (name === "./video-queue") return { queuedVideoStreamTrack: () => null };
     if (name === "./video-quality")
       return {
         musicVideoQuality: () => "auto",
@@ -193,7 +210,13 @@ function loadSession(resolveStream: () => Promise<any>) {
       };
     throw Error(name);
   });
-  return { session, engine, releases: () => released };
+  return {
+    session,
+    engine,
+    releases: () => released,
+    activations: () => activated,
+    fail: () => terminal?.(),
+  };
 }
 
 test("a failed resolution leaves the surface state machine terminal, and retry runs resolution again", async () => {
@@ -228,4 +251,64 @@ test("a resolved run hands the music engine over and gives it back when the surf
   unregister();
   await settle();
   assert.equal(releases(), 1);
+});
+
+test("unavailable video never takes audio ownership away from the already playing song", async () => {
+  const { session, activations, releases } = loadSession(async () => {
+    throw new Error("music.video.unavailable");
+  });
+  const unregister = session.musicVideoSurfaces.register(
+    Symbol("surface"),
+    { ...track, videoSearch: true },
+    1,
+  );
+  await settle();
+  assert.equal(session.musicVideoSurfaces.getSnapshot().status, "unavailable");
+  assert.equal(activations(), 0);
+  assert.equal(releases(), 0);
+  unregister();
+});
+
+test("native audio remains in control until both media decoders are ready", async () => {
+  let decode!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    decode = resolve;
+  });
+  const f = loadSession(
+    async () => ({ url: "https://example.test/v", audioUrl: "https://example.test/a" }),
+    () => gate,
+  );
+  const unregister = f.session.musicVideoSurfaces.register(Symbol("surface"), track, 1);
+  await settle();
+  assert.equal(f.session.musicVideoSurfaces.getSnapshot().status, "loading");
+  assert.equal(f.activations(), 0);
+  decode();
+  await settle(40);
+  assert.equal(f.session.musicVideoSurfaces.getSnapshot().status, "playing");
+  assert.equal(f.activations(), 1);
+  f.fail();
+  await settle(40);
+  assert.equal(f.session.musicVideoSurfaces.getSnapshot().status, "unavailable");
+  assert.equal(f.releases(), 1);
+  unregister();
+});
+
+test("decoder failure before handoff leaves native audio untouched, with retry available", async () => {
+  let attempts = 0;
+  const f = loadSession(
+    async () => ({ url: "https://example.test/v", audioUrl: "https://example.test/a" }),
+    async () => {
+      if (++attempts === 1) throw Error("decoder failed");
+    },
+  );
+  const unregister = f.session.musicVideoSurfaces.register(Symbol("surface"), track, 1);
+  await settle(40);
+  assert.equal(f.session.musicVideoSurfaces.getSnapshot().status, "unavailable");
+  assert.equal(f.activations(), 0);
+  assert.equal(f.releases(), 0);
+  f.session.musicVideoSurfaces.retry();
+  await settle(40);
+  assert.equal(f.session.musicVideoSurfaces.getSnapshot().status, "playing");
+  assert.equal(f.activations(), 1);
+  unregister();
 });

@@ -64,7 +64,6 @@ export default {
   "games.hub.findVideos": "ابحث عن طريقة اللعب",
   "games.hub.resources": "مجتمعات تعديل ROM",
   "games.patch.open": "تطبيق تعديل",
-  "games.emulation.openLibrary": "فتح مكتبة الألعاب الكلاسيكية",
   "games.atlas.search": "ابحث في هذه المجموعة",
   "games.catalog.showing": "عرض {count} لعبة",
   "games.atlas.sort.discussed": "الأكثر تقييمًا",

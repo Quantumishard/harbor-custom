@@ -1,3 +1,10 @@
+import {
+  adultContentHidden,
+  filterAdultAddons,
+  isAdultCatalog,
+  isAdultInstallation,
+  isAdultManifest,
+} from "@/lib/addons-store/adult-filter";
 import { addonBaseUrl } from "@/lib/addon-url";
 import {
   cachedUserAddons,
@@ -33,7 +40,10 @@ export function bpAddonBase(transportUrl: string): string {
 }
 
 export function bpUsableCatalogs(manifest: Addon["manifest"] | undefined): CatalogDef[] {
+  const hideAdult = adultContentHidden();
+  if (hideAdult && isAdultManifest(manifest)) return [];
   return (manifest?.catalogs ?? []).filter((c) => {
+    if (hideAdult && c && isAdultCatalog(c)) return false;
     if (!c?.name || !c.type || !c.id) return false;
     if (c.type.toLowerCase() === "addon_catalog") return false;
     return !(c.extra ?? []).some((e) => e.isRequired && e.name === "search");
@@ -100,7 +110,10 @@ function latch(entry: BpAddonEntry): BpAddonEntry {
 
 export function readLocalAddonEntries(): BpAddonEntry[] {
   try {
-    const items = applyOrderToItems(filterEnabled(loadInstalled()), loadDisplayOrder());
+    const items = applyOrderToItems(
+      filterAdultAddons(filterEnabled(loadInstalled())),
+      loadDisplayOrder(),
+    );
     return items
       .slice(0, BP_ADDON_MAX_CARDS)
       .map((a) => latch(toEntry(a.id, a.transportUrl, a.manifest)));
@@ -116,7 +129,7 @@ export function readLocalAddonEntries(): BpAddonEntry[] {
 // follows its expiry and addon-change invalidation.
 export function loadCloudAddons(authKey: string): Promise<Addon[]> {
   return cachedUserAddons(authKey)
-    .then((list) => filterEnabled(list))
+    .then((list) => filterAdultAddons(filterEnabled(list)))
     .catch(() => [] as Addon[]);
 }
 
@@ -162,9 +175,13 @@ export async function hydrateStripped(entries: BpAddonEntry[]): Promise<BpAddonE
     );
   }
   if (found.size === 0) return entries;
-  return entries.map((e) => {
+  const hideAdult = adultContentHidden();
+  return entries.flatMap((e) => {
     const manifest = found.get(e.transportUrl);
-    return manifest ? latch(toEntry(manifest.id, e.transportUrl, manifest)) : e;
+    if (!manifest) return [e];
+    return hideAdult && isAdultInstallation({ manifest, transportUrl: e.transportUrl })
+      ? []
+      : [latch(toEntry(manifest.id, e.transportUrl, manifest))];
   });
 }
 

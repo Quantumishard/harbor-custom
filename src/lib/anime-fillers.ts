@@ -1,9 +1,10 @@
 import { animeCatalogRequest } from "./providers/anime-catalog-client";
+import { recentFailures } from "@/lib/recent-failures";
 import { fetch as tauriHttpFetch } from "@tauri-apps/plugin-http";
 
 const CACHE_KEY = "harbor.animefillercache.v2";
 const TTL_MS = 14 * 24 * 60 * 60 * 1000;
-const NEG_TTL_MS = 24 * 60 * 60 * 1000;
+
 const AFL = "https://www.animefillerlist.com/shows";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Harbor";
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -66,24 +67,20 @@ function slugify(title: string): string {
 }
 
 async function malInfo(malId: number): Promise<{ titles: string[]; year?: number }> {
-  try {
-    const j = await animeCatalogRequest<{
-      title?: string;
-      title_english?: string;
-      titles?: Array<{ title?: string }>;
-      year?: number;
-      aired?: { from?: string };
-    }>(`/anime/${malId}`);
-    const d = j?.data ?? {};
-    const titles: string[] = [];
-    if (d.title_english) titles.push(d.title_english);
-    if (d.title) titles.push(d.title);
-    for (const x of d.titles ?? []) if (x?.title) titles.push(x.title);
-    const year = d.year ?? (d.aired?.from ? Number(d.aired.from.slice(0, 4)) : undefined);
-    return { titles, year: year && Number.isFinite(year) ? year : undefined };
-  } catch {
-    return { titles: [] };
-  }
+  const j = await animeCatalogRequest<{
+    title?: string;
+    title_english?: string;
+    titles?: Array<{ title?: string }>;
+    year?: number;
+    aired?: { from?: string };
+  }>(`/anime/${malId}`);
+  const d = j?.data ?? {};
+  const titles: string[] = [];
+  if (d.title_english) titles.push(d.title_english);
+  if (d.title) titles.push(d.title);
+  for (const x of d.titles ?? []) if (x?.title) titles.push(x.title);
+  const year = d.year ?? (d.aired?.from ? Number(d.aired.from.slice(0, 4)) : undefined);
+  return { titles, year: year && Number.isFinite(year) ? year : undefined };
 }
 
 function slugCandidates(titles: string[], year?: number): string[] {
@@ -105,46 +102,46 @@ function slugCandidates(titles: string[], year?: number): string[] {
   return out.slice(0, 12);
 }
 
+/** null when the site has no such show. Throws when it did not answer. */
 async function fetchShow(slug: string): Promise<string | null> {
-  try {
-    const url = `${AFL}/${slug}`;
-    const r = isTauri
-      ? await tauriHttpFetch(url, { method: "GET", headers: { "User-Agent": UA } })
-      : await fetch(url);
-    if (!r.ok) return null;
-    return await r.text();
-  } catch {
-    return null;
-  }
+  const url = `${AFL}/${slug}`;
+  const r = isTauri
+    ? await tauriHttpFetch(url, { method: "GET", headers: { "User-Agent": UA } })
+    : await fetch(url);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`filler list ${r.status}`);
+  return await r.text();
 }
 
 const inflight = new Map<number, Promise<number[]>>();
+const failures = recentFailures();
+const unknownShows = new Set<number>();
 
 export async function fillerEpisodes(malId: number | null): Promise<Set<number>> {
   if (!malId || !Number.isFinite(malId)) return new Set();
   const cache = readCache();
   const hit = cache[malId];
-  if (hit && Date.now() - hit.t < (hit.ok ? TTL_MS : NEG_TTL_MS)) return new Set(hit.fillers);
+  if (hit?.ok && Date.now() - hit.t < TTL_MS) return new Set(hit.fillers);
+  if (unknownShows.has(malId) || failures.has(String(malId))) return new Set();
   const existing = inflight.get(malId);
   if (existing) return new Set(await existing);
   const p = (async (): Promise<number[]> => {
-    let ok = false;
-    let fillers: number[] = [];
     try {
       const { titles, year } = await malInfo(malId);
       for (const slug of slugCandidates(titles, year)) {
         const html = await fetchShow(slug);
-        if (html) {
-          ok = true;
-          fillers = extractFiller(html);
-          break;
-        }
+        if (!html) continue;
+        const fillers = extractFiller(html);
+        const next = readCache();
+        next[malId] = { fillers, t: Date.now(), ok: true };
+        writeCache(next);
+        return fillers;
       }
-    } catch {}
-    const next = readCache();
-    next[malId] = { fillers, t: Date.now(), ok };
-    writeCache(next);
-    return fillers;
+      unknownShows.add(malId);
+    } catch {
+      failures.add(String(malId));
+    }
+    return [];
   })().finally(() => inflight.delete(malId));
   inflight.set(malId, p);
   return new Set(await p);

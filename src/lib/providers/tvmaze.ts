@@ -1,3 +1,4 @@
+import { htmlToText } from "@/lib/html-text";
 import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 
@@ -46,10 +47,6 @@ const showCache = new Map<string, TvmazeShow | null>();
 const showInflight = new Map<string, Promise<TvmazeShow | null>>();
 const epCache = new Map<number, { at: number; eps: TvmazeEpisode[] }>();
 const epInflight = new Map<number, Promise<TvmazeEpisode[]>>();
-
-function stripHtml(s: string | null | undefined): string {
-  return (s ?? "").replace(/<[^>]*>/g, "").trim();
-}
 
 export async function tvmazeShow(imdb: string): Promise<TvmazeShow | null> {
   if (addonOnlyMetadata()) return null;
@@ -113,7 +110,7 @@ export async function tvmazeEpisodes(showId: number): Promise<TvmazeEpisode[]> {
           name: e.name ?? "",
           airdate: String(e.airdate).slice(0, 10),
           image: e.image?.original ?? e.image?.medium ?? null,
-          summary: stripHtml(e.summary),
+          summary: htmlToText(e.summary ?? ""),
         }));
       epCache.set(showId, { at: Date.now(), eps });
       return eps;

@@ -16,6 +16,7 @@ import { GameArt } from "./game-art";
 import { GameSkeleton } from "./game-loading";
 import { useGameAccess } from "./game-access";
 import { useHackVideo } from "./game-hack-video";
+import { usePageInSight } from "@/lib/page-in-sight";
 
 const scene = (game: AtlasGame) => game.hero || game.screenshots[0] || game.capsule;
 const HERO_INDICATOR_LIMIT = 5;
@@ -68,26 +69,23 @@ export function RomHero({
   const [hover, setHover] = useState(false),
     [focused, setFocused] = useState(false),
     [visible, setVisible] = useState(false);
-  const [reduced, setReduced] = useState(false),
-    [foreground, setForeground] = useState(!document.hidden);
+  const [reduced, setReduced] = useState(false);
+  const pageInSight = usePageInSight();
   const selection = games[Math.min(index, games.length - 1)],
     ids = games.map((game) => game.igdbId).join(",");
   useEffect(() => setIndex(0), [platform, active]);
   useEffect(() => setIndex((value) => Math.min(value, Math.max(0, games.length - 1))), [ids]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)"),
-      update = () => setReduced(media.matches),
-      visibility = () => setForeground(!document.hidden);
+      update = () => setReduced(media.matches);
     update();
     media.addEventListener("change", update);
-    document.addEventListener("visibilitychange", visibility);
     const observer = new IntersectionObserver((entries) =>
       setVisible(entries.some((entry) => entry.isIntersecting)),
     );
     if (root.current) observer.observe(root.current);
     return () => {
       media.removeEventListener("change", update);
-      document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
     };
   }, []);
@@ -115,7 +113,7 @@ export function RomHero({
     if (
       !active ||
       !visible ||
-      !foreground ||
+      !pageInSight ||
       hover ||
       focused ||
       reduced ||
@@ -125,7 +123,7 @@ export function RomHero({
       return;
     const timer = setTimeout(() => setIndex((value) => (value + 1) % games.length), 8500);
     return () => clearTimeout(timer);
-  }, [active, visible, foreground, hover, focused, reduced, index, ids, shown?.id, selection?.id]);
+  }, [active, visible, pageInSight, hover, focused, reduced, index, ids, shown?.id, selection?.id]);
   const game = shown && games.some((item) => item.id === shown.id) ? shown : undefined;
   const artwork = romGameArtwork(game?.igdbId);
   const indicatorStart = Math.min(
@@ -250,6 +248,7 @@ export function RomHero({
       {games.length > 1 && (
         <>
           <NavArrow
+            physical
             dir="left"
             size={32}
             label={t("Previous")}
@@ -257,6 +256,7 @@ export function RomHero({
             onClick={() => setIndex((value) => (value - 1 + games.length) % games.length)}
           />
           <NavArrow
+            physical
             dir="right"
             size={32}
             label={t("Next")}

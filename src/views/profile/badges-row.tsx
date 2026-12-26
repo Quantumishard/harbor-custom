@@ -1,6 +1,7 @@
 import { Award } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
+import { horizontalScrollState } from "@/lib/horizontal-scroll";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { NavArrow } from "@/components/nav-arrow";
 import { SectionHeader } from "./section-header";
@@ -36,6 +37,7 @@ function BadgeChip({ b }: { b: Badge }) {
 
 function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) {
   const t = useT();
+  const rtl = isRtl(useUiLanguage());
   const left = dir === "prev";
   return (
     <div
@@ -46,7 +48,7 @@ function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) 
       <NavArrow
         dir={left ? "left" : "right"}
         onClick={onClick}
-        label={left ? t("Scroll left") : t("Scroll right")}
+        label={left !== rtl ? t("Scroll left") : t("Scroll right")}
         size={26}
         className="pointer-events-auto h-11 w-11"
       />
@@ -62,8 +64,9 @@ function BadgesScroller({ badges }: { badges: Badge[] }) {
   const update = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    setCanPrev(el.scrollLeft > 4);
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    const { position, max } = horizontalScrollState(el);
+    setCanPrev(position > 4);
+    setCanNext(position < max - 4);
   }, []);
 
   useEffect(() => {
@@ -72,11 +75,12 @@ function BadgesScroller({ badges }: { badges: Badge[] }) {
     update();
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const atStart = e.deltaY < 0 && el.scrollLeft <= 0;
-      const atEnd = e.deltaY > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      const { rtl, position, max } = horizontalScrollState(el);
+      const atStart = e.deltaY < 0 && position <= 0;
+      const atEnd = e.deltaY > 0 && position >= max - 1;
       if (atStart || atEnd) return;
       e.preventDefault();
-      el.scrollLeft += e.deltaY;
+      el.scrollLeft += rtl ? -e.deltaY : e.deltaY;
     };
     el.addEventListener("scroll", update, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -88,7 +92,12 @@ function BadgesScroller({ badges }: { badges: Badge[] }) {
     };
   }, [update, badges.length]);
 
-  const scrollBy = (dir: number) => ref.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
+  const scrollBy = (dir: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const sign = horizontalScrollState(el).rtl ? -dir : dir;
+    el.scrollBy({ left: sign * 240, behavior: "smooth" });
+  };
 
   return (
     <div className="group/badges relative">

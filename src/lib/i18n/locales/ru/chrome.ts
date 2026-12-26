@@ -73,17 +73,9 @@ const chrome: Record<string, string> = {
   Playlists: "Плейлисты",
   Library: "Библиотека",
   "My Library": "Моя библиотека",
-  Downloads: "Загрузки",
   Addons: "Дополнения",
   "Direct/debrid": "Прямые/debrid",
   "Direct/debrid only": "Только прямые/debrid",
-  Settings: "Настройки",
-  "Who's watching?": "Кто смотрит?",
-  "Pick a profile to continue.": "Выберите профиль, чтобы продолжить.",
-  "Add profile": "Добавить профиль",
-  "Profile not found.": "Профиль не найден.",
-  "Switch to {name}": "Переключиться на {name}",
-  "Edit {name}": "Изменить {name}",
   "Enter {name}'s PIN": "Введите PIN профиля {name}",
   "Profile is locked. Enter the 4-digit PIN to continue.":
     "Профиль заблокирован. Введите 4-значный PIN, чтобы продолжить.",
@@ -106,39 +98,6 @@ const chrome: Record<string, string> = {
   "Confirm your current PIN, then pick a new one.": "Подтвердите текущий PIN, затем задайте новый.",
   "Confirm your current PIN to remove the lock.":
     "Подтвердите текущий PIN, чтобы снять блокировку.",
-  "Use Trakt avatar": "Использовать аватар Trakt",
-  "Use AniList avatar": "Использовать аватар AniList",
-  "Use Simkl avatar": "Использовать аватар Simkl",
-  "Share with {name}": "Общий доступ с {name}",
-  "Use the primary profile's Stremio library, watchlist, and addons.":
-    "Использовать библиотеку Stremio, список к просмотру и дополнения основного профиля.",
-  "Use a separate Stremio account": "Использовать отдельный аккаунт Stremio",
-  "Sign in from the sidebar after saving. Library and addons stay separate.":
-    "После сохранения войдите через боковую панель. Библиотека и дополнения останутся отдельными.",
-  "Delete profile": "Удалить профиль",
-  "Delete this profile?": "Удалить этот профиль?",
-  "Save changes": "Сохранить изменения",
-  "Create profile": "Создать профиль",
-  "Only the primary profile can edit other profiles.":
-    "Изменять другие профили может только основной профиль.",
-  "PIN on": "PIN включён",
-  "PIN off": "PIN выключен",
-  "no tab locks": "без блокировок разделов",
-  "{n} tabs locked": "заблокировано разделов: {n}",
-  Security: "Безопасность",
-  "Profile security": "Безопасность профиля",
-  "PIN & sidebar locks": "PIN и блокировка разделов",
-  "Pick a PIN and which sidebar tabs require it.":
-    "Задайте PIN и выберите разделы, для которых он нужен.",
-  "4-digit PIN is set.": "4-значный PIN задан.",
-  "No PIN set.": "PIN не задан.",
-  "Set PIN": "Задать PIN",
-  "Sidebar access": "Доступ к разделам",
-  "No locks. All sidebar tabs open without a PIN.":
-    "Блокировок нет. Все разделы открываются без PIN.",
-  "{n} tabs require this profile's PIN.": "Разделы, требующие PIN этого профиля: {n}.",
-  "Lock sidebar tabs": "Заблокировать разделы",
-  "Locks only activate once a PIN is set.": "Блокировки работают только после установки PIN.",
   "No tabs selected": "Разделы не выбраны",
 };
 

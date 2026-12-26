@@ -82,11 +82,13 @@ import warning from "@/assets/music-icons/warning.svg?raw";
 import waveform from "@/assets/music-icons/waveform.svg?raw";
 
 // Trusted Illustrator exports. Instance IDs are removed and ink follows the theme.
-function prepare(raw: string): string {
-  return raw
+function prepare(raw: string) {
+  // Reuse the prop object too. A new one reparses the SVG on each parent render.
+  const __html = raw
     .slice(raw.indexOf(">", raw.indexOf("<svg")) + 1, raw.lastIndexOf("</svg>"))
     .replace(/\sid="[^"]*"/g, "")
     .replace(/(fill|stroke)="#[0-9a-fA-F]{3,8}"/g, '$1="currentColor"');
+  return { __html };
 }
 
 const GLYPHS = {
@@ -190,7 +192,7 @@ export function MusicGlyph({ name, size = 20, style, ...props }: MusicGlyphProps
       focusable="false"
       {...props}
       style={{ flexShrink: 0, ...style }}
-      dangerouslySetInnerHTML={{ __html: GLYPHS[name] }}
+      dangerouslySetInnerHTML={GLYPHS[name]}
     />
   );
 }

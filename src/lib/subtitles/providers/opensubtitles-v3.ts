@@ -6,6 +6,9 @@ import {
   classifyProviderSubtitleMetadata,
   type ProviderSubtitleFlags,
 } from "../provider-classification";
+import { subtitleFpsFromMetadata, subtitleRowFps, subtitleRowRelease } from "../provider-label";
+import { SUBTITLE_PROVIDER_TIMEOUT_MS, withSubtitleTimeout } from "../autoload";
+import { extraSegment, HINTED_GRACE_MS } from "./addons";
 
 const ENDPOINTS = ["https://opensubtitles-v3.strem.io"];
 
@@ -14,8 +17,10 @@ type RawSub = ProviderSubtitleFlags & {
   url: string;
   lang: string;
   m?: string;
+  subtitleFileName?: string;
   SubFormat?: string;
   fps?: number;
+  fpsMilli?: number;
   encoding?: string;
 };
 
@@ -30,8 +35,13 @@ function scopedIds(q: SubSearchQuery): Array<{ id: string; type: "series" | "mov
   return [{ id: tt, type: q.type === "series" ? "series" : "movie" }];
 }
 
-async function callEndpoint(base: string, type: string, id: string): Promise<RawSub[]> {
-  const url = `${base}/subtitles/${type}/${id}.json`;
+async function callEndpoint(
+  base: string,
+  type: string,
+  id: string,
+  extra: string,
+): Promise<RawSub[]> {
+  const url = `${base}/subtitles/${type}/${id}${extra}.json`;
   try {
     const res = await safeFetch(url, { headers: { Accept: "application/json" } });
     if (!res.ok) {
@@ -48,15 +58,47 @@ async function callEndpoint(base: string, type: string, id: string): Promise<Raw
   }
 }
 
-export async function searchOpenSubtitlesV3(q: SubSearchQuery): Promise<SubResult[]> {
+async function callTarget(
+  base: string,
+  type: string,
+  id: string,
+  hashTail: string,
+  plainFallback: boolean,
+  deadline: number,
+): Promise<RawSub[]> {
+  if (!hashTail) return callEndpoint(base, type, id, "");
+  const hashed = callEndpoint(base, type, id, hashTail);
+  if (!plainFallback) return hashed;
+  // A hash can narrow the reply to another, shorter list, so the plain rows always follow the hash's own.
+  const plain = callEndpoint(base, type, id, "");
+  const left = () => Math.max(0, deadline - Date.now());
+  const rest = await withSubtitleTimeout(plain, left(), []);
+  // Only the hash's reply is on a short grace, which ends before the search's deadline drops the rows already in.
+  const grace = rest.length > 0 ? Math.min(HINTED_GRACE_MS, left()) : left();
+  const matched = await withSubtitleTimeout(hashed, grace, []);
+  return [...matched, ...rest];
+}
+
+export async function searchOpenSubtitlesV3(
+  q: SubSearchQuery,
+  plainFallback = true,
+  timeoutMs = SUBTITLE_PROVIDER_TIMEOUT_MS,
+): Promise<SubResult[]> {
+  const deadline = Date.now() + timeoutMs - 250;
   if (!q.imdbId) {
     dinfo("[opensubtitles-v3] no imdbId, skipping");
     return [];
   }
   const targets = scopedIds(q);
+  // Stremio's own OpenSubtitles addon reads the file's hash and size; a name alone changes nothing there.
+  const hashTail = q.videoHash
+    ? extraSegment({ videoHash: q.videoHash, videoSize: q.videoSize })
+    : "";
 
   const results = await Promise.all(
-    ENDPOINTS.flatMap((base) => targets.map((t) => callEndpoint(base, t.type, t.id))),
+    ENDPOINTS.flatMap((base) =>
+      targets.map((t) => callTarget(base, t.type, t.id, hashTail, plainFallback, deadline)),
+    ),
   );
   const seen = new Set<string>();
   const merged: RawSub[] = [];
@@ -83,8 +125,8 @@ export async function searchOpenSubtitlesV3(q: SubSearchQuery): Promise<SubResul
       source: "opensubtitles" as const,
       format: (s.SubFormat?.toLowerCase() as SubResult["format"]) || undefined,
       encoding: s.encoding,
-      fps: s.fps,
-      release: s.m || undefined,
+      fps: subtitleFpsFromMetadata(subtitleRowFps(s)),
+      release: subtitleRowRelease(s),
       ...classification,
     };
   });

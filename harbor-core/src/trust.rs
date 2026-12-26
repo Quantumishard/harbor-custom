@@ -398,7 +398,8 @@ fn check_one(
         }
     }
 
-    let has_file_idx = s.stream.file_idx.is_some();
+    // A native library row's file_idx is Harbor's own guess, so its filename is still checked.
+    let has_file_idx = s.stream.file_idx.is_some() && !s.stream.addon_id.ends_with("-library");
 
     if strict && !opts.is_anime && !has_file_idx && !s.season_pack {
         if let (Some(expected_season), Some(season)) = (opts.expected_season, s.season) {
@@ -937,6 +938,34 @@ mod tests {
         s.episode = Some(7);
         let mut opts = opts_strict();
         opts.expected_episode = Some(3);
+        let result = apply_trust(vec![s], &opts);
+        assert_eq!(result.keep.len(), 1);
+    }
+
+    #[test]
+    fn library_row_with_file_idx_from_another_season_is_rejected() {
+        let mut s = base_stream();
+        s.stream.addon_id = "torbox-library".into();
+        s.stream.file_idx = Some(4);
+        s.season = Some(1);
+        s.episode = Some(5);
+        let mut opts = opts_strict();
+        opts.expected_season = Some(2);
+        opts.expected_episode = Some(5);
+        let result = apply_trust(vec![s], &opts);
+        assert_eq!(result.keep.len(), 0);
+        assert_eq!(result.rejected[0].reason, "season-mismatch:1-vs-2");
+    }
+
+    #[test]
+    fn addon_row_with_file_idx_keeps_skipping_the_episode_check() {
+        let mut s = base_stream();
+        s.stream.file_idx = Some(4);
+        s.season = Some(1);
+        s.episode = Some(5);
+        let mut opts = opts_strict();
+        opts.expected_season = Some(2);
+        opts.expected_episode = Some(5);
         let result = apply_trust(vec![s], &opts);
         assert_eq!(result.keep.len(), 1);
     }

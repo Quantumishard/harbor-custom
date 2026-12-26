@@ -1,8 +1,12 @@
 import { mirrorMembershipSnapshot } from "@/lib/membership-durable";
+import { durableSetItem } from "@/lib/durable-store";
+import { isNuvioProviderActive, nuvioWatchedScope } from "@/lib/active-profile-id";
 
 export type MembershipProfile = {
   activeId: string | null;
   settingsLinked: boolean;
+  /** Whose place in a Nuvio account is open, while Nuvio is in use: its people share one profile. */
+  nuvio?: string;
 };
 
 export type MembershipFailureReason =
@@ -117,7 +121,10 @@ function readMembershipProfile(): { profile: MembershipProfile } | MembershipFai
 /** Capture when opening an action menu so a later profile switch invalidates its actions. */
 export function captureMembershipProfile(): MembershipProfile | null {
   const current = readMembershipProfile();
-  return "profile" in current ? current.profile : null;
+  if (!("profile" in current)) return null;
+  return isNuvioProviderActive()
+    ? { ...current.profile, nuvio: nuvioWatchedScope() }
+    : current.profile;
 }
 
 export function isMembershipProfileCurrent(profile: MembershipProfile | null): boolean {
@@ -126,8 +133,18 @@ export function isMembershipProfileCurrent(profile: MembershipProfile | null): b
     !!profile &&
     !!current &&
     profile.activeId === current.activeId &&
-    profile.settingsLinked === current.settingsLinked
+    profile.settingsLinked === current.settingsLinked &&
+    profile.nuvio === current.nuvio
   );
+}
+
+/**
+ * For what everybody in a Nuvio account shares, such as lists, collections and the services: what one
+ * of them began goes on when another is chosen.
+ */
+export function isSharedProfileCurrent(profile: MembershipProfile | null): boolean {
+  const nuvio = captureMembershipProfile()?.nuvio;
+  return profile !== null && isMembershipProfileCurrent({ ...profile, nuvio });
 }
 
 function isSnapshot(value: unknown): value is StoredContainer[] {
@@ -262,11 +279,7 @@ export function readMembershipSnapshot(
 ): { key: string; containers: StoredContainer[]; raw: string | null } | MembershipFailure {
   const current = readMembershipProfile();
   if (!("profile" in current)) return current;
-  if (
-    expected &&
-    (expected.activeId !== current.profile.activeId ||
-      expected.settingsLinked !== current.profile.settingsLinked)
-  ) {
+  if (expected && !isSharedProfileCurrent(expected)) {
     return { status: "error", reason: "profile-changed" };
   }
   let key: string;
@@ -295,7 +308,7 @@ function persistMembershipSnapshot(
 ): MembershipResult {
   try {
     // Recovery may remove the previous value before retrying. Membership transactions must not.
-    localStorage.setItem(key, JSON.stringify(containers));
+    durableSetItem(key, JSON.stringify(containers));
   } catch {
     return { status: "error", reason: "storage-failed" };
   }

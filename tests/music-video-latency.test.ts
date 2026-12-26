@@ -190,3 +190,61 @@ test("the video list being watched survives eviction that takes never-revisited 
   await fixture.api.searchMusicVideos("artist 1 music videos");
   assert.equal(fixture.queries.length, 14);
 });
+
+test("catalog metadata is never sent to the native video resolver without a matching upload", async () => {
+  const fixture = load(resolves);
+  const catalog = {
+    ...track,
+    connectorId: "catalog",
+    id: "deezer:track:123",
+    sourceId: "123",
+    videoSearch: true,
+  };
+  let searches = 0;
+  fixture.api.setMusicVideoTargetResolver(async () => {
+    searches++;
+    return null;
+  });
+  await assert.rejects(fixture.api.musicVideoStream(catalog), /music.video.unavailable/);
+  assert.equal(fixture.count("music_video_stream"), 0);
+  for (let i = 0; i < 20; i++) {
+    fixture.api.prefetchMusicVideoStreams([catalog]);
+    await flush();
+  }
+  assert.equal(searches, 1, "failed lookup is not repeated on playback ticks");
+  // A later explicit user retry can find a newly available official upload.
+  fixture.api.setMusicVideoTargetResolver(async () => other("official"));
+  await fixture.api.musicVideoStream(catalog, true);
+  assert.deepEqual(fixture.resolved(), ["official"]);
+});
+
+test("missing video for a converted audio song does not extract the audio upload as a video", async () => {
+  const fixture = load(resolves);
+  fixture.api.setMusicVideoTargetResolver(async () => null);
+  await assert.rejects(
+    fixture.api.musicVideoStream({ ...track, videoSearch: true }),
+    /music.video.unavailable/,
+  );
+  assert.equal(fixture.count("music_video_stream"), 0);
+  await fixture.api.musicVideoStream({ ...track, videoSearch: false });
+  assert.equal(fixture.count("music_video_stream"), 1);
+});
+
+test("a failed prefetch stays suppressed while other candidates and direct retries work", async () => {
+  let broken = true;
+  const fixture = load((name, args) => {
+    if (args.track.sourceId === "bad" && broken) throw Error("offline");
+    return resolves(name, args);
+  });
+  fixture.api.prefetchMusicVideoStreams([other("bad"), other("good")]);
+  await flush();
+  await flush();
+  for (let i = 0; i < 20; i++) {
+    fixture.api.prefetchMusicVideoStreams([other("bad"), other("good")]);
+    await flush();
+  }
+  assert.deepEqual(fixture.resolved(), ["bad", "good"]);
+  broken = false;
+  await fixture.api.musicVideoStream(other("bad"), true);
+  assert.deepEqual(fixture.resolved(), ["bad", "good", "bad"]);
+});

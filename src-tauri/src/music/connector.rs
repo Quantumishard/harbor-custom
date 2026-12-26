@@ -67,6 +67,8 @@ impl Default for HealthCell {
 
 #[async_trait]
 pub trait MusicConnector: Send + Sync {
+    #[cfg(all(target_os = "android", feature = "phone"))]
+    async fn restore_phone_session(&self, _app: &tauri::AppHandle) {}
     fn id(&self) -> &str;
     fn name(&self) -> &str;
 
@@ -167,6 +169,17 @@ pub trait MusicConnector: Send + Sync {
         })
     }
 
+    /// Targeted album lookup for recording discovery. Connectors without an
+    /// album catalog can leave this empty without triggering broad search.
+    async fn search_discovery_albums(
+        &self,
+        _app: &tauri::AppHandle,
+        _query: &str,
+        _limit: usize,
+    ) -> Result<Vec<MusicAlbumRef>, String> {
+        Ok(Vec::new())
+    }
+
     async fn album_tracks(
         &self,
         _app: &tauri::AppHandle,
@@ -204,10 +217,7 @@ pub trait MusicConnector: Send + Sync {
         }
         let tracks = self.playlist_tracks(app, playlist).await?;
         Ok(MusicCatalogPage {
-            items: tracks
-                .into_iter()
-                .map(MusicCatalogItem::Track)
-                .collect(),
+            items: tracks.into_iter().map(MusicCatalogItem::Track).collect(),
             next_cursor: None,
             total: None,
             scope: MusicCatalogScope::Catalog,

@@ -15,6 +15,7 @@ type MediaKind = "movie" | "show";
 
 const TTL = 24 * 60 * 60 * 1000;
 const BACKOFF_MS = 10 * 60 * 1000;
+const FAILED_FOR_MS = 60 * 1000;
 const FLUSH_MS = 300;
 const MAX_BATCH = 100;
 const LS_KEY = "harbor.mdblist.cards";
@@ -38,7 +39,8 @@ function store(): Map<string, CacheEntry> {
     const raw = JSON.parse(localStorage.getItem(LS_KEY) ?? "{}") as Record<string, CacheEntry>;
     const now = Date.now();
     for (const [k, e] of Object.entries(raw)) {
-      if (e && now - e.t < TTL) mem.set(k, e);
+      // A title without scores can have some by now, so it is asked for again after a start.
+      if (e?.v && now - e.t < TTL) mem.set(k, e);
     }
   } catch {
     localStorage.removeItem(LS_KEY);
@@ -112,11 +114,11 @@ async function flush(): Promise<void> {
         },
       );
       if (!res.ok) {
-        if (res.status === 429) blockedUntil = Date.now() + BACKOFF_MS;
+        blockedUntil = Date.now() + (res.status === 429 ? BACKOFF_MS : FAILED_FOR_MS);
         continue;
       }
-      const json = (await res.json()) as unknown;
-      const arr = Array.isArray(json) ? (json as Array<Record<string, unknown>>) : [];
+      const arr = (await res.json()) as Array<Record<string, unknown>>;
+      if (!Array.isArray(arr)) throw new Error("not a list");
       const got = new Set<string>();
       for (const item of arr) {
         const id = extractImdb(item);
@@ -136,7 +138,7 @@ async function flush(): Promise<void> {
         if (!got.has(i)) remember(`${kind}:${i}`, null);
       }
     } catch {
-      blockedUntil = Date.now() + BACKOFF_MS;
+      blockedUntil = Date.now() + FAILED_FOR_MS;
     }
   }
   persist();

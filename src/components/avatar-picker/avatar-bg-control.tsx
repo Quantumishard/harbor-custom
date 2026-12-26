@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 import { ColorPopoverTrigger } from "@/views/settings/color-picker";
-import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { useProfiles } from "@/lib/profiles";
 
 const PRESETS = [
   "#e4e7ec",
@@ -23,16 +23,15 @@ export function AvatarBgControl({
   onChange: (color: string) => void;
 }) {
   const t = useT();
-  const { settings } = useSettings();
-  const harborColor = settings.harborColor;
+  const harborColor = useProfiles().activeProfile?.color;
   const usingHarbor = !!harborColor && value.toLowerCase() === harborColor.toLowerCase();
   const isPreset = PRESETS.includes(value.toLowerCase());
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-ink-subtle">
+    <div className="flex items-center gap-2.5 max-sm:items-start">
+      <span className="text-[10.5px] font-medium uppercase leading-[18px] tracking-[0.09em] text-ink-subtle">
         {t("Background")}
       </span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {harborColor && (
           <>
             <button

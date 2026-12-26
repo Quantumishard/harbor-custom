@@ -7,6 +7,7 @@ import { detectSource } from "./parser-source";
 import { parseAudio } from "./parser-audio";
 import { parseLanguages } from "./parser-language";
 import { parseCacheFlags } from "./parser-cache-flags";
+import { parseFromBatch } from "./parser-batch-file";
 import { extractFilenameLine } from "./parser-filename";
 import { parseEpisodeSpan } from "@/lib/episode-span";
 import {
@@ -68,6 +69,7 @@ export function parseStream(stream: Stream): ParsedStream {
   const episode = span?.episode ?? ptt.episode ?? null;
   const episodeEnd = span?.episodeEnd ?? episode;
   const seasonPack = parseSeasonPack(text, ptt, filenameLine);
+  const fromBatch = parseFromBatch(stream, seeders);
   const discIndex = parseDisc(text);
   const repackIteration = parseRepackIteration(text, ptt);
   const proper = ptt.proper === true;
@@ -77,6 +79,8 @@ export function parseStream(stream: Stream): ParsedStream {
 
   return {
     ...stream,
+    dubSub: undefined,
+    soundLanguages: undefined,
     parsedTitle:
       nativeScriptTitle && (!ptt.title || ptt.title.trim().length < 3)
         ? nativeScriptTitle
@@ -104,6 +108,7 @@ export function parseStream(stream: Stream): ParsedStream {
     episode,
     episodeEnd,
     seasonPack,
+    fromBatch,
     discIndex,
     repackIteration,
     proper,

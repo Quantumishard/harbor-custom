@@ -1,31 +1,31 @@
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 use futures_util::StreamExt;
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 use sha2::{Digest, Sha256};
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 use std::io::Write;
 use std::path::{Path, PathBuf};
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 use std::time::Duration;
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 use tauri::Emitter;
 use tauri::Manager;
 
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 const MODEL_URLS: &[&str] = &[
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
     "https://harborcommunity.site/models/ggml-tiny.bin",
 ];
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 const MODEL_SHA256: &str = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21";
 const MODEL_FILE: &str = "ggml-tiny.bin";
 const MODEL_PART: &str = "ggml-tiny.bin.part";
 const MIN_VALID_BYTES: u64 = 1_000_000;
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 const MAX_MODEL_BYTES: u64 = 256_000_000;
 
 // Model installation and deletion must never race each other.
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 static MODEL_WRITE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(serde::Serialize)]
@@ -59,7 +59,7 @@ pub fn asr_model_status(app: tauri::AppHandle) -> Result<AsrModelStatus, String>
         .as_ref()
         .and_then(|path| std::fs::metadata(path).ok().map(|m| m.len()));
     Ok(AsrModelStatus {
-        supported: cfg!(feature = "asr-whisper"),
+        supported: cfg!(feature = "whisper-engine"),
         installed: installed.is_some(),
         size_bytes,
     })
@@ -74,13 +74,13 @@ pub fn asr_model_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
 /// playback attempt must not silently trigger a large network download.
 #[tauri::command]
 pub async fn asr_ensure_model(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    #[cfg(not(feature = "asr-whisper"))]
+    #[cfg(not(feature = "whisper-engine"))]
     {
         let _ = app;
         Err("asr-whisper is not enabled in this build".into())
     }
 
-    #[cfg(feature = "asr-whisper")]
+    #[cfg(feature = "whisper-engine")]
     {
         asr_model_path(app)
     }
@@ -88,13 +88,13 @@ pub async fn asr_ensure_model(app: tauri::AppHandle) -> Result<Option<String>, S
 
 #[tauri::command]
 pub async fn asr_model_download(app: tauri::AppHandle) -> Result<String, String> {
-    #[cfg(not(feature = "asr-whisper"))]
+    #[cfg(not(feature = "whisper-engine"))]
     {
         let _ = app;
         return Err("Speech recognition is not available in this build".into());
     }
 
-    #[cfg(feature = "asr-whisper")]
+    #[cfg(feature = "whisper-engine")]
     {
         let _guard = MODEL_WRITE_LOCK.lock().await;
         if let Some(path) = existing(&app)? {
@@ -194,7 +194,7 @@ pub async fn asr_model_download(app: tauri::AppHandle) -> Result<String, String>
 
 #[tauri::command]
 pub async fn asr_model_remove(app: tauri::AppHandle) -> Result<(), String> {
-    #[cfg(feature = "asr-whisper")]
+    #[cfg(feature = "whisper-engine")]
     let _guard = MODEL_WRITE_LOCK.lock().await;
 
     let dir = model_dir(&app)?;

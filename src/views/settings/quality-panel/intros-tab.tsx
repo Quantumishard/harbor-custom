@@ -10,10 +10,10 @@ import { SettingRow } from "../kit";
 import { ExtLink, KeyField, Section, Segmented, ToggleRow } from "../shared";
 import introdbLogo from "@/assets/service-logos/theintrodb.png";
 
-export function IntrosTab() {
+export function IntrosTab({ paired = false }: { paired?: boolean } = {}) {
   const t = useT();
   const { settings, update } = useSettings();
-  const storedKey = readTheIntroDbKey(settings);
+  const storedKey = paired ? "" : readTheIntroDbKey(settings);
   const [keyDraft, setKeyDraft] = useState(storedKey);
   const [keySaved, setKeySaved] = useState(false);
   const savedTimerRef = useRef(0);
@@ -88,23 +88,25 @@ export function IntrosTab() {
           />
         </SettingRow>
       )}
-      <KeyField
-        label={t("TheIntroDB · intro and credits timing")}
-        iconSrc={introdbLogo}
-        placeholder={t("Paste your TheIntroDB API key")}
-        value={keyDraft}
-        onChange={setKeyDraft}
-        onSave={() => saveKey(keyDraft)}
-        saved={keySaved}
-        help={
-          <>
-            {t(
-              "Optional. TheIntroDB answers without a key, but a key raises your rate limit so timing keeps arriving when you binge. Get one at",
-            )}{" "}
-            <ExtLink href="https://theintrodb.org">theintrodb.org</ExtLink>.
-          </>
-        }
-      />
+      {!paired && (
+        <KeyField
+          label={t("TheIntroDB · intro and credits timing")}
+          iconSrc={introdbLogo}
+          placeholder={t("Paste your TheIntroDB API key")}
+          value={keyDraft}
+          onChange={setKeyDraft}
+          onSave={() => saveKey(keyDraft)}
+          saved={keySaved}
+          help={
+            <>
+              {t(
+                "Optional. TheIntroDB answers without a key, but a key raises your rate limit so timing keeps arriving when you binge. Get one at",
+              )}{" "}
+              <ExtLink href="https://theintrodb.org">theintrodb.org</ExtLink>.
+            </>
+          }
+        />
+      )}
     </Section>
   );
 }

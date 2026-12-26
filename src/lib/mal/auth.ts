@@ -1,5 +1,6 @@
 import { MAL_AUTHORIZE_URL, MAL_CLIENT_ID, MAL_TOKEN_PROXY } from "./config";
 import { getSession, setSession } from "./session";
+import { inheritMalSessionOwner } from "./session-owner";
 import type { MalSession } from "./types";
 import { activeProfileId } from "@/lib/active-profile-id";
 
@@ -140,9 +141,31 @@ async function exchangeCode(
   return json;
 }
 
+type Renewal = import("../account/tracker-sessions").Renewal<MalSession>;
+let sharedRefresh: Renewal | null = null;
+
+export function configureRefresh(renew: Renewal | null) {
+  sharedRefresh = renew;
+}
+
 export async function refreshAccessToken(): Promise<MalSession | null> {
+  const profile = activeProfileId();
   const current = getSession();
   if (!current?.refreshToken) return null;
+  const owned = () => activeProfileId() === profile && getSession() === current;
+  const apply = (next: MalSession | null) => {
+    if (!owned()) return null;
+    if (next) inheritMalSessionOwner(current, next);
+    setSession(next, false);
+    return next;
+  };
+  const exchange = () => exchangeRefresh(current);
+  if (sharedRefresh) return sharedRefresh(current, owned, exchange, apply);
+  const result = await exchange();
+  return result ? apply(result === "refused" ? null : result) : null;
+}
+
+async function exchangeRefresh(current: MalSession): Promise<MalSession | "refused" | null> {
   try {
     const res = await tauriFetch(MAL_TOKEN_PROXY, {
       method: "POST",
@@ -153,7 +176,8 @@ export async function refreshAccessToken(): Promise<MalSession | null> {
       }),
     });
     if (!res.ok) {
-      setSession(null);
+      // Only a rejected refresh token ends the session; a 429 or 5xx is retried on the next request.
+      if (res.status === 400 || res.status === 401) return "refused";
       return null;
     }
     const data = (await res.json()) as {
@@ -163,17 +187,15 @@ export async function refreshAccessToken(): Promise<MalSession | null> {
     };
     const now = Date.now();
     const next: MalSession = {
+      ...current,
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
       createdAt: now,
       expiresAt: now + data.expires_in * 1000,
-      userName: current.userName,
     };
-    setSession(next);
     return next;
   } catch {
-    if (!navigator.onLine) return null;
-    setSession(null);
+    // A network error or malformed reply says nothing about the token, so the session stays.
     return null;
   }
 }

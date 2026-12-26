@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { JSDOM } from "jsdom";
@@ -13,6 +13,8 @@ import * as trackPreferences from "../src/lib/player/track-preferences";
 import * as audioLanguage from "../src/lib/player/audio-language";
 import * as language from "../src/lib/subtitles/language";
 import { initialPlayerSnapshot, type PlayerStatus, type TrackInfo } from "../src/lib/player/bridge";
+import * as localSubtitleAutoload from "../src/lib/subtitles/local-subtitle-autoload";
+import { useLocalSubtitleAutoload } from "../src/views/player/hooks/use-local-subtitle-autoload";
 
 const tracks: TrackInfo[] = [
   {
@@ -40,14 +42,19 @@ const tracks: TrackInfo[] = [
 ];
 const saved = audioChoice.playbackAudioChoice(tracks[1]);
 
-async function fixture(remembered = true) {
+async function fixture(remembered = true, savedSubtitle?: subtitleChoice.PlaybackSubtitleChoice) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
   Object.assign(globalThis, {
     window: dom.window,
     document: dom.window.document,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
+  // The hook waits on the window clock; this lets a test turn it.
+  dom.window.setTimeout = ((run: () => void, ms: number) =>
+    setTimeout(run, ms)) as unknown as typeof dom.window.setTimeout;
+  dom.window.clearTimeout = ((id: number) => clearTimeout(id)) as typeof dom.window.clearTimeout;
   const calls: string[] = [];
+  const subtitleCalls: (string | null)[] = [];
   const errors: string[] = [];
   const bridgeRef = {
     current: {
@@ -58,7 +65,9 @@ async function fixture(remembered = true) {
       setAudioProfile() {},
       setAudioDevice() {},
       setSubDelay() {},
-      setSubtitleTrack() {},
+      setSubtitleTrack: (id: string | null) => {
+        subtitleCalls.push(id);
+      },
     },
   };
   const dependencies: Record<string, unknown> = {
@@ -70,7 +79,11 @@ async function fixture(remembered = true) {
     },
     "@/lib/subtitles/language": language,
     "@/lib/subtitles/fetch-into-player": {},
-    "@/lib/subtitles/provider-label": { subtitleStreamDescriptor: () => null },
+    "@/lib/subtitles/provider-label": {
+      subtitleStreamDescriptor: () => null,
+      subtitleStreamFilename: () => undefined,
+    },
+    "@/lib/subtitles/file-hints": { subtitleFileQuery: () => ({}) },
     "@/components/player/subtitle-menu/subtitle-search-store": { publishSubtitleSearch() {} },
     "@/components/player/subtitle-menu/subtitle-context-store": { publishSubtitleContext() {} },
     "@/lib/player-prefs": { readPlayerPrefs: () => ({ audioLang: "eng", subsOff: true }) },
@@ -97,6 +110,8 @@ async function fixture(remembered = true) {
       canStartSubtitleAutoload: () => false,
       subtitleSearchImdbId: () => null,
     },
+    "@/lib/subtitles/local-subtitle-autoload": localSubtitleAutoload,
+    "./use-local-subtitle-autoload": { useLocalSubtitleAutoload },
     "@/lib/subtitles/autoload-run": {
       SubtitleAutoloadRunCoordinator: class {
         invalidate() {}
@@ -110,7 +125,8 @@ async function fixture(remembered = true) {
     "@/lib/subtitles/subtitle-memory": {
       readRememberedSub: () => null,
       subtitleMediaKey: () => "fixture",
-      rememberedSubAppliesToStream: () => false,
+      rememberedSubAppliesToStream: () => savedSubtitle != null,
+      subtitleStreamKey: () => "release:fixture",
     },
   };
   const source = readFileSync(
@@ -132,7 +148,8 @@ async function fixture(remembered = true) {
       ? {
           sourceKey: "C:/synthetic/audio.mkv",
           actor: playbackHistory.capturePlaybackActor(),
-          audioTrack: saved,
+          audioTrack: savedSubtitle ? undefined : saved,
+          subtitle: savedSubtitle,
         }
       : undefined,
   };
@@ -148,13 +165,17 @@ async function fixture(remembered = true) {
     audioTracks,
     firstFrameReady,
     status = "ready",
+    subtitleTracks = [],
   }: {
     audioTracks: TrackInfo[];
     firstFrameReady: boolean;
     status?: PlayerStatus;
+    subtitleTracks?: TrackInfo[];
   }) {
     exports.useTrackAutoload({
       bridgeRef,
+      bridgeKey: "mpv",
+      bridgeReady: true,
       src,
       settings,
       engine: "mpv",
@@ -164,6 +185,7 @@ async function fixture(remembered = true) {
         status,
         durationSec: 360,
         audioTracks,
+        subtitleTracks,
         firstFrameReady,
       },
     });
@@ -174,15 +196,18 @@ async function fixture(remembered = true) {
     audioTracks: TrackInfo[],
     firstFrameReady = false,
     status: PlayerStatus = "ready",
+    subtitleTracks: TrackInfo[] = [],
   ) =>
     React.act(async () =>
-      root.render(React.createElement(Fixture, { audioTracks, firstFrameReady, status })),
+      root.render(
+        React.createElement(Fixture, { audioTracks, firstFrameReady, status, subtitleTracks }),
+      ),
     );
   const dispose = async () => {
     await React.act(async () => root.unmount());
     dom.window.close();
   };
-  return { render, dispose, calls, errors };
+  return { render, dispose, calls, subtitleCalls, errors };
 }
 
 test("an exact remembered Commentary choice overrides automatic block words", async () => {
@@ -300,5 +325,57 @@ test("an empty audio track list does not report a lost remembered audio track", 
     assert.deepEqual(f.errors, []);
   } finally {
     await f.dispose();
+  }
+});
+
+const fetchedSubtitle: TrackInfo = {
+  id: "s1",
+  kind: "subtitle",
+  lang: "eng",
+  label: "English",
+  external: true,
+  subId: "addon-eng",
+  provider: "Addon",
+  selected: false,
+};
+// What the playback history keeps of a downloaded subtitle: who it is, not where it lies.
+const savedSubtitle: subtitleChoice.PlaybackSubtitleChoice = {
+  external: true,
+  lang: "eng",
+  subId: "addon-eng",
+  provider: "Addon",
+};
+const LOST = "The saved subtitle could not be restored. Choose a subtitle.";
+
+test("a saved subtitle that is still being fetched is not called lost", async () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const f = await fixture(true, savedSubtitle);
+  try {
+    await f.render(tracks, true, "playing");
+    await React.act(async () => mock.timers.tick(3_000));
+    assert.deepEqual(f.errors, []);
+    await f.render(tracks, true, "playing", [fetchedSubtitle]);
+    assert.deepEqual(f.subtitleCalls, ["s1"]);
+    await React.act(async () => mock.timers.tick(30_000));
+    assert.deepEqual(f.errors, []);
+  } finally {
+    await f.dispose();
+    mock.timers.reset();
+  }
+});
+
+test("a saved subtitle that never comes is reported once", async () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const f = await fixture(true, savedSubtitle);
+  try {
+    await f.render(tracks, true, "playing");
+    await React.act(async () => mock.timers.tick(13_000));
+    assert.deepEqual(f.errors, [LOST]);
+    await f.render(tracks, true, "playing", [{ ...fetchedSubtitle, id: "s2", subId: "other" }]);
+    await React.act(async () => mock.timers.tick(30_000));
+    assert.deepEqual(f.errors, [LOST]);
+  } finally {
+    await f.dispose();
+    mock.timers.reset();
   }
 });

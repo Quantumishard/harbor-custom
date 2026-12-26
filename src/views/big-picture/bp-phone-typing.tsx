@@ -6,8 +6,8 @@ import { useSettings } from "@/lib/settings";
 import { SFX } from "@/lib/sfx";
 import { useBpT } from "./bp-i18n";
 import { bpPlatform } from "./bp-platform";
-
-const WEB_PORT = 11471;
+import { remoteUiUrl } from "@/lib/remote/protocol";
+import { useWebRemoteKey } from "@/lib/remote/use-web-remote-key";
 
 // [data-bp-row] carries the page gutter as padding plus a matching negative
 // margin, which would push the header outside the dialog panel.
@@ -23,8 +23,9 @@ export function BpPhoneTyping({ onClose }: { onClose: () => void }) {
   const [lanIp, setLanIp] = useState<string | null>(null);
   const [png, setPng] = useState<string | null>(null);
 
-  const serving = settings.serveWebUi || settings.remoteControlEnabled;
-  const url = lanIp ? `http://${lanIp}:${WEB_PORT}/remote` : null;
+  const serving = settings.remoteControlEnabled;
+  const remoteKey = useWebRemoteKey();
+  const url = lanIp && remoteKey !== undefined ? remoteUiUrl(lanIp, remoteKey) : null;
 
   useEffect(() => {
     let alive = true;
@@ -97,7 +98,7 @@ export function BpPhoneTyping({ onClose }: { onClose: () => void }) {
               data-bp-chip
               onClick={() => {
                 SFX.click();
-                update({ serveWebUi: true, remoteControlEnabled: true });
+                update({ remoteControlEnabled: true });
               }}
               className="h-[clamp(46px,5.4vh,62px)] rounded-full bg-[var(--bp-on)] px-[clamp(20px,1.8vw,34px)] text-[clamp(13.5px,1.9vh,21px)] font-bold text-ink"
             >

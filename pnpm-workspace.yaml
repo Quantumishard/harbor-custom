@@ -1,9 +1,19 @@
 allowBuilds:
+  core-js: false
   esbuild: true
   protobufjs: false
 blockExoticSubdeps: false
+# The webOS converter only imports React Native types. Its browser runtime
+# is standalone, so installing the native framework here is unnecessary.
+packageExtensions:
+  "@plextv/react-lightning-plugin-css-transform@0.4.2":
+    peerDependenciesMeta:
+      react-native:
+        optional: true
 minimumReleaseAgeExclude:
   - "@tauri-apps/api@2.12.0"
   - html-to-pdfmake@2.5.35
 onlyBuiltDependencies:
   - esbuild
+patchedDependencies:
+  wicg-inert@3.1.3: patches/wicg-inert@3.1.3.patch

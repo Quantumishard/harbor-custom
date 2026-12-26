@@ -166,7 +166,7 @@ export const WINDOW_HARBOR: HarborApi[] = [
   },
   {
     call: "window.harbor.openAccountMenu(el?)",
-    desc: "Open Harbor's real account dropdown (profiles, View my profile, Notifications, Manage profiles, sign in/out). Pass the clicked element and the menu anchors under it; omit it and the menu opens top-right.",
+    desc: "Open Harbor's real account dropdown (profiles, View my profile, Notifications, Manage profiles, sign in/out). Pass the clicked element and the menu anchors to it; omit it and the menu opens top-right.",
   },
   {
     call: "window.harbor.viewMyProfile()",
@@ -280,7 +280,7 @@ export const STABLE_SELECTORS: HookSelector[] = [
   {
     selector: "[data-harbor-account]",
     where:
-      "Put this attribute on your profile button and clicking it opens Harbor's real account dropdown, anchored under it.",
+      "Put this attribute on your profile button and clicking it opens Harbor's real account dropdown, anchored to it.",
     tip: "You get profile switching, View my profile, Notifications, Manage profiles, and sign in/out for free, forever current.",
   },
   {

@@ -7,6 +7,7 @@ import { useMediaFavorites } from "@/lib/media-favorites";
 import { useMangaFavorites } from "@/lib/manga-favorites";
 import { listWatchEvents, subscribeWatchEvents } from "@/lib/watch-events";
 import { buildActivityFeed, pushActivity, sameFeed, type ActivityFeedItem } from "./activity-feed";
+import { sharesWatchActivity, useSharesWatchActivity } from "./watch-sharing";
 
 const DEBOUNCE_MS = 2500;
 
@@ -34,6 +35,7 @@ export function useActivitySync(): void {
     [cw, ratings, favMap, mangaMap, imports, watchEvents],
   );
 
+  const sharing = useSharesWatchActivity();
   const lastRef = useRef<ActivityFeedItem[] | null>(null);
   const timer = useRef<number | null>(null);
 
@@ -45,10 +47,15 @@ export function useActivitySync(): void {
   }, []);
 
   useEffect(() => {
-    if (!currentAuthor()) return;
+    if (!sharing) lastRef.current = null;
+  }, [sharing]);
+
+  useEffect(() => {
+    if (!sharing || !currentAuthor()) return;
     if (lastRef.current && sameFeed(lastRef.current, feed)) return;
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      if (!sharesWatchActivity()) return;
       lastRef.current = feed;
       void pushActivity(feed).catch(() => {
         lastRef.current = null;
@@ -57,5 +64,5 @@ export function useActivitySync(): void {
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [feed]);
+  }, [feed, sharing]);
 }

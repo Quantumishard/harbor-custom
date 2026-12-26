@@ -1,4 +1,10 @@
-export type MangaPushResult = "synced" | "noop" | "title-miss" | "error";
+export type MangaPushResult = "synced" | "noop" | "title-miss" | "error" | "cancelled";
+
+export type MangaPushOptions = {
+  signal?: AbortSignal;
+  /** Called immediately before a write, never for a progress check or no-op. */
+  beforeWrite?: () => boolean;
+};
 
 // A single candidate a tracker search returns, enough to render in the manual
 // match picker and to push against once the user confirms it.
@@ -24,6 +30,7 @@ export type MangaCandidate = {
 export type MangaSyncError = "update-not-confirmed" | "unreachable" | "title-miss";
 
 export type MangaSyncEvent =
+  | { kind: "idle"; title: string }
   | { kind: "syncing"; title: string; chapter: number }
   | { kind: "ok"; title: string; chapter: number }
   | { kind: "error"; title: string; error: MangaSyncError };

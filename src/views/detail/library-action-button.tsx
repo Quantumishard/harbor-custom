@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { AnchoredMenu } from "@/components/anchored-menu";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { emitListToast } from "@/components/lists/list-toast";
+import { activeScopedProfileId } from "@/lib/active-profile-id";
 import { confirmAction } from "@/lib/confirm-action";
 import { useT } from "@/lib/i18n";
 import {
@@ -96,12 +97,13 @@ export function LibraryActionButton({
 
   const run = async (on: boolean, actionScope: LibraryAddScope) => {
     if (busy) return;
+    const profile = activeScopedProfileId();
     setMenuOpen(false);
     if (!on && actionScope === "all") {
       const confirmed = await confirmAction({
-        title: t("Remove from all trackers?"),
+        title: t("Remove {title} from all trackers?", { title: input.name || t("Untitled") }),
         message: t(
-          "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
+          "This clears saved progress on AniList and MyAnimeList and removes the title from custom AniList lists. Simkl keeps titles you are watching or have finished.",
         ),
         confirmLabel: t("Remove from all trackers"),
         destructive: true,
@@ -111,7 +113,7 @@ export function LibraryActionButton({
     setBusy(true);
     try {
       const result = await setLibraryMembership(input, on, actionScope);
-      if (on) setLibraryAddScope(actionScope);
+      if (on) setLibraryAddScope(actionScope, profile);
       const summary = summarize(t, result);
       emitListToast(summary.text, summary.error ? "error" : "success");
     } catch (error) {

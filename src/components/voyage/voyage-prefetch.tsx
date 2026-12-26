@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import type { Meta } from "@/lib/cinemeta";
 import { prepareCachedDebridStreams } from "@/lib/debrid/playback-preparation";
-import { useDebridClients } from "@/lib/debrid/registry";
+import { debridAccounts, useDebridClients } from "@/lib/debrid/registry";
 import { buildPickerConfigHash, getPickerCache, setPickerCache } from "@/lib/picker-cache";
 import { useSettings } from "@/lib/settings";
 import { buildEpisodePipelineInput } from "@/lib/streams/episode-pipeline-input";
@@ -45,7 +45,7 @@ export function VoyagePrefetch({ meta }: { meta: Meta }) {
     () =>
       buildPickerConfigHash({
         addonTransportUrls: (addons ?? []).map((a) => a.transportUrl),
-        debridSlugs: debrids.map((d) => d.slug),
+        debridAccounts: debridAccounts(settings),
         scraperKeys: pluginCacheTokens(),
         filterMode: filterDisabled ? "off" : strictMode ? "strict" : "balanced",
         animePreferImdbStreams: animePreference,

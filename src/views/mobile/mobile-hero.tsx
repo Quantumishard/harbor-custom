@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Info, Plus, TrendingUp } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
@@ -192,10 +193,12 @@ export function MobileHero({
               {badge}
             </span>
             {logo ? (
-              <img
+              <TitleLogo
+                keep={current.id}
                 src={logo}
                 alt={current.name}
-                className="max-h-[62px] max-w-[74%] object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
+                className="max-h-[62px] max-w-[74%] object-contain object-left rtl:object-right drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
+                onDark
               />
             ) : (
               <h2 className="font-display text-[30px] font-medium leading-[1.02] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]">
@@ -267,7 +270,7 @@ export function MobileHero({
                 pausedUntil.current = Date.now() + PILL_PAUSE_MS;
                 goTo(i);
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`relative h-1.5 rounded-full transition-all duration-300 before:absolute before:-inset-x-0.75 before:-inset-y-2.5 ${
                 i === target ? "w-5 bg-accent" : "w-1.5 bg-ink/20"
               }`}
             />

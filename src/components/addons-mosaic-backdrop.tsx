@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { listAddons, type SAAddon } from "@/lib/providers/stremio-addons";
+import { isAdultAddon, listAddons, type SAAddon } from "@/lib/providers/stremio-addons";
 
 const SLOT_COUNT = 6;
 
@@ -36,7 +36,7 @@ export function AddonsMosaicBackdrop() {
         const usable: SAAddon[] = [];
         for (const a of res.addons) {
           const logo = a.manifest?.logo;
-          if (!logo) continue;
+          if (!logo || isAdultAddon(a)) continue;
           const u = String(logo);
           if (seen.has(u)) continue;
           seen.add(u);

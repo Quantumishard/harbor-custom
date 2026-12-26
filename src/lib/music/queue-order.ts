@@ -1,29 +1,75 @@
 import type { MusicTrack } from "./types";
 export const queueTrackKey = (track: MusicTrack) =>
   `${track.collectionOrigin?.connectorId ?? track.connectorId ?? ""}:${track.collectionOrigin?.id ?? track.id}`;
+export type QueueOrderSnapshot = {
+  visited: string[];
+  history: string[];
+  forward: string[];
+  order: string[];
+  nextLap?: string[];
+  signature: string;
+};
 type Modes = { shuffle: boolean; repeat: "off" | "all" | "one" };
 
-/**
- * Listening order is separate from the album's stored order.
- *
- * Shuffle used to draw a random unvisited track at the moment of advancing, which meant the
- * order did not exist until it happened and Up next could only show the stored order, so it
- * showed the wrong songs with shuffle on. The shuffled order is now decided up front, as a
- * permutation the list can read ahead of. Playback and the list therefore agree by
- * construction rather than by accident.
- */
+function deal(keys: string[], random: () => number): string[] {
+  const out = [...keys];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Listening order, kept apart from the album's stored order: shuffle deals it up front so Up next reads what will play. */
 export class MusicQueueOrder {
   private visited = new Set<string>();
   private history: string[] = [];
   private forward: string[] = [];
   private order: string[] = [];
+  // The lap dealt for after the wrap under repeat all, so the preview and the advance agree on it.
+  private nextLap: string[] = [];
+  private nextLapFor: string[] | null = null;
   private signature = "";
+
+  snapshot(queue: MusicTrack[], index: number, shuffle: boolean): QueueOrderSnapshot {
+    if (shuffle) this.shuffledOrder(queue, index, Math.random);
+    return {
+      visited: [...this.visited],
+      history: [...this.history],
+      forward: [...this.forward],
+      order: [...this.order],
+      ...(this.nextLapFor === this.order && { nextLap: [...this.nextLap] }),
+      signature: this.signature,
+    };
+  }
+  restore(value: QueueOrderSnapshot, queue: MusicTrack[]): void {
+    const keys = new Set(queue.map(queueTrackKey));
+    const clean = (values: unknown): string[] =>
+      Array.isArray(values)
+        ? values.filter((v): v is string => typeof v === "string" && keys.has(v))
+        : [];
+    this.visited = new Set(clean(value.visited));
+    this.history = clean(value.history);
+    this.forward = clean(value.forward);
+    this.order = clean(value.order);
+    const pending = value.nextLap;
+    const valid =
+      Array.isArray(pending) &&
+      pending.length === queue.length &&
+      new Set(pending).size === queue.length &&
+      pending.every((key) => keys.has(key));
+    this.nextLap = valid ? [...pending] : [];
+    this.nextLapFor = valid ? this.order : null;
+    this.signature = typeof value.signature === "string" ? value.signature : "";
+  }
 
   reset() {
     this.visited.clear();
     this.history = [];
     this.forward = [];
     this.order = [];
+    this.nextLap = [];
+    this.nextLapFor = null;
     this.signature = "";
   }
 
@@ -39,14 +85,28 @@ export class MusicQueueOrder {
     if (!stale) return this.order;
 
     // The track already playing keeps its place at the head, the rest are dealt behind it.
-    const rest = keys.filter((key) => key !== currentKey);
-    for (let i = rest.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(random() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
-    }
+    const rest = deal(
+      keys.filter((key) => key !== currentKey),
+      random,
+    );
     this.order = currentKey ? [currentKey, ...rest] : rest;
     this.signature = signature;
     return this.order;
+  }
+
+  /** A fresh permutation for the next lap; the last few songs of this lap stay out of its first few. */
+  private lapAfter(order: string[], random: () => number): string[] {
+    if (this.nextLapFor === order) return this.nextLap;
+    // Under half the lap: a gap of exactly half deals the same songs into every lap's first half.
+    const gap = Math.max(1, Math.min(3, Math.floor((order.length - 1) / 2)));
+    const tail = new Set(order.slice(order.length - gap));
+    const fresh = deal(
+      order.filter((key) => !tail.has(key)),
+      random,
+    );
+    this.nextLap = [...fresh.slice(0, gap), ...deal([...fresh.slice(gap), ...tail], random)];
+    this.nextLapFor = order;
+    return this.nextLap;
   }
 
   /** The tracks that will actually play next, so a list can show the truth. */
@@ -67,7 +127,8 @@ export class MusicQueueOrder {
     const order = this.shuffledOrder(queue, index, random);
     const byKey = new Map(queue.map((track) => [queueTrackKey(track), track]));
     const currentKey = queue[index] ? queueTrackKey(queue[index]) : "";
-    const at = order.indexOf(currentKey);
+    // next() resumes from the last "play next" pick it consumes, so the walk starts there too.
+    const at = order.indexOf(this.forward.find((key) => byKey.has(key)) ?? currentKey);
     const out: MusicTrack[] = [];
     // The queued "play next" picks are consumed first, so they lead the preview too.
     for (let i = this.forward.length - 1; i >= 0 && out.length < count; i -= 1) {
@@ -76,13 +137,32 @@ export class MusicQueueOrder {
     }
     for (let step = 1; step <= order.length && out.length < count; step += 1) {
       const position = at + step;
-      if (position >= order.length && modes.repeat !== "all") break;
-      const key = order[position % order.length];
-      if (key === currentKey) continue;
+      // Past the end, repeat all reads the next lap; otherwise the walk wraps once for unheard tracks.
+      const key =
+        position >= order.length && modes.repeat === "all"
+          ? this.lapAfter(order, random)[position - order.length]
+          : order[position % order.length];
+      if (key === currentKey || (modes.repeat === "off" && this.visited.has(key))) continue;
       const track = byKey.get(key);
       if (track && !out.some((item) => queueTrackKey(item) === key)) out.push(track);
     }
     return out;
+  }
+
+  /** A hand-picked jump leaves this track: it counts as heard and Previous can return to it. */
+  leave(queue: MusicTrack[], index: number): void {
+    const track = queue[index];
+    if (!track) return;
+    const key = queueTrackKey(track);
+    this.visited.add(key);
+    this.pushHistory(key);
+    this.forward = [];
+  }
+
+  // Saved queues persist the history, so it stays bounded.
+  private pushHistory(key: string) {
+    this.history.push(key);
+    if (this.history.length > 500) this.history.shift();
   }
 
   /** Where the back button would land, without consuming the history that answers it. */
@@ -121,10 +201,7 @@ export class MusicQueueOrder {
     if (!queue.length) return null;
     if (auto && modes.repeat === "one") return current ?? null;
     const remember = (next: MusicTrack | null) => {
-      if (next && current) {
-        this.history.push(queueTrackKey(current));
-        if (this.history.length > 500) this.history.shift();
-      }
+      if (next && current) this.pushHistory(queueTrackKey(current));
       return next;
     };
     if (current) this.visited.add(queueTrackKey(current));
@@ -150,19 +227,23 @@ export class MusicQueueOrder {
     const at = order.indexOf(currentKey);
     for (let step = 1; step <= order.length; step += 1) {
       const position = at + step;
-      if (position >= order.length && modes.repeat !== "all") break;
+      if (position >= order.length && modes.repeat === "all") {
+        const lap = this.lapAfter(order, random);
+        const head = lap.find((key) => key !== currentKey && byKey.has(key));
+        if (!head) break;
+        this.order = lap;
+        this.visited.clear();
+        return remember(byKey.get(head)!);
+      }
       const key = order[position % order.length];
       if (key === currentKey) continue;
       const track = byKey.get(key);
       if (!track) continue;
-      if (this.visited.has(key)) {
-        if (modes.repeat !== "all") continue;
-        // A full lap under repeat-all starts the order again rather than stalling.
-        this.visited.clear();
-        if (currentKey) this.visited.add(currentKey);
-      }
+      if (modes.repeat !== "all" && this.visited.has(key)) continue;
       return remember(track);
     }
+    // A lone track under repeat-all has no other track to deal, so it follows itself.
+    if (modes.repeat === "all" && current && queue.length === 1) return remember(current);
     return remember(null);
   }
 }

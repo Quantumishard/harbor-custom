@@ -65,7 +65,7 @@ function ConsoleShelf({
         shape="portrait"
         scrollKey={`games:console:${platform}:${title}`}
         onEndReached={() => {
-          if (!data.busy && !data.failed && data.page?.nextOffset != null) void data.more();
+          if (!data.busy && !data.failed && data.page?.nextOffset != null) return data.more();
         }}
       >
         {data.page?.games.map((game) => (

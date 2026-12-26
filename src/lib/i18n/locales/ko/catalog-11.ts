@@ -154,7 +154,6 @@ const catalog11: Record<string, string> = {
   "Two pages": "두 페이지",
   "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
     "두 가지 방법이 있습니다. Harbor가 대신 배포하거나 wrangler로 직접 배포할 수 있습니다.",
-  "Two-factor authentication code": "2단계 인증 코드",
   "Type a key on this TV": "이 TV에서 키 입력",
   "Type a name to find their photo.": "이름을 입력하여 사진을 찾으세요.",
   "Type a title to find its cover art.": "제목을 입력하여 표지 이미지를 찾으세요.",
@@ -215,7 +214,6 @@ const catalog11: Record<string, string> = {
   Unlimited: "무제한",
   "Unlimited Durable Object storage at $0.20 per million reads.":
     "Durable Object 저장 공간은 무제한이며 읽기 100만 건당 $0.20입니다.",
-  Unlink: "연결 해제",
   Unlisted: "목록에 표시되지 않음",
   "Unlock controls": "조작 잠금 해제",
   "Unlock player controls ({binding})": "플레이어 조작 잠금 해제 ({binding})",
@@ -250,8 +248,8 @@ const catalog11: Record<string, string> = {
   "Up next / episodes": "다음 콘텐츠 / 에피소드",
   "Up next from {name}": "{name}의 다음 콘텐츠",
   "Up next in {s}s": "{s}초 후 다음 콘텐츠",
-  "Up {n} spots this week#few": "이번 주 {n}계단 상승#few",
-  "Up {n} spots this week#one": "이번 주 {n}계단 상승#one",
+  "Up {n} spots this week#few": "이번 주 {n}계단 상승",
+  "Up {n} spots this week#one": "이번 주 {n}계단 상승",
   "Upcoming Anime": "공개 예정 애니메이션",
   "Upcoming Season": "다음 시즌 공개 예정작",
   "Upcoming episodes and movies from your Simkl plan-to-watch list":
@@ -268,7 +266,6 @@ const catalog11: Record<string, string> = {
     "Nvidia RTX GPU에서 SDR 영상을 HDR로 업컨버팅합니다(Nvidia 앱에서 RTX Video HDR을 켜야 하며 GPU 디코딩이 필요합니다). 실험적 기능입니다. 현재 영상에 SVP가 활성화된 동안에는 사용할 수 없습니다.",
   Update: "업데이트",
   "Update a theme": "테마 업데이트",
-  "Update all": "모두 업데이트",
   "Update available": "업데이트 있음",
   "Update in review": "업데이트 심사 중",
   "Update now": "지금 업데이트",
@@ -284,7 +281,6 @@ const catalog11: Record<string, string> = {
   "Update the pack or take it down whenever you want.":
     "언제든지 팩을 업데이트하거나 게시를 중단할 수 있습니다.",
   "Update {name}": "{name} 업데이트",
-  Updated: "업데이트됨",
   "Updated {when}": "{when} 업데이트",
   Updates: "업데이트",
   "Updates & backup": "업데이트 및 백업",
@@ -416,17 +412,14 @@ const catalog11: Record<string, string> = {
   Venice: "베네치아 영화제",
   "Venice Film Festival": "베니스 영화제",
   Venue: "경기장",
-  Verified: "인증됨",
   "Verified Harbor Staff": "인증된 Harbor 직원",
   "Verified status": "인증 상태",
   Verify: "인증",
-  "Verify & connect": "확인 후 연결",
   "Verify it works": "작동 확인",
   "Verify key": "키 확인",
   "Verify ownership": "소유권 인증",
   "Verify with Stremio": "Stremio로 인증",
   Verifying: "인증 중",
-  "Verifying...": "인증 중...",
   Version: "버전",
   "Version and capabilities come straight from the addon's manifest. Ratings and categories come from the":
     "버전과 기능 정보는 애드온의 매니페스트에서 직접 가져옵니다. 평점과 카테고리의 출처:",
@@ -447,8 +440,8 @@ const catalog11: Record<string, string> = {
   View: "보기",
   "View all": "모두 보기",
   "View all {n} winners": "수상작 {n}개 모두 보기",
-  "View all {n} winners#few": "수상작 {n}개 모두 보기#few",
-  "View all {n} winners#one": "수상작 {n}개 모두 보기#one",
+  "View all {n} winners#few": "수상작 {n}개 모두 보기",
+  "View all {n} winners#one": "수상작 {n}개 모두 보기",
   "View badges": "배지 보기",
   "View collection page": "컬렉션 페이지 보기",
   "View community award packs": "커뮤니티 어워드 팩 보기",
@@ -462,7 +455,6 @@ const catalog11: Record<string, string> = {
   "View {title}": "{title} 보기",
   "View {type}": "{type} 보기",
   "Viewer avatars": "시청자 아바타",
-  Viewport: "뷰포트",
   Villain: "악당",
   "Violence & Gore": "폭력 및 잔혹성",
   Visible: "표시",
@@ -593,7 +585,6 @@ const catalog11: Record<string, string> = {
   "Webtoon strip": "웹툰 스크롤",
   Wed: "수",
   "Weekend watchlist": "주말 시청 리스트",
-  Weight: "체중",
   "Welcome aboard": "승선을 환영합니다",
   "Welcome back": "다시 오신 것을 환영합니다",
   "Werner's World": "베르너의 세계",
@@ -666,8 +657,6 @@ const catalog11: Record<string, string> = {
     "릴리스에 오디오 트랙이 여러 개 있으면 Harbor가 이 목록에서 처음 일치하는 트랙을 선택합니다.",
   "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own.":
     "자막이 빠르거나 늦으면 Harbor가 음성을 분석해 타이밍을 자동으로 보정합니다.",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "자막이 빠르거나 느리면 Harbor가 음성을 분석해 타이밍을 자동으로 보정합니다. 기본값은 꺼짐입니다.",
   "When a title is in your local library": "작품이 로컬 라이브러리에 있을 때",
   "When an episode ends, automatically start the next one. Off lets the episode finish and stop.":
     "에피소드가 끝나면 다음 에피소드를 자동으로 재생합니다. 끄면 해당 에피소드가 끝난 뒤 재생이 중지됩니다.",
@@ -768,8 +757,6 @@ const catalog11: Record<string, string> = {
     "자막이 여러 개일 때 Harbor가 처음 선택할 자막입니다.",
   "Which subtitle languages, in order?": "자막 언어 우선순위",
   "While auto-sync is on": "자동 동기화가 켜져 있는 동안",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "베타 업데이트가 켜져 있으면 Harbor가 다음 확인 때 최신 빌드를 다시 제안합니다. 이전 버전을 계속 사용하려면 위에서 베타 업데이트를 끄세요.",
   "While the world's asleep": "세상이 잠든 사이",
   "While you watch": "시청 중",
   White: "흰색",
@@ -799,7 +786,6 @@ const catalog11: Record<string, string> = {
   "Wider spacing": "간격 넓게",
   Width: "너비",
   "Wild Bunch Era": "와일드 번치 시대",
-  Win: "수상",
   Window: "창",
   "Window buttons (minimize, maximize, close)": "창 버튼(최소화, 최대화, 닫기)",
   "Window events": "Window 이벤트",
@@ -809,7 +795,6 @@ const catalog11: Record<string, string> = {
   Winner: "수상자",
   Winners: "수상작",
   "Winning films & shows": "수상 영화 및 시리즈",
-  Wins: "수상",
   "Wipes engine data and starts fresh on a new port.":
     "엔진 데이터를 삭제하고 새 포트에서 처음부터 시작합니다.",
   Wiseguys: "갱스터",
@@ -875,6 +860,8 @@ const catalog11: Record<string, string> = {
   Xtream: "Xtream",
   "Xtream Codes": "Xtream Codes",
   "Xtream codes": "Xtream Codes",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "Harbor, Nuvio, 트래커, 음악 및 미디어 서버 로그인 정보와 API 및 debrid 키입니다.",
   "Xtream credentials were left out of this backup.":
     "이 백업에서 Xtream 인증 정보는 제외되었습니다.",
   "Xtream login was rejected": "Xtream 로그인이 거부되었습니다",
@@ -941,7 +928,6 @@ const catalog11: Record<string, string> = {
     "이 작업 직후 일회용 복구 코드가 제공됩니다.",
   "You will not be able to change it again for 14 days, and your old handle may be taken by someone else.":
     "14일 동안 다시 변경할 수 없으며, 이전 핸들은 다른 사람이 사용할 수 있습니다.",
-  "You ★ {rating}": "내 평점 ★ {rating}",
   "You'll leave the player and open the full details page.":
     "플레이어를 나가 전체 상세 정보 페이지를 엽니다.",
   "You'll need this to access settings while controls are on.":
@@ -967,11 +953,11 @@ const catalog11: Record<string, string> = {
   "You've hidden every catalog that matched.": "일치하는 모든 카탈로그를 숨겼습니다.",
   "You've hidden the one catalog that matched.": "일치하는 유일한 카탈로그를 숨겼습니다.",
   "You've reached the end · {count} titles": "끝에 도달했습니다 · 작품 {count}개",
-  "You've reached the end · {count} titles#few": "마지막입니다 · 콘텐츠 {count}개#few",
-  "You've reached the end · {count} titles#one": "마지막입니다 · 콘텐츠 {count}개#one",
+  "You've reached the end · {count} titles#few": "마지막입니다 · 콘텐츠 {count}개",
+  "You've reached the end · {count} titles#one": "마지막입니다 · 콘텐츠 {count}개",
   "You've reached the end · {n} addons": "마지막입니다 · 애드온 {n}개",
-  "You've reached the end · {n} addons#few": "마지막입니다 · 애드온 {n}개#few",
-  "You've reached the end · {n} addons#one": "마지막입니다 · 애드온 {n}개#one",
+  "You've reached the end · {n} addons#few": "마지막입니다 · 애드온 {n}개",
+  "You've reached the end · {n} addons#one": "마지막입니다 · 애드온 {n}개",
   "You've sailed these waters dry.": "이 항로의 영화를 모두 둘러봤습니다.",
   YouTube: "YouTube",
   "YouTube, SoundCloud or Spotify link": "YouTube, SoundCloud 또는 Spotify 링크",
@@ -991,8 +977,6 @@ const catalog11: Record<string, string> = {
   "Your Harbor account is signed in on the TV.": "TV에서 Harbor 계정에 로그인되어 있습니다.",
   "Your IP or device is blocked. Some providers geo restrict or limit how many devices can connect at once.":
     "IP 또는 기기가 차단되었습니다. 일부 제공업체는 지역을 제한하거나 동시 접속 기기 수를 제한합니다.",
-  "Your Letterboxd password": "Letterboxd 비밀번호",
-  "Your Letterboxd watchlist is empty.": "Letterboxd 관심 목록이 비어 있습니다.",
   "Your Lists": "내 목록",
   "Your MAL Lists": "내 MAL 목록",
   "Your MAL: {name}": "내 MAL: {name}",

@@ -37,6 +37,11 @@ The script uses a pinned revision of
 Set `RELEASE_DATE=YYYY-MM-DD` when preparing a release for a date other than
 today. Commit its output before running the Flatpak workflow.
 
+The bundled subtitle fonts are `file` sources with the URLs and SHA-256 pinned
+in `scripts/fetch-fonts.mjs`, installed to `/app/lib/Harbor/fonts` (Tauri's
+resource folder for `/app/bin/harbor`). Change both together; the script does
+not update them.
+
 The script also updates the pnpm archive URL and SHA-256 when `packageManager`
 changes. Keep `--offline`, `--frozen-lockfile`, and `CARGO_NET_OFFLINE=true`;
 removing them would hide a missing generated source until CI or a Flathub build.

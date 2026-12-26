@@ -7,7 +7,7 @@ import {
   peekStaticHeroArt,
   staticHeroArt,
 } from "@/lib/providers/anime-hero-art-static";
-import { animeFiltered, enrichAnimeCountry, type AnimeFilterOpts } from "@/lib/anime-filter";
+import { animeFilter, enrichAnimeCountry, type AnimeFilterOpts } from "@/lib/anime-filter";
 import type { Meta } from "@/lib/cinemeta";
 import { franchiseRootSync, prefetchFranchiseRoot } from "@/lib/providers/anime-franchise-root";
 import { animeKitsuMeta } from "@/lib/providers/anime-kitsu-addon";
@@ -69,19 +69,20 @@ function cleanMeta(m: Meta): Meta {
   return cleaned === m.name ? m : { ...m, name: cleaned };
 }
 
+function withStaticArt(m: Meta): Meta {
+  const art = peekStaticHeroArt(m.id, animeArtworkKind(m));
+  if (!art) return m;
+  const background = art.bg && !art.bg.includes("anilist.co") ? art.bg : m.background;
+  const logo = art.logo ?? m.logo;
+  return background === m.background && logo === m.logo ? m : { ...m, background, logo };
+}
+
 export async function upgradeHeroArtFromStatic(built: HeroBuilt): Promise<HeroBuilt> {
   await ensureStaticHeroArt();
-  return {
-    trending: built.trending,
-    metas: built.metas.map((m) => {
-      const s = peekStaticHeroArt(m.id, animeArtworkKind(m));
-      if (!s) return m;
-      const hiRes = !!s.bg && !s.bg.includes("anilist.co");
-      const background = hiRes ? s.bg : m.background;
-      const logo = s.logo ?? m.logo;
-      return background === m.background && logo === m.logo ? m : { ...m, background, logo };
-    }),
-  };
+  const metas = built.metas.map(withStaticArt);
+  return metas.every((item, index) => item === built.metas[index])
+    ? built
+    : { trending: built.trending, metas };
 }
 
 function mulberry32(seed: number): () => number {
@@ -100,7 +101,7 @@ export function buildHeroSelection(
   filterOpts: AnimeFilterOpts,
   anilistTrending: Meta[],
 ): HeroBuilt {
-  const keep = (m: Meta) => !animeFiltered(m, filterOpts);
+  const keep = animeFilter(filterOpts);
   const rng = mulberry32(seed);
   const shuffle = <T>(arr: T[]): T[] => {
     const a = [...arr];
@@ -169,13 +170,19 @@ export function buildHostedHero(
     }
     return a;
   };
-  const keep = (m: Meta) => !animeFiltered(m, filterOpts) && !!m.background;
-  const pool = items.filter(keep);
-  const isWinner = (m: Meta) => !!findTopAward(m.name, parseAwardYear(m.releaseInfo));
-  const winners = shuffle(pool.filter(isWinner));
-  const airingRanked = pool.filter((m) => m.source === "Airing" && !isWinner(m));
+  const keep = animeFilter(filterOpts);
+  const awarded: typeof items = [];
+  const airingRanked: typeof items = [];
+  const other: typeof items = [];
+  for (const m of items) {
+    if (!m.background || !keep(m)) continue;
+    if (findTopAward(m.name, parseAwardYear(m.releaseInfo))) awarded.push(m);
+    else if (m.source === "Airing") airingRanked.push(m);
+    else other.push(m);
+  }
+  const winners = shuffle(awarded);
   const airing = shuffle(airingRanked);
-  const rest = shuffle(pool.filter((m) => m.source !== "Airing" && !isWinner(m)));
+  const rest = shuffle(other);
 
   const out: Meta[] = [];
   const trending: Record<string, string> = {};
@@ -186,8 +193,8 @@ export function buildHostedHero(
       if (taken >= n || out.length >= 8) break;
       if (seen.has(m.id)) continue;
       seen.add(m.id);
-      if (labeled && !isWinner(m)) trending[m.id] = heroSourceLabel(m.source);
-      out.push(cleanMeta(m));
+      if (labeled) trending[m.id] = heroSourceLabel(m.source);
+      out.push(withStaticArt(cleanMeta(m)));
       taken += 1;
     }
   };
@@ -209,7 +216,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 
 async function pickHeroRoots(built: HeroBuilt, filterOpts: AnimeFilterOpts): Promise<HeroPick[]> {
   const enriched = await enrichAnimeCountry(built.metas);
-  const filtered = enriched.filter((m) => !animeFiltered(m, filterOpts));
+  const filtered = enriched.filter(animeFilter(filterOpts));
   const seen = new Set<string>();
   const picks: HeroPick[] = [];
   for (const m of filtered) {

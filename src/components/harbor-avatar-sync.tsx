@@ -13,9 +13,7 @@ export function HarborAvatarSync() {
   useEffect(() => subscribeAuthor(() => setAuthor(currentAuthor())), []);
 
   const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
-  const value = isNuvio
-    ? (activeProfile?.avatar ?? null)
-    : (activeProfile?.avatar ?? settings.harborAvatar ?? null);
+  const value = activeProfile?.avatar ?? null;
 
   useEffect(() => {
     if (!author || isNuvio) return;

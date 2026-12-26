@@ -36,6 +36,22 @@ pub async fn window_fullscreen_enter(
     run_window_transition(&app, Arc::clone(&state.saved), enter_fullscreen).await
 }
 
+// Fullscreen state as the OS sees it. On macOS this reads AppKit on the main
+// thread, so callers deciding a toggle direction are not misled by tao's flag.
+#[tauri::command]
+pub async fn window_fullscreen_query(
+    app: AppHandle,
+    state: State<'_, FullscreenState>,
+) -> Result<bool, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    run_window_transition(&app, Arc::clone(&state.saved), move |main, _| {
+        let _ = tx.send(window_is_fullscreen(main));
+        Ok(())
+    })
+    .await?;
+    rx.await.map_err(|e| format!("fullscreen query result: {}", e))
+}
+
 // Tauri setters called from an async command only enqueue window messages.
 // Keep the bounds reads and writes in one window-thread operation: otherwise a
 // simultaneous player reassert can save fullscreen dimensions as restore bounds.

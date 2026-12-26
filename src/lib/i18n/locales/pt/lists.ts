@@ -14,14 +14,7 @@ const lists: Record<string, string> = {
   "Paste a public list from Trakt, MDBList, TMDB, Letterboxd, IMDb, or MyAnimeList. Harbor pulls the titles in and keeps the artwork sharp.":
     "Cole uma lista pública do Trakt, MDBList, TMDB, Letterboxd, IMDb ou MyAnimeList. O Harbor importa os títulos e mantém as artes em alta qualidade.",
   "Every collection": "Toda coleção",
-  "Every saga in one place. Search anything: if it exists, it's here.":
-    "Toda saga em um só lugar. Busque qualquer coisa: se existir, está aqui.",
-  "Search every collection on TMDB...": "Pesquisar todas as coleções no TMDB...",
-  "That's every collection TMDB knows about.": "Essas são todas as coleções que o TMDB conhece.",
-  "That's every {category} collection we could find.":
-    "Essas são todas as coleções de {category} que conseguimos encontrar.",
   "From {source}": "De {source}",
-  "Name (optional)": "Nome (opcional)",
   "Custom length": "Duração personalizada",
   "Around {min} min": "Cerca de {min} min",
   "{media} between {lo}-{hi} minutes. Pick a length, not a wall of options.":

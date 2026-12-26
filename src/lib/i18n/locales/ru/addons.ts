@@ -19,8 +19,6 @@ const addons: Record<string, string> = {
   "Freshest on stremio-addons.net": "Самые свежие на stremio-addons.net",
   "Search addons": "Поиск дополнений",
   "No addons installed yet": "Дополнения ещё не установлены",
-  "Head to Discover. Cinemeta and OpenSubtitles cover the basics; Torrentio + a debrid key cover almost everything else.":
-    "Загляните в «Обзор». Cinemeta и OpenSubtitles закрывают основное; Torrentio + ключ debrid – почти всё остальное.",
   "No installed addon matches that.": "Нет установленных дополнений по этому запросу.",
   "Clear the search to see all {n} installed.":
     "Очистите поиск, чтобы увидеть все установленные ({n}).",
@@ -38,8 +36,6 @@ const addons: Record<string, string> = {
     "Всё, что вы устанавливаете в Harbor, отправляется в ваш аккаунт Stremio и появляется в том числе на телефоне. Войдите через аватар в левом нижнем углу боковой панели.",
   "Common picks for a fresh setup.": "Частый выбор при первой настройке.",
   "Browse by category": "По категориям",
-  "Six places to start. Tap one and we'll filter the catalog for you.":
-    "Шесть точек старта. Выберите одну – отфильтруем каталог.",
   "Where your video comes from": "Источники видео",
   "Posters, ratings, lists": "Постеры, рейтинги, списки",
   "Captions in your language": "Субтитры на вашем языке",
@@ -79,8 +75,6 @@ const addons: Record<string, string> = {
   "Rate on stremio-addons.net": "Оценить на stremio-addons.net",
   "Opening stremio-addons.net in your browser to sign in and rate":
     "Открываем stremio-addons.net в браузере для входа и оценки",
-  "Rising · +{n} star in 24h": "Растёт · +{n} звезда за 24 ч",
-  "Rising · +{n} stars in 24h": "Растёт · +{n} звёзд за 24 ч",
   "Configure & install": "Настроить и установить",
   "Install default": "Установить по умолчанию",
   "Stremio link copied": "Ссылка Stremio скопирована",
@@ -100,8 +94,6 @@ const addons: Record<string, string> = {
     "Скрыто по умолчанию. В путях манифеста часто есть API-ключи (токены debrid, ключи OMDB и т. п.), которые лучше не показывать посторонним.",
   "Stremio addon, packaged into Harbor's catalog.":
     "Дополнение Stremio, включённое в каталог Harbor.",
-  "Version and capabilities come straight from the addon's manifest. Ratings and categories come from the":
-    "Версия и возможности берутся прямо из манифеста дополнения. Рейтинги и категории – из",
   "community API. Star, browse, and contribute on their site.":
     "API сообщества. Ставьте звёзды, ищите дополнения и участвуйте на их сайте.",
   "More like this": "Похожие",
@@ -110,10 +102,7 @@ const addons: Record<string, string> = {
   "From stremio-addons.net": "С stremio-addons.net",
   "Show full documentation": "Показать полную документацию",
   "View more": "Показать ещё",
-  "You've reached the end · {n} addons": "Это всё · {n} дополнений",
   "No velocity data yet": "Пока нет данных о динамике",
-  "Trending tracks star growth across your Harbor visits. Open the addons page again tomorrow and the top risers will appear here.":
-    "Тренды отслеживают прирост звёзд между вашими визитами в Harbor. Откройте страницу дополнений завтра – здесь появятся лидеры роста.",
   "Organize addons": "Упорядочить дополнения",
   "Back to addons": "Назад к дополнениям",
   "This order drives your catalog rows and the default stream order. A stream priority set in Settings overrides it for streams.":
@@ -151,8 +140,6 @@ const addons: Record<string, string> = {
     "Кнопка «Резервные копии» вверху хранит пять последних вариантов порядка. Любой можно вернуть одним нажатием.",
   "Harbor double-checks with Stremio after saving, so a half-written order can't slip through.":
     "После сохранения Harbor перепроверяет данные в Stremio, чтобы не остался наполовину записанный порядок.",
-  "{n} addon": "{n} дополнение",
-  "{n} addons": "{n} дополнений",
   "Drag to reorder": "Перетащите, чтобы изменить порядок",
   "Move to top": "В начало",
   "Couldn't save: the reordered list failed safety validation. Nothing was written.":

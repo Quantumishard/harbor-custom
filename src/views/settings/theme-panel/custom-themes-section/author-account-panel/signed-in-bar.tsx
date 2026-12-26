@@ -5,7 +5,6 @@ import { changeAuthorPassword, logoutAuthor, type Author } from "@/lib/theme-aut
 import { removeAvatar as removeEcosystemAvatar, uploadAvatar } from "@/lib/social/avatar";
 import { markAvatarSynced } from "@/lib/account/avatar-sync";
 import { useProfiles } from "@/lib/profiles";
-import { useSettings } from "@/lib/settings";
 import { ROW_ACTION, ROW_ACTION_DANGER, ROW_ACTION_PRIMARY } from "../../../kit";
 import { ROW_DESC, RowNote } from "../../../shared";
 import { TextField } from "../field";
@@ -86,7 +85,6 @@ export function SignedInBar({ author, stats }: { author: Author; stats?: AuthorS
 function AvatarButton({ author }: { author: Author }) {
   const t = useT();
   const { activeProfile, updateProfile } = useProfiles();
-  const { update: updateSettings } = useSettings();
   const [busy, setBusy] = useState<"set" | "remove" | null>(null);
   const profileAvatar = activeProfile?.avatar ?? null;
 
@@ -107,7 +105,6 @@ function AvatarButton({ author }: { author: Author }) {
     setBusy("remove");
     try {
       await removeEcosystemAvatar();
-      updateSettings({ harborAvatar: null });
       if (activeProfile) updateProfile(activeProfile.id, { avatar: null });
       markAvatarSynced(null);
     } catch {

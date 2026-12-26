@@ -146,7 +146,7 @@ test("the Auto sync pipeline checks embedded text before independent audio, with
     new URL("../src-tauri/src/subsync/embedded_reference.rs", import.meta.url),
     "utf8",
   );
-  assert.ok(hook.indexOf("await readEmbeddedReference(") < hook.indexOf("const ctx = {"));
+  assert.ok(hook.indexOf("await readEmbeddedReference(") < hook.indexOf("buildTierPorts(ctx"));
   assert.match(hook, /handleOutcome\(outcome, cues, fmt, cancelled, statusScope\)/);
   assert.match(runtime, /"subsync_embedded_reference"/);
   assert.match(runtime, /embeddedExcerptCues\(excerpt\)/);
@@ -236,7 +236,7 @@ test("separate audio verification gets a full deadline after reference extractio
   );
   const first = hook.indexOf('armDeadline("embedded")');
   const ref = hook.indexOf("await readEmbeddedReference(");
-  const audio = hook.indexOf('armDeadline("audio")');
+  const audio = hook.indexOf('armDeadline("audio")', ref);
   assert.ok(first > 0 && first < ref && audio > ref);
   assert.match(hook, /failure=analysis-deadline phase=\$\{phase\}/);
   assert.match(hook, /cancelNativeAnalysis\(nativeSessionId\)/);

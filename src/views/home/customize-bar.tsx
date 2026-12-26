@@ -2,6 +2,7 @@ import { ListPlus, RotateCcw, Plus, SlidersHorizontal } from "lucide-react";
 import { PencilOutlineIcon } from "@/components/icons/pencil-outline";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { useSectionBack } from "@/lib/section-back";
 import type { HomeRowCustomization } from "@/lib/home-customization";
 
 const pillClass =
@@ -18,6 +19,7 @@ export function CustomizeBar({
   onTogglePlaySquare,
   onToggleMoreInfo,
   onToggleCwTop,
+  onToggleAddonNames,
 }: {
   editMode: boolean;
   customization: HomeRowCustomization;
@@ -29,6 +31,7 @@ export function CustomizeBar({
   onTogglePlaySquare?: () => void;
   onToggleMoreInfo?: () => void;
   onToggleCwTop?: () => void;
+  onToggleAddonNames?: () => void;
 }) {
   const t = useT();
   const [listMenuOpen, setListMenuOpen] = useState(false);
@@ -52,6 +55,15 @@ export function CustomizeBar({
     return () => window.removeEventListener("mousedown", onDown);
   }, [optMenuOpen]);
 
+  useSectionBack(
+    () => {
+      setListMenuOpen(false);
+      setOptMenuOpen(false);
+    },
+    listMenuOpen || optMenuOpen,
+    true,
+  );
+
   const hasChanges =
     customization.order.length > 0 ||
     customization.hidden.length > 0 ||
@@ -60,7 +72,7 @@ export function CustomizeBar({
   const canOptions = editMode && !!onTogglePlaySquare;
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="relative flex flex-wrap items-center justify-end gap-2">
       {editMode && hasChanges && (
         <button onClick={onReset} className={pillClass}>
           <RotateCcw size={12} strokeWidth={2.2} />
@@ -68,7 +80,7 @@ export function CustomizeBar({
         </button>
       )}
       {canAddList && (
-        <div ref={listRef} className="relative">
+        <div ref={listRef} className="sm:relative">
           <button onClick={() => setListMenuOpen((v) => !v)} className={pillClass}>
             <ListPlus size={12} strokeWidth={2.2} />
             {t("Add from lists")}
@@ -93,7 +105,7 @@ export function CustomizeBar({
         </div>
       )}
       {canOptions && (
-        <div ref={optRef} className="relative">
+        <div ref={optRef} className="sm:relative">
           <button onClick={() => setOptMenuOpen((v) => !v)} className={pillClass}>
             <SlidersHorizontal size={12} strokeWidth={2.2} />
             {t("Options")}
@@ -115,6 +127,13 @@ export function CustomizeBar({
                   label={t("Continue Watching at top")}
                   on={!!customization.cwTop}
                   onClick={onToggleCwTop}
+                />
+              )}
+              {onToggleAddonNames && (
+                <OptionToggle
+                  label={t("Show addon names")}
+                  on={!!customization.addonNames}
+                  onClick={onToggleAddonNames}
                 />
               )}
             </div>
@@ -145,6 +164,8 @@ export function CustomizeBar({
 function OptionToggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <button
+      role="switch"
+      aria-checked={on}
       onClick={onClick}
       className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md px-2.5 text-start text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
     >

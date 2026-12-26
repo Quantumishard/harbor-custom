@@ -196,6 +196,7 @@ export function rememberedChoiceFromLoad(
     url: source,
     source,
     external: true,
+    imported: metadata?.imported === true || undefined,
     format: metadata?.format,
     encoding: metadata?.encoding,
     downloadAuth: metadata?.downloadAuth,
@@ -231,6 +232,7 @@ export function rememberedSubtitleLoadMetadata(
     downloadAuth,
     release: remembered.release,
     provider: remembered.provider,
+    imported: (remembered.imported === true && rememberedSubtitleIsLocal(remembered)) || undefined,
     localTrusted: remembered.localTrusted === true || undefined,
     providerDerived:
       remembered.localTrusted === true

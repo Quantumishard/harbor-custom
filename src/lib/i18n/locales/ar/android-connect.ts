@@ -1,0 +1,105 @@
+const androidConnect: Record<string, string> = {
+  "tvSetup.encrypted": "الاتصال مشفّر. يحتاج هاتفك إلى الإنترنت.",
+  "tvSetup.enter": "أدخل الرمز الظاهر على التلفزيون",
+  "tvSetup.offline": "تعذّر الاتصال بـ Harbor. ستتم إعادة المحاولة تلقائيًا.",
+  "devices.external": "خوادم البث الخارجية",
+  "devices.processingIntro":
+    "يمكن لكمبيوتر مقترن ضبط الصورة وتطبيق التظليل قبل إرسال الفيديو إلى التلفزيون.",
+  "devices.processingPair": "لا يوجد كمبيوتر مقترن. أقرن واحدًا من «{devices}».",
+  "devices.processingSharing": "على {name}، فعّل «{setting}» في Harbor.",
+  "devices.processingOffline":
+    "{name} غير متصل. افتح Harbor على ذلك الكمبيوتر وتأكد من اتصال الجهازين بالشبكة نفسها.",
+  "devices.useProcessing": "استخدام للمعالجة",
+  "devices.useP2p": "استخدام لـ P2P",
+  "devices.prefer": "تفضيل الخوادم المحددة",
+  "devices.streamScope": "للبث فقط. لا تحكم عن بُعد ولا وصول إلى الإعدادات.",
+  "devices.fullScope": "يتيح الاقتران التحكم عن بُعد. لا تشارك الرمز إلا مع جهاز موثوق.",
+  "devices.allowRemote": "السماح للأجهزة المقترنة بالتحكم في Harbor",
+  "devices.shareEngine": "مشاركة محرك P2P مع الأجهزة المقترنة",
+  "devices.engine": "تشغيل P2P",
+  "devices.autoEngine": "تلقائي عند الحاجة",
+  "Connect with other devices": "الاتصال بالأجهزة الأخرى",
+  "Pairing, remote control and playing through another device.":
+    "الإقران والتحكم عن بُعد والتشغيل عبر جهاز آخر.",
+  "Lets any device on your Wi-Fi open this Harbor as a web page.":
+    "يتيح لأي جهاز على شبكة Wi-Fi لديك فتح Harbor هذا كصفحة ويب.",
+  "Connect this Harbor with your phone, TV and other computers on the same Wi-Fi.":
+    "صِل Harbor هذا بهاتفك وتلفازك وأجهزة الكمبيوتر الأخرى على شبكة Wi-Fi نفسها.",
+  "nav.devices": "أجهزتك",
+  "devices.pairOutward": "للتحكم في Harbor عن بُعد، ابدأ الاقتران من هنا بهاتفك أو حاسوبك.",
+  "devices.codeShownOn": "اكتب الرمز الظاهر على {name}.",
+  "devices.typeCodeOn": "اكتب هذا الرمز على {name}.",
+  "devices.pairTvHint": "لإقران تلفاز، افتح «أجهزتك» على التلفاز أولاً.",
+  "devices.pairFromComputer":
+    "لتجنب الكتابة على التلفاز، افتح «أجهزتك» على حاسوبك واختر «إقران جهاز» ثم هذا التلفاز.",
+  "devices.needConnect": "فعّل «الاتصال بالأجهزة الأخرى» في الإعدادات ثم أعد المحاولة.",
+  "devices.local": "هذا الجهاز",
+  "Changing settings on {device}": "تعديل الإعدادات على {device}",
+  "Return to this device": "العودة إلى هذا الجهاز",
+  "Enable network sharing on your processor. Keep both devices on the same trusted network.":
+    "فعّل مشاركة الشبكة على جهاز المعالجة. صِل الجهازين بالشبكة الموثوقة نفسها.",
+  "Pairing code": "رمز الاقتران",
+  "IP address": "عنوان IP",
+  "Pair device": "إقران جهاز",
+  "Devices and video processing": "الأجهزة ومعالجة الفيديو",
+  "Burn in ASS subtitles": "دمج ترجمة ASS في الفيديو",
+  "Auto-sync on processor": "المزامنة على جهاز المعالجة",
+  Hue: "درجة اللون",
+  "Processor offline": "جهاز المعالجة غير متصل",
+  "No reliable subtitle match": "لم يُعثر على تطابق موثوق",
+  "Video processing failed": "فشلت معالجة الفيديو",
+  "Process video for paired devices": "معالجة الفيديو للأجهزة المقترنة",
+  "Let paired devices edit settings": "السماح للأجهزة المقترنة بتغيير الإعدادات",
+  "Process HTML5 video": "معالجة فيديو HTML5",
+  "Boost SDR to HDR": "تحويل SDR إلى HDR",
+  "CPU encoding": "الترميز بالمعالج المركزي",
+  "Processing converts Dolby Vision to HDR10 for this video.":
+    "تحوّل المعالجة Dolby Vision إلى HDR10 لهذا الفيديو.",
+  "Keep Dolby Vision": "إبقاء Dolby Vision",
+  "Video processing": "معالجة الفيديو",
+  "No compatible webOS package available": "لا تتوفر حزمة متوافقة مع webOS",
+  "Desktop Only": "للكمبيوتر فقط",
+  "Run in the background": "تشغيل في الخلفية",
+  "Remote access, recording and alerts": "الوصول عن بعد والتسجيل والتنبيهات",
+  "Allow notifications": "السماح بالإشعارات",
+  "Open in another player": "فتح في مشغّل آخر",
+  "No compatible APK available": "لا يوجد ملف APK متوافق",
+  "No logs available": "لا توجد سجلات",
+  Recording: "تسجيل",
+  "Check Wi-Fi. Retrying…": "تحقق من الواي فاي. جارٍ إعادة المحاولة…",
+  "Connect to Harbor": "الاتصال بـ Harbor",
+  "Use the same trusted Wi-Fi. On your TV or computer, open Settings → Remotes and enable sharing.":
+    "استخدم شبكة واي فاي موثوقة واحدة. على التلفاز أو الحاسوب، افتح الإعدادات ← أجهزة التحكم وفعّل المشاركة.",
+  "Sent to remote device": "تم الإرسال إلى الجهاز الآخر",
+  "Scan QR code": "مسح رمز QR",
+  "Camera unavailable. Allow camera access or paste the link.":
+    "الكاميرا غير متاحة. اسمح باستخدامها أو الصق الرابط.",
+  "Switch to Standard?": "التبديل إلى الوضع القياسي؟",
+  "Pairing link": "رابط الاقتران",
+  "Paste pairing link": "الصق رابط الاقتران",
+  "Invalid Harbor link or QR code.": "رابط Harbor أو رمز QR غير صالح.",
+  "Link your Discord account to share activity.": "اربط حساب Discord لمشاركة نشاطك.",
+  "Link Discord": "ربط Discord",
+  Linked: "مرتبط",
+  "Connection failed": "فشل الاتصال",
+  Unlink: "إلغاء الربط",
+  "That code did not match. Check it and try again.": "الرمز غير مطابق. تحقق منه وحاول مجددًا.",
+  "That code has expired. Start again for a new one.":
+    "انتهت صلاحية الرمز. ابدأ من جديد للحصول على رمز آخر.",
+  "That Harbor already trusts this device. Forget it there, then pair again.":
+    "يثق Harbor ذاك بهذا الجهاز بالفعل. أزله من هناك ثم اقرنه مجددًا.",
+  "That Harbor is already pairing with something else. Try again in a few minutes.":
+    "يقترن Harbor ذاك بجهاز آخر حاليًا. حاول مجددًا بعد بضع دقائق.",
+  "The connection to that Harbor was lost. Keep both awake and on the same network.":
+    "انقطع الاتصال بـ Harbor ذاك. أبقِ الجهازين قيد التشغيل وعلى الشبكة نفسها.",
+  "That Harbor did not answer.": "لم يستجب Harbor ذاك.",
+  "Could not reach that Harbor. Check the address and that both are on the same network.":
+    "تعذر الوصول إلى Harbor ذاك. تحقق من العنوان ومن أن الجهازين على الشبكة نفسها.",
+  "Update Harbor on the other device first.": "حدّث Harbor على الجهاز الآخر أولًا.",
+  "A different Harbor answered. Scan again before pairing.":
+    "استجاب Harbor مختلف. ابحث مجددًا قبل الاقتران.",
+  "Pairing is switched off on that Harbor.": "الاقتران متوقف على Harbor ذاك.",
+  "That Harbor refused to pair.": "رفض Harbor ذاك الاقتران.",
+};
+
+export default androidConnect;

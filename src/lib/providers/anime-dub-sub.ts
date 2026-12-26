@@ -1,3 +1,4 @@
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 
 const FEED_URL =
@@ -6,9 +7,10 @@ const FEED_URL =
 let byMal: Set<number> | null = null;
 let byAnilist: Set<number> | null = null;
 let inflight: Promise<void> | null = null;
+const failures = recentFailures(5000);
 const subs = new Set<() => void>();
-const DUB_KITSU_MISS_TTL_MS = 5 * 60 * 1000;
 const DUB_KITSU_HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const DUB_KITSU_NONE_TTL_MS = 6 * 60 * 60 * 1000;
 
 export type DubSetSnapshot = { ready: boolean; version: number };
 let snapshot: DubSetSnapshot = { ready: false, version: 0 };
@@ -57,9 +59,14 @@ export async function fetchDubSchedule(): Promise<DubFeedEntry[]> {
 function load(): Promise<void> {
   if (byMal) return Promise.resolve();
   if (inflight) return inflight;
+  if (failures.has(FEED_URL)) return Promise.resolve();
   inflight = (async () => {
     try {
       const arr = await fetchDubSchedule();
+      if (!feedCache) {
+        failures.add(FEED_URL);
+        return;
+      }
       const mal = new Set<number>();
       const ani = new Set<number>();
       for (const e of arr) {
@@ -95,22 +102,27 @@ export function ensureDubForAnimeId(metaId: string | number | undefined): void {
   const cached = resolvedKitsuIds.get(kitsuId);
   if (cached) {
     const hasMapping = cached.mal != null || cached.anilist != null;
-    const ttl = hasMapping ? DUB_KITSU_HIT_TTL_MS : DUB_KITSU_MISS_TTL_MS;
+    const ttl = hasMapping ? DUB_KITSU_HIT_TTL_MS : DUB_KITSU_NONE_TTL_MS;
     if (Date.now() - cached.at < ttl) return;
-    resolvedKitsuIds.delete(kitsuId);
   }
+  if (failures.has(metaId)) return;
   const existing = resolvingKitsuIds.get(kitsuId);
   if (existing) return;
   const task = (async () => {
     try {
-      const { kitsuToAnilist, kitsuToMal } = await import("@/lib/providers/anime-mapping");
+      const { kitsuToAnilistConfirmed, kitsuToMal } = await import("@/lib/providers/anime-mapping");
+      let unheard = false;
       const [mal, anilist] = await Promise.all([
         kitsuToMal(kitsuId).catch(() => null),
-        kitsuToAnilist(kitsuId).catch(() => null),
+        kitsuToAnilistConfirmed(kitsuId).catch(() => {
+          unheard = true;
+          return null;
+        }),
       ]);
-      resolvedKitsuIds.set(kitsuId, { mal, anilist, at: Date.now() });
+      if (unheard && mal == null) failures.add(metaId);
+      else resolvedKitsuIds.set(kitsuId, { mal, anilist, at: Date.now() });
     } catch {
-      resolvedKitsuIds.set(kitsuId, { mal: null, anilist: null, at: Date.now() });
+      failures.add(metaId);
     } finally {
       resolvingKitsuIds.delete(kitsuId);
       notifySubscribers();

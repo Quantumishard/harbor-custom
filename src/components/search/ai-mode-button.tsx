@@ -128,6 +128,7 @@ export function AiModeButton({
         rect &&
         createPortal(
           <div
+            data-back-layer
             ref={menuRef}
             className="animate-ai-entrance fixed z-[300] w-80 overflow-hidden rounded-2xl border border-edge-soft bg-canvas py-1.5 shadow-2xl"
             style={{ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) }}

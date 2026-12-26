@@ -6,7 +6,6 @@ const misc: Record<string, string> = {
   "Done editing": "Готово",
   "to close": "чтобы закрыть",
   "Close · Esc": "Закрыть · Esc",
-  "Esc or click outside to close": "Esc или клик вне окна – закрыть",
   "Press T": "Нажмите T",
   "Align {dir}": "Выровнять {dir}",
   "Failed: {message}": "Ошибка: {message}",
@@ -16,7 +15,6 @@ const misc: Record<string, string> = {
   "Search title…": "Поиск по названию…",
   "Search actors, directors…": "Поиск актёров, режиссёров…",
   "Search countries...": "Поиск стран...",
-  "Empty — click to add filters": "Пусто – нажмите, чтобы добавить фильтры",
   "Add a TMDB key to browse by this filter.": "Добавьте ключ TMDB, чтобы использовать этот фильтр.",
   "Add a TMDB key in settings first": "Сначала добавьте ключ TMDB в настройках",
   "Add a TMDB key above to unlock this.": "Добавьте ключ TMDB выше, чтобы открыть эту функцию.",
@@ -24,8 +22,6 @@ const misc: Record<string, string> = {
   "Add a TMDB key in Settings to see cast, related titles, and trailers here.":
     "Добавьте ключ TMDB в Настройках, чтобы видеть здесь актёров, похожие названия и трейлеры.",
   "Custom CSS": "Свой CSS",
-  "Live-injected into the document. Use it to retheme buttons, change spacing, recolor anything.":
-    "Внедряется в документ на лету. Меняйте оформление кнопок, отступы, цвета – что угодно.",
   "Custom JS": "Свой JS",
   "Runs in the app's WebView. You're modding your own client. No sandbox, no safety net. Errors land in the console.":
     "Выполняется в WebView приложения. Вы модифицируете свой клиент. Без песочницы и страховки. Ошибки попадают в консоль.",
@@ -38,8 +34,6 @@ const misc: Record<string, string> = {
   "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
     "Вы модифицируете свой клиент. Свой JS получает полный доступ к вашей сессии Harbor. Вставляйте только тот код, который написали сами или которому полностью доверяете.",
   "Close to the system tray": "Сворачивать в системный трей",
-  "Closing the window tucks Harbor into the tray instead of quitting, so it reopens instantly. Right-click the tray icon for quick controls, or pick Quit to exit fully.":
-    "При закрытии окна Harbor сворачивается в трей, а не завершается, поэтому открывается мгновенно. Правый клик по значку в трее – быстрые действия, «Выход» – полное завершение.",
   "Always on top": "Поверх всех окон",
   "Keep the Harbor window above other windows.": "Держать окно Harbor поверх других окон.",
   "Pause when minimized": "Пауза при сворачивании",
@@ -66,8 +60,6 @@ const misc: Record<string, string> = {
   "Restoring...": "Восстановление...",
   "Restore and reload": "Восстановить и перезагрузить",
   "Hide watched titles in catalogs": "Скрывать просмотренные названия в каталогах",
-  "Movies you've watched and shows you've made progress on stop appearing in the built-in Discover rows, using your Trakt history. Needs Trakt connected. Continue Watching is never touched.":
-    "Просмотренные фильмы и начатые сериалы перестанут появляться во встроенных рядах раздела Обзор – по вашей истории Trakt. Нужен подключённый Trakt. Продолжить просмотр не затрагивается.",
   "Horizontal view": "Горизонтальный вид",
   "Grid view": "Вид сеткой",
   "List view": "Вид списком",
@@ -98,7 +90,6 @@ const misc: Record<string, string> = {
   "Name (optional)": "Название (необязательно)",
   "Overwrite {name} with this look": "Заменить {name} этим видом",
   "Set as theme backdrop": "Сделать фоном темы",
-  "Click to apply · Right-click to delete": "Клик – применить · Правый клик – удалить",
   "Tighter spacing": "Уменьшить отступы",
   "Wider spacing": "Увеличить отступы",
   Larger: "Больше",
@@ -115,7 +106,6 @@ const misc: Record<string, string> = {
   "This and next: + {title}": "Эта и следующая: + {title}",
   " · Series": " · Сериал",
   "Custom poster service": "Свой сервис постеров",
-  "Fresh tomato for 60%+, splat for under.": "Свежий помидор при 60%+, клякса – ниже.",
   "Instant Play: clicking Play queues the next stream automatically.":
     "Мгновенный запуск: нажатие «Смотреть» автоматически ставит следующий поток в очередь.",
   "Manual mode: clicking Play opens the source picker here.":
@@ -148,7 +138,6 @@ const misc: Record<string, string> = {
   English: "Английский",
   Version: "Версия",
   "Clear all": "Очистить всё",
-  "Show adult addons": "Показывать дополнения для взрослых",
   Stremio: "Stremio",
   Active: "Активно",
   Auto: "Авто",
@@ -163,8 +152,6 @@ const misc: Record<string, string> = {
   "Background opacity": "Непрозрачность фона",
   "Seek back": "Перемотать назад",
   "Seek forward": "Перемотать вперёд",
-  Connected: "Подключено",
-  Email: "Email",
   Reveal: "Показать",
   "Reveal comments": "Показать комментарии",
   "Comments are hidden": "Комментарии скрыты",
@@ -206,11 +193,8 @@ const misc: Record<string, string> = {
   "Contains spoiler": "Содержит спойлер",
   "Write a comment...": "Написать комментарий...",
   "Comments may take a moment to appear on Trakt": "Комментарии могут появиться на Trakt не сразу",
-  "Spoiler — Click to reveal": "Спойлер – нажмите, чтобы показать",
-  "Spoiler — Click": "Спойлер – нажмите",
   "Run test": "Запустить тест",
   "Use a different URL": "Использовать другой URL",
-  "Deploy a relay": "Развернуть релей",
   Copied: "Скопировано",
   Continue: "Продолжить",
   Types: "Типы",
@@ -220,7 +204,6 @@ const misc: Record<string, string> = {
   "Top Rated": "Лучшие по рейтингу",
   "Nothing here yet": "Здесь пока пусто",
   "Invite via link": "Пригласить по ссылке",
-  "Watch Together needs a relay.": "Для совместного просмотра нужен релей.",
   Join: "Присоединиться",
   "Play tonight": "Смотреть сегодня",
   Skip: "Пропустить",
@@ -249,7 +232,6 @@ const misc: Record<string, string> = {
   Crime: "Криминал",
   Documentary: "Документальный",
   Family: "Семейный",
-  History: "Исторический",
   Thriller: "Триллер",
   War: "Военный",
   Western: "Вестерн",
@@ -258,62 +240,23 @@ const misc: Record<string, string> = {
   "Tap the genres you want more of. They steer the Top Picks row at the top of this page.":
     "Отметьте жанры, которых хотите больше. Они настраивают ряд «Лучшие подборки» вверху страницы.",
   "None yet": "Пока нет",
-  Overview: "Описание",
-  "Top rated": "Лучшие по рейтингу",
-  "By community stars": "По оценкам сообщества",
-  "Just added": "Недавно добавленные",
-  "Freshest on stremio-addons.net": "Самые свежие на stremio-addons.net",
   Installed: "Установлено",
-  Updated: "Обновлено",
-  "Installed locally": "Установлено локально",
-  "Install failed.": "Не удалось установить.",
   Removed: "Удалено",
-  "Couldn't remove. Try again.": "Не удалось удалить. Повторите попытку.",
-  "Hide adult addons": "Скрыть дополнения для взрослых",
   Filters: "Фильтры",
-  "Browse by category": "По категориям",
-  "Worth knowing": "Полезно знать",
-  "No addons installed yet": "Дополнения ещё не установлены",
-  "Configure & install": "Настроить и установить",
-  "Install default": "Установить по умолчанию",
   Reconfigure: "Перенастроить",
-  "stremio:// link": "Ссылка stremio://",
   Rate: "Оценить",
-  "On Stremio-Addons": "На Stremio-Addons",
-  "Project information": "Информация о проекте",
-  "Pulled from manifest": "Из манифеста",
-  "Manifest URL": "URL манифеста",
   Resources: "Ресурсы",
-  "ID prefixes": "Префиксы ID",
   P2P: "P2P",
   Yes: "Да",
   No: "Нет",
-  "Configure on the addon's setup page": "Настройте на странице настройки дополнения",
-  "Or paste the install link manually": "Или вставьте ссылку для установки вручную",
-  "Hang tight, won't be a sec.": "Секунду, почти готово.",
-  "No velocity data yet": "Пока нет данных о динамике",
   Install: "Установить",
-  "Set up": "Настроить",
-  "Six places to start. Tap one and we'll filter the catalog for you.":
-    "Шесть точек для старта. Выберите одну, и мы отфильтруем каталог.",
-  "Manage addon": "Управление дополнением",
-  "Install addon": "Установить дополнение",
-  "Add from URL": "Добавить по URL",
   Update: "Обновить",
-  "Open setup page": "Открыть страницу настройки",
   "https://...manifest.json or stremio://...": "https://...manifest.json или stremio://...",
   Read: "Прочитать",
   Reading: "Чтение",
   Updating: "Обновление",
   Installing: "Установка",
   addon: "дополнение",
-  "is now using your new configuration.": "теперь использует новую конфигурацию.",
-  "is ready. Open Discover or hit Play on a title to use it.":
-    "готово. Откройте Обзор или запустите любое название.",
-  "Reading manifest": "Чтение манифеста",
-  "Reading new manifest": "Чтение нового манифеста",
-  "Swapping configuration": "Смена конфигурации",
-  "Couldn't read that addon URL.": "Не удалось прочитать этот URL дополнения.",
   "Holdup Matey!": "Стой, приятель!",
   Nevermind: "Не сейчас",
   "Set sail": "Поднять паруса",
@@ -447,7 +390,6 @@ const misc: Record<string, string> = {
   "Worker deleted or URL wrong": "Worker удалён или неверный URL",
   "Re-run deploy or paste the correct URL":
     "Запустите развёртывание заново или вставьте правильный URL",
-  "Watch Together rooms drop after 6 hours": "Комнаты Watch Together пропадают через 6 часов",
   "Durable Object idle eviction": "Выгрузка неактивного Durable Object",
   "Expected. Rooms recreate on next join.":
     "Так и должно быть. Комнаты создаются заново при следующем входе.",
@@ -525,7 +467,6 @@ const misc: Record<string, string> = {
   Windowed: "В окне",
   Inactive: "Неактивно",
   Idle: "Ожидание",
-  Recording: "Запись",
   Complete: "Готово",
   Error: "Ошибка",
   "Title & info": "Название и информация",
@@ -560,20 +501,15 @@ const misc: Record<string, string> = {
   "Watch Time": "Время просмотра",
   Episodes: "Серии",
   Movie: "Фильм",
-  "{n} episode": "{n} серия",
-  "{n} episodes": "{n} серий",
   "Season {n}": "Сезон {n}",
   "Play Together": "Смотреть вместе",
   "Resume S{s}:E{e}": "Продолжить S{s}:E{e}",
   "No episodes available for this season.": "Для этого сезона нет серий.",
   "Top Picks for You": "Лучшее для вас",
   "S{s} E{e}": "S{s} E{e}",
-  "Morning Lineup": "Утренняя подборка",
   "Easing into series": "Спокойное начало сериала",
   "Slow-burn worlds and bright chapters worth opening with coffee.":
     "Неспешные истории и светлые серии под чашку кофе.",
-  "Good Morning": "Доброе утро",
-  "Today's openers": "Чем открыть день",
   "Series to ease into while the day is still quiet.":
     "Сериалы, чтобы втянуться, пока день ещё тихий.",
   Daybreak: "Рассвет",
@@ -581,99 +517,59 @@ const misc: Record<string, string> = {
   "Worlds to step into before the inbox catches up.":
     "Миры, куда можно зайти, пока не завалило почтой.",
   "AM Picks": "Подборка на утро",
-  "Coffee-and-couch": "Кофе и диван",
   "Half-hours, anthologies, and a few epics for the morning routine.":
     "Получасовые серии, антологии и пара эпиков на утро.",
   "Open the Day": "Начать день",
-  "Series with mileage": "Сериалы с историей",
   "Long-running comforts and new chapters worth pressing play on.":
     "Долгие уютные сериалы и новые серии, которые стоит включить.",
-  "Quiet Hours": "Тихие часы",
-  "Slow-burn starts": "Неспешное начало",
   "Stories that reward your attention before the day gets loud.":
     "Истории, которые вознаграждают внимание, пока день не зашумел.",
-  "This Morning": "Этим утром",
-  "Worth catching up on": "Стоит наверстать",
   "What everyone has been quietly binging this week.":
     "Что все тихо смотрели запоем на этой неделе.",
-  "Afternoon Picks": "Дневная подборка",
-  "Daytime watching": "Дневной просмотр",
   "Easy half-hours and lighter dramas to ride out the afternoon.":
     "Лёгкие короткие серии и нетяжёлые драмы, чтобы скоротать день.",
   "Midday Lineup": "Подборка на полдень",
-  "Between meetings": "Между встречами",
   "Episodes you can drop into without losing the thread.":
     "Серии, в которые можно войти, не теряя нить.",
   "Afternoon Roll": "Дневной эфир",
-  "Pick up an episode": "Включить серию",
   "Lunch-break comedies and slow-cooker dramas, ready when you are.":
     "Комедии на обеденный перерыв и неспешные драмы, готовые к просмотру.",
-  "The Long Lunch": "Долгий обед",
-  "Series to disappear into": "Сериалы, в которых можно пропасть",
-  "Worlds wide enough for an hour or a whole free afternoon.":
-    "Миры, которых хватит на час или на весь свободный день.",
-  "Daylight Watching": "При свете дня",
   "Bright-side series": "Сериалы посветлее",
   "Sharp comedies, sunny worlds, and the occasional binge bait.":
     "Острые комедии, солнечные миры и то, что смотрится запоем.",
-  "Holdover Picks": "Подборка про запас",
   "Carry it through the day": "Продержаться до вечера",
   "Companion series for whatever the afternoon throws at you.":
     "Сериалы за компанию, что бы ни принёс день.",
   "PM Picks": "Подборка после полудня",
-  "Couch hours": "Часы на диване",
   "Series for the part of the day that runs on coffee and snacks.":
     "Сериалы для той части дня, что держится на кофе и перекусах.",
   Tonight: "Сегодня вечером",
-  "Tonight's lineup": "Подборка на вечер",
   "Prestige drama, weekly chapters, and series worth disappearing into.":
     "Престижные драмы, еженедельные серии и сериалы, в которых можно пропасть.",
-  "Prime Time": "Прайм-тайм",
-  "What to watch tonight": "Что посмотреть вечером",
   "Crowd-pleasers, prestige picks, and the kind of series people text about.":
     "Народные хиты, престижные драмы и сериалы, которые обсуждают в переписке.",
   Sundown: "Закат",
-  "Evening on the couch": "Вечер на диване",
-  "Drop-in chapters and long arcs for the post-dinner stretch.":
-    "Отдельные серии и длинные арки на время после ужина.",
-  "Press Play": "Включить",
-  "Tonight's marquee": "Главное на вечер",
-  "The series that make the rest of the night disappear.":
-    "Сериалы, за которыми вечер пролетает незаметно.",
-  "Tonight's Slate": "Программа на вечер",
-  "Episodes worth the evening": "Серии, достойные вечера",
   "What's hot this week, what's prestige forever, what's worth the hours.":
     "Что в топе на этой неделе, что классика навсегда, что стоит потраченных часов.",
   Showtime: "Время шоу",
-  "Tonight's main event": "Главное событие вечера",
   "Series for the part of the day you actually look forward to.":
     "Сериалы для той части дня, которую действительно ждёшь.",
   "Saved for Now": "Сохранено на потом",
   "Tonight's binge bait": "Чтобы залипнуть на вечер",
-  "Pilots that pull you in and finales that earn the season.":
-    "Пилоты, которые затягивают, и финалы, которые оправдывают сезон.",
-  "Late Night": "Поздний вечер",
   "After-hours picks": "Подборка на ночь",
   "Dark, immersive, and binge-worthy when the house is quiet.":
     "Мрачное, затягивающее и на всю ночь, когда в доме тихо.",
-  "Past Midnight": "После полуночи",
   "One more episode": "Ещё одна серия",
   "Series for the part of the night that won't let you sleep.":
     "Сериалы для той части ночи, что не даёт уснуть.",
-  "Witching Hour": "Ведьмин час",
   "Late-night chapters": "Ночные серии",
   "Pull-you-under stories for the quietest part of the day.":
     "Истории, которые затягивают, для самого тихого времени суток.",
-  "Lights Out": "Гасим свет",
-  "Headphone series": "Сериалы в наушниках",
   "Slow, strange, and absorbing. Best with the lights down low.":
     "Медленное, странное и захватывающее. Лучше при приглушённом свете.",
-  "Insomnia Lineup": "Подборка для бессонницы",
-  "Worth the lost hour": "Стоит потерянного часа",
   "Dense plots and rich worlds for when sleep is not happening.":
     "Плотные сюжеты и богатые миры, когда сон не идёт.",
   "Late Show": "Ночной эфир",
-  "After the news": "После новостей",
   "Quiet dramas, sharp thrillers, and series you save for yourself.":
     "Тихие драмы, острые триллеры и сериалы, которые бережёшь для себя.",
   "Night Owl": "Сова",
@@ -716,56 +612,20 @@ const misc: Record<string, string> = {
   "Top Romance": "Лучшие мелодрамы",
   "Top Horror": "Лучшие ужасы",
   "Pick up where you left off": "Продолжить с того же места",
-  Discover: "Обзор",
   Browse: "Каталог",
-  "Top rising": "Набирают популярность",
-  "Most starred in 24 hours": "Больше всего звёзд за 24 часа",
   Adult: "Для взрослых",
   Hide: "Скрыть",
   All: "Все",
-  "Loading the catalog": "Загрузка каталога",
-  "Addon order synced to your Stremio account":
-    "Порядок дополнений синхронизирован с аккаунтом Stremio",
-  "Addon order saved on this device": "Порядок дополнений сохранён на этом устройстве",
-  "Curated for popularity and reliability. No paid placements. Install anything else by URL on the Browse tab.":
-    "Отобрано по популярности и надёжности. Без платных размещений. Всё остальное можно установить по URL на вкладке «Каталог».",
-  "Sign in to sync your addons across devices":
-    "Войдите, чтобы синхронизировать дополнения между устройствами",
-  "Anything you install in Harbor pushes back to your Stremio account so it shows up on mobile too. Sign in via the avatar in the bottom-left of the sidebar.":
-    "Всё, что вы устанавливаете в Harbor, отправляется в ваш аккаунт Stremio и появляется в том числе на телефоне. Войдите через аватар в левом нижнем углу боковой панели.",
   Starters: "Для начала",
-  "Common picks for a fresh setup.": "Частый выбор при первой настройке.",
   Streaming: "Стриминг",
-  "Where your video comes from": "Откуда берётся видео",
   Catalogs: "Каталоги",
-  "Posters, ratings, lists": "Постеры, рейтинги, списки",
-  Subtitles: "Субтитры",
-  "Captions in your language": "Субтитры на вашем языке",
-  "Kitsu, MAL, season-aware": "Kitsu, MAL, с учётом сезонов",
   Torrents: "Торренты",
-  "P2P sources, debrid-ready": "P2P-источники, поддержка debrid",
-  "Live TV": "Прямой эфир",
-  "OTA channels + IPTV": "Эфирные каналы + IPTV",
   New: "Новое",
-  "You've reached the end · {n} addons": "Это всё · {n} дополнений",
-  "Trending tracks star growth across your Harbor visits. Open the addons page again tomorrow and the top risers will appear here.":
-    "«В тренде» отслеживает рост звёзд между вашими визитами в Harbor. Откройте страницу дополнений завтра, и лидеры роста появятся здесь.",
-  "Head to Discover. Cinemeta and OpenSubtitles cover the basics; Torrentio + a debrid key cover almost everything else.":
-    "Перейдите в Обзор. Cinemeta и OpenSubtitles закрывают основное; Torrentio плюс ключ debrid закроют почти всё остальное.",
-  "No installed addon matches that.": "Среди установленных дополнений совпадений нет.",
-  "Clear the search to see all {n} installed.":
-    "Очистите поиск, чтобы увидеть все {n} установленных.",
   Reorder: "Изменить порядок",
-  "Change the order addons are tried in": "Изменить порядок опроса дополнений",
-  "Off · catalogs and streams hidden": "Выкл. · каталоги и потоки скрыты",
   Enabled: "Включено",
   Disabled: "Отключено",
-  "Click to turn off": "Нажмите, чтобы выключить",
-  "Click to turn on": "Нажмите, чтобы включить",
   "Turn off": "Выключить",
   "Turn on": "Включить",
-  "Re-configure this addon and apply the updated link":
-    "Перенастроить дополнение и применить новую ссылку",
   Manage: "Управление",
   Uninstalling: "Удаление",
   Official: "Официальное",
@@ -777,34 +637,14 @@ const misc: Record<string, string> = {
   "in 24h": "за 24 ч",
   Removing: "Удаление",
   Remove: "Удалить",
-  "Copy URL": "Копировать URL",
-  "Opening stremio-addons.net in your browser to sign in and rate":
-    "Открытие stremio-addons.net в браузере для входа и оценки",
   "Stremio link": "Ссылка Stremio",
   copied: "скопировано",
-  "Couldn't copy. Select the URL manually.": "Не удалось скопировать. Выделите URL вручную.",
-  "Hide the full URL": "Скрыть полный URL",
-  "URLs can carry debrid keys or tokens; reveal when you need to copy":
-    "В URL могут быть ключи debrid и токены; показывайте только при копировании",
   Copy: "Копировать",
-  "Hidden by default. Manifest paths often carry API keys (debrid tokens, OMDB keys, etc.) you don't want over a shoulder.":
-    "Скрыто по умолчанию. В путях манифеста часто есть ключи API (токены debrid, ключи OMDB и т. п.), которые лучше не показывать посторонним.",
-  "Version and capabilities come straight from the addon's manifest. Ratings and categories come from the":
-    "Версия и возможности берутся прямо из манифеста дополнения. Рейтинги и категории – из",
-  "community API. Star, browse, and contribute on their site.":
-    "API сообщества. Ставьте звёзды, ищите и участвуйте на их сайте.",
-  "More like this": "Похожее",
-  "Recommended for you": "Рекомендации для вас",
-  Cancel: "Отмена",
   "'s setup page. Pick your options, then copy the install link it gives you and paste it below to update the addon.":
     ". Выберите нужные параметры, скопируйте полученную ссылку установки и вставьте её ниже, чтобы обновить дополнение.",
   "'s setup page in Harbor's built-in browser. Pick your options. When you click Install on their page, Harbor catches the link automatically and updates the addon.":
     ". Она откроется во встроенном браузере Harbor. Выберите нужные параметры. Когда вы нажмёте «Установить» на их странице, Harbor сам подхватит ссылку и обновит дополнение.",
-  "Saving to library": "Сохранение в библиотеку",
-  "Syncing to Stremio": "Синхронизация со Stremio",
   Done: "Готово",
-  "We need to check your age before you sail ahead. Three quick questions a working adult would know in their sleep. Get them all right and the adult shelf opens.":
-    "Нужно подтвердить возраст, прежде чем плыть дальше. Три коротких вопроса, на которые взрослый ответит не задумываясь. Ответьте верно на все – раздел для взрослых откроется.",
   "Top 10": "Топ-10",
   "Add a TMDB key in Settings to load Arabic content.":
     "Добавьте ключ TMDB в Настройках, чтобы загрузить контент на арабском.",
@@ -812,8 +652,6 @@ const misc: Record<string, string> = {
   "Free key unlocks Trending, In Theaters, and per-service catalogs. 60 seconds.":
     "Бесплатный ключ открывает «В тренде», «В кино» и каталоги сервисов. 60 секунд.",
   "Built for desktop resolutions": "Рассчитано на десктопные разрешения",
-  "This instance of Harbor is made for desktop. Our standalone iOS and Android apps are coming soon, each with a bespoke, mobile-first experience built for its native platform.":
-    "Эта версия Harbor сделана для десктопа. Отдельные приложения для iOS и Android скоро выйдут – каждое со своим мобильным интерфейсом под родную платформу.",
   "For now, please open this site on a desktop, or build Harbor from source.":
     "Пока откройте этот сайт на компьютере или соберите Harbor из исходников.",
   "Build from source": "Собрать из исходников",
@@ -840,7 +678,6 @@ const misc: Record<string, string> = {
   "Pens currently in demand": "Самые востребованные авторы",
   "{subtitle} · ranked by current popularity": "{subtitle} · по текущей популярности",
   "Filter by name or title": "Фильтр по имени или названию",
-  "Loading…": "Загрузка…",
   "No matches.": "Совпадений нет.",
   "Back to top": "Наверх",
   "Best known for": "Самые известные работы",
@@ -852,17 +689,13 @@ const misc: Record<string, string> = {
   "Skip for now": "Пропустить пока",
   "Get Started": "Начать",
   "Enter Harbor": "Войти в Harbor",
-  "A client for the Stremio protocol. Two minutes to set up; most of it optional. You stay in control of every key.":
-    "Клиент для протокола Stremio. Две минуты на настройку, и почти всё – по желанию. Все ключи остаются под вашим контролем.",
   "Trending, in theaters, what's on every streamer.":
     "В тренде, в кино и что идёт на каждом сервисе.",
   "Your Stremio library + addons sync in untouched.":
     "Ваша библиотека Stremio и дополнения синхронизируются без изменений.",
-  "No telemetry, no servers, no bundled keys.": "Без телеметрии, без серверов, без вшитых ключей.",
+  "You choose your sources. No bundled keys.": "Источники выбираете вы. Без вшитых ключей.",
   "Built for Adventure!": "Создан для приключений!",
   "Harbor curated": "Подборка Harbor",
-  "Hero, Top 10, Trending, In Theaters, per-service rails. Your addons append underneath.":
-    "Баннер, Топ-10, «В тренде», «В кино», ряды по сервисам. Ваши дополнения – ниже.",
   "Classic Stremio": "Классический Stremio",
   "Continue Watching, then your addon catalogs in install order. No hero, no Harbor rails.":
     "Продолжить просмотр, затем каталоги дополнений в порядке установки. Без баннера и рядов Harbor.",
@@ -870,8 +703,8 @@ const misc: Record<string, string> = {
   "You can switch later in Settings under Library & metadata.":
     "Переключить можно позже в Настройках, раздел «Библиотека и метаданные».",
   "Step 1 · Metadata": "Шаг 1 · Метаданные",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Бесплатная регистрация за две минуты. Открывает «В тренде», «Сейчас в кино», «Лучшее по рейтингу» и каталоги сервисов (Netflix, Disney+, Hulu, …). Ключ остаётся на этом компьютере.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Бесплатная регистрация за две минуты. Открывает «В тренде», «Сейчас в кино», «Лучшее по рейтингу» и каталоги сервисов (Netflix, Disney+, Hulu, …).",
   "Get a free key at themoviedb.org": "Получить бесплатный ключ на themoviedb.org",
   "v3 API key": "Ключ API v3",
   "Skip if you'd rather just use Cinemeta. Harbor still works, you'll just see fewer rails.":

@@ -34,6 +34,8 @@ function ratingsActionHarness() {
       },
       deleteRatingRemote: async () => {},
     },
+    "@/lib/in-turn": { takingTurns: () => (job: () => unknown) => job() },
+    "@/lib/theme-auth": { captureSessionScope: () => () => true },
   };
   const exports: any = {};
   new Function("require", "exports", output.outputText)((name: string) => {

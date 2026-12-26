@@ -28,9 +28,8 @@
   harbor-shipyard-v1.0.0-beta-windows.exe), alongside the raw
   harbor-shipyard.exe the release scripts consume.
 
-  No signing, no staging, no publishing. For release artifacts use
-  scripts/release-beta.ps1 (or pnpm release:stable / pnpm release:beta),
-  which adds version checks, staging and signing.
+  No signing and no staging. scripts/release-beta.ps1 (or pnpm release:stable /
+  pnpm release:beta) adds version checks, staging and signing for a local test build.
 #>
 [CmdletBinding()]
 param(

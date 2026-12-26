@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
-import { CatalogRows } from "@/components/catalog/catalog-rows";
+import { CatalogRows, type CatalogRow } from "@/components/catalog/catalog-rows";
 import { CatalogCustomizeBar } from "@/components/catalog/customize-bar";
 import { ScrollRootContext } from "@/components/row";
+import { NothingCame } from "@/components/nothing-came";
 import { TmdbNudge } from "@/components/nudge";
 import { topMovies, type Meta } from "@/lib/cinemeta";
+import { useT } from "@/lib/i18n";
+import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import { recentlyPlayed } from "@/lib/playback-history";
 import { listPager } from "@/lib/list-pager";
 import { hasPageRowChanges, resetPageRows, usePageRows } from "@/lib/page-rows";
-import { useSettings } from "@/lib/settings";
+import { useTmdbPageSettings } from "@/lib/tmdb-page-settings";
 import { useScrollMemory } from "@/lib/view";
 import { KidsDoodles } from "./kids/kids-doodles";
 import { dropUnreleased, dropUnsafeCinemetaKids, dropUnsafeGenres } from "./kids/kids-filter";
@@ -29,15 +32,17 @@ type KidsRow = {
 };
 
 export function Kids({ active = true }: { active?: boolean }) {
-  const { settings } = useSettings();
+  const settings = useTmdbPageSettings();
+  const t = useT();
   const pageRows = usePageRows("kids");
   const [hero, setHero] = useState<Meta[]>([]);
   const [rows, setRows] = useState<KidsRow[]>([]);
+  const [asked, setAsked] = useState<"waiting" | "came" | "failed">("waiting");
+  const [attempt, setAttempt] = useState(0);
   const [playOpen, setPlayOpen] = useState(false);
   const rowsRef = useRef<KidsRow[]>([]);
   const loadingRef = useRef<Set<string>>(new Set());
   const scrollRef = useRef<HTMLElement>(null);
-  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     rowsRef.current = rows;
@@ -53,13 +58,13 @@ export function Kids({ active = true }: { active?: boolean }) {
     };
   }, []);
 
-  const scrollCb = useCallback((el: HTMLElement | null) => {
-    (scrollRef as { current: HTMLElement | null }).current = el;
-    setScrollEl(el);
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
+    setAsked("waiting");
+    const done = (...lists: Meta[][]) => {
+      const nothing = lists.every((list) => list.length === 0);
+      setAsked(nothing && !addonOnlyMetadata() ? "failed" : "came");
+    };
     (async () => {
       const seen = recentlyPlayed();
       if (settings.tmdbKey) {
@@ -81,6 +86,7 @@ export function Kids({ active = true }: { active?: boolean }) {
             fetcher: spec.fetcher,
           }))
           .filter((r) => r.metas.length > 0);
+        done(heroPool, ...firstPages);
         setRows(built);
       } else {
         const [animation, family] = await Promise.all(
@@ -92,6 +98,7 @@ export function Kids({ active = true }: { active?: boolean }) {
           ),
         );
         if (cancelled) return;
+        done(animation, family);
         setHero(animation.filter((m) => m.background).slice(0, 5));
         setRows(
           [
@@ -109,7 +116,7 @@ export function Kids({ active = true }: { active?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [settings.tmdbKey]);
+  }, [settings.tmdbKey, attempt]);
 
   const loadMore = useCallback((rowKey: string) => {
     if (loadingRef.current.has(rowKey)) return;
@@ -117,7 +124,7 @@ export function Kids({ active = true }: { active?: boolean }) {
     if (!row || !row.fetcher || !row.hasMore || row.metas.length >= MAX_PER_ROW) return;
     loadingRef.current.add(rowKey);
     const next = row.page + 1;
-    row
+    return row
       .fetcher(next)
       .then((more) => {
         setRows((rs) =>
@@ -157,48 +164,37 @@ export function Kids({ active = true }: { active?: boolean }) {
       .filter((r) => r.metas.length >= 4);
   }, [rows, hero]);
 
-  const playZoneCta = (
-    <button
-      type="button"
-      onClick={() => setPlayOpen(true)}
-      className="group relative flex w-full items-center gap-6 overflow-hidden rounded-2xl border-4 border-white/40 px-8 py-6 text-start shadow-[0_24px_60px_-24px_rgba(6,44,71,0.55)] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99]"
-      style={{
-        background: "linear-gradient(115deg, #1a7d9e 0%, #10618a 55%, #0a4062 100%)",
-      }}
-    >
-      <span aria-hidden className="kids-sparkles opacity-50" />
-      <img
-        src="/kids/doodles/lilbluewhale.png"
-        alt=""
-        draggable={false}
-        className="h-20 w-auto shrink-0 transition-transform duration-300 group-hover:scale-110"
-        style={{ animation: "curfew-sail 4.5s ease-in-out infinite" }}
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-display text-[30px] font-medium leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,20,40,0.45)]">
-          Play Zone
-        </span>
-        <span className="text-[15.5px] font-semibold text-white/80">
-          Games, puzzles and amazing ocean facts. Dive in!
-        </span>
-      </span>
-      <img
-        src="/kids/doodles/lilpurpocto.png"
-        alt=""
-        draggable={false}
-        className="hidden h-16 w-auto shrink-0 sm:block"
-        style={{ animation: "kids-drift 8s ease-in-out infinite" }}
-      />
-      <span className="flex h-14 shrink-0 items-center rounded-full bg-[#ffd166] px-7 text-[17px] font-bold text-[#4a3200] transition-transform duration-150 group-hover:scale-105">
-        Let's play!
-      </span>
-    </button>
-  );
+  const pageBlocks = useMemo<CatalogRow[]>(() => {
+    const out: CatalogRow[] = [...restRows];
+    const block = (at: number, row: Omit<CatalogRow, "metas">) =>
+      out.splice(at, 0, { ...row, metas: [], fixedName: true });
+    if (restRows.length > 4)
+      block(5, {
+        key: "kids-play-zone",
+        title: "Play Zone",
+        node: () => <PlayZoneBanner onOpen={() => setPlayOpen(true)} />,
+      });
+    if (restRows.length > 2 && settings.tmdbKey)
+      block(3, { key: "kids-worlds", title: "Pick a World", node: () => <KidsFranchiseRail /> });
+    return out;
+  }, [restRows, settings.tmdbKey]);
 
   return (
-    <main ref={scrollCb} data-kids="on" className="relative h-full overflow-y-auto bg-canvas">
-      <ScrollRootContext.Provider value={scrollEl}>
-        <KidsHero featured={hero} />
+    <main
+      data-catalog-page
+      ref={scrollRef}
+      data-kids="on"
+      className="relative h-full overflow-y-auto bg-canvas"
+    >
+      <ScrollRootContext.Provider value={scrollRef}>
+        <KidsHero featured={hero} loading={asked === "waiting"}>
+          {asked === "failed" && (
+            <NothingCame
+              title={t("Couldn't load movies")}
+              onRetry={() => setAttempt((n) => n + 1)}
+            />
+          )}
+        </KidsHero>
         <div className="relative z-10 -mt-[14vh] flex w-full flex-col gap-6 px-12 pb-32 pt-3">
           <div aria-hidden className="kids-page-glow pointer-events-none absolute inset-0 -z-10" />
           <KidsDoodles />
@@ -245,17 +241,13 @@ export function Kids({ active = true }: { active?: boolean }) {
           </div>
           {!settings.tmdbKey && <TmdbNudge />}
           <CatalogRows
-            rows={restRows}
+            rows={pageBlocks}
             editMode={pageRows.editMode}
             custom={pageRows.custom}
             onPersist={pageRows.persist}
             scrollPrefix="kids"
             onLoadMore={loadMore}
             kids
-            injectAfter={2}
-            injectNode={settings.tmdbKey ? <KidsFranchiseRail /> : undefined}
-            injectAfter2={4}
-            injectNode2={playZoneCta}
           />
           <img
             src="/kids/octofooter.svg"
@@ -268,5 +260,46 @@ export function Kids({ active = true }: { active?: boolean }) {
         {playOpen && <KidsPlayZone onClose={() => setPlayOpen(false)} />}
       </ScrollRootContext.Provider>
     </main>
+  );
+}
+
+function PlayZoneBanner({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group relative flex w-full items-center gap-6 overflow-hidden rounded-2xl border-4 border-white/40 px-8 py-6 text-start shadow-[0_24px_60px_-24px_rgba(6,44,71,0.55)] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99]"
+      style={{
+        background: "linear-gradient(115deg, #1a7d9e 0%, #10618a 55%, #0a4062 100%)",
+      }}
+    >
+      <span aria-hidden className="kids-sparkles opacity-50" />
+      <img
+        src="/kids/doodles/lilbluewhale.png"
+        alt=""
+        draggable={false}
+        className="h-20 w-auto shrink-0 transition-transform duration-300 group-hover:scale-110"
+        style={{ animation: "curfew-sail 4.5s ease-in-out infinite" }}
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-display text-[30px] font-medium leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,20,40,0.45)]">
+          {t("Play Zone")}
+        </span>
+        <span className="text-[15.5px] font-semibold text-white/80">
+          {t("Games, puzzles and amazing ocean facts. Dive in!")}
+        </span>
+      </span>
+      <img
+        src="/kids/doodles/lilpurpocto.png"
+        alt=""
+        draggable={false}
+        className="hidden h-16 w-auto shrink-0 sm:block"
+        style={{ animation: "kids-drift 8s ease-in-out infinite" }}
+      />
+      <span className="flex h-14 shrink-0 items-center rounded-full bg-[#ffd166] px-7 text-[17px] font-bold text-[#4a3200] transition-transform duration-150 group-hover:scale-105">
+        {t("Let's play!")}
+      </span>
+    </button>
   );
 }

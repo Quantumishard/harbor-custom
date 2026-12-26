@@ -1,6 +1,28 @@
+import discoverWords from "./zh/discover-words";
+import playerWords from "./zh/player-words";
+import pickerWords from "./zh/picker-words";
+import sourceFailure from "./zh/source-failure";
+import interfaceFill from "./zh/interface-fill";
+import interfaceFill2 from "./zh/interface-fill-2";
+import accountSync from "./zh/account-sync";
+import letterboxd from "./zh/letterboxd";
+import profilePrivacy from "./zh/profile-privacy";
+import readerTools from "./zh/reader-tools";
 import seekSteps from "./zh/seek-steps";
+import searchShortcuts from "./zh/search-shortcuts";
+import torboxLibrary from "./zh/torbox-library";
+import noSources from "./zh/no-sources";
+import libraryDetails from "./zh/library-details";
+import episodeHeatmap from "./zh/episode-heatmap";
+import screensaver from "./zh/screensaver";
 import reviews from "./zh/reviews";
+import personWords from "./zh/person-words";
+import simklRemoval from "./zh/simkl-removal";
+import listRemoval from "./zh/list-removal";
 import playOrders from "./zh/play-orders";
+import pickerModern from "./zh/picker-modern";
+import androidConnect from "./zh/android-connect";
+import hdrAuto from "./zh/hdr-auto";
 import gameRomLibrary from "./zh/game-rom-library";
 import gameNotes from "./zh/game-notes";
 import gameLibraryRefinements from "./zh/game-library-refinements";
@@ -69,6 +91,7 @@ import gameCompanion from "./zh/game-companion";
 import gameWow from "./zh/game-wow";
 import gameSearch from "./zh/game-search";
 import mediaStart from "./zh/media-start";
+import christmas from "./zh/christmas";
 import spooktober from "./zh/spooktober";
 import listenTogether from "./zh/listen-together";
 import music from "./zh/music";
@@ -103,6 +126,7 @@ import plugins from "./zh/plugins";
 import brands from "./zh/brands";
 import bpSports from "./zh/bp-sports";
 import queueBasket from "./zh/queue-basket";
+import smartPicture from "./zh/smart-picture";
 import liveWeb from "./zh/live-web";
 
 import nytTv from "./zh/nyt-tv";
@@ -115,6 +139,12 @@ const zh: Record<string, string> = {
   "Show content ratings?": "显示内容分级？",
   "Age ratings and content notes when playback starts.": "在播放开始时显示年龄分级和内容提示。",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "游戏",
   "games.explore": "探索",
@@ -129,7 +159,6 @@ const zh: Record<string, string> = {
   Translations: "翻译",
   "Translating…": "正在翻译…",
   "Showing {lang}": "正在显示{lang}",
-  "Show all": "显示全部",
   "games.download.speed.title": "下载速度",
   "games.download.speed.note":
     "此个人资料中的直接下载和种子下载共用此限制。单个种子可以设有更低的限制。",
@@ -266,7 +295,10 @@ const zh: Record<string, string> = {
   "games.cache.price": "打开 Steam 查看当前价格。",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -367,8 +399,15 @@ const zh: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Refract 同步",
@@ -422,7 +461,23 @@ const zh: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract 无法确认观看列表的更改，请重试。",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default zh;
 import videoCast from "./zh/video-cast";
+import castStudio from "./zh/cast-studio";
+import externalAudio from "./zh/external-audio";
+import themeHarbor from "./zh/theme-harbor";
+import awardWords from "./zh/award-words";

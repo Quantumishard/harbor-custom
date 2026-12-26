@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvModalClose } from "@/components/tv-modal-close";
 import { captureFocusReturn } from "@/lib/keyboard-navigation";
 import { getDirection, isBackKey, isRtl } from "@/lib/keyboard-navigation/geometry";
 import { useT } from "@/lib/i18n";
@@ -196,9 +197,11 @@ export function ColorPopoverTrigger({
       role="dialog"
       aria-modal="true"
       aria-label={t("Custom color")}
+      data-tv-focus-scope
       tabIndex={-1}
       className="animate-nudge-in max-h-[calc(100vh-16px)] w-[280px] max-w-[calc(100vw-16px)] overflow-y-auto rounded-md bg-surface p-3 harbor-float"
     >
+      <TvModalClose onClose={() => setOpen(false)} label={t("Close")} />
       <CustomColorPanel value={value} onChange={onChange} />
     </div>
   );

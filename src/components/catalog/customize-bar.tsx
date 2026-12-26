@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/dialog";
 import { Check, RotateCcw } from "lucide-react";
 import { PencilOutlineIcon } from "@/components/icons/pencil-outline";
 import { useT } from "@/lib/i18n";
@@ -11,15 +12,24 @@ type Props = {
   kids?: boolean;
 };
 
+export function confirmCatalogReset(t: ReturnType<typeof useT>) {
+  return confirmDialog(
+    t("Reset this page? Shelves will return to their original order, names and visibility."),
+  );
+}
+
 function BarButtons({ editMode, hasChanges, onToggleEdit, onReset, kids }: Props) {
   const t = useT();
+  const reset = async () => {
+    if (await confirmCatalogReset(t)) onReset();
+  };
   return (
     <>
       {editMode &&
         hasChanges &&
         (kids ? (
           <button
-            onClick={onReset}
+            onClick={reset}
             className="flex h-12 items-center gap-2 rounded-full bg-amber-400 px-5 text-[15px] font-extrabold text-[#0e3a43] shadow-[0_8px_20px_-8px_rgba(180,120,0,0.5)] transition-transform hover:scale-105 active:scale-95"
           >
             <RotateCcw size={20} strokeWidth={2.6} />
@@ -27,7 +37,7 @@ function BarButtons({ editMode, hasChanges, onToggleEdit, onReset, kids }: Props
           </button>
         ) : (
           <button
-            onClick={onReset}
+            onClick={reset}
             className="flex h-8 items-center gap-1.5 rounded-md border border-edge-soft/40 bg-canvas/80 px-2.5 text-[12px] font-medium text-ink-muted backdrop-blur-md transition-colors hover:bg-canvas hover:text-ink"
           >
             <RotateCcw size={12} strokeWidth={2.2} />
@@ -84,7 +94,7 @@ export function CatalogCustomizeBar(props: Props) {
         <BarButtons {...props} />
       </div>
       {props.editMode && (
-        <FloatingPageActions>
+        <FloatingPageActions onBack={props.onToggleEdit}>
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-edge-soft bg-canvas/95 px-3 py-2 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md">
             <BarButtons {...props} />
           </div>

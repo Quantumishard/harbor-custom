@@ -36,7 +36,13 @@ async function cachedJson<T>(url: string): Promise<T | null> {
 
 export type TvdbImageMap = Record<string, string>;
 
-export type TvdbArtwork = { backgrounds: string[]; clearLogos: string[]; posters: string[] };
+export type TvdbArtwork = {
+  backgrounds: string[];
+  clearLogos: string[];
+  posters: string[];
+  /** What is missing here may exist: no answer came, or no TVDB id was found to ask with. */
+  unanswered?: true;
+};
 
 export async function fetchTvdbArtwork(opts: {
   kind: AnimeArtworkKind;
@@ -54,16 +60,17 @@ export async function fetchTvdbArtwork(opts: {
   const q = new URLSearchParams();
   if (series) q.set("series", String(series));
   else if (opts.imdb && opts.imdb.startsWith("tt")) q.set("imdb", opts.imdb);
-  else return empty;
+  else return { ...empty, unanswered: true };
   try {
     const j = await cachedJson<Partial<TvdbArtwork>>(`${ART_PROXY}?${q.toString()}`);
+    if (!j) return { ...empty, unanswered: true };
     return {
-      backgrounds: j?.backgrounds ?? [],
-      clearLogos: j?.clearLogos ?? [],
-      posters: j?.posters ?? [],
+      backgrounds: j.backgrounds ?? [],
+      clearLogos: j.clearLogos ?? [],
+      posters: j.posters ?? [],
     };
   } catch {
-    return empty;
+    return { ...empty, unanswered: true };
   }
 }
 

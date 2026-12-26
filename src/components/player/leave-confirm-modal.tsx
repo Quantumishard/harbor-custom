@@ -44,6 +44,7 @@ export function LeaveConfirmModal() {
 
   return (
     <div
+      data-back-layer
       className="absolute inset-0 z-[110] flex items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={closeLeaveConfirm}
     >

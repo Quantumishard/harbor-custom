@@ -4,11 +4,16 @@ export const SUB_FONT_SIZE_MIN = 16;
 export const SUB_FONT_SIZE_MAX = 120;
 const SUB_FONT_SIZE_STEP = 2;
 
-/** The audio track after the selected one, wrapping around. Null when there is nothing to switch to. */
-export function nextAudioTrack(tracks: readonly TrackInfo[]): TrackInfo | null {
+/** The audio track after (or before) the selected one, wrapping around. Null when there is nothing to switch to. */
+export function nextAudioTrack(
+  tracks: readonly TrackInfo[],
+  direction: 1 | -1 = 1,
+): TrackInfo | null {
   if (tracks.length < 2) return null;
   const current = tracks.findIndex((track) => track.selected);
-  return tracks[(current + 1) % tracks.length];
+  // With none selected, forward lands on the first track and backward on the last.
+  const from = current === -1 ? (direction === 1 ? -1 : 0) : current;
+  return tracks[(from + direction + tracks.length) % tracks.length];
 }
 
 export function trackDisplayName(track: TrackInfo): string {

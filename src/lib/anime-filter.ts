@@ -1,5 +1,5 @@
 import type { Meta } from "@/lib/cinemeta";
-import { isWatchedFlagged } from "@/lib/watched-flag";
+import { hasWatchedFlag, watchedFlagIds } from "@/lib/watched-flag";
 import { anilistCountriesByMalIds } from "@/lib/anilist/browse";
 
 function malIdOf(m: Meta): number {
@@ -37,12 +37,12 @@ export function animeOriginExcluded(meta: Meta, excludeOrigins: string[]): boole
   return excludeOrigins.length > 0 && !!meta.country && excludeOrigins.includes(meta.country);
 }
 
-export function animeFiltered(meta: Meta, opts: AnimeFilterOpts): boolean {
-  if (animeOriginExcluded(meta, opts.excludeOrigins)) return true;
-  if (opts.hideWatched && (isWatchedFlagged(meta.id) || opts.isWatched?.(meta.id) === true)) {
-    return true;
-  }
-  return false;
+// Capture the active profile once per synchronous pass, never across a fetch.
+export function animeFilter(opts: AnimeFilterOpts) {
+  const flags = opts.hideWatched ? watchedFlagIds() : null;
+  return (meta: Meta) =>
+    !animeOriginExcluded(meta, opts.excludeOrigins) &&
+    (!flags || (!hasWatchedFlag(flags, meta.id) && !opts.isWatched?.(meta.id)));
 }
 
 export const ORIGIN_OPTIONS: Array<{ code: string; label: string }> = [

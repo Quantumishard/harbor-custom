@@ -1,4 +1,6 @@
 export default {
+  "player.noAudioDetected": "لم يُكتشف أي صوت. قد يكون الفيديو صامتًا أو يستخدم تنسيق صوت غير مدعوم.",
+  "player.mayNotPlay": "قد لا يعمل هذا البث على هذا الجهاز. جرّب بثًا آخر.",
   "floatingPlayer.playbackSettings": "إعدادات التشغيل",
   "floatingPlayer.restoreVideo": "العودة إلى Harbor",
   "floatingPlayer.closeVideo": "إيقاف وإغلاق",

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, Globe } from "lucide-react";
 import { countryFlagSrc } from "@/components/flag";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import { COUNTRIES } from "./flags";
 
 function FlagBadge({ code, size = 16 }: { code?: string; size?: number }) {
@@ -35,14 +36,7 @@ export function LocationSelect({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
 
   const current = COUNTRIES.find((c) => c.code === value);
 

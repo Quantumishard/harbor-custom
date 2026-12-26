@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { Play } from "@/components/icons/play-filled";
 import { Plus } from "../icons";
 import { useSettings } from "@/lib/settings";
@@ -29,11 +30,11 @@ export function HeroShadowPreview() {
         <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-canvas via-canvas/70 via-50% to-transparent" />
         <div className="absolute inset-y-0 start-0 flex max-w-[62%] flex-col items-start justify-center gap-2 ps-5">
           {art.logo ? (
-            <img
+            <TitleLogo
               src={art.logo}
-              alt=""
+              alt={art.name}
               draggable={false}
-              className="max-h-10 w-auto max-w-[70%] object-contain"
+              className="max-h-10 w-auto max-w-[70%] object-contain object-left rtl:object-right"
             />
           ) : (
             <span className="font-display text-[19px] font-semibold leading-[26px] text-ink">

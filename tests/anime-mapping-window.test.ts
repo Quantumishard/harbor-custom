@@ -26,25 +26,20 @@ const XML =
   `<anime anidbid="19432" tvdbid="331753" defaulttvdbseason="1" episodeoffset="0" />` +
   `<anime anidbid="19433" tvdbid="331753" defaulttvdbseason="2" episodeoffset="0" tmdbtv="73223" imdbid="" />`;
 
-const realFetch = globalThis.fetch;
-test.before(() => {
-  globalThis.fetch = (async (url: any) => {
-    const u = String(url);
-    if (u.includes("relations.yuna.moe")) {
-      return { ok: true, json: async () => JSON.parse(ARM_JSON) } as any;
-    }
-    if (u.includes("anime-list-master.xml")) {
-      return { ok: true, text: async () => XML } as any;
-    }
-    return { ok: false } as any;
-  }) as any;
-});
-test.after(() => {
-  globalThis.fetch = realFetch;
-});
+async function safeFetch(url: any) {
+  const u = String(url);
+  if (u.includes("relations.yuna.moe")) {
+    return { ok: true, json: async () => JSON.parse(ARM_JSON) } as any;
+  }
+  if (u.includes("anime-list-master.xml")) {
+    return { ok: true, text: async () => XML } as any;
+  }
+  return { ok: false } as any;
+}
 
 const { applyAnidbSeasonWindow } = load("src/lib/providers/anime-mapping.ts", {
   "./kitsu-mapping": { kitsuExternalIds: async () => null },
+  "@/lib/safe-fetch": { safeFetch },
   "@/lib/providers/anizip": {
     aniZipByAnidb: async () => null,
     aniZipByAnilist: async () => null,

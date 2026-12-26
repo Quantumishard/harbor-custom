@@ -1,4 +1,23 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} bağlantıyı kaybetti. Dönmesi bekleniyor…",
+  "When someone drops": "Biri düştüğünde",
+  "Keep playing": "Oynatmaya devam et",
+  "Always wait": "Her zaman bekle",
+  "Everyone else carries on": "Diğerleri izlemeye devam eder",
+  "Pauses and waits in rooms of up to 3 people": "En fazla 3 kişilik odalarda duraklatıp bekler",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Duraklatır ve dönmeleri için 2 dakikaya kadar bekler",
+  "Waiting for {names} to reconnect…": "{names} yeniden bağlanana kadar bekleniyor…",
+  "Rejoin watch party": "İzleme partisine yeniden katıl",
+  Rejoin: "Yeniden katıl",
+  "Update your relay to use this": "Bunu kullanmak için aktarıcını güncelle",
+  "Waiting for {names} to load…": "{names} yüklenene kadar bekleniyor…",
+  "Start when everyone is ready": "Herkes hazır olunca başlat",
+  "Counts down, then plays for the room": "Geri sayar, ardından oda için oynatır",
+  "Starting in {n}… Cancel": "{n} içinde başlıyor… İptal",
+  "Starting together in {n}…": "{n} saniye içinde birlikte başlıyor…",
+  "Waiting for {name} to load…": "{name} yüklenene kadar bekleniyor…",
   "Waiting for {name}…": "{name} bekleniyor…",
   "Keeping the source you were watching.": "İzlediğiniz kaynak korunuyor.",
   "Sound descriptions": "Ses açıklamaları",
@@ -95,7 +114,6 @@ const coverage: Record<string, string> = {
   "Could not upload image.": "Görsel yüklenemedi.",
   "Couldn't load this title.": "Bu içerik yüklenemedi.",
   "Couldn't load your catalogs": "Kataloglarınız yüklenemedi",
-  "Couldn't reach Letterboxd. Try refreshing.": "Letterboxd'a ulaşılamadı. Yenilemeyi deneyin.",
   Country: "Ülke",
   "Cover image": "Kapak görseli",
   Created: "Oluşturulma tarihi",
@@ -251,8 +269,6 @@ const coverage: Record<string, string> = {
   "Name this collection": "Bu koleksiyona ad verin",
   Nav: "Gezinme",
   "Navigation and selection are silent": "Gezinme ve seçim işlemleri sessizdir",
-  Network: "Yayın ağı",
-  Networks: "Yayın ağları",
   "New collection": "Yeni koleksiyon",
   "New password": "Yeni parola",
   "No Wi-Fi address yet. Other devices cannot reach this computer.":
@@ -345,7 +361,6 @@ const coverage: Record<string, string> = {
   "Prove you own a real Stremio account.":
     "Gerçek bir Stremio hesabına sahip olduğunuzu doğrulayın.",
   Pulse: "Nabız",
-  Queue: "Kuyruk",
   Queued: "Kuyruğa alındı",
   "Queued {queued} of {total} episodes.": "{total} bölümden {queued} tanesi sıraya alındı.",
   "Queued {queued} of {total} episodes. Harbor could not match every episode in this package.":
@@ -419,6 +434,7 @@ const coverage: Record<string, string> = {
   "Short {word} {n} seconds": "{word} {n} saniye kısa",
   "Show 1 reply": "1 yanıtı göster",
   "Show More info button": "Daha fazla bilgi düğmesini göster",
+  "Show addon names": "Eklenti adlarını göster",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Profilinizde bir Minecraft kartı gösterin. Kartı gizlemek için kullanıcı adını boş bırakın.",
   "Show a Minecraft card with your username": "Kullanıcı adınızla bir Minecraft kartı gösterin",
@@ -547,7 +563,6 @@ const coverage: Record<string, string> = {
   "Verify ownership": "Sahipliği doğrula",
   "Verify with Stremio": "Stremio ile doğrula",
   Verifying: "Doğrulanıyor",
-  "Verifying...": "Doğrulanıyor...",
   Videos: "Videolar",
   View: "Görüntüle",
   "View collection page": "Koleksiyon sayfasını görüntüle",
@@ -574,7 +589,6 @@ const coverage: Record<string, string> = {
   "You can change your handle": "Kullanıcı adınızı değiştirebilirsiniz",
   "You will not be able to change it again for 14 days, and your old handle may be taken by someone else.":
     "14 gün boyunca tekrar değiştiremezsiniz ve eski kullanıcı adınızı başka biri alabilir.",
-  "Your Letterboxd watchlist is empty.": "Letterboxd izleme listeniz boş.",
   'Your addons answered for "{q}", but nothing in the results opens here.':
     'Eklentileriniz "{q}" için yanıt verdi ancak sonuçlardaki hiçbir şey burada açılamıyor.',
   "Your avatar, banner, and how the whole profile is styled.":
@@ -939,6 +953,33 @@ const coverage: Record<string, string> = {
     "Bu, başlığı bağlı tüm izleyicilerden kaldırır. Simkl'de tamamlanmış veya izlenen başlıklar değişmez; AniList ve MyAnimeList liste ilerlemesi kaldırılabilir.",
   "Updated: {providers}.": "Güncellendi: {providers}.",
   "No changes were made.": "Değişiklik yapılmadı.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "HDR kaynaklarını SDR'ye dönüştürür. Gömülü oynatma ve SDR ekranlarla çalışır.",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "mpv'nin yerel penceresini ve Wayland'ın otomatik renk yönetimini kullanır (mpv 0.41 veya daha yenisi önerilir). Uyumlu bir GPU sürücüsü, bir birleştirici ve HDR etkin bir ekran gerektirir. X11'de SDR'ye geri dönülür. Değişikliği uygulamak için oynatmayı yeniden başlatın.",
+  "Watched status": "İzlenme durumu",
+  "Anime watched threshold": "Anime izlenme eşiği",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Bu oynatma oranına ulaşıldığında anime bölümlerini izlendi olarak işaretle ve izleme hizmetlerindeki ilerlemeyi eşitle.",
+  "Movies and series watched threshold": "Film ve dizi izlenme eşiği",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Bu oynatma oranına ulaşıldığında film ve dizi bölümlerini izlendi olarak işaretle ve izleme hizmetlerindeki ilerlemeyi eşitle.",
+  "Only I control playback": "Oynatmayı yalnızca ben kontrol ederim",
+  "Guests can't play, pause or skip": "Konuklar oynatamaz, duraklatamaz veya atlayamaz",
+  "{name} locked playback": "{name} oynatmayı kilitledi",
+  "{name} unlocked playback": "{name} oynatma kilidini açtı",
+  "Only {name} can control playback": "Oynatmayı yalnızca {name} kontrol edebilir",
+  "{name} paused": "{name} duraklattı",
+  "{name} resumed": "{name} devam ettirdi",
+  "{name} skipped to {time}": "{name} {time} anına atladı",
+  "{name} skipped": "{name} atladı",
+  React: "Tepki ver",
+  Reactions: "Tepkiler",
+  " · loading": " · yükleniyor",
+  " · {n}s behind": " · {n} sn geride",
+  " · {n}s ahead": " · {n} sn önde",
+  "−{n}s": "−{n} sn",
+  "+{n}s": "+{n} sn",
 };
 
 export default coverage;

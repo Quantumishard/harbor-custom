@@ -6,6 +6,13 @@ import ts from "typescript";
 function harness(raw, lookup = null) {
   const calls = [];
   const mocks = {
+    "../anime-episode-build": { isGenericEpisodeName: () => false },
+    "@/lib/metadata-ai-translation": {
+      aiTranslateTitle: (v) => v,
+      aiTranslateOverview: (v) => v,
+      aiTranslateTitles: (v) => v,
+      aiTranslateOverviews: (v) => v,
+    },
     "./movie-release-dates": { movieReleaseDates: () => [] },
     "./tmdb-client": {
       IMG: "https://image.tmdb.org/t/p",
@@ -26,9 +33,18 @@ function harness(raw, lookup = null) {
         region: "US",
       }),
     },
-    "./tmdb-images": { pickLogo: () => undefined, fetchMovieAssets: async () => null },
+    "./tmdb-images": {
+      textlessTmdbBackdrops: () => [],
+      pickLogo: () => undefined,
+      fetchMovieAssets: async () => null,
+    },
     "./tmdb-image-lang": { imageLangParam: () => "en,null", imageLangRank: () => 0 },
-    "./tmdb-trailers": { pickTrailers: () => [] },
+    "./tmdb-trailers": {
+      mergeTrailerVideoGroups: () => [],
+      sortTrailerVideos: () => [],
+      pickTrailerVideos: () => [],
+      pickTrailers: () => [],
+    },
     "./tmdb-meta-mappers": { isAnimeItem: () => false },
     "./tmdb-title-fallback": {
       pickTmdbTitle: (entry) => entry.localized,
@@ -101,7 +117,7 @@ test("bare addon series IDs use the TV endpoint and retain season metadata", asy
     seasons: [{ id: 1, season_number: 1, name: "Season 1", episode_count: 6 }],
   });
   const detail = await h.load({ id: "tmdb:27146", type: "series", name: "Metropolis" });
-  assert.deepEqual(h.calls, ["tv/27146"]);
+  assert.deepEqual(h.calls, ["tv/27146", "tv/27146/season/1/videos"]);
   assert.equal(detail.kind, "tv");
   assert.equal(detail.tmdbTvId, 27146);
   assert.equal(detail.seasons[0].episodeCount, 6);

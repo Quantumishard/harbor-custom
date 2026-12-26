@@ -305,6 +305,10 @@ const surfaces: Record<string, string> = {
   "Share watch activity": "Показывать историю просмотров",
   "Off by default. Let visitors see what you have been watching":
     "По умолчанию выключено. Разрешает посетителям видеть, что вы смотрели",
+  "Needs Share watch activity on and a public profile.":
+    "Нужно включить «Показывать историю просмотров» и открыть профиль.",
+  "Save your profile to apply the Share watch activity change.":
+    "Сохраните профиль, чтобы применить изменение «Показывать историю просмотров».",
   "Share live watching status": "Показывать текущий статус просмотра",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "По умолчанию выключено. Показывает в профиле, что вы смотрите прямо сейчас или в режиме совместного просмотра. Изменение применяется мгновенно",
@@ -453,7 +457,6 @@ const surfaces: Record<string, string> = {
   "Connect books you own, trusted reading sources, and metadata services. Harbor keeps the shelf coherent while every source stays under your control.":
     "Подключайте свои книги, проверенные источники для чтения и сервисы метаданных. Harbor поддерживает порядок на полке, а все источники остаются под вашим контролем.",
   "Source overview": "Обзор источников",
-  Repositories: "Репозитории",
   "Private reading collection": "Личная коллекция книг",
   "eBook source settings": "Настройки источников электронных книг",
   "Your shelf, your rules.": "Ваша полка, ваши правила.",

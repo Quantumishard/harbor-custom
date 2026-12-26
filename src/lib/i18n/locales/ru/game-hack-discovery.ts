@@ -69,7 +69,6 @@ export default {
   "games.hub.findVideos": "Найти геймплей",
   "games.hub.resources": "Сообщества ROM-хакинга",
   "games.patch.open": "Применить патч",
-  "games.emulation.openLibrary": "Открыть ретро-библиотеку",
   "games.atlas.search": "Поиск в этой коллекции",
   "games.catalog.showing": "Показано игр: {count}",
   "games.atlas.sort.discussed": "Больше всего оценок",

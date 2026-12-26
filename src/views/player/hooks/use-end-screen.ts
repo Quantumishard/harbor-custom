@@ -8,14 +8,16 @@ import type { PlayerSrc } from "@/lib/view";
 import { isFinalSeriesEpisode } from "@/lib/player/series-finale";
 import { animeSeriesFromStreamId } from "@/lib/series-episodes";
 import { endScreenArt, warmEndScreenArt } from "@/lib/player/end-screen-art";
-import { filterUnwatchedRecommendations } from "@/lib/player/end-screen-watched";
-import { recentlyPlayed, subscribePlayback } from "@/lib/playback-history";
+import { createRecommendationSnapshot } from "@/lib/player/end-screen-watched";
+import { subscribePlayback } from "@/lib/playback-history";
 import { useWatchedFlagIds } from "@/lib/watched-flag";
 import { useMovieWatchedIds } from "@/lib/movie-watched";
 import { externalWatchedIds, subscribeExternalWatched } from "@/lib/feed/external-watched";
 
 /** Short stubs and clips should never get a recommendation screen. */
 const MIN_DURATION_SEC = 90;
+
+const skipPlaybackSubscription = () => () => {};
 
 export type EndScreenMode = "full" | "shrink";
 
@@ -63,20 +65,22 @@ export function useEndScreen(params: {
   const watchedFlags = useWatchedFlagIds();
   const movieWatched = useMovieWatchedIds();
   const externalWatched = useSyncExternalStore(subscribeExternalWatched, externalWatchedIds);
-  const [localWatched, setLocalWatched] = useState(() => recentlyPlayed());
-  useEffect(() => subscribePlayback(() => setLocalWatched(recentlyPlayed())), []);
-  const watchedLookup = useMemo(
-    // external-watched already stores collapsed imdb/tmdb keys, the shape isTitleWatched matches.
-    () => ({ traktKeys: externalWatched, localWatched, watchedFlags, movieWatched }),
-    [externalWatched, localWatched, watchedFlags, movieWatched],
-  );
-
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<EndScreenMode>("full");
   const [rawItems, setRawItems] = useState<Meta[]>([]);
-  const items = useMemo(
-    () => filterUnwatchedRecommendations(rawItems, hideWatched, watchedLookup),
-    [rawItems, hideWatched, watchedLookup],
+  const getItems = useMemo(
+    () =>
+      createRecommendationSnapshot(rawItems, hideWatched, {
+        traktKeys: externalWatched,
+        watchedFlags,
+        movieWatched,
+      }),
+    [rawItems, hideWatched, externalWatched, watchedFlags, movieWatched],
+  );
+  const items = useSyncExternalStore(
+    hideWatched && rawItems.length > 0 ? subscribePlayback : skipPlaybackSubscription,
+    getItems,
+    getItems,
   );
   const [preparedUrl, setPreparedUrl] = useState<string | null>(null);
   const [focused, setFocused] = useState(0);

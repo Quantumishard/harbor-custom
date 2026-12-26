@@ -15,5 +15,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.more": "Weitere Musikvideos",
   "music.videos.playbackError":
     "Dieses Video konnte nicht geladen werden. Versuche es erneut oder öffne es auf YouTube.",
+  "music.videos.rateLimited":
+    "YouTube begrenzt Videoanfragen. Warte einige Minuten, bevor du es erneut versuchst.",
+  "music.videos.browserVerification":
+    "YouTube verlangt eine Browser-Verifizierung. Versuche es später erneut oder öffne das Video auf YouTube.",
+  "music.videos.restricted":
+    "YouTube begrenzt Anfragen oder verlangt eine Browser-Verifizierung. Versuche es später erneut.",
+  "music.videos.expand": "Miniplayer vergrößern",
+  "music.videos.collapse": "Miniplayer verkleinern",
 };
 export default musicVideos;

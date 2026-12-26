@@ -1,0 +1,167 @@
+[data-phone-editor] {
+  background: var(--color-canvas);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+[data-phone-editor] > header {
+  padding: 10px 14px;
+  gap: 8px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+[data-phone-editor] > header h2 {
+  display: none;
+}
+[data-phone-editor] > header > :last-child {
+  flex: 1 1 300px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+[data-phone-editor] > header > :last-child > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+[data-phone-editor] button[aria-haspopup="menu"] {
+  max-width: 100%;
+}
+.phone-layout-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.phone-layout-scroll,
+.phone-layout-body [data-layout-inspector] {
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.phone-layout-scroll {
+  flex: 1;
+  min-height: 0;
+  scroll-padding: 12px;
+  padding: 12px 14px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.phone-layout-scroll > * {
+  min-width: 0;
+  flex-shrink: 0;
+}
+@media (hover: none) {
+  /* Invisible hover labels can extend past the last control in a wrapped row. */
+  .phone-layout-body [role="tooltip"] {
+    display: none;
+  }
+}
+.phone-layout-scroll > [data-layout-modes] {
+  height: auto;
+  align-items: stretch;
+}
+.phone-layout-scroll > [data-layout-modes] > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  line-height: 1.2;
+}
+.phone-layout-scroll h3 {
+  color: rgb(255 255 255 / 60%);
+  margin-bottom: 6px;
+}
+.phone-layout-scroll [data-drop-slot] {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.phone-layout-scroll [data-drop-slot]:not([data-drop-slot="hidden"]) {
+  padding: 6px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 6%);
+}
+.phone-layout-scroll [data-drag-id] {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.phone-layout-scroll [data-drag-id] button:disabled {
+  color: rgb(255 255 255 / 90%);
+}
+.phone-layout-scroll [data-drag-id] > [inert] {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.phone-layout-scroll > :has(> [data-drop-slot="hidden"]) {
+  padding-inline: 0;
+  flex-direction: column;
+  align-items: stretch;
+}
+.phone-layout-scroll [data-drop-slot="hidden"] button {
+  max-width: 100%;
+  text-align: start;
+  border-radius: 12px;
+}
+.phone-layout-scroll [data-drop-slot="hidden"] button span {
+  white-space: normal;
+  max-width: none;
+}
+.phone-layout-body [data-layout-inspector] {
+  position: static;
+  pointer-events: auto;
+  padding: 12px;
+  max-height: 46dvh;
+  background: var(--color-elevated);
+  border-top: 1px solid rgb(255 255 255 / 12%);
+}
+.phone-layout-body [data-layout-inspector] > * {
+  flex-shrink: 0;
+  width: 100%;
+  border-radius: 14px;
+}
+.phone-layout-body [data-layout-inspector] > :first-child {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+  justify-content: center;
+  box-shadow: none;
+}
+.phone-layout-body [data-layout-inspector] > :first-child > :first-child {
+  flex: 1 1 calc(100% - 60px);
+  min-width: 0;
+  padding-inline: 4px;
+}
+.phone-layout-body [data-layout-inspector] > :first-child > :last-child {
+  order: -1;
+}
+.phone-layout-body [data-layout-inspector] > :first-child > .w-px {
+  display: none;
+}
+.phone-layout-body [data-layout-inspector] > :first-child > div {
+  max-width: 100%;
+}
+.phone-layout-body [data-layout-inspector] > :first-child > div > div {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.phone-layout-body [data-layout-inspector] span {
+  white-space: normal;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .phone-layout-body {
+    flex-direction: row;
+  }
+  .phone-layout-body [data-layout-inspector] {
+    width: min(46%, 400px);
+    max-height: none;
+    border-inline-start: 1px solid rgb(255 255 255 / 10%);
+  }
+}

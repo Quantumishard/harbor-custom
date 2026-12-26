@@ -10,6 +10,7 @@ import { useView } from "@/lib/view";
 import { useT } from "@/lib/i18n";
 import { HARBOR_BUGS_BASE } from "@/lib/config/endpoints";
 import { reloadAppWindow } from "@/lib/app-reload";
+import { useActiveKid } from "@/lib/profiles";
 
 type Item =
   | { kind: "action"; label: string; hint?: string; onClick: () => void; danger?: boolean }
@@ -22,6 +23,7 @@ export function HybridMenuBar() {
   const t = useT();
   const { setView } = useView();
   const { settings, update } = useSettings();
+  const kid = useActiveKid();
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export function HybridMenuBar() {
         { kind: "action", label: t("Discover"), onClick: () => setView("discover") },
         { kind: "action", label: t("Movies"), onClick: () => setView("movies") },
         { kind: "action", label: t("Shows"), onClick: () => setView("shows") },
+        { kind: "action", label: t("nav.devices"), onClick: () => setView("devices") },
         { kind: "action", label: t("Anime"), onClick: () => setView("anime") },
         { kind: "action", label: t("Live TV"), onClick: () => setView("live") },
         { kind: "action", label: t("Manga"), onClick: () => setView("manga") },
@@ -99,7 +102,10 @@ export function HybridMenuBar() {
 
   return (
     <div data-tauri-drag-region="false" className="flex h-full items-center gap-0.5 ps-3 pe-1">
-      <HarborMark className="me-1.5 h-[15px] w-[15px] shrink-0 text-ink-subtle opacity-45" />
+      <HarborMark
+        bootDock={!kid}
+        className="me-1.5 h-[15px] w-[15px] shrink-0 text-ink-subtle opacity-45"
+      />
       {menus.map((m) => (
         <div key={m.id} className="relative flex h-full items-center">
           <button

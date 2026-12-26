@@ -1,12 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isBundledEngineUrl } from "@/lib/stremio-server";
 import {
   setTrickplayState,
+  trickplayPin,
   trickplaySetUrl,
   trickplaySpawnEager,
   trickplayStop,
   trickplayWarm,
 } from "@/lib/trickplay";
+import { jumpPreviewTimes } from "@/lib/player/jump-marks";
 
 import {
   getPlaybackBuffered,
@@ -22,6 +24,7 @@ export function useTrickplay({
   playing,
   buffering,
   durationSec,
+  pinJumpTargets = false,
 }: {
   url: string;
   headers?: Record<string, string>;
@@ -30,7 +33,10 @@ export function useTrickplay({
   playing: boolean;
   buffering: boolean;
   durationSec: number;
+  /** Render the 0-9 jump frames as soon as the source opens, for the jump grid. */
+  pinJumpTargets?: boolean;
 }) {
+  const [ready, setReady] = useState<string | null>(null);
   const playback = useRef({ playing, buffering, durationSec });
   playback.current = { playing, buffering, durationSec };
   useEffect(() => {
@@ -52,12 +58,14 @@ export function useTrickplay({
     };
     void trickplaySetUrl(url, headers).then(() => {
       if (!alive) return;
+      setReady(url);
       if (!isLive) void trickplaySpawnEager();
       warm();
       timer = setInterval(warm, 3000);
     });
     return () => {
       alive = false;
+      setReady(null);
       clearInterval(timer);
       setTrickplayState({ active: false, bufferedOnly: false });
       void trickplayStop();
@@ -67,4 +75,11 @@ export function useTrickplay({
   useEffect(() => {
     if (!playing || buffering) void trickplayWarm(getPlaybackPosition(), durationSec, false);
   }, [playing, buffering, durationSec]);
+
+  const dur = Math.floor(durationSec);
+  const pin = pinJumpTargets && ready === url && !isLive && dur > 0;
+  useEffect(() => {
+    // Pin the frames the jump grid actually shows (0 shows 10 s in).
+    if (pin) void trickplayPin(jumpPreviewTimes(dur));
+  }, [pin, dur]);
 }

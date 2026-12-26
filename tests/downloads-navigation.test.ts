@@ -26,13 +26,19 @@ function declaration(name: string): string {
   return text;
 }
 
-function fixture(initial: any[]) {
+function fixture(initial: any[], transition?: (render: () => void) => void) {
   const stackRef = { current: initial };
   const forwardStackRef = { current: [] as any[] };
   const scrollMem = { current: new Map([["meta:movie", { fallback: 420 }]]) };
   const rowScrollMem = { current: new Map([["home:popular", 560]]) };
   const names = [
     "STACK_MAX",
+    "KEEP_ROW_PLACES",
+    "frameKey",
+    "rowsNamedAfter",
+    "places",
+    "returnTo",
+    "beginAtTop",
     "saveScrollBeforeNavigation",
     "pushFrame",
     "pop",
@@ -49,10 +55,14 @@ function fixture(initial: any[]) {
     forwardStackRef,
     scrollMem,
     rowScrollMem,
-    scrollSavers: { current: new Set<() => void>() },
+    scrollSavers: { current: new Set<(mode: string) => void>() },
     navigateUnderPreview,
     previewPageStack,
     useCallback: (fn: any) => fn,
+    useRef: (current: any) => ({ current }),
+    isWebOsTv: () => !!transition,
+    isTvBuild: () => !!transition,
+    startTransition: transition,
     consumeBack: () => false,
     setStack: (value: any) => {
       stackRef.current = typeof value === "function" ? value(stackRef.current) : value;
@@ -69,7 +79,14 @@ function fixture(initial: any[]) {
   const nav = new Function(...Object.keys(scope), `${code}\nreturn {setView, pop, goForward};`)(
     ...Object.values(scope),
   );
-  return { ...nav, stackRef, scrollMem, rowScrollMem, forwardStackRef };
+  return {
+    ...nav,
+    savers: scope.scrollSavers.current,
+    stackRef,
+    scrollMem,
+    rowScrollMem,
+    forwardStackRef,
+  };
 }
 
 test("Downloads returns to the previous detail with its page and row scroll memories intact", () => {
@@ -112,4 +129,45 @@ test("leaving Downloads through primary navigation retains the existing root res
   assert.deepEqual(h.stackRef.current, [{ kind: "movies" }]);
   assert.equal(h.scrollMem.current.size, 0);
   assert.equal(h.rowScrollMem.current.size, 0);
+});
+
+test("only root changes discard the outgoing position and keep the dock", () => {
+  const dock = { kind: "player", src: { pipDocked: true } };
+  const h = fixture([{ kind: "home" }, dock]);
+  const modes: string[] = [];
+  h.savers.add((mode: string) => modes.push(mode));
+  h.setView("anime");
+  assert.deepEqual(h.stackRef.current, [{ kind: "anime" }, dock]);
+  assert.equal(h.scrollMem.current.size, 0);
+  assert.equal(h.rowScrollMem.current.size, 0);
+  for (const kind of ["settings", "devices", "downloads"]) {
+    h.setView(kind);
+    assert.equal(h.stackRef.current.at(-2).kind, kind);
+    assert.equal(h.stackRef.current.at(-1), dock);
+  }
+  assert.deepEqual(modes, ["discard", "save", "save", "save"]);
+});
+
+test("webOS schedules root catalogs as transitions while Back destinations remain immediate", () => {
+  const dock = { kind: "player", src: { sportsDocked: true } };
+  const updates: string[] = [];
+  let priority = "urgent";
+  const h = fixture([{ kind: "home" }, dock], (run) => {
+    priority = "transition";
+    run();
+    priority = "urgent";
+  });
+  h.savers.add((mode: string) => updates.push(priority + "/" + mode));
+  h.setView("anime");
+  h.setView("downloads");
+  h.pop();
+  assert.deepEqual(h.stackRef.current, [{ kind: "anime" }, dock]);
+  h.setView("home");
+  assert.deepEqual(h.stackRef.current, [{ kind: "home" }, dock]);
+  assert.deepEqual(updates, [
+    "transition/discard",
+    "urgent/save",
+    "urgent/save",
+    "transition/discard",
+  ]);
 });

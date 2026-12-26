@@ -18,12 +18,16 @@ export function suwayomiSourceOrderRevision(): number {
 }
 
 export function loadSuwayomiSourceOrder(baseUrl: string): string[] {
+  baseUrl = baseUrl.replace(/\/+$/, "");
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
-    const list = (parsed as Record<string, unknown>)[baseUrl];
+    const orders = parsed as Record<string, unknown>;
+    const list =
+      orders[baseUrl] ??
+      Object.entries(orders).find(([key]) => key.replace(/\/+$/, "") === baseUrl)?.[1];
     if (!Array.isArray(list)) return [];
     return list.filter((v): v is string => typeof v === "string" && v.trim() !== "");
   } catch {
@@ -32,7 +36,10 @@ export function loadSuwayomiSourceOrder(baseUrl: string): string[] {
 }
 
 export function saveSuwayomiSourceOrder(baseUrl: string, order: string[]): void {
-  const sanitized = order.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+  baseUrl = baseUrl.replace(/\/+$/, "");
+  const sanitized = [
+    ...new Set(order.filter((v): v is string => typeof v === "string" && v.trim() !== "")),
+  ];
   let next: Record<string, string[]>;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -45,6 +52,9 @@ export function saveSuwayomiSourceOrder(baseUrl: string, order: string[]): void 
             ),
           )
         : {};
+    for (const key of Object.keys(next)) {
+      if (key.replace(/\/+$/, "") === baseUrl) delete next[key];
+    }
     if (sanitized.length > 0) next[baseUrl] = sanitized;
     else delete next[baseUrl];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -60,6 +70,46 @@ export function subscribeSuwayomiSourceOrder(cb: () => void): () => void {
   return () => {
     listeners.delete(cb);
   };
+}
+
+/** Search concurrently, but only stop after all higher-priority sources have
+ * settled. A fast lower-ranked match must not win over an earlier source. */
+export async function searchInPriorityOrder<S, T>(
+  sources: readonly S[],
+  concurrency: number,
+  search: (source: S) => Promise<T[]>,
+  match?: (item: T) => boolean,
+): Promise<T[]> {
+  const lists = new Map<number, T[]>();
+  let next = 0;
+  let prefix = 0;
+  let best = sources.length;
+  let stopped = false;
+  let release: () => void = () => {};
+  const exact = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const worker = async () => {
+    while (!stopped && next < sources.length && next <= best) {
+      const i = next++;
+      const items = await Promise.resolve()
+        .then(() => search(sources[i]))
+        .catch(() => [] as T[]);
+      if (stopped) return;
+      lists.set(i, items);
+      if (match && items.some(match)) best = Math.min(best, i);
+      while (lists.has(prefix)) prefix++;
+      if (best < prefix) {
+        stopped = true;
+        release();
+      }
+    }
+  };
+  const all = Promise.all(
+    Array.from({ length: Math.min(Math.max(1, concurrency), sources.length) }, worker),
+  );
+  await Promise.race([all, exact]);
+  return [...lists.entries()].sort(([a], [b]) => a - b).flatMap(([, items]) => items);
 }
 
 /** Reorders an array of sources by a persisted order of source ids. */
@@ -91,7 +141,7 @@ export function bySuwayomiSourceOrder<T>(
   idOf: (item: T) => string,
   nameOf: (item: T) => string,
 ): (a: T, b: T) => number {
-  const rank = new Map(order.map((id, i) => [id, i]));
+  const rank = new Map([...new Set(order)].map((id, i) => [id, i]));
   return (a, b) => {
     const ra = rank.get(idOf(a));
     const rb = rank.get(idOf(b));

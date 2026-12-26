@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useSettings } from "@/lib/settings";
 import type { Anime4kMode } from "@/lib/player/anime4k-modes";
-import type { Anime4kChoice } from "@/views/player/hooks/use-anime4k";
+import { smartPictureOn, type Anime4kChoice } from "@/views/player/hooks/use-anime4k";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -21,7 +21,10 @@ export function Anime4kIndicator({
   // badge competes with playback on slow GPUs, so poll only when Anime4K can
   // actually be running and the badge is on screen. The badge is hidden with
   // the rest of the chrome, so there is nothing to probe until it is shown.
+  // Smart picture runs an Anime4K pass of its own; the badge would name a mode
+  // nobody chose.
   const enabled =
+    !smartPictureOn(settings) &&
     settings.playerAnime4kIndicator &&
     settings.playerAnime4k === true &&
     !!settings.playerAnime4kFolder &&

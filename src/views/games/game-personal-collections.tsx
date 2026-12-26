@@ -236,7 +236,7 @@ export function GameCollectionPicker({
       onDismiss={close}
       width={480}
       labelledBy={titleId}
-      backdropClassName="games-personal-backdrop"
+      backdropClassName="games-personal-backdrop bg-black/50"
     >
       <div className="games-personal-picker" ref={root}>
         <header>

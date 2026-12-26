@@ -1,61 +1,4 @@
 const playback: Record<string, string> = {
-  "Cast · {n}": "演员 · {n}",
-  "Download Subtitle": "下载字幕",
-  "Pause · Space": "暂停 · Space",
-  "Seek back": "快退",
-  "Seek forward": "快进",
-  "Preparing stream": "正在准备视频流",
-  "Auto-loading the best stream": "正在自动加载最佳视频流",
-  "Loading subtitle addons…": "正在加载字幕插件…",
-  "Stream failed to load": "视频流加载失败",
-  "Stream is taking a while": "视频流加载时间较长",
-  "Switch stream": "切换视频流",
-  "Audio tracks": "音轨",
-  "Audio languages": "音频语言",
-  "Subtitle languages": "字幕语言",
-  "Subtitle appearance": "字幕外观",
-  "Subtitle color {color}": "字幕颜色 {color}",
-  "More subtitle options": "更多字幕选项",
-  "Download subtitle to disk": "将字幕下载到磁盘",
-  "Forced subs with native audio": "原声时使用强制字幕",
-  "Playback speed": "播放速度",
-  "Playback speed {label}": "播放速度：{label}",
-  "Draw on video": "在视频上绘制",
-  "No audio: this stream's audio format (likely Dolby or DTS) is not supported by the HTML5 engine.":
-    "无音频：HTML5 引擎不支持此视频流的音频格式（可能是 Dolby 或 DTS）。",
-  "This file is flagged as not web-playable. Try the mpv backend in Settings or pick another stream.":
-    "此文件被标记为无法在网页中播放。请在“设置”中尝试使用 mpv 后端，或选择其他视频流。",
-  "Casting comes with the mpv backend": "投屏功能仅适用于 mpv 后端",
-  "Cast to TV or speaker": "投屏到电视或扬声器",
-  "Subtitles are baked into the picture so they always show. Re-encodes the video.":
-    "字幕将嵌入画面并始终显示，此操作会重新编码视频。",
-  "Add a TMDB key in Settings to see the cast for every title.":
-    "在“设置”中添加 TMDB 密钥，即可查看所有影片的演员阵容。",
-  "Cast information isn't available for this title.": "此影片暂无演员信息。",
-  " · left the video": " · 已离开视频",
-  "Any quality": "任意画质",
-  "Audio bitrate": "音频比特率",
-  "Audio codec": "音频编解码器",
-  "Audio track": "音轨",
-  "Cancel autoplay": "取消自动播放",
-  Cast: "投屏",
-  "Cast to a device": "投屏到设备",
-  "Couldn't load that subtitle file. Try another.": "无法加载该字幕文件。请尝试其他文件。",
-  "Does this stream look right?": "此视频流看起来正常吗？",
-  "Download video": "下载视频",
-  "External subtitle": "外部字幕",
-  "Instant Play: clicking Play queues the next stream automatically.":
-    "即时播放：点击播放会自动将下一个视频流加入队列。",
-  "Local subtitle": "本地字幕",
-  "Manual mode: clicking Play opens the source picker here.":
-    "手动模式：点击播放会在此处打开来源选择器。",
-  "Playback stats · press I to hide": "播放统计 · 按 I 隐藏",
-  "Saved as .ts (works in mpv, VLC, ffmpeg)": "已保存为 .ts（适用于 mpv、VLC、ffmpeg）",
-  "Subtitle track": "字幕轨道",
-  "The host starts playback for the whole room.": "房主会为整个房间开始播放。",
-  "This file has one audio track.": "此文件只有一条音轨。",
-  "Track switching isn't supported on the current engine. The file's default audio is playing.":
-    "当前引擎不支持切换音轨。正在播放文件的默认音轨。",
   "Use mpv engine": "使用 mpv 引擎",
   "Video bitrate": "视频比特率",
   "Video codec": "视频编解码器",
@@ -266,7 +209,6 @@ const playback: Record<string, string> = {
   "Volume control": "音量控制",
   "How the volume widget behaves on click and hover.": "设置点击或悬停时音量控件的行为。",
   "Click toggles mute. Wheel scrolls volume.": "点击可切换静音。滚动滚轮可调节音量。",
-  Player: "播放器",
   "Inside the playback view.": "在播放界面中。",
   Volume: "音量",
   "Close player": "关闭播放器",
@@ -325,6 +267,7 @@ const playback: Record<string, string> = {
     "在 Harbor 中内嵌渲染 mpv，让播放直接在 Harbor 内进行。禁用后将在单独窗口中打开。",
   "Keeps Harbor embedded but lifts the HDR video onto its own opaque plane with the controls floating above, so Windows shows true HDR without the brightness slider dimming it. Needs HDR-to-SDR tonemapping off.":
     "保持 Harbor 内嵌显示，但将 HDR 视频置于独立的不透明平面上，并让控件浮于其上，使 Windows 显示真正的 HDR，且不会被亮度滑块调暗。需要关闭 HDR 转 SDR 色调映射。",
+  "Legacy compatibility option": "旧版兼容性选项",
   "Line-free video mode": "无亮线视频模式",
   "Forces a compatibility present mode that removes a thin bright line some monitors show at the screen edge. Side effects: 4K playback can drop to a slideshow and HDR content looks dimmer (this mode bypasses the HDR display path). Leave OFF unless you see that line. Restart playback to apply.":
     "强制使用兼容性呈现模式，以消除某些显示器屏幕边缘出现的细亮线。副作用：4K 播放可能卡成幻灯片，HDR 内容也会变暗（此模式会绕过 HDR 显示路径）。除非看到该亮线，否则请保持关闭。重新开始播放后生效。",
@@ -431,8 +374,6 @@ const playback: Record<string, string> = {
   "Subtitle auto-sync": "字幕自动同步",
   "Harbor times out-of-sync subtitles to the audio for you, on any external subtitle. It works on the mpv player and leaves embedded tracks alone, since those are already in sync.":
     "Harbor 可根据音频自动校准所有不同步外挂字幕的时间轴。此功能适用于 mpv 播放器，且不会改动内嵌字幕轨，因为它们已经同步。",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "当字幕提前或延后时，Harbor 会分析语音并自动校正时间。默认关闭。",
   "Identity matches from content hashing and the community database always apply on their own. Timing worked out from the audio only offers a fix until it has earned trust. Turn this on to let those audio-derived fixes apply automatically too.":
     "通过内容哈希和社区数据库识别出的匹配项始终会自动应用。仅根据音频计算出的时间修正，在获得足够信任前只会提供修复建议。开启后，这些基于音频的修正也会自动应用。",
   "Keeps watching through playback and gently re-nudges the timing if the subtitle slips out of sync partway through.":
@@ -473,8 +414,8 @@ const playback: Record<string, string> = {
   "None installed yet. Add Stremio subtitle addons under Streaming sources.":
     "尚未安装。请在“流媒体源”中添加 Stremio 字幕插件。",
   "Subtitle sources": "字幕来源",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "快速的社区字幕索引。默认关闭；开启后可更全面地覆盖较新或小众作品。",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "搜索 Wyzie 社区字幕索引。需要 API 密钥。",
   "Subtitle addons": "字幕插件",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
     "大型多语言字幕数据库。添加免费的 SUBDL API 密钥后才会启用。",

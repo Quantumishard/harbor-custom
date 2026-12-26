@@ -14,7 +14,7 @@ import { AddonLogo } from "@/components/addon-logo";
 import { LocalVersionBadges } from "@/components/local-version-badges";
 import { MediaServerBrand } from "@/components/media-server-brand";
 import { MediaServerVersionBadges } from "@/components/media-server-version-badges";
-import { DubSubPill, streamDubSub } from "@/components/dub-sub-pill";
+import { DubSubPill, soundOf, sourceDubSub } from "@/components/dub-sub-pill";
 import { FlagStack } from "@/components/flag";
 import {
   FormatBadge,
@@ -278,8 +278,8 @@ export function BpStreamRow({
   const fullDescription = rawDescription.split("\n").map(plainLine).filter(Boolean).join("\n");
   const filename = settings.pickerShowFilename ? torrentFilename(stream) : "";
   const badges = settings.showQualityBadge ? streamBadges(stream) : [];
-  const dubSub = settings.showDubBadge ? streamDubSub(stream.audioLanguages, isAnime) : null;
-  const languages = stream.audioLanguages.filter((l) => l.toLowerCase() !== "unknown");
+  const dubSub = settings.showDubBadge ? sourceDubSub(stream, isAnime) : null;
+  const languages = soundOf(stream);
   const detail = detailLine(rawDescription, streamSummaryParts(stream), headline);
   const external = !stream.url && !stream.infoHash && Boolean(stream.externalUrl);
   const p2p = !cached && !external && stream.infoHash != null;

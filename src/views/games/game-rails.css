@@ -25,9 +25,6 @@
 .games-world-members.games-content-rail {
   margin-top: 32px;
 }
-.games-content-rail:dir(rtl) .group\/edge svg:not(.dir-icon) {
-  scale: -1 1;
-}
 
 .games-card-kind {
   position: absolute;

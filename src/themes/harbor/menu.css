@@ -1,0 +1,532 @@
+/*
+ * Harbor's own side menu. At rest it lies outside the window and takes no room; it slides in while
+ * the mouse is in the zone along the window's edge, while the keyboard's focus is in it, or while
+ * something in it is open. Pinned, it stands in the page.
+ *
+ * Opening only turns the variables of the panel (the rule marked "open"); every wait and every
+ * part of the panel is worked out from them.
+ */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) aside[data-harbor-menu] {
+  --harbor-menu-place: clamp(42px, calc((100cqh - 226px) / 18), 48px);
+  --harbor-menu-active: var(--color-ink);
+  --harbor-menu-top: 0px;
+  container-type: size;
+  padding-block-start: var(--harbor-menu-top);
+}
+
+/* Whole, even heights: with a fraction each row's icon and text round to another pixel. */
+@supports (height: round(down, 1px, 1px)) {
+  html[data-theme-card="harbor"]:not([data-big-picture="true"]) aside[data-harbor-menu] {
+    --harbor-menu-place: round(down, clamp(42px, calc((100cqh - 226px) / 18), 48px), 2px);
+  }
+}
+
+/* The mixed title bar lies over the page's first 36px (h-9 in chrome/hybrid-title-bar.tsx). */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-under-bar] {
+  --harbor-menu-top: 36px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"]) aside[data-harbor-menu="pinned"] {
+  width: 240px;
+}
+
+/*
+ * Out of sight in every state of the page: at the start the page does not name its theme yet, and
+ * Big Picture lies over it. A menu that stood in the page then would be seen leaving it.
+ */
+html aside[data-harbor-menu="hidden"] {
+  --harbor-menu-wait-open: 60ms;
+  --harbor-menu-wait-close: 240ms;
+  --harbor-menu-slide: 260ms;
+  --harbor-menu-wait: var(--harbor-menu-wait-close);
+  --harbor-menu-shut: 1;
+  /* The fades over a list that scrolls are drawn in the canvas colour. */
+  --color-canvas: #0b0b0d;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 256px;
+  border: 0;
+  background-color: #0b0b0d;
+  transform: translateX(-100%);
+  transition:
+    transform var(--harbor-menu-slide) cubic-bezier(0.2, 0.85, 0.25, 1) var(--harbor-menu-wait),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[dir="rtl"] aside[data-harbor-menu="hidden"] {
+  transform: translateX(100%);
+}
+
+/* The Games page decides whether the menu is seen and fades it; this keeps that fade beside the slide. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-games-library]
+  aside[data-harbor-menu="hidden"] {
+  transition:
+    transform var(--harbor-menu-slide) cubic-bezier(0.2, 0.85, 0.25, 1) var(--harbor-menu-wait),
+    opacity 180ms ease-out,
+    translate 220ms var(--ease-out),
+    visibility 0s linear var(--harbor-menu-unseen, 220ms);
+}
+
+/*
+ * Open. A click with the mouse leaves the focus on a place, which is no reason to stay; nor is a
+ * mouse that lies there unused while the keys walk the page.
+ */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]):not([data-input-modality="keys"])
+  aside[data-harbor-menu="hidden"]:hover,
+html[data-theme-card="harbor"]:not([data-big-picture="true"]):not([data-input-modality="pointer"])
+  aside[data-harbor-menu="hidden"]:focus-within,
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"][data-harbor-menu-hold],
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"][data-harbor-menu-hello],
+html[data-theme-card="harbor"]:not([data-big-picture="true"])[data-nav-editing="true"]
+  aside[data-harbor-menu="hidden"],
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  [data-games-navigation]
+  aside[data-harbor-menu="hidden"] {
+  --harbor-menu-wait: var(--harbor-menu-wait-open);
+  --harbor-menu-shut: 0;
+  --harbor-menu-edge: hidden;
+  --harbor-menu-unseen: 0s;
+  transform: none;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  width: 56px;
+  background-image: linear-gradient(to right, #000000b8, #00000000);
+  opacity: calc(1 - var(--harbor-menu-shut));
+  pointer-events: none;
+  transition: opacity 200ms linear var(--harbor-menu-wait);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])[dir="rtl"]
+  aside[data-harbor-menu="hidden"]::after {
+  background-image: linear-gradient(to left, #000000b8, #00000000);
+}
+
+/* Minifiers merge adjacent rules. Older TVs discard the whole list on :has(). */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]:has([aria-expanded="true"]),
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]:has([data-harbor-menu-hold]) {
+  --harbor-menu-wait: var(--harbor-menu-wait-open);
+  --harbor-menu-shut: 0;
+  --harbor-menu-edge: hidden;
+  --harbor-menu-unseen: 0s;
+  transform: none;
+}
+
+/*
+ * The zone along the window's edge. It lies on the panel by one pixel, so the mouse is never between
+ * the two, and it goes and comes back only once the panel stands: a mouse that rests beside the
+ * open menu does not open it again. It starts below the window's corner.
+ */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]
+  [data-harbor-menu-edge] {
+  position: absolute;
+  inset-block: 64px 0;
+  inset-inline-start: calc(100% - 1px);
+  width: 17px;
+  visibility: var(--harbor-menu-edge, inherit);
+  transition: visibility 0s linear calc(var(--harbor-menu-wait) + var(--harbor-menu-slide));
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]
+  [data-harbor-menu-edge]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 32px);
+  inset-inline-start: 6px;
+  width: 3px;
+  height: 64px;
+  border-radius: 3px;
+  background-color: #ffffff66;
+  opacity: var(--harbor-menu-shut);
+  /* It fades with the panel's start on the way in, and after the panel has gone on the way out. */
+  transition:
+    transform 200ms,
+    background-color 200ms,
+    opacity 120ms linear
+      calc(var(--harbor-menu-wait) + var(--harbor-menu-shut) * var(--harbor-menu-slide));
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu="hidden"]
+  [data-harbor-menu-edge]:hover::before {
+  background-color: #ffffff99;
+  transform: scaleY(1.5);
+}
+
+/* The head: the mark and the word, with room for the pin. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-brand] {
+  justify-content: flex-start;
+  gap: 9px;
+  padding-inline: 20px 56px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-mark]
+  > * {
+  width: 36px;
+  height: 36px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-brand]
+  > [data-harbor-sidebar-label] {
+  display: inline;
+  min-width: 0;
+  font-size: 35px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-toggle] {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(22px + var(--harbor-menu-top));
+  inset-inline-end: 14px;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 10px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-toggle]
+  > [data-harbor-sidebar-label] {
+  display: none;
+}
+
+/* Below this width the menu cannot be pinned (useSidebarRoom). */
+@media (width < 1024px) {
+  html[data-theme-card="harbor"]:not([data-big-picture="true"])
+    aside[data-harbor-menu]
+    [data-harbor-sidebar-toggle] {
+    display: none;
+  }
+}
+
+/* The places. The clear border keeps the fill of neighbours apart without a gap for the mouse. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :has(> [data-harbor-menu-plate]) {
+  position: relative;
+  padding: 4px 12px 8px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-menu-plate]
+  ~ div {
+  gap: 0;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-menu-between] {
+  height: 0;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-harbor-sidebar-footer] [data-focusable]) {
+  width: 100%;
+  height: var(--harbor-menu-place);
+  justify-content: flex-start;
+  gap: 20px;
+  padding-inline: 14px;
+  border-block: 1px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  /* The mouse crosses one place after the other: their fades kept a slow PC busy all the way. */
+  transition: none;
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: start;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-harbor-sidebar-footer] [data-focusable]):hover {
+  background-color: #ffffff0a;
+  color: var(--color-ink);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-nav][data-active] {
+  background-color: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-nav][data-active]:not(.ring-accent) {
+  box-shadow: none;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-nav][data-active]
+  [data-harbor-sidebar-icon] {
+  color: var(--harbor-menu-active);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-focusable])
+  > [data-harbor-sidebar-icon] {
+  /* As large as NavIcon's frame (2px around a 22px drawing): a smaller slot lets it hang out. */
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-focusable])
+  > [data-harbor-sidebar-icon]
+  > svg {
+  width: 22px;
+  height: 22px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-focusable])
+  > [data-harbor-sidebar-label] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  /* Inter's capitals stand above the middle of their line. */
+  padding-block-start: 1px;
+  font-size: inherit;
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The app draws these rings with !important, for Tab and for the arrow keys in two ways. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"]):not([data-input-modality="pointer"])
+  aside[data-harbor-menu]
+  :is([data-harbor-nav], [data-focusable]):is(:focus-visible, [data-tv-focused="true"]) {
+  outline: 2px solid var(--harbor-menu-active) !important;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-menu-gap],
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-nav-edit-wrapper]:has(> [data-harbor-menu-gap]) {
+  margin-block-start: 12px;
+}
+
+/* The plate behind the active place. useMenuPlate says where it is and whether it may glide. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-menu-plate] {
+  display: none;
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline: 12px;
+  height: calc(var(--harbor-menu-place) - 2px);
+  border-radius: 13px;
+  background-color: #2c2c31;
+  transform: translateY(var(--harbor-menu-y));
+  pointer-events: none;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-plate]
+  > [data-harbor-menu-plate] {
+  display: block;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-plate="glide"]
+  > [data-harbor-menu-plate] {
+  transition: transform 320ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+/* The arrows over and under a list that scrolls: the only sign that it has more places. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-tv-skip] {
+  inset-inline: auto 12px;
+  width: 28px;
+  height: 28px;
+  translate: none;
+  color: var(--color-ink-muted);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-tv-skip]:hover {
+  color: var(--color-ink);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-tv-skip]
+  > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The foot: not positioned, so that the pin button can stand in the panel's corner. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer] {
+  position: static;
+  padding: 8px 12px 14px;
+  background: linear-gradient(var(--color-edge-soft), var(--color-edge-soft)) top /
+    calc(100% - 52px) 1px no-repeat;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer]
+  > div:empty {
+  display: none;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer]
+  > :has(> [data-harbor-sidebar-toggle]) {
+  gap: 0;
+  padding: 0;
+}
+
+/* The account's row, or the lock that stands there while the app is locked. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer]
+  div:has(> [data-harbor-sidebar-label]) {
+  justify-content: flex-start;
+  height: 56px;
+  gap: 16px;
+  padding: 0 8px;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer]
+  div
+  > [data-harbor-sidebar-label] {
+  display: block;
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  [data-harbor-sidebar-footer]
+  .h-12:has(+ [data-harbor-sidebar-label]) {
+  width: 36px;
+  height: 36px;
+}
+
+/* The account's menu grows with its longest line, so "Manage profiles" does not break in two. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu]
+  .harbor-profile-dropdown {
+  inset-inline: 0 auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 244px;
+}
+
+/* One colour for each kind of page, on the active icon and the focus. Off until it is switched on. */
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="movies"] {
+  --harbor-menu-active: rgb(222 170 110);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="shows"] {
+  --harbor-menu-active: rgb(128 190 172);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="anime"] {
+  --harbor-menu-active: rgb(230 132 172);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="manga"] {
+  --harbor-menu-active: rgb(214 190 150);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="music"] {
+  --harbor-menu-active: rgb(214 142 122);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="games"] {
+  --harbor-menu-active: rgb(150 200 128);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="live"] {
+  --harbor-menu-active: rgb(232 104 104);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="sports"] {
+  --harbor-menu-active: rgb(116 192 136);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="calendar"] {
+  --harbor-menu-active: rgb(134 164 222);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="library"],
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="collections-hub"] {
+  --harbor-menu-active: rgb(230 144 164);
+}
+
+html[data-theme-card="harbor"]:not([data-big-picture="true"])
+  aside[data-harbor-menu][data-harbor-menu-colours]
+  [data-harbor-nav="downloads"] {
+  --harbor-menu-active: rgb(134 182 222);
+}

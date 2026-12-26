@@ -17,6 +17,10 @@ const REPACK_RX = /\bREPACK(\d+)?\b/i;
 const YEAR_RANGE_RX = /\b(19\d\d|20\d\d)[\-\.](19\d\d|20\d\d)\b/;
 const DISC_RX = /\bDISC\s*(\d+)\b/i;
 const BATCH_RX = /\b(?:batch|season[\s\._]?pack)\b/i;
+// A bare season marks a pack, but anime names a single episode as "S3 - 01". A range
+// after the season ("S3 - 01 ~ 12", "S3 - 01 to 12") is still a pack.
+const SEASON_ALONE_RX =
+  /\b(complete|season[\s\.]?pack|s\d{1,2}\b(?!e)(?![\s._]+[-–][\s._]+\d{1,4}(?:v\d)?\b(?!\s*(?:[-~]|to)\s*\d)))\b/i;
 const EPISODE_RANGE_RX = /\b(\d{1,4})\s*[-~]\s*(\d{1,4})\b/;
 const EDITION_RX =
   /\b(IMAX|EXTENDED|DIRECTORS?[.\s]?CUT|THEATRICAL|UNRATED|UNCUT|REMASTERED|RESTORATION|CRITERION|OPEN[.\s]?MATTE|HYBRID)\b/i;
@@ -121,9 +125,7 @@ export function parseSeasonPack(
   releaseName?: string,
 ): boolean {
   if (ptt.episode != null) return false;
-  if (ptt.season != null) {
-    return /\b(complete|season[\s\.]?pack|s\d{1,2}\b(?!e))\b/i.test(text);
-  }
+  if (ptt.season != null) return SEASON_ALONE_RX.test(text);
   return hasBatchMarker(releaseName && releaseName.length > 0 ? releaseName : text);
 }
 

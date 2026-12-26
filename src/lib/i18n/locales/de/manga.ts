@@ -11,7 +11,6 @@ const manga: Record<string, string> = {
   "AI prompt": "KI-Prompt",
   "About this series": "Über diese Serie",
   "Add a local folder": "Lokalen Ordner hinzufügen",
-  "Add a repository": "Repository hinzufügen",
   "Add chapter folders of images, or .cbz / .zip files.":
     "Füge Kapitelordner mit Bildern oder Dateien im Format .cbz / .zip hinzu.",
   "Add favorite": "Zu Favoriten hinzufügen",
@@ -123,7 +122,7 @@ const manga: Record<string, string> = {
   "Latest chapter": "Neuestes Kapitel",
   "Left to right": "Von links nach rechts",
   Licensed: "Lizenziert",
-  Light: "Leicht",
+  Light: "Hell",
   "Loading chapter...": "Kapitel wird geladen...",
   "Loading chapters...": "Kapitel werden geladen...",
   "Loading plugins...": "Plugins werden geladen...",
@@ -211,7 +210,6 @@ const manga: Record<string, string> = {
   "Readers also recommend": "Leser empfehlen auch",
   "Reading mode": "Lesemodus",
   "Related series": "Verwandte Serien",
-  "Remove all": "Alle entfernen",
   "Remove favorite": "Aus Favoriten entfernen",
   "Remove from continue reading": "Aus „Weiterlesen“ entfernen",
   "Remove repository": "Repository entfernen",
@@ -272,7 +270,6 @@ const manga: Record<string, string> = {
   "This only takes a moment the first time.": "Beim ersten Mal dauert das nur einen Moment.",
   "This reads pages a browser can already load. It does not, and must not be made to, bypass a login, password, paywall, or any access control.":
     "Diese Funktion liest Seiten, die ein Browser bereits laden kann. Sie umgeht keine Anmeldung, kein Passwort, keine Bezahlschranke und keine Zugriffskontrolle und darf auch nicht dafür angepasst werden.",
-  "This repository lists no plugins.": "Dieses Repository enthält keine Plugins.",
   "This source did not respond": "Diese Quelle hat nicht geantwortet",
   "This source returned nothing": "Diese Quelle hat nichts zurückgegeben",
   "This title would not open": "Dieser Titel ließ sich nicht öffnen",
@@ -376,6 +373,7 @@ const manga: Record<string, string> = {
   "{page} of {count}": "{page} von {count}",
   "← folder or .cbz / .zip": "← Ordner oder .cbz / .zip",
   "← name it like the manga": "← wie den Manga benennen",
+  "This item is no longer available.": "Dieser Eintrag ist nicht mehr verfügbar.",
 };
 
 export default manga;

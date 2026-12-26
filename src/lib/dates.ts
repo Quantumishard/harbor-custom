@@ -10,6 +10,18 @@ const airDateShortFormatter = new Intl.DateTimeFormat(undefined, {
   timeZone: "UTC",
 });
 
+let momentFormatter: Intl.DateTimeFormat | undefined;
+
+/** The day of a moment in this PC's own time zone; air dates are calendar days and stay in UTC. */
+export function formatMomentDate(ts: number): string {
+  momentFormatter ??= new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return momentFormatter.format(ts);
+}
+
 export function formatAirDate(value: string | null | undefined): string {
   if (!value) return "";
   const trimmed = value.length === 10 ? `${value}T00:00:00Z` : value;

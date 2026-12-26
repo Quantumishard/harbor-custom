@@ -87,7 +87,7 @@ export function GameSpeedrunVideo({
       onDismiss={dismiss}
       width={980}
       labelledBy={title}
-      backdropClassName="games-speedrun-backdrop"
+      backdropClassName="games-speedrun-backdrop bg-black/50"
     >
       <div className="games-speedrun-video" ref={root}>
         <header>

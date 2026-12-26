@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "在 Harbor 上查看",
+  "View Episode on Harbor": "在 Harbor 上查看本集",
+  "Answer three questions to turn off the adult content filter.":
+    "请回答三个问题以关闭成人内容过滤器。",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "隐藏成人内容，并阻止成人内容扩展和插件运行。默认开启。",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "要安装此扩展，请在设置中关闭“隐藏成人内容”。",
+  "Lock controls": "锁定控件",
+  "Change these in Settings.": "可在设置中更改。",
+  "Hide shortcut in tooltip": "在工具提示中隐藏快捷键",
+  "Show shortcut in tooltip": "在工具提示中显示快捷键",
+  "Show player shortcuts in tooltips": "在播放器工具提示中显示快捷键",
+  "Display player shortcuts in tooltips throughout the player.":
+    "在播放器各处的工具提示中显示快捷键。",
   "Prefer IMDb IDs for anime": "动漫优先使用 IMDb ID",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "有经过验证的映射时，使用 IMDb ID 搜索动漫播放源。否则使用常规动漫 ID。",
@@ -83,7 +98,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "浏览页面",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "在 Harbor 中浏览动画列表，并在观看时更新剧集进度。登录 AniList 以连接。",
-  "Browser details": "浏览器详情",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "创建并命名筛选器，然后在来源选择器中应用，将繁杂的播放列表缩减为你想要的结果。",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -416,7 +430,8 @@ const settingsRefinements: Record<string, string> = {
   "Picker details": "选择器详情",
   "Play a trailer in the featured area after a short pause.": "短暂停留后，在精选区域播放预告片。",
   "Play preview": "播放预览",
-  "Playback and navigation preferences stay as they are.": "播放和导航偏好保持不变。",
+  "settings.hotkeys.resetEffects":
+    "快捷键将恢复为默认设置。启用工具提示后，之前隐藏的快捷键将重新显示。",
   "Playback buffering": "播放缓冲",
   "Playback controls": "播放控件",
   "Please check the details you entered and try again.": "请检查输入的信息后重试。",
@@ -480,6 +495,9 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "正在保存{name}…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "在 SUBDL 搜索多种语言的字幕。需要 API 密钥。",
+  "Wyzie API key": "Wyzie API 密钥",
+  "Paste your Wyzie API key": "粘贴 Wyzie API 密钥",
+  "Wyzie returns nothing until a key is saved here.": "在此保存密钥前，Wyzie 不会返回结果。",
   "Search the Subsource community database. Requires an API key.":
     "搜索 Subsource 社区数据库。需要 API 密钥。",
   "Secondary copy sits here": "这里显示次要文字",
@@ -649,6 +667,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "大小未知的播放源仍可匹配。留空或输入 0 表示不限。",
   "Unrecognized file.": "无法识别的文件。",
+  "Translate missing text": "翻译缺失的文本",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "当 TMDB 没有译文时，将标题和简介机器翻译成上方所选语言。Harbor 会把这些文本发送给你的 AI 搜索服务商；没有密钥时发送给 Google 翻译。",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "未翻译的文字保持英文。选择语言后，点击应用并重新加载。",
   "Unwatched episodes": "未看剧集",
@@ -707,8 +728,7 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "登录会话已过期，请重新登录。",
   "Your sign-in, the services that track what you watch, and your relay.":
     "登录、观看记录服务和中继。",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "你的 {n} 个自定义快捷键将恢复为默认值。",
+  "settings.hotkeys.resetCounts": "自定义快捷键（{bindings} 个）· 已隐藏的快捷键提示（{hints} 个）",
   code: "代码",
   "each poster": "每张海报",
   "on hover": "悬停时",
@@ -742,6 +762,184 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Previous season": "上一季",
+  "Next season": "下一季",
+  "Jump to the next unwatched episode": "跳到下一集未看剧集",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "打开剧集或切换季时，将剧集列表滚动到第一集未看的剧集。",
+  "Loading releases…": "正在加载发布信息…",
+  "Checking {done} of {total} titles": "已检查 {done}/{total} 部作品",
+  "Undo skip": "撤销跳过",
+  "Hide Undo skip": "隐藏“撤销跳过”",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "在显示“撤销跳过”时，回到上一次跳过之前的位置。",
+  "Skip intro / credits": "跳过片头 / 片尾",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "跳过正在播放的片头、回顾、片尾或广告。",
+  "Auto-skip": "自动跳过",
+  Recaps: "回顾",
+  Credits: "片尾",
+  "Injected ads": "插入的广告",
+  "Scroll over the speed button to change speed": "在速度按钮上滚动以调整速度",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "向上滚动加快播放，向下滚动减慢播放，每次按上方的速度步长调整。",
+  Resumed: "已继续",
+  "Speed pop-up": "速度弹出框",
+  "Speed pop-up while watching": "观看时显示速度弹窗",
+  "Speed pop-up position": "速度弹窗位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "通过快捷键或速度菜单更改播放速度时显示当前速度。",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "请刷新 Harbor 遥控页面以更新阅读器控件。",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
+  "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "请在那台电脑上输入此代码。只与你信任的电脑配对。",
+  "Another computer": "另一台电脑",
+  "Paired computers": "已配对的电脑",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "这些电脑已与此 Harbor 配对，可以通过 Play on 向它发送作品。",
+  "No computer has paired with this Harbor yet.": "还没有电脑与此 Harbor 配对。",
+  "Review theme script": "审查主题脚本",
+  "{name} includes JavaScript.": "{name} 包含 JavaScript。",
+  "Import with script off": "导入并禁用脚本",
+  "Import and run script": "导入并运行脚本",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "此主题包含不安全的代码，Harbor 已阻止运行该脚本。",
+  "This theme's script is turned off": "此主题的脚本已关闭",
+  "This theme's script is running": "此主题的脚本正在运行",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "主题脚本可以完全访问 Harbor 和你的文件。只运行你信任的主题的脚本。",
+  "Run this theme's script": "运行此主题的脚本",
+  "Turn off script": "关闭脚本",
+  "Previous channel (Live TV)": "上一个频道（直播电视）",
+  "Stop GIF recording": "停止录制 GIF",
+  "Save the last {n} seconds": "保存最近 {n} 秒",
+  "Clip length": "片段时长",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "“保存视频片段”从当前位置往前保留的秒数。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "按片段时长保存视频最近的几秒，生成带声音的片段，可选择是否带字幕。保存到 Pictures/Harbor。",
+  "Cycle subtitles backward": "反向切换字幕",
+  "Cycle through subtitle tracks in reverse order.": "按相反顺序切换字幕轨道。",
+  "Set loop start (A)": "设置循环起点 (A)",
+  "Mark where the A-B loop starts.": "标记 A-B 循环的起点。",
+  "Set loop end (B)": "设置循环终点 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "标记 A-B 循环的终点，之后在两点之间重复播放。",
+  "Clear the A-B loop and play on normally.": "清除 A-B 循环并正常继续播放。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "点击任意快捷键即可更改。录入时按 Esc 取消。Shift 也会区分，因此 K 和 Shift+K 可以执行不同操作。",
+  "A-B loop": "A-B 循环",
+  "Looping {a} – {b}": "循环 {a} – {b}",
+  "Start set at {a}": "起点 {a}",
+  "Show stats": "显示统计信息",
+  "Hide stats": "隐藏统计信息",
+  "Open search": "打开搜索",
+  "Open or close the search overlay.": "打开或关闭搜索。",
+  "Next room": "下一个分区",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "转到侧边栏的下一个分区。播放器打开时不可用。",
+  "Previous room": "上一个分区",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "转到侧边栏的上一个分区。播放器打开时不可用。",
+  "Go to room 1-9": "转到分区 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "按住此修饰键并按 1-9 可打开侧边栏中的对应分区。修改时，按住想用的修饰键再按任意数字，或按 Delete 关闭。播放器打开时不可用。",
+  "Toggle window fullscreen": "切换窗口全屏",
+  "Make Harbor's window fill the screen, or restore it.": "让 Harbor 窗口铺满屏幕，或恢复原状。",
+  "Toggle memory monitor": "切换内存监视器",
+  "Show or hide the memory and cache monitor.": "显示或隐藏内存和缓存监视器。",
+  "Show test error page": "显示测试错误页",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "用示例错误打开 Harbor 的错误页，查看其外观。",
+  "Jump through video 0-9": "视频跳转 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "按 0-9 跳到视频的对应十分之一处（0 为开头，5 为中间）。修改时，按住想用的修饰键再按任意数字。",
+  "Write a chat message": "写聊天消息",
+  "Open the watch-party chat box (in a Together room).":
+    "打开一起看的聊天框（在 Together 房间中）。",
+  "Enter or exit fullscreen while reading.": "阅读时进入或退出全屏。",
+  "Press {key}": "按 {key}",
+  "Press a modifier + digit…": "请按修饰键 + 数字…",
+  Developer: "开发者",
+  "Jump to {time}": "跳转到 {time}",
+  "Start set": "已设起点",
+  "End set": "已设终点",
+  "Checking GitHub for a newer build.": "正在检查 GitHub 上是否有新版本。",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor 会在 GitHub 上检查新版本并就地安装更新。只有在你选择后才会安装，忽略的更新也不会再次提醒。",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor 会在下次检查时再次提供最新版本。忽略该更新即可继续使用较早的版本。",
+  "Disk cache": "磁盘缓存",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "将串流缓冲到磁盘上的文件夹，而不是内存。适合内存较小的电脑或大型 Remux。关闭时仍在内存中缓冲。",
+  "Cache streams on disk": "在磁盘上缓存串流",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv 会将缓冲的视频写入缓存文件夹，直到达到大小上限。Harbor 关闭时会清空该文件夹，关闭此选项时会将其删除。重新开始播放时生效。",
+  "Cache size limit": "缓存大小上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "单个视频缓存可使用的最大磁盘空间（前后合计）。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "请选择剩余空间充足的驱动器。Harbor 只会在自己的子文件夹中写入。",
+  "Disk cache folder": "磁盘缓存文件夹",
+  "Local subtitles": "本地字幕",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "选择文件夹后，Harbor 会自动加载与电影和剧集匹配的字幕。",
+  "Subtitle folder": "字幕文件夹",
+  "No folder selected": "未选择文件夹",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor 无法读取此文件夹，因此不会从中加载字幕。请重新选择它或选择其他文件夹。",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor 未能在此来源中找到这一集的文件。请选择其他来源。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "你的 Debrid 服务无法从此来源提供所选文件。请选择其他来源。",
+  "Send anyway": "仍然发送",
+  "Discard message": "丢弃消息",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "这条消息可能已经送达。再次发送可能会导致重复发布。",
+  "Save the last": "保存最后",
+  Shorter: "更短",
+  Longer: "更长",
+  "Right-click or hold for more options": "右键单击或长按以查看更多选项",
+  "Short seek": "短跳转",
+  "Change seek steps": "更改跳转步长",
+  Started: "已开始",
+  Screenshots: "截图",
+  GIFs: "GIF",
+  "Video clips": "视频片段",
+  "Player captures": "播放器截取",
+  "Pictures/Harbor": "图片/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "将当前画面（仅视频，不含字幕）保存为 PNG，存到截图文件夹。",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "开始或停止录制视频的 GIF（不含字幕）。保存到 GIF 文件夹。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "按片段时长保存视频的最后几秒，作为带声音的片段，可选是否带字幕。保存到视频片段文件夹。",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "开始下载正在观看的视频，或取消正在进行的下载。",
+  "Open the list of devices to cast to.": "打开可投放的设备列表。",
+  "Cycle audio tracks backward": "向后切换音轨",
+  "Switch to the previous audio track.": "切换到上一个音轨。",
+  "Drop here": "拖放到这里",
+  "Drop here to hide": "拖放到这里以隐藏",
+  "Click any control to edit it, or drag it to a new spot.":
+    "点击任一控件进行编辑，或将其拖到新位置。",
+  "Show {label}, or drag it onto the player": "显示 {label}，或将其拖到播放器上",
+  "Open the layout editor over the video, without leaving playback.":
+    "在视频上方打开布局编辑器，无需离开播放。",
+  Example: "示例",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "登录你的 Harbor 账号，只需关联一次 Discord 即可用于所有设备。",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "请在打开的 Discord 页面上授权 Harbor。如果要求输入代码，请输入：",
+  "Discord didn't link. Try again.": "未能关联 Discord。请重试。",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "只需关联一次 Discord，所有登录你 Harbor 账号的设备都能使用。Harbor 的服务器会加密保存该授权，直到你取消关联。",
+  "Open Discord": "打开 Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "用手机扫描，或打开该网址并输入代码。",
 };
 
 export default settingsRefinements;

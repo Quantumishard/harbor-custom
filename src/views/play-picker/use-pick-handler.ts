@@ -1,11 +1,20 @@
+import { selectionContextForMetaType, selectionForRestoredStream } from "@/lib/streams/selection";
+import {
+  playbackEpisodeSpan,
+  restoredSelectionCoversEpisode,
+  verifiedPlaybackFileName,
+} from "@/lib/streams/episode-file";
+import { playbackFileHints } from "@/lib/subtitles/file-hints";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { DebridStore } from "@/lib/debrid/types";
 import { invalidatePreparedDebridLink } from "@/lib/debrid/playback-preparation";
 import {
+  capturePlaybackActor,
   savePlayback,
   isPlaybackActorCurrent,
+  type PlaybackActor,
   type PlaybackContinuation,
 } from "@/lib/playback-history";
 import { saveSeasonLock } from "@/lib/season-lock";
@@ -84,6 +93,7 @@ export function usePickHandler({
   debrids,
   isCached,
   seasonLock,
+  keepSeasonLock,
   p2pAutoConsent,
   streamMode,
   inSession,
@@ -116,6 +126,8 @@ export function usePickHandler({
   debrids: DebridStore[];
   isCached: (s: ScoredStream) => boolean;
   seasonLock: boolean;
+  /** Asked when a stream started by itself. True leaves the season's kept source as it is. */
+  keepSeasonLock?: (stream: ScoredStream) => boolean;
   p2pAutoConsent: boolean;
   streamMode: "both" | "addons" | "p2p";
   inSession: boolean;
@@ -152,6 +164,7 @@ export function usePickHandler({
     stream: ScoredStream,
     committed: boolean,
     forceP2p: boolean,
+    actor: PlaybackActor,
   ): boolean => {
     if (!seasonLock && pickerAutoActive && autoPickRef.current) return false;
     if (sameSourceRetryRef.current >= SAME_SOURCE_MAX_RETRIES) return false;
@@ -161,7 +174,7 @@ export function usePickHandler({
     if (retryTimerRef.current != null) window.clearTimeout(retryTimerRef.current);
     retryTimerRef.current = window.setTimeout(() => {
       retryTimerRef.current = null;
-      void resolveAndOpen(stream, committed, forceP2p);
+      void resolveAndOpen(stream, committed, forceP2p, actor);
     }, delay);
     return true;
   };
@@ -177,9 +190,15 @@ export function usePickHandler({
     }
   };
 
-  const resolveAndOpen = async (stream: ScoredStream, userCommitted: boolean, forceP2p = false) => {
+  const resolveAndOpen = async (
+    stream: ScoredStream,
+    userCommitted: boolean,
+    forceP2p = false,
+    actor = continuation?.actor ?? capturePlaybackActor(),
+  ) => {
     const autoActive = pickerAutoActive && autoPickRef.current;
-    if (continuation && !isPlaybackActorCurrent(continuation.actor)) {
+    const willRetry = autoActive && autoAttemptIdx + 1 < autoCandidatesLength;
+    if (!isPlaybackActorCurrent(actor)) {
       setResolveError(playError("The active profile changed. Open the menu again."));
       return;
     }
@@ -246,6 +265,16 @@ export function usePickHandler({
         ? { season: episode.season ?? null, episode: episode.episode ?? null }
         : undefined;
       const allowP2pFallback = streamMode !== "addons" || !!stream.infoHash;
+      const restoredSelection = selectionForRestoredStream(
+        continuation?.source?.selection,
+        stream,
+        undefined,
+        hint,
+      );
+      const selection =
+        restoredSelection && restoredSelectionCoversEpisode(restoredSelection, hint)
+          ? restoredSelection
+          : selectionContextForMetaType(meta.type, stream, hint);
       const r = await resolveStream(
         stream,
         debrids,
@@ -255,6 +284,7 @@ export function usePickHandler({
         hint,
         allowP2pFallback,
         intent !== "download",
+        selection,
       );
       if (ac.signal.aborted) return;
       if (continuation && !isPlaybackActorCurrent(continuation.actor)) {
@@ -272,7 +302,7 @@ export function usePickHandler({
           setFailedStreams((prev) => new Set(prev).add(stream));
         }
         const isDebridSide = isDebridFailure(r.code, r.tried);
-        if (isDebridSide && scheduleSameSourceRetry(stream, userCommitted, forceP2p)) return;
+        if (isDebridSide && scheduleSameSourceRetry(stream, userCommitted, forceP2p, actor)) return;
         if (isDebridSide && debrids.length > 0) {
           debridFailStreakRef.current += 1;
           if (debridFailStreakRef.current >= 2) {
@@ -283,7 +313,6 @@ export function usePickHandler({
         } else {
           debridFailStreakRef.current = 0;
         }
-        const willRetry = autoActive && autoAttemptIdx + 1 < autoCandidatesLength;
         if (!willRetry) setResolveError(playError(r.code));
         advanceAuto();
         return;
@@ -314,7 +343,6 @@ export function usePickHandler({
           proxySessionId = proxied.sessionId;
         } catch {
           setFailedStreams((prev) => new Set(prev).add(stream));
-          const willRetry = autoActive && autoAttemptIdx + 1 < autoCandidatesLength;
           if (!willRetry) {
             setResolveError({ kind: "play", code: "stream-proxy-start-failed" });
           }
@@ -338,7 +366,7 @@ export function usePickHandler({
       if (ac.signal.aborted) return;
       if (!preflight.ok && preflight.reason === "stub") {
         const preparedDebrid = debrids.find((debrid) => debrid.slug === r.via);
-        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint);
+        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint, selection);
         setFailedStreams((prev) => new Set(prev).add(stream));
         const reasonStr = `preflight_stub_${preflight.sizeBytes ?? 0}b`;
         markStreamDead({ url: r.data.url }, reasonStr, PREFLIGHT_STUB_TTL_MS);
@@ -350,9 +378,8 @@ export function usePickHandler({
           setP2pConfirm({ stream, forceP2p: true });
           return;
         }
-        if (!autoActive && scheduleSameSourceRetry(stream, userCommitted, forceP2p)) return;
+        if (!autoActive && scheduleSameSourceRetry(stream, userCommitted, forceP2p, actor)) return;
         recordStubEvent(reasonStr);
-        const willRetry = autoActive && autoAttemptIdx + 1 < autoCandidatesLength;
         advanceAuto();
         if (!willRetry && !autoActive) {
           setResolveError({ kind: "play", code: "debrid-source-not-ready" });
@@ -383,7 +410,8 @@ export function usePickHandler({
         setResolving(null);
         return;
       }
-      if (continuation && !isPlaybackActorCurrent(continuation.actor)) {
+      // Somebody else has been chosen while the source was made ready.
+      if (!isPlaybackActorCurrent(actor)) {
         setResolveError(playError("The active profile changed. Open the menu again."));
         return;
       }
@@ -392,20 +420,20 @@ export function usePickHandler({
         sendInvite(buildPlayInvite(meta, episode));
         inviteSentRef.current = `${meta.id}|${episode?.season ?? ""}|${episode?.episode ?? ""}`;
       }
+      const playbackSpan = playbackEpisodeSpan(
+        episode?.season ?? stream.season,
+        episode?.episode ?? stream.episode,
+        // Coverage follows only the file the resolver selected; a direct/YouTube
+        // label is an addon hint, not proof of what is playing.
+        verifiedPlaybackFileName(r.via, r.data.filename),
+      );
       openPlayer({
         meta,
         imdbId: imdbId ?? undefined,
         imdbIdVerified: imdbIdVerified === true,
         episode,
-        episodeEnd: stream.episodeEnd ?? undefined,
-        episodeSpan:
-          stream.season != null && stream.episode != null
-            ? {
-                season: stream.season,
-                episode: stream.episode,
-                episodeEnd: stream.episodeEnd ?? stream.episode,
-              }
-            : undefined,
+        episodeEnd: playbackSpan?.episodeEnd,
+        episodeSpan: playbackSpan,
         url: playUrl,
         title: episode
           ? episode.name ||
@@ -431,6 +459,8 @@ export function usePickHandler({
         proxySessionId,
         historyUrl: r.data.url,
         streamRef: {
+          selection,
+          fileIdentity: r.data.fileIdentity,
           resolvedFilename:
             r.data.filename ??
             stream.behaviorHints?.filename ??
@@ -450,6 +480,7 @@ export function usePickHandler({
           audioLanguages: stream.audioLanguages ?? null,
           bingeGroup: stream.behaviorHints?.bingeGroup ?? null,
           size: stream.size ?? null,
+          ...playbackFileHints(stream, r.data),
           cachedSlugs: Object.entries(stream.cached ?? {})
             .filter(([, v]) => v === true)
             .map(([k]) => k),
@@ -479,14 +510,15 @@ export function usePickHandler({
             .map(([k]) => k),
         };
         savePlayback(meta.id, entry, episode?.season, episode?.episode);
-        if (seasonLock && episode) {
+        // A stream that started by itself replaces the kept source only when the lock lets it go.
+        if (seasonLock && episode && !(autoPickRef.current && keepSeasonLock?.(stream))) {
           const animeId = /^(kitsu|mal|anilist|anidb):/.test(meta.id);
           saveSeasonLock(meta.id, entry, animeId ? null : (episode.season ?? null), animeId);
         }
       }
     } catch {
       if (!ac.signal.aborted) {
-        setResolveError(playError("error"));
+        if (!willRetry) setResolveError(playError("error"));
         advanceAuto();
       }
     } finally {
@@ -519,7 +551,9 @@ export function usePickHandler({
       (!stream.url || isHostedTorrentServerUrl(stream.url)) &&
       engineP2pEligible(stream)
     ) {
-      prewarmP2pStream(stream, { abandonAfterMs: PLAY_PREWARM_ABANDON_MS });
+      prewarmP2pStream(stream, {
+        abandonAfterMs: PLAY_PREWARM_ABANDON_MS,
+      });
     }
     const effectiveForceP2p =
       forceP2p || (intent === "download" && shouldPreferP2pDownload(stream));
@@ -534,7 +568,16 @@ export function usePickHandler({
     void resolveAndOpen(stream, committed, effectiveForceP2p);
   };
 
-  const onPlay = (stream: ScoredStream, committed = true, skipP2pConfirm = false, auto = false) => {
+  const onPlay = (
+    stream: ScoredStream | null,
+    committed = true,
+    skipP2pConfirm = false,
+    auto = false,
+  ) => {
+    if (!stream) {
+      setAutoExhausted(true);
+      return;
+    }
     if (continuation && !isPlaybackActorCurrent(continuation.actor)) {
       setResolveError(playError("The active profile changed. Open the menu again."));
       return;

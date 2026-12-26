@@ -13,7 +13,7 @@ const resolveSource = readFileSync(
   "utf8",
 );
 const GUARD = "isHostedTorrentServerUrl(stream.url)";
-const URL_BRANCH = 'if (stream.url && stream.url !== "#")';
+const URL_BRANCH = 'if (stream.url && stream.url !== "#"';
 
 test("a torrent url pointed at a hosted streaming server is recognised", () => {
   assert.equal(isHostedTorrentServerUrl(`https://streaming.strem.io/${HASH}/0`), true);
@@ -41,7 +41,7 @@ test("resolve tries the torrent engine before it hands a hosted server url to th
   assert.ok(guard < urlBranch, "the guardrail must run before the direct url");
   assert.match(
     resolveSource.slice(guard, urlBranch),
-    /const direct = await tryTorrentEngine\(stream, signal, hint\);/,
+    /const engine = await tryTorrentEngine\(stream, signal, hint, selection\);/,
   );
 });
 

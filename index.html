@@ -19,14 +19,28 @@
     <link rel="preconnect" href="https://api.strem.io" crossorigin />
     <link rel="dns-prefetch" href="https://www.omdbapi.com" />
     <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+    <!-- A remote stylesheet blocks the first paint and every script after it, so a slow or
+         missing connection left the window empty. media=print keeps these two off that path. -->
     <link
       href="https://api.fontshare.com/v2/css?f[]=sentient@400,500,600,700,401,501,601,701&f[]=switzer@400,500,600,700&f[]=general-sans@400,500,600,700&f[]=cabinet-grotesk@400,500,700,800&display=swap"
       rel="stylesheet"
+      media="print"
     />
     <link
       href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Vazirmatn:wght@100..900&family=Inter:wght@100..900&family=IBM+Plex+Sans:wght@100..700&family=Plus+Jakarta+Sans:wght@100..800&family=Fredoka:wght@300..700&display=swap"
       rel="stylesheet"
+      media="print"
     />
+    <script>
+      // Inline onload attributes are refused by the app's content security policy.
+      document.querySelectorAll('link[media="print"]').forEach(function (link) {
+        if (link.sheet) link.media = "all";
+        else
+          link.onload = function () {
+            link.media = "all";
+          };
+      });
+    </script>
     <style>
       html,
       body,
@@ -118,12 +132,90 @@
       #root[data-startup-hidden] {
         visibility: hidden;
       }
+      /* The sail-in (src/boot-splash.ts). The inline script after #root sets data-boot-mode. */
+      #hb-lockup {
+        display: none;
+        direction: ltr;
+      }
+      #harbor-boot[data-boot-mode="sail"] {
+        background: var(--hb-canvas, #0a0a0a);
+        color: var(--hb-ink, #f5f5f5);
+      }
+      #harbor-boot[data-boot-mode="sail"] > svg {
+        display: none;
+      }
+      #harbor-boot[data-boot-mode="sail"] > #hb-lockup {
+        display: flex;
+        align-items: center;
+        gap: 4.8px;
+      }
+      /* The sidebar's brand row at 2.4x: a 40px mark, a 44px label 2px lower, 2px apart. */
+      #hb-mark-slot,
+      #hb-word-slot {
+        position: relative;
+        flex: none;
+      }
+      #hb-mark-slot {
+        width: 96px;
+        height: 96px;
+      }
+      #hb-word-slot {
+        top: 4.8px;
+        width: 344.83px;
+        height: 105.6px;
+      }
+      /* The full lockup is 446px wide, more than a phone held upright. */
+      @media (max-width: 500px) {
+        #harbor-boot[data-boot-mode="sail"] > #hb-lockup {
+          gap: 3.2px;
+        }
+        #hb-mark-slot {
+          width: 64px;
+          height: 64px;
+        }
+        #hb-word-slot {
+          top: 3.2px;
+          width: 229.89px;
+          height: 70.4px;
+        }
+      }
+      #hb-lockup svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      /* If the boot module never starts, show the resting lockup instead of an empty splash. */
+      #hb-mark-template,
+      #hb-word-template {
+        opacity: 0;
+        animation: hbRest 280ms ease-out 3s forwards;
+      }
+      #harbor-boot[data-boot-started] #hb-mark-template,
+      #harbor-boot[data-boot-started] #hb-word-template {
+        animation: none;
+      }
+      @keyframes hbRest {
+        to {
+          opacity: 1;
+        }
+      }
+      /* A dock target is hidden while the logo flies to it, and holds still (Dracula's mark
+         bobs) so it stays where the flight was measured to land. */
+      [data-boot-hidden] {
+        opacity: 0 !important;
+        animation-play-state: paused !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #harbor-boot > svg {
+          animation: none;
+        }
+      }
     </style>
     <script>
       (function () {
         try {
           var p = new URLSearchParams(window.location.search);
-          var hdrOverlay = p.get("harbor-overlay") === "1";
           if (p.get("harbor-dj") === "1") {
             var bar = document.createElement("div");
             bar.id = "harbor-boot-chrome";
@@ -143,12 +235,9 @@
               document.body.appendChild(bar);
             });
           }
-          if (p.get("harbor-modal") === "1" || hdrOverlay) {
+          if (p.get("harbor-modal") === "1") {
             var s = document.createElement("style");
             s.textContent = "#harbor-boot{display:none !important}";
-            if (hdrOverlay) {
-              s.textContent += "html,body,#root{background:transparent !important}";
-            }
             document.head.appendChild(s);
           }
         } catch (e) {}
@@ -158,7 +247,7 @@
   <body>
     <div id="harbor-boot">
       <svg viewBox="0 0 700 642.88" fill="currentColor" aria-hidden="true">
-        <g transform="matrix(0.13333333,0,0,-0.13333333,0,642.88)">
+        <g id="hb-mark-glyph" transform="matrix(0.13333333,0,0,-0.13333333,0,642.88)">
           <path
             d="m 72.0781,1534.27 c 0,0 1127.5819,922.03 1526.9319,2636.89 0,0 463.95,-1274.4 17.61,-2625.15 L 72.0781,1534.27"
           />
@@ -170,6 +259,27 @@
           />
         </g>
       </svg>
+      <div id="hb-lockup" aria-hidden="true">
+        <div id="hb-mark-slot">
+          <svg id="hb-mark-template" viewBox="0 0 700 642.88" fill="currentColor">
+            <use href="#hb-mark-glyph" />
+          </svg>
+        </div>
+        <div id="hb-word-slot">
+          <svg id="hb-word-template" viewBox="0 0 143.68 44" fill="currentColor">
+            <!-- Fraunces Version 1.000;[b76b70a41], wght 500, opsz 44, 44px; scripts/boot-wordmark.py (uharfbuzz 0.57.0) -->
+            <g id="hb-word-glyphs">
+              <path
+                d="M8.07 22.52H26.95V24.32H8.07V22.52ZM11.38 34.97Q11.38 35.41 11.65 35.68Q11.93 35.95 12.43 36.08L13.88 36.36Q14.65 36.58 14.65 37.22Q14.65 37.57 14.4 37.79Q14.16 38 13.62 38H3.28Q2.75 38 2.5 37.79Q2.25 37.57 2.25 37.22Q2.25 36.58 3.02 36.36L4.47 36.08Q4.99 35.95 5.25 35.68Q5.52 35.41 5.52 34.97V10.23Q5.52 9.79 5.25 9.52Q4.99 9.24 4.47 9.12L3.02 8.84Q2.25 8.62 2.25 7.98Q2.25 7.61 2.5 7.4Q2.75 7.2 3.28 7.2H13.62Q14.16 7.2 14.4 7.4Q14.65 7.61 14.65 7.98Q14.65 8.62 13.88 8.84L12.43 9.12Q11.93 9.24 11.65 9.52Q11.38 9.79 11.38 10.23V34.97ZM30.73 34.97Q30.73 35.41 31 35.68Q31.28 35.95 31.78 36.08L33.23 36.36Q34 36.58 34 37.22Q34 37.57 33.75 37.79Q33.51 38 32.97 38H22.63Q22.1 38 21.85 37.79Q21.6 37.57 21.6 37.22Q21.6 36.58 22.37 36.36L23.82 36.08Q24.34 35.95 24.6 35.68Q24.87 35.41 24.87 34.97V10.23Q24.87 9.79 24.6 9.52Q24.34 9.24 23.82 9.12L22.37 8.84Q21.6 8.62 21.6 7.98Q21.6 7.61 21.85 7.4Q22.1 7.2 22.63 7.2H32.97Q33.51 7.2 33.75 7.4Q34 7.61 34 7.98Q34 8.62 33.23 8.84L31.78 9.12Q31.28 9.24 31 9.52Q30.73 9.79 30.73 10.23V34.97ZM49.9 35.36V34.96L49.57 34.9V21.91Q49.57 20.18 48.73 19.24Q47.88 18.31 46.33 18.31Q44.83 18.31 44.07 18.96Q43.3 19.6 43.3 20.48V22.29Q43.3 23.45 42.53 24.1Q41.76 24.74 40.41 24.74Q39.26 24.74 38.64 24.16Q38.03 23.58 38.03 22.56Q38.03 21.22 39.1 19.96Q40.16 18.69 42.22 17.86Q44.27 17.04 47.25 17.04Q51.08 17.04 52.94 18.64Q54.81 20.24 54.81 22.98V34.63Q54.81 35.32 55.08 35.65Q55.34 35.98 55.81 35.98Q56.3 35.98 56.55 35.73Q56.8 35.49 56.96 35.21Q57.06 35.08 57.17 34.99Q57.28 34.9 57.44 34.9Q57.65 34.9 57.76 35.05Q57.86 35.21 57.86 35.48Q57.86 36.11 57.4 36.81Q56.95 37.51 56.05 38.01Q55.14 38.5 53.77 38.5Q51.96 38.5 50.93 37.67Q49.9 36.85 49.9 35.36ZM37.05 33.47Q37.05 30.85 39.37 29.21Q41.68 27.57 45.92 27.57Q47.38 27.57 48.54 27.83Q49.7 28.1 50.58 28.51L50.21 29.63Q49.38 29.26 48.51 29.04Q47.65 28.81 46.62 28.81Q44.65 28.81 43.55 29.82Q42.45 30.83 42.45 32.61Q42.45 34.35 43.38 35.28Q44.32 36.21 45.8 36.21Q47.07 36.21 48.26 35.63Q49.44 35.05 50.27 33.99L50.7 34.97Q49.49 36.66 47.51 37.58Q45.52 38.5 43.29 38.5Q40.52 38.5 38.79 37.12Q37.05 35.74 37.05 33.47ZM66.28 26.57Q66.28 23.44 67.18 21.32Q68.09 19.19 69.53 18.11Q70.98 17.03 72.61 17.03Q74.58 17.03 75.66 18.14Q76.74 19.26 76.74 21.29Q76.74 22.99 76.02 23.84Q75.29 24.68 74.16 24.68Q73.02 24.68 72.42 24.06Q71.81 23.44 71.81 22.31L71.8 21.55Q71.79 20.83 71.47 20.48Q71.15 20.12 70.41 20.12Q69.56 20.12 68.77 20.83Q67.98 21.53 67.47 22.94Q66.97 24.36 66.97 26.54L66.28 26.57ZM66.72 18.28 66.97 23.74V35.05Q66.97 35.58 67.2 35.85Q67.44 36.13 68.01 36.22L69.99 36.51Q70.41 36.58 70.62 36.76Q70.82 36.95 70.82 37.28Q70.82 37.62 70.57 37.81Q70.33 38 69.85 38H60.16Q59.67 38 59.44 37.81Q59.21 37.61 59.21 37.29Q59.21 37.03 59.38 36.85Q59.55 36.66 59.91 36.55L60.92 36.33Q61.31 36.22 61.5 35.94Q61.7 35.66 61.7 35.09V21.46Q61.7 21 61.55 20.79Q61.4 20.58 61.05 20.54L59.68 20.47Q59.34 20.41 59.2 20.25Q59.05 20.1 59.05 19.86Q59.05 19.58 59.23 19.39Q59.41 19.21 59.87 19.05L64 17.68Q64.83 17.37 65.23 17.27Q65.63 17.17 65.87 17.17Q66.26 17.17 66.46 17.43Q66.66 17.69 66.72 18.28ZM84.74 6.53V35.59L82.2 37.88Q81.41 38.21 81.05 38.33Q80.69 38.46 80.34 38.46Q79.95 38.46 79.71 38.23Q79.46 38 79.46 37.54V9.72Q79.46 9.25 79.31 9.05Q79.16 8.84 78.82 8.8L77.45 8.73Q77.11 8.67 76.97 8.51Q76.82 8.36 76.82 8.11Q76.82 7.83 77 7.65Q77.17 7.48 77.63 7.31L81.82 5.88Q82.51 5.63 82.91 5.53Q83.31 5.43 83.61 5.43Q84.18 5.43 84.46 5.73Q84.74 6.03 84.74 6.53ZM83.71 23.31 82.96 22.26Q84.68 19.74 86.81 18.38Q88.94 17.03 91.49 17.03Q94.05 17.03 96.05 18.32Q98.06 19.62 99.21 21.93Q100.36 24.23 100.36 27.25Q100.36 30.69 99.01 33.22Q97.66 35.75 95.36 37.13Q93.05 38.51 90.18 38.51Q87.63 38.51 85.69 37.31Q83.75 36.12 82.53 33.9L83.67 32.88Q84.71 34.67 86.12 35.6Q87.54 36.53 89.21 36.53Q90.82 36.53 92.1 35.6Q93.38 34.67 94.12 32.73Q94.86 30.8 94.86 27.82Q94.86 25.02 94.16 23.18Q93.45 21.34 92.23 20.42Q91.01 19.49 89.43 19.49Q87.84 19.49 86.39 20.43Q84.94 21.38 83.71 23.31ZM133.71 26.57Q133.71 23.44 134.61 21.32Q135.52 19.19 136.96 18.11Q138.41 17.03 140.04 17.03Q142.01 17.03 143.09 18.14Q144.17 19.26 144.17 21.29Q144.17 22.99 143.45 23.84Q142.72 24.68 141.59 24.68Q140.45 24.68 139.85 24.06Q139.24 23.44 139.24 22.31L139.23 21.55Q139.22 20.83 138.9 20.48Q138.58 20.12 137.84 20.12Q136.99 20.12 136.2 20.83Q135.41 21.53 134.9 22.94Q134.4 24.36 134.4 26.54L133.71 26.57ZM134.15 18.28 134.4 23.74V35.05Q134.4 35.58 134.63 35.85Q134.87 36.13 135.44 36.22L137.42 36.51Q137.84 36.58 138.05 36.76Q138.25 36.95 138.25 37.28Q138.25 37.62 138 37.81Q137.76 38 137.28 38H127.59Q127.1 38 126.87 37.81Q126.64 37.61 126.64 37.29Q126.64 37.03 126.81 36.85Q126.98 36.66 127.34 36.55L128.35 36.33Q128.74 36.22 128.93 35.94Q129.13 35.66 129.13 35.09V21.46Q129.13 21 128.98 20.79Q128.83 20.58 128.48 20.54L127.11 20.47Q126.77 20.41 126.63 20.25Q126.48 20.1 126.48 19.86Q126.48 19.58 126.66 19.39Q126.84 19.21 127.3 19.05L131.43 17.68Q132.26 17.37 132.66 17.27Q133.06 17.17 133.3 17.17Q133.69 17.17 133.89 17.43Q134.09 17.69 134.15 18.28Z"
+              />
+              <path
+                transform="rotate(7 112.89 28.6)"
+                d="M113.53 17.03Q116.76 17.03 119.23 18.4Q121.7 19.77 123.09 22.2Q124.48 24.63 124.48 27.82Q124.48 30.89 123.06 33.31Q121.63 35.73 119.13 37.12Q116.62 38.51 113.33 38.51Q110.1 38.51 107.63 37.14Q105.17 35.77 103.78 33.34Q102.39 30.91 102.39 27.76Q102.39 24.64 103.81 22.23Q105.22 19.81 107.73 18.42Q110.23 17.03 113.53 17.03ZM114.99 36.71Q116.63 36.48 117.66 35.28Q118.68 34.08 119.01 32Q119.34 29.91 118.86 27.01Q118.39 24.1 117.39 22.2Q116.39 20.29 114.98 19.44Q113.57 18.59 111.88 18.84Q110.23 19.07 109.2 20.27Q108.18 21.47 107.86 23.56Q107.55 25.64 108.02 28.54Q108.48 31.42 109.49 33.33Q110.5 35.24 111.91 36.09Q113.31 36.95 114.99 36.71Z"
+              />
+            </g>
+          </svg>
+        </div>
+      </div>
     </div>
     <div id="root" inert data-startup-hidden></div>
     <script>
@@ -195,8 +305,69 @@
           custom.appendChild(poster);
           mark.after(custom);
           mark.style.display = "none";
+          mark.parentNode.setAttribute("data-custom-art", "");
         }
       } catch (e) {}
+    </script>
+    <script id="harbor-boot-hints">
+      // Picks the splash before any module loads. The sail-in runs only in the main window, with
+      // the Settings switch on, no custom launch art, motion allowed and a saved hint that Big
+      // Picture does not open at start. Everything else keeps today's splash, including the first
+      // start, before the app has saved any hints. The saved colors apply to the sail-in only.
+      (function () {
+        var boot = document.getElementById("harbor-boot");
+        var mode = "classic";
+        var hints = {};
+        var aux = true;
+        try {
+          var q = new URLSearchParams(window.location.search);
+          var meta = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.metadata;
+          var label = meta && meta.currentWindow && meta.currentWindow.label;
+          aux =
+            (label && label !== "main") ||
+            /\/(remote|reader)$/.test(window.location.pathname.replace(/\/+$/, "")) ||
+            [
+              "pip",
+              "harbor-video-pip",
+              "harbor-modal",
+              "harbor-dj",
+              "harbor-captions",
+              "harbor-overlay",
+              "remote",
+              "reader",
+            ].some(function (key) {
+              return q.get(key) === "1";
+            });
+          hints = JSON.parse(localStorage.getItem("harbor.boot-hints.v1") || "{}") || {};
+          if (
+            !aux &&
+            !document.documentElement.hasAttribute("data-harbor-webos") &&
+            localStorage.getItem("harbor.launch-animation.v1") !== "off" &&
+            hints.bigPicture === false &&
+            !document.getElementById("harbor-custom-boot-art") &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            mode = "sail";
+          }
+        } catch (e) {
+          mode = "classic";
+        }
+        if (mode === "sail") {
+          try {
+            [
+              ["--hb-canvas", hints.canvas],
+              ["--hb-ink", hints.ink],
+            ].forEach(function (pair) {
+              if (typeof pair[1] === "string" && CSS.supports("color", pair[1])) {
+                boot.style.setProperty(pair[0], pair[1]);
+              }
+            });
+          } catch (e) {}
+        }
+        boot.setAttribute("data-boot-mode", mode);
+        // src/boot-splash.ts applies the saved UI scale early in the main window, in every mode.
+        boot.setAttribute("data-boot-window", aux ? "aux" : "main");
+      })();
     </script>
     <script>
       try {
@@ -204,6 +375,7 @@
       } catch (e) {}
     </script>
     <script type="module" src="/src/boot-artwork.ts"></script>
+    <script type="module" src="/src/boot-splash.ts"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

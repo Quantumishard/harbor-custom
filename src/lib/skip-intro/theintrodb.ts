@@ -1,7 +1,7 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import type { Settings } from "@/lib/settings";
 import type { SkipKind, SkipSegment } from "./types";
-import { warnProviderFailure } from "./provider-log";
+import { failureCooldownMs, warnProviderFailure } from "./provider-log";
 
 type RawSpan = { start_ms: number | null; end_ms: number | null };
 
@@ -19,7 +19,6 @@ type TheIntroDbKeyed = { theIntroDbKey?: string };
 const cache = new Map<string, RawResponse | null>();
 const inflight = new Map<string, Promise<RawResponse | null>>();
 
-const FAILURE_COOLDOWN_MS = 10 * 60 * 1000;
 let coolingUntil = 0;
 
 let apiKey = "";
@@ -82,7 +81,7 @@ async function fetchRaw(cacheKey: string): Promise<RawResponse | null> {
       if (res.status === 404) {
         if (gen === epoch) cache.set(cacheKey, null);
       } else {
-        if (gen === epoch) coolingUntil = Date.now() + FAILURE_COOLDOWN_MS;
+        if (gen === epoch) coolingUntil = Date.now() + failureCooldownMs(res.status);
         warnProviderFailure("theintrodb", res.status, cacheKey);
       }
       return null;

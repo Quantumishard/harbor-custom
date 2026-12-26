@@ -102,6 +102,10 @@ test("player load preserves an explicit short position and rejects an actor swap
     react: React,
     "@/lib/stremio": { cloudWriteId: () => "fixture" },
     "@/lib/perf/playback-trace": { markPlaybackTrace() {} },
+    "@/lib/player/playback-clock": {
+      getPlaybackPosition: () => 0,
+      subscribePlaybackClock: () => () => {},
+    },
     "@/lib/player/resume-start": {
       isResumeStartReady: () => false,
       prefetchResumeStart: () => {},
@@ -111,6 +115,7 @@ test("player load preserves an explicit short position and rejects an actor swap
     "@/lib/settings": {
       useSettings: () => ({ settings: { resumePlayback: true, resumePrompt: false } }),
     },
+    "@/lib/watched-threshold": { isAnimePlayback: () => false, watchedThreshold: () => 85 },
     "@/lib/player/startup-profile": { playbackStartupProfile: () => "local" },
     "@/lib/player/live-src": { isLivePlaybackSrc: () => false },
     "@/lib/player/load-identity": { playerLoadIdentity },

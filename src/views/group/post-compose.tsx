@@ -162,35 +162,35 @@ export function PostCompose({
             )}
           </div>
         )}
-        {active && (
-          <div className="flex items-center gap-0.5">
-            {TOOLS.map((tool) => (
-              <button
-                key={tool.label}
-                type="button"
-                title={t(tool.label)}
-                aria-label={t(tool.label)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  const el = boxRef.current;
-                  setCaret(el?.selectionStart ?? body.length);
-                  if (tool.media) {
-                    setPicking(true);
-                    return;
-                  }
-                  if (tool.embed) {
-                    setEmbed(tool.embed);
-                    return;
-                  }
-                  if (!el || !tool.wrap) return;
-                  const sel = body.slice(el.selectionStart, el.selectionEnd);
-                  splice(el.selectionStart, el.selectionEnd, tool.wrap[0] + sel + tool.wrap[1]);
-                }}
-                className="grid h-8 w-8 place-items-center rounded-sm text-ink-subtle transition-colors hover:bg-elevated hover:text-ink active:scale-90 motion-reduce:active:scale-100"
-              >
-                <tool.icon size={15} strokeWidth={2.1} />
-              </button>
-            ))}
+        <div className="flex items-center gap-0.5">
+          {TOOLS.filter((tool) => active || tool.media).map((tool) => (
+            <button
+              key={tool.label}
+              type="button"
+              title={t(tool.label)}
+              aria-label={t(tool.label)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const el = boxRef.current;
+                setCaret(el?.selectionStart ?? body.length);
+                if (tool.media) {
+                  setPicking(true);
+                  return;
+                }
+                if (tool.embed) {
+                  setEmbed(tool.embed);
+                  return;
+                }
+                if (!el || !tool.wrap) return;
+                const sel = body.slice(el.selectionStart, el.selectionEnd);
+                splice(el.selectionStart, el.selectionEnd, tool.wrap[0] + sel + tool.wrap[1]);
+              }}
+              className="grid h-8 w-8 place-items-center rounded-sm text-ink-subtle transition-colors hover:bg-elevated hover:text-ink active:scale-90 motion-reduce:active:scale-100"
+            >
+              <tool.icon size={15} strokeWidth={2.1} />
+            </button>
+          ))}
+          {active && (
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
@@ -201,8 +201,8 @@ export function PostCompose({
               {preview ? <Pencil size={13} /> : <Eye size={14} />}{" "}
               {preview ? t("Edit") : t("Preview")}
             </button>
-          </div>
-        )}
+          )}
+        </div>
         {embed && (
           <EmbedPrompt kind={embed} onInsert={insertEmbed} onClose={() => setEmbed(null)} />
         )}

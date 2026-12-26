@@ -4,7 +4,10 @@
  */
 
 import { safeFetch as fetch } from "@/lib/safe-fetch";
-export { isNuvioProviderActive } from "@/lib/active-profile-id";
+export {
+  isNuvioProviderActive,
+  nuvioAccountId as getNuvioAccountId,
+} from "@/lib/active-profile-id";
 import type { NuvioAccountState, NuvioSession } from "./nuvio-types";
 
 export const NUVIO_DEFAULT_API = "https://api.nuvio.tv";
@@ -30,6 +33,8 @@ export function loadNuvioState(): NuvioAccountState {
       activeProfileIndex:
         typeof parsed.activeProfileIndex === "number" ? parsed.activeProfileIndex : 1,
       lastSyncedAt: typeof parsed.lastSyncedAt === "number" ? parsed.lastSyncedAt : null,
+      accountId: parsed.session?.user?.id ?? parsed.accountId,
+      left: parsed.left,
     };
   } catch {
     return { session: null, profiles: [], activeProfileIndex: 1, lastSyncedAt: null };
@@ -55,7 +60,8 @@ export function saveNuvioState(state: NuvioAccountState, options?: { silent?: bo
               if (
                 k &&
                 (k.startsWith("harbor.installed-addons.nuvio-") ||
-                  k.startsWith("harbor.cw.dismissed.private.v1.nuvio-"))
+                  k.startsWith("harbor.cw.dismissed.private.v1.nuvio-") ||
+                  k.startsWith("harbor.search.recent.nuvio-"))
               ) {
                 keysToRemove.push(k);
               }
@@ -68,7 +74,8 @@ export function saveNuvioState(state: NuvioAccountState, options?: { silent?: bo
           // ignore parse error
         }
       }
-      localStorage.setItem(NUVIO_STATE_KEY, JSON.stringify(state));
+      const accountId = state.session?.user?.id ?? state.accountId;
+      localStorage.setItem(NUVIO_STATE_KEY, JSON.stringify({ ...state, accountId }));
     }
     if (!options?.silent && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("harbor:nuvio-state-changed", { detail: state }));
@@ -76,6 +83,14 @@ export function saveNuvioState(state: NuvioAccountState, options?: { silent?: bo
   } catch (e) {
     console.error("[nuvio] failed to save state", e);
   }
+}
+
+/**
+ * Writes only what is named. The sign-in stands in the same record and is renewed at any time, so
+ * nobody may write back a whole state that was read before waiting for something.
+ */
+export function updateNuvioState(change: Partial<NuvioAccountState>): void {
+  saveNuvioState({ ...loadNuvioState(), ...change });
 }
 
 /**
@@ -108,13 +123,9 @@ export function setNuvioProfileIndexForHarborProfile(harborProfileId: string, in
 }
 
 /**
- * Checks whether Nuvio is currently signed in
+ * Whether the account can be asked now. What happens without that is kept under
+ * `getNuvioAccountId()` and waits for the next sign-in.
  */
-export function getNuvioAccountId(): string | null {
-  const state = loadNuvioState();
-  return state.session?.user?.id ?? null;
-}
-
 export function isNuvioSignedIn(): boolean {
   const state = loadNuvioState();
   return (
@@ -266,68 +277,4 @@ export function getOrCreateSyncClientId(): string {
   } catch {
     return "harbor-desktop-sync-client-id-012345";
   }
-}
-
-/**
- * Scans local storage across all Nuvio profiles, cw trays, watched states,
- * and library slots to collect every item ID associated with Nuvio.
- */
-export function collectAllNuvioItemIds(): Set<string> {
-  const ids = new Set<string>();
-  if (typeof window === "undefined" || !window.localStorage) return ids;
-
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key) continue;
-
-      if (
-        key.startsWith("harbor.nuvio.") ||
-        key.includes(".nuvio.") ||
-        key.includes("nuvio-") ||
-        key.includes("nuvio_") ||
-        key.startsWith("harbor.watchedFlag.nuvio") ||
-        key.startsWith("harbor.moviewatched.nuvio") ||
-        key.startsWith("harbor.manualwatched.v1.nuvio")
-      ) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) continue;
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            for (const item of parsed) {
-              if (item && typeof item === "object") {
-                const id =
-                  item._id ||
-                  item.id ||
-                  item.contentId ||
-                  item.imdb_id ||
-                  item.imdbId ||
-                  item.content_id;
-                if (typeof id === "string" && id.length > 0) ids.add(id);
-              } else if (typeof item === "string" && item.length > 0) {
-                const baseId = item.split(":")[0];
-                if (baseId) ids.add(baseId);
-              }
-            }
-          } else if (parsed && typeof parsed === "object") {
-            for (const k of Object.keys(parsed)) {
-              if (k.startsWith("tt") || k.includes(":")) {
-                const baseId = k.split(":")[0];
-                if (baseId) ids.add(baseId);
-              }
-              const val = parsed[k];
-              if (val && typeof val === "object") {
-                const id =
-                  val._id || val.id || val.contentId || val.imdb_id || val.imdbId || val.content_id;
-                if (typeof id === "string" && id.length > 0) ids.add(id);
-              }
-            }
-          }
-        } catch {}
-      }
-    }
-  } catch {}
-
-  return ids;
 }

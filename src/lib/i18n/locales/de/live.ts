@@ -5,10 +5,8 @@ const live: Record<string, string> = {
   "Accurate Long Balls": "Präzise lange Bälle",
   "Accurate Passes": "Präzise Pässe",
   "Add another playlist": "Weitere Wiedergabeliste hinzufügen",
-  Age: "Alter",
   "All {n} channels loaded": "Alle {n} Kanäle geladen",
   "All {total} channels loaded": "Alle {total} Kanäle geladen",
-  Assists: "Vorlagen",
   "At Bats": "Schlagversuche",
   "Bad username or password": "Falscher Benutzername oder falsches Passwort",
   "Best of": "Das Beste aus",
@@ -65,7 +63,6 @@ const live: Record<string, string> = {
   "Fast Break Points": "Punkte nach Schnellangriffen",
   "Field Goal %": "Field-Goal-Quote",
   "Filter categories": "Kategorien filtern",
-  Final: "Finale",
   "Flagrant Fouls": "Unsportliche Fouls",
   Fouls: "Fouls",
   "Four channels at once, pre-spawned and swap-ready.":
@@ -77,7 +74,6 @@ const live: Record<string, string> = {
     "HEVC, HDR, TrueHD sowie echte Menüs für Untertitel und Tonspuren.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.":
     "Harbor begrenzt Playlists auf 80 MB, damit die App reaktionsschnell bleibt. Die meisten Anbieter stellen eine gefilterte URL mit weniger Sendern bereit.",
-  Height: "Höhe",
   "Hide category": "Kategorie ausblenden",
   Hits: "Treffer",
   Home: "Startseite",
@@ -155,13 +151,11 @@ const live: Record<string, string> = {
   "Provider refused service": "Anbieter hat den Dienst verweigert",
   "Provider returned a webpage, not a playlist":
     "Der Anbieter hat eine Webseite statt einer Wiedergabeliste zurückgegeben",
-  Reach: "Reichweite",
   Rebounds: "Rebounds",
   "Recently finished": "Kürzlich beendet",
   "Red Cards": "Rote Karten",
   "Reset filters": "Filter zurücksetzen",
   Round: "Rund",
-  Runs: "Läuft",
   SHOTS: "AUFNAHMEN",
   SLAM: "SLAM",
   "Save and continue": "Speichern und fortfahren",
@@ -188,7 +182,6 @@ const live: Record<string, string> = {
   "Showing {shown} of {total} shows. Search to find the rest.":
     "{shown} von {total} Serien werden angezeigt. Suche, um die übrigen zu finden.",
   Southpaw: "Linkshänder",
-  Stance: "Haltung",
   "Standalone guide source to attach to existing playlists.":
     "Eigenständige TV-Programmquelle zum Verknüpfen mit vorhandenen Playlists.",
   Start: "Start",
@@ -199,7 +192,6 @@ const live: Record<string, string> = {
   "Stored locally on this device. Credentials never leave your machine. If a channel fails to play, your provider may rate-limit shared accounts: refresh the playlist or check with them.":
     "Wird lokal auf diesem Gerät gespeichert. Zugangsdaten verlassen deinen Computer nie. Wenn ein Sender nicht abgespielt werden kann, drosselt dein Anbieter möglicherweise gemeinsam genutzte Konten: Aktualisiere die Wiedergabeliste oder frage beim Anbieter nach.",
   Strikeouts: "Durchstreichungen",
-  Strikes: "Verwarnungen",
   Switch: "Wechseln",
   "Switch to this playlist first": "Zuerst zu dieser Wiedergabeliste wechseln",
   "Tackle %": "Zweikampfquote %",
@@ -258,7 +250,6 @@ const live: Record<string, string> = {
   Username: "Benutzername",
   Venue: "Veranstaltungsort",
   Walks: "Spaziergänge",
-  Weight: "Gewichtung",
   "XMLTV only": "Nur XMLTV",
   Xtream: "Xtream",
   "Xtream codes": "Xtream Codes",
@@ -283,7 +274,6 @@ const live: Record<string, string> = {
   "sports.customize.title": "Ligen anpassen",
   stats: "Statistiken",
   summary: "Zusammenfassung",
-  "{n} LIVE": "{n} LIVE",
 };
 
 export default live;

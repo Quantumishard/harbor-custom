@@ -37,7 +37,7 @@ export type ScrobbleAction = "start" | "pause" | "stop";
 
 export type ScrobbleResponse = {
   id: number | null;
-  action: ScrobbleAction;
+  action: ScrobbleAction | "scrobble";
   progress: number;
   movie?: { ids: TraktIds; title?: string };
   episode?: { ids: TraktIds; season?: number; number?: number };

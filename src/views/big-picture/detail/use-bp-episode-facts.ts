@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { lruSet } from "@/lib/cache";
 import { pickEpisodeName, tmdbSeasonEpisodes } from "@/lib/providers/tmdb";
 import { tmdbLanguageIso } from "@/lib/providers/tmdb/tmdb-client";
+import { sessionMemo } from "@/lib/session-memo";
 import { useSettings } from "@/lib/settings";
 import { useBpEpisodeEnrich } from "./use-bp-episode-enrich";
 
@@ -16,21 +16,9 @@ export type BpEpisodeFact = {
 
 export type BpEpisodeFacts = Map<string, BpEpisodeFact>;
 
-const MEMO_MAX = 40;
 const EMPTY: BpEpisodeFacts = new Map();
 
-const memo = new Map<string, Promise<BpEpisodeFacts>>();
-
-// A resolved season is reused for the session so stepping back into it on a
-// D-pad never refires. A rejection is dropped so it can retry.
-function once(slot: string, run: () => Promise<BpEpisodeFacts>): Promise<BpEpisodeFacts> {
-  const hit = memo.get(slot);
-  if (hit) return hit;
-  const p = run();
-  lruSet(memo, slot, p, MEMO_MAX);
-  void p.catch(() => memo.delete(slot));
-  return p;
-}
+const once = sessionMemo(40);
 
 // use-bp-episode-art asks TMDB for the same season to harvest stills, and both
 // readers mount in the same tick, so the tmdb scheduler collapses the identical

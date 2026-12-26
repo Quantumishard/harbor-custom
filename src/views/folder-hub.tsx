@@ -1,3 +1,4 @@
+import { chosen } from "@/lib/chosen";
 import { addonBaseUrl } from "@/lib/addon-url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, LayoutGrid, List } from "lucide-react";
@@ -11,7 +12,7 @@ import { fetchTraktList } from "@/lib/trakt/lists";
 import { hydrateTraktItems } from "@/lib/trakt/hydrate";
 import { BackToTop } from "@/components/back-to-top";
 import { PickCard } from "@/components/pick-card";
-import { Row, usePosterRow, TV_CARD_MIN } from "@/components/row";
+import { Row, RowSkeletonCard, usePosterRow, TV_CARD_MIN } from "@/components/row";
 import {
   folderLayout,
   tmdbSourceParams,
@@ -134,7 +135,7 @@ function FolderHubTabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex w-full items-center gap-6 overflow-x-auto border-b border-edge-soft pb-2">
+    <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-b border-edge-soft pb-2">
       {options.map((o) => (
         <button
           key={o.id}
@@ -142,6 +143,7 @@ function FolderHubTabs({
           className={`shrink-0 text-[15px] font-medium transition-colors hover:text-ink ${
             active === o.id ? "text-ink" : "text-ink-subtle"
           }`}
+          {...chosen(active === o.id)}
         >
           {o.title}
           {active === o.id && <div className="mt-2 h-0.5 w-full rounded-t-full bg-ink" />}
@@ -195,12 +197,7 @@ function FolderHubRow({ source, scrollKey }: { source: HubSource; scrollKey: str
       <div ref={containerRef}>
         <Row {...sizing} title={source.title} scrollKey={scrollKey} alwaysActive>
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className={`${
-                sizing.shape === "landscape" ? "aspect-[16/9]" : "aspect-[2/3]"
-              } rounded-xl bg-elevated/35 animate-pulse`}
-            />
+            <RowSkeletonCard key={i} shape={sizing.shape} />
           ))}
         </Row>
       </div>
@@ -362,7 +359,7 @@ export function FolderHubView({
               <FolderHubRow
                 key={source.id}
                 source={source}
-                scrollKey={`folder-hub:${folder.id}:${source.id}`}
+                scrollKey={`folder-hub:${sourceId}:${folder.id}:${source.id}`}
               />
             ))}
           </div>

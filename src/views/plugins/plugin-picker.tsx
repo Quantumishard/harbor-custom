@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Puzzle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 
 /** What the picker holds when every plugin's rows are wanted. */
 export const ALL_PLUGINS = "";
@@ -26,14 +27,7 @@ export function PluginPicker({
   const [filter, setFilter] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();

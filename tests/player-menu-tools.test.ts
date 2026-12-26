@@ -95,6 +95,8 @@ test("player menu keeps magnet as a normal row with subtitle and stream tools an
     ]),
   );
   const { playerContextSources } = load("src/components/context-menu/player-actions.tsx", {
+    "@/lib/platform": { usesAndroidMpv: () => false },
+    "@tauri-apps/api/core": { invoke: () => assert.fail("Unexpected native action") },
     "react/jsx-runtime": jsxRuntime,
     "lucide-react": icons,
     "@/lib/i18n": { t: (text: string) => text },
@@ -179,6 +181,8 @@ test("player rows preserve available commands without adding application navigat
     ]),
   );
   const { playerContextSources } = load("src/components/context-menu/player-actions.tsx", {
+    "@/lib/platform": { usesAndroidMpv: () => false },
+    "@tauri-apps/api/core": { invoke: () => assert.fail("Unexpected native action") },
     "react/jsx-runtime": jsxRuntime,
     "lucide-react": icons,
     "@/lib/i18n": { t: (text: string) => text },

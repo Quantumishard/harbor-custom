@@ -3,6 +3,7 @@ const SENSITIVE_HEADERS = new Set([
   "proxy-authorization",
   "x-api-key",
   "api-key",
+  "simkl-api-key",
   "x-auth-token",
   "x-harbor-auth",
   "x-harbor-subtitle-credential",
@@ -28,6 +29,35 @@ export function hasSensitiveRequestHeaders(headers: HeadersInit | undefined): bo
       return Object.keys(headers).some((name) => SENSITIVE_HEADERS.has(name.toLowerCase()));
     }
     return true;
+  }
+}
+
+/** Same check as hasSensitiveRequestHeaders, returning the names for allowlist checks. */
+export function sensitiveRequestHeaderNames(headers: HeadersInit | undefined): string[] {
+  if (!headers) return [];
+  const found: string[] = [];
+  try {
+    new Headers(headers).forEach((_value, name) => {
+      const low = name.toLowerCase();
+      if (SENSITIVE_HEADERS.has(low)) found.push(low);
+    });
+    return [...new Set(found)];
+  } catch {
+    if (Array.isArray(headers)) {
+      for (const [name] of headers) {
+        const low = String(name).toLowerCase();
+        if (SENSITIVE_HEADERS.has(low)) found.push(low);
+      }
+      return [...new Set(found)];
+    }
+    if (typeof headers === "object") {
+      for (const name of Object.keys(headers)) {
+        const low = name.toLowerCase();
+        if (SENSITIVE_HEADERS.has(low)) found.push(low);
+      }
+      return [...new Set(found)];
+    }
+    return [...SENSITIVE_HEADERS];
   }
 }
 

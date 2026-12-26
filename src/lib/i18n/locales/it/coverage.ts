@@ -1,4 +1,24 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} ha perso la connessione. In attesa che torni…",
+  "When someone drops": "Quando qualcuno si disconnette",
+  "Keep playing": "Continua la riproduzione",
+  "Always wait": "Attendi sempre",
+  "Everyone else carries on": "Gli altri continuano a guardare",
+  "Pauses and waits in rooms of up to 3 people":
+    "Mette in pausa e attende nelle stanze fino a 3 persone",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Mette in pausa e attende fino a 2 minuti il loro ritorno",
+  "Waiting for {names} to reconnect…": "In attesa che {names} si riconnettano…",
+  "Rejoin watch party": "Rientra nella visione di gruppo",
+  Rejoin: "Rientra",
+  "Update your relay to use this": "Aggiorna il relay per usare questa funzione",
+  "Waiting for {names} to load…": "In attesa che {names} carichino…",
+  "Start when everyone is ready": "Avvia quando tutti sono pronti",
+  "Counts down, then plays for the room": "Fa il conto alla rovescia, poi avvia per la stanza",
+  "Starting in {n}… Cancel": "Inizio tra {n}… Annulla",
+  "Starting together in {n}…": "Si parte insieme tra {n}…",
+  "Waiting for {name} to load…": "In attesa che {name} carichi…",
   "Waiting for {name}…": "In attesa di {name}…",
   "Keeping the source you were watching.": "Mantengo la sorgente che stavi guardando.",
   "Sound descriptions": "Descrizioni sonore",
@@ -135,7 +155,7 @@ const coverage: Record<string, string> = {
   Character: "Personaggio",
   "Charge a one-time fee only": "Addebitare soltanto una commissione una tantum",
   "Charging double next week": "Preparandosi ad addebitare il doppio la settimana successiva",
-  "Checking {n} items…#one": "Controllo di {n} elemento…#one",
+  "Checking {n} items…#one": "Controllo di {n} elemento…",
   "Chinese (Simplified)": "Cinese (semplificato)",
   "Choose manga download folder": "Scegli la cartella di download dei manga",
   "Choose source": "Scegli sorgente",
@@ -235,7 +255,6 @@ const coverage: Record<string, string> = {
   "Edit your review": "Modifica la tua recensione",
   "Eisner Award Winners": "Vincitori dell'Eisner Award",
   "Eisner Winner": "Vincitore dell'Eisner Award",
-  "Enable Letterboxd integration": "Abilita l'integrazione con Letterboxd",
   "Enter a URL or path.": "Inserisci un URL o un percorso.",
   "Enter your code": "Inserisci il tuo codice",
   Entertainment: "Intrattenimento",
@@ -576,7 +595,7 @@ const coverage: Record<string, string> = {
   "Save dialog failed": "Impossibile aprire la finestra di salvataggio",
   "Save your recovery code": "Salva il codice di recupero",
   "Saved {n} entries to {path}. Send us that file.#one":
-    "Salvata {n} voce in {path}. Inviaci il file.#one",
+    "Salvata {n} voce in {path}. Inviaci il file.",
   "Saved {when} from Harbor {app}. Your Stremio sign-in stays as is.":
     "Salvato {when} da Harbor {app}. Il tuo accesso a Stremio resta invariato.",
   "Scanning your library…": "Scansione della raccolta…",
@@ -723,7 +742,7 @@ const coverage: Record<string, string> = {
   "Unlike list": "Togli Mi piace alla Lista",
   Unlink: "Scollega",
   "Up {n} spots this week": "Sale di {n} posizioni questa settimana",
-  "Up {n} spots this week#one": "Sale di {n} posizione questa settimana#one",
+  "Up {n} spots this week#one": "Sale di {n} posizione questa settimana",
   "Up {n} this week": "Sale di {n} questa settimana",
   Upcoming: "In arrivo",
   "Update ready": "Aggiornamento pronto",
@@ -928,13 +947,13 @@ const coverage: Record<string, string> = {
   "welcome.title": "Benvenuto in Harbor",
   "{avg} avg · {n} rated": "media {avg} · {n} valutati",
   "{chars} chars": "{chars} caratteri",
-  "{count} friends in common#few": "{count} amici in comune#few",
+  "{count} friends in common#few": "{count} amici in comune",
   "{count} volumes": "{count} volumi",
   "{label} icon": "Icona {label}",
   "{name} reached {count} five-star ratings":
     "{name} ha raggiunto {count} valutazioni a cinque stelle",
   "{noms} noms": "{noms} nomination",
-  "{n} awards#few": "{n} premi#few",
+  "{n} awards#few": "{n} premi",
   "{n} episodes on disk": "{n} episodi sul disco",
   "{n} in your Stremio library": "{n} nella tua libreria Stremio",
   "{n} min": "{n} min",
@@ -943,7 +962,7 @@ const coverage: Record<string, string> = {
   "{n} on Trakt": "{n} su Trakt",
   "{n} px/s": "{n} px/s",
   "{n} section fixes. Reset all": "{n} correzioni di sezione. Reimposta tutto",
-  "{n} tabs locked#few": "{n} schede bloccate#few",
+  "{n} tabs locked#few": "{n} schede bloccate",
   "{n} win": "{n} vittoria",
   "{resolution}p above device max {maxResolution}p":
     "{resolution}p supera la risoluzione massima del dispositivo di {maxResolution}p",
@@ -951,7 +970,7 @@ const coverage: Record<string, string> = {
   "{wins} major award wins, {noms} nominations":
     "{wins} vittorie nei premi principali, {noms} candidature",
   "{wins} wins": "{wins} vittorie",
-  "{wins} wins#one": "{wins} vittoria#one",
+  "{wins} wins#one": "{wins} vittoria",
   "#1 this week": "N. 1 questa settimana",
   "1280px (recommended)": "1280 px (consigliato)",
   "300px (small)": "300 px (piccolo)",
@@ -1274,15 +1293,11 @@ const coverage: Record<string, string> = {
   "{count} titles will never show the content advisory again.#few":
     "{count} titoli non mostreranno mai più l'avvertenza sui contenuti.",
   "Paused on Trakt": "In pausa su Trakt",
-  "On Letterboxd": "Su Letterboxd",
   "Open Letterboxd profile": "Apri il profilo Letterboxd",
-  "Connect Letterboxd": "Collega Letterboxd",
   "No Letterboxd lists shared yet": "Ancora nessuna lista Letterboxd condivisa",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "Collega Letterboxd e qui compariranno i film e le liste che tieni lì.",
   "Show your Letterboxd card": "Mostra la tua scheda Letterboxd",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "Disattivato per impostazione predefinita. Mostra il nome, le liste e il numero di film di Letterboxd sul tuo profilo a chiunque lo visiti. Gestisci la connessione nelle Impostazioni, alla voce Letterboxd.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "Disattivato per impostazione predefinita. Mostra il nome, le liste e il numero di film di Letterboxd sul tuo profilo. Solo tu puoi vederli. Gestisci la connessione nelle Impostazioni, alla voce Letterboxd.",
   "Borderless window": "Finestra senza bordi",
   "True fullscreen covers the whole screen and hides the taskbar, but switching apps can flicker. Borderless window covers the same area with a frameless window, so alt-tab and overlays stay instant. Maximize fills the screen but keeps the taskbar and title bar.":
     "Lo schermo intero reale occupa tutto lo schermo e nasconde la barra delle applicazioni, ma il passaggio da un'app all'altra può causare sfarfallio. La finestra senza bordi copre la stessa area con una finestra priva di cornice, così alt-tab e gli elementi in sovrimpressione restano immediati. La modalità Ingrandita riempie lo schermo ma mantiene la barra delle applicazioni e la barra del titolo.",
@@ -1291,8 +1306,6 @@ const coverage: Record<string, string> = {
   "Paste your TheIntroDB API key": "Incolla la tua chiave API TheIntroDB",
   "Optional. TheIntroDB answers without a key, but a key raises your rate limit so timing keeps arriving when you binge. Get one at":
     "Facoltativo. TheIntroDB risponde anche senza chiave, ma una chiave aumenta il limite di richieste, così i tempi continuano ad arrivare durante le maratone. Ottienine una su",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Largest first": "Prima i più grandi",
   "Smallest first": "Prima i più piccoli",
   "Default order": "Ordine predefinito",
@@ -1310,18 +1323,35 @@ const coverage: Record<string, string> = {
   "Increase the subtitle text size.": "Aumenta la dimensione del testo dei sottotitoli.",
   "Audio: {name}": "Audio: {name}",
   "Subtitle size: {size}": "Dimensione sottotitoli: {size}",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "Converte le sorgenti HDR in SDR. Funziona con la riproduzione integrata e gli schermi SDR.",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "Usa la finestra nativa di mpv e la gestione automatica del colore di Wayland (consigliato mpv 0.41 o successivo). Richiede un driver GPU e un compositore compatibili e uno schermo con HDR attivo. Su X11 viene utilizzato SDR come alternativa. Riavvia la riproduzione per applicare la modifica.",
+  "Watched status": "Stato di visione",
+  "Anime watched threshold": "Soglia di visione degli anime",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Segna gli episodi anime come visti e sincronizza l’avanzamento dei tracker dopo questa percentuale di riproduzione.",
+  "Movies and series watched threshold": "Soglia di visione di film e serie",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Segna gli episodi di film e serie come visti e sincronizza l’avanzamento dei tracker dopo questa percentuale di riproduzione.",
+  "Only I control playback": "Solo io controllo la riproduzione",
+  "Guests can't play, pause or skip": "Gli ospiti non possono avviare, mettere in pausa o saltare",
+  "{name} locked playback": "{name} ha bloccato la riproduzione",
+  "{name} unlocked playback": "{name} ha sbloccato la riproduzione",
+  "Only {name} can control playback": "Solo {name} può controllare la riproduzione",
+  "{name} paused": "{name} ha messo in pausa",
+  "{name} resumed": "{name} ha ripreso",
+  "{name} skipped to {time}": "{name} è passato a {time}",
+  "{name} skipped": "{name} ha saltato",
+  React: "Reagisci",
+  Reactions: "Reazioni",
+  " · loading": " · caricamento",
+  " · {n}s behind": " · {n} s indietro",
+  " · {n}s ahead": " · {n} s avanti",
+  "−{n}s": "−{n} s",
+  "+{n}s": "+{n} s",
+  "This item is no longer available.": "Questo elemento non è più disponibile.",
 };
 
 export default coverage;

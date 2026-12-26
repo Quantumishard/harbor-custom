@@ -6,6 +6,7 @@ import { isLauncherGameId, launcherProductImage } from "./launchers";
 import { collectionGame } from "./personal-collections";
 import { detailEditionTarget } from "./detail-edition";
 import { sourceListingGame } from "./source-listing";
+import { durableSetItem } from "@/lib/durable-store";
 
 const key = (profile: string) => `harbor.games.saved.v1:${profile}`;
 
@@ -124,5 +125,5 @@ export function writeSavedGames(profile: string, games: GameSummary[]) {
       };
     })
     .filter(Boolean);
-  localStorage.setItem(key(profile), JSON.stringify(summaries));
+  durableSetItem(key(profile), JSON.stringify(summaries));
 }

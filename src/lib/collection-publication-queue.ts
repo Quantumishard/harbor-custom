@@ -1,5 +1,5 @@
 import { authToken, currentAuthor } from "./theme-auth";
-import { isMembershipProfileCurrent, type MembershipProfile } from "./membership-operations";
+import { isSharedProfileCurrent, type MembershipProfile } from "./membership-operations";
 
 const queues = new Map<string, Promise<void>>();
 
@@ -18,7 +18,7 @@ export function queueCollectionPublication<T>(
       : (token ?? authToken() ?? `local:${profile.activeId ?? "default"}`);
   const previous = queues.get(key) ?? Promise.resolve();
   const result = previous.then(async () => {
-    if (!isMembershipProfileCurrent(profile) || (token != null && authToken() !== token))
+    if (!isSharedProfileCurrent(profile) || (token != null && authToken() !== token))
       throw new Error(
         "The active profile or Harbor account changed. Reopen the collection action.",
       );

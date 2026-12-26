@@ -37,7 +37,7 @@ test("directory finds requested marketplaces without representing their listings
     ["g2g", "eldorado", "lzt"],
   );
   for (const shop of KEY_SHOPS) {
-    assert.equal(new URL(keyShopUrl(shop, 620)).protocol, "https:");
+    assert.equal(new URL(keyShopUrl(shop, 620, "Portal 2")).protocol, "https:");
     assert.equal("price" in shop, false);
   }
 });
@@ -101,4 +101,14 @@ test("filters preserve ascending prices, meaningful zero prices and provider lin
   assert.equal(filterPriceOffers(offers, "3", "all")[0]!.store.name, "GreenManGaming");
   assert.equal(filterPriceOffers(offers, "3", "steam").length, 0);
   assert.ok(offers.every((o) => o.url.startsWith("https://www.cheapshark.com/redirect?dealID=")));
+});
+
+test("shop links open a search for the game", () => {
+  const shop = (id: string) => KEY_SHOPS.find((entry) => entry.id === id)!;
+  assert.equal(
+    keyShopUrl(shop("eneba"), 1, "Tom & Jerry™: Go"),
+    "https://www.eneba.com/store/all?text=Tom%20%26%20Jerry%3A%20Go",
+  );
+  assert.equal(keyShopUrl(shop("lzt"), 1, "Hades"), shop("lzt").url);
+  assert.equal(keyShopUrl(shop("eneba"), 1, " "), shop("eneba").url);
 });

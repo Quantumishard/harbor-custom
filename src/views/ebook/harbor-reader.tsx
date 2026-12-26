@@ -1,4 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { confirmDialog } from "@/lib/dialog";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type SetStateAction,
+} from "react";
 import {
   Bookmark,
   BookOpen,
@@ -14,7 +26,6 @@ import {
   Link2,
   Loader2,
   MessageSquareText,
-  Moon,
   Pause,
   Play,
   Search,
@@ -25,6 +36,7 @@ import {
   Trash2,
   Type,
   Upload,
+  ScrollText,
   Volume2,
   VolumeX,
   X,
@@ -32,11 +44,20 @@ import {
 import { useReaderBackground } from "./reader-background";
 import { readerBackgroundStyle } from "@/components/reader-background/use-reader-background";
 import { useT } from "@/lib/i18n";
+import { useStateOf } from "@/lib/use-state-of";
 import { copyText } from "@/lib/clipboard-text";
 import type { EBookChapter, EBookChapterContent } from "@/lib/ebook/providers";
 import { ebookTextIdentity } from "@/lib/ebook/chapter-locations";
 import { createEBookFlipPages, type EBookFlipPages } from "@/lib/ebook/book-pages";
-import { PdfDocumentError, pdfFlipbookPages } from "@/lib/ebook/pdf";
+import { PdfDocumentError, pdfPageCount } from "@/lib/ebook/pdf";
+import { zoomPdfView, type PdfViewSettings } from "@/lib/ebook/pdf-view-settings";
+import { PdfViewToolbar } from "./pdf-view-toolbar";
+import { ReaderPaperPicker } from "./reader-paper-picker";
+import { PdfContinuousView, type PdfScrollApi } from "./pdf-continuous-view";
+import {
+  createPdfFlipbookPageUrls,
+  releasePdfFlipbookPageUrls,
+} from "@/lib/ebook/pdf-flipbook-pages";
 import {
   addEBookBookmark,
   loadEBookAnnotations,
@@ -67,6 +88,7 @@ import {
 
 type Props = {
   profile: string;
+  openedBy: string;
   bookId: string;
   bookTitle: string;
   bookCover?: string;
@@ -77,6 +99,8 @@ type Props = {
   direction: "ltr" | "rtl";
   volumes: EBookReaderVolume[];
   onSelectChapter: (chapter: EBookChapter) => void;
+  pdfView: PdfViewSettings;
+  onPdfViewChange: Dispatch<SetStateAction<PdfViewSettings>>;
   onClose: () => void;
 };
 
@@ -91,9 +115,11 @@ type EBookFlipLayer = {
   pages: EBookFlipPages;
   resumePage: number;
   presentation: { rtl: boolean; background: string };
+  pageAspectRatio?: number;
 };
 
 const releaseFlipPages = (pages: EBookFlipPages) => {
+  releasePdfFlipbookPageUrls(pages.urls);
   pages.urls.forEach((url) => url.startsWith("blob:") && URL.revokeObjectURL(url));
 };
 
@@ -526,48 +552,105 @@ function pdfChapterSource(id: string): { path: string; page: number } | null {
 export function PdfPageView({
   image,
   pdf,
+  view,
+  onViewChange,
+  chromeVisible = true,
 }: {
   image: string;
   pdf: NonNullable<EBookChapterContent["pdf"]>;
+  view: PdfViewSettings;
+  onViewChange: Dispatch<SetStateAction<PdfViewSettings>>;
+  chromeVisible?: boolean;
 }) {
+  const host = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(800);
+  const [availableHeight, setAvailableHeight] = useState(() => window.innerHeight);
+  const { fit, zoom } = view;
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
-    const node = root.current;
+    const node = host.current;
     if (!node) return;
-    const update = () => {
-      const width = node.getBoundingClientRect().width;
-      if (width > 0 && pdf.width > 0) setScale(width / pdf.width);
+    const measure = () => {
+      setAvailableWidth(Math.max(1, node.clientWidth));
+      setAvailableHeight(window.innerHeight);
     };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.altKey) return;
+      if (!(event.target instanceof Node) || !node.contains(event.target)) return;
+      // WebView2 performs its own page zoom if Ctrl+wheel reaches the default
+      // handler. Capture it before other window listeners and WebView zoom.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onViewChange((value) => zoomPdfView(value, event.deltaY < 0 ? 0.1 : -0.1));
+    };
+    window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => window.removeEventListener("wheel", onWheel, { capture: true });
+  }, [onViewChange]);
+
+  const aspect = pdf.width > 0 && pdf.height > 0 ? pdf.width / pdf.height : 0.75;
+  const pageWidth = Math.min(availableWidth, Math.max(280, availableHeight - 360) * aspect);
+  const width = Math.round((fit === "page" ? pageWidth : availableWidth) * zoom);
+  useEffect(() => {
+    const node = root.current;
+    if (!node || pdf.width <= 0) return;
+    const update = () => setScale(node.getBoundingClientRect().width / pdf.width);
     update();
-    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(update);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [pdf.width]);
+  }, [pdf.width, width]);
 
   return (
-    <div ref={root} className="relative mx-auto my-10 inline-block max-w-full">
-      <img
-        src={image}
-        alt=""
-        className="block max-h-[80vh] w-auto max-w-full rounded"
-        draggable={false}
-      />
-      {pdf.textLayer && (
+    <div
+      ref={host}
+      data-pdf-page-view
+      className="mx-auto flex w-full min-w-0 flex-col items-center gap-4"
+    >
+      <PdfViewToolbar view={view} onViewChange={onViewChange} visible={chromeVisible} />
+      <div data-pdf-viewport className="w-full min-w-0 overflow-x-auto pb-6">
         <div
-          className="pdf-text-layer"
-          style={{ "--scale-factor": scale } as CSSProperties}
-          dangerouslySetInnerHTML={{ __html: pdf.textLayer }}
-        />
-      )}
+          className="flex w-full"
+          style={{ justifyContent: width > availableWidth ? "flex-start" : "center" }}
+        >
+          <div
+            ref={root}
+            data-pdf-paper
+            className="relative shrink-0 bg-white shadow-[0_18px_65px_rgba(0,0,0,.38)]"
+            style={{ width: `${width}px` }}
+          >
+            <img src={image} alt="" className="block h-auto w-full" draggable={false} />
+            {pdf.textLayer && (
+              <div
+                className="pdf-text-layer"
+                style={{ "--scale-factor": scale } as CSSProperties}
+                dangerouslySetInnerHTML={{ __html: pdf.textLayer }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export function HarborReader({
   profile,
+  openedBy,
   bookId,
   bookTitle,
   bookCover,
@@ -578,6 +661,8 @@ export function HarborReader({
   direction,
   volumes,
   onSelectChapter,
+  pdfView,
+  onPdfViewChange,
   onClose,
 }: Props) {
   const t = useT();
@@ -628,12 +713,7 @@ export function HarborReader({
   const bookChapters = useMemo(() => volumes.flatMap((volume) => volume.chapters), [volumes]);
   const chapterIndex = bookChapters.findIndex((item) => item.id === chapter.id);
   const firstPosition = chapterIndex >= 0 ? chapterIndex : (chapter.position ?? -1);
-  const previousChapter = firstPosition > 0 ? bookChapters[firstPosition - 1] : undefined;
-  const nextChapter = chapter.legacyNext
-    ? bookChapters.find((item) => item.id === chapter.legacyNext?.chapterId)
-    : chapterIndex >= 0
-      ? bookChapters[chapterIndex + 1]
-      : undefined;
+
   const [query, setQuery] = useState("");
   const [showFutureResults, setShowFutureResults] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -669,7 +749,61 @@ export function HarborReader({
   const originalText = content.originalText ?? content.text ?? pdfText;
   const textAvailable = Boolean(originalText.trim());
   const imageOnly = !textAvailable && Boolean(content.images?.length);
-  const readingMode = prefs.mode;
+  const pdfSource = useMemo(
+    () => (pdfPage ? pdfChapterSource(chapter.id) : null),
+    [pdfPage, chapter.id],
+  );
+  const readingMode = pdfSource && prefs.pdfContinuous ? "continuous" : prefs.mode;
+  const [scrollPage, setScrollPage] = useState(pdfSource?.page ?? 1);
+  const pdfChapters = useMemo(() => {
+    const pages = new Map<number, EBookChapter>();
+    if (pdfSource)
+      for (const item of bookChapters) {
+        const source = pdfChapterSource(item.id);
+        if (source?.path === pdfSource.path) pages.set(source.page, item);
+      }
+    return pages;
+  }, [bookChapters, pdfSource]);
+  const knownPdfCount = [...pdfChapters.keys()].reduce(
+    (max, page) => Math.max(max, page),
+    pdfSource?.page ?? 1,
+  );
+  const [scrollCount, setScrollCount] = useState(knownPdfCount);
+  const pdfScrollApi = useRef<PdfScrollApi>(null);
+  const activeChapter =
+    readingMode === "continuous" ? (pdfChapters.get(scrollPage) ?? chapter) : chapter;
+  const activeChapterIndex =
+    readingMode === "continuous"
+      ? bookChapters.findIndex((item) => item.id === activeChapter.id)
+      : chapterIndex;
+  const activePosition = activeChapterIndex >= 0 ? activeChapterIndex : firstPosition;
+  const previousChapter = activePosition > 0 ? bookChapters[activePosition - 1] : undefined;
+  const nextChapter = activeChapter.legacyNext
+    ? bookChapters.find((item) => item.id === activeChapter.legacyNext?.chapterId)
+    : activeChapterIndex >= 0
+      ? bookChapters[activeChapterIndex + 1]
+      : undefined;
+  const onScrollPage = (page: number, count: number) => {
+    setScrollPage(page);
+    setScrollCount(count);
+    if (!pdfSource || (!isTheirs() && page === scrollPage)) return;
+    turned.current = { profile, progressId };
+    const item = pdfChapters.get(page);
+    const index = item ? bookChapters.findIndex((value) => value.id === item.id) : -1;
+    saveEBookResume(profile, bookId, {
+      chapterId: item?.id ?? JSON.stringify([pdfSource.path, "pdf:" + page]),
+      chapterTitle: item?.title ?? "Page " + page,
+      chapterLabel: item?.chapter,
+      volumeLabel:
+        item?.volumeTitle ||
+        (item?.volume ? t("Volume {volume}", { volume: item.volume }) : undefined),
+      chapterProgress: 100,
+      bookProgress: Math.round(
+        (index >= 0 ? (index + 1) / bookChapters.length : page / count) * 100,
+      ),
+      ...(index >= 0 ? { chapterIndex: index, totalChapters: bookChapters.length } : {}),
+    });
+  };
   const [readerTitle, setReaderTitle] = useState(content.translatedTitle ?? originalTitle);
   const [translation, setTranslation] = useState(() =>
     content.translated
@@ -685,10 +819,20 @@ export function HarborReader({
     etaMs: null as number | null,
   });
   const [chrome, setChrome] = useState(true);
-  const [bookmarks, setBookmarks] = useState(() => loadEBookBookmarks(profile, bookId));
-  const [annotations, setAnnotations] = useState(() => loadEBookAnnotations(profile, bookId));
-  const [selection, setSelection] = useState<ReaderSelection | null>(null);
-  const [editing, setEditing] = useState<EBookAnnotation | null>(null);
+  const [pdfChromeManuallyHidden, setPdfChromeManuallyHidden] = useState(false);
+  const chromeVisible = chrome && !(pdfPage && pdfChromeManuallyHidden);
+  const pdfTap = useRef<{ id: number; x: number; y: number } | null>(null);
+  const theirs = useMemo(
+    () => ({
+      bookmarks: loadEBookBookmarks(profile, bookId),
+      annotations: loadEBookAnnotations(profile, bookId),
+    }),
+    [profile, bookId],
+  );
+  const [bookmarks, setBookmarks] = useStateOf(profile, theirs.bookmarks);
+  const [annotations, setAnnotations] = useStateOf(profile, theirs.annotations);
+  const [selection, setSelection] = useStateOf<ReaderSelection | null>(profile, null);
+  const [editing, setEditing] = useStateOf<EBookAnnotation | null>(profile, null);
   const [trace, setTrace] = useState<{
     top: number;
     left: number;
@@ -719,6 +863,13 @@ export function HarborReader({
   const flipGeneration = useRef(0);
   const [flipPage, setFlipPage] = useState(0);
   const progressId = `${chapter.id}:harbor`;
+  // Who turned to the page that is open, and in which chapter. It stays open for somebody else, and
+  // is theirs once they turn one themselves or open another chapter.
+  const turned = useRef({ profile: openedBy, progressId });
+  const isTheirs = useCallback(
+    () => turned.current.profile === profile || turned.current.progressId !== progressId,
+    [profile, progressId],
+  );
   const textIdentity = useMemo(() => ebookTextIdentity(readerText), [readerText]);
   const paragraphs = useMemo(
     () =>
@@ -742,7 +893,12 @@ export function HarborReader({
     (chapter.volume ? t("Volume {volume}", { volume: chapter.volume }) : undefined);
   const persistReadingPosition = useCallback(
     (line: number) => {
-      if (!paragraphs.length || (!chapter.legacy && chapterIndex < 0) || !bookChapters.length)
+      if (
+        readingMode === "continuous" ||
+        !paragraphs.length ||
+        (!chapter.legacy && chapterIndex < 0) ||
+        !bookChapters.length
+      )
         return;
       const safeLine = Math.max(0, Math.min(paragraphs.length - 1, line));
       const chapterProgress =
@@ -750,6 +906,7 @@ export function HarborReader({
       const bookProgress = Math.round(
         ((chapterIndex + chapterProgress / 100) / bookChapters.length) * 100,
       );
+      turned.current = { profile, progressId };
       saveEBookProgress(profile, bookId, progressId, safeLine);
       saveEBookResume(profile, bookId, {
         chapterId: chapter.id,
@@ -773,8 +930,14 @@ export function HarborReader({
       progressId,
       resumeVolumeLabel,
       textIdentity,
+      readingMode,
     ],
   );
+  const lineToOpen = useRef((): number => 0);
+  lineToOpen.current = () =>
+    isTheirs() || tracedLine.current < 0
+      ? loadEBookProgress(profile, bookId, progressId)
+      : tracedLine.current;
   const colors = paper[prefs.background];
   const effectiveDirection =
     prefs.direction === "auto" ? textDirection(readerText, direction) : prefs.direction;
@@ -785,6 +948,7 @@ export function HarborReader({
       targetParagraph: number,
       presentation: { rtl: boolean; background: string },
       resumePage?: number,
+      pageAspectRatio?: number,
     ) => {
       const page = resumePage ?? pageForParagraph(next.paragraphStarts, targetParagraph);
       const layer: EBookFlipLayer = {
@@ -792,6 +956,7 @@ export function HarborReader({
         pages: next,
         resumePage: page,
         presentation,
+        pageAspectRatio,
       };
       const retained = flipLayersRef.current.filter(
         (item) => item.id === activeFlipLayerIdRef.current,
@@ -863,14 +1028,19 @@ export function HarborReader({
     const pdfSource = pdfPage ? pdfChapterSource(chapter.id) : null;
     if (pdfSource) {
       const timer = window.setTimeout(() => {
-        void pdfFlipbookPages(pdfSource.path, controller.signal)
-          .then((urls) => {
+        // Keep only lightweight page identifiers; PDF textures are rendered on demand.
+        void pdfPageCount(pdfSource.path, controller.signal)
+          .then((count) => {
             if (controller.signal.aborted || generation !== flipGeneration.current) return;
+            const urls = createPdfFlipbookPageUrls(pdfSource.path, count);
             replaceFlipPages(
               { urls, paragraphStarts: urls.map(() => 0) },
               0,
               { rtl: effectiveDirection === "rtl", background: colors.desk },
-              pdfSource.page - 1,
+              Math.min(count - 1, pdfSource.page - 1),
+              content.pdf && content.pdf.width > 0
+                ? content.pdf.height / content.pdf.width
+                : undefined,
             );
           })
           .catch((error) => {
@@ -890,8 +1060,9 @@ export function HarborReader({
       };
     }
     const active = flipPagesRef.current;
-    const saved = loadEBookProgress(profile, bookId, progressId);
-    const targetParagraph = active.urls.length ? Math.max(0, tracedLine.current) : saved;
+    const targetParagraph = active.urls.length
+      ? Math.max(0, tracedLine.current)
+      : lineToOpen.current();
     const timer = window.setTimeout(
       () => {
         void createEBookFlipPages({
@@ -948,7 +1119,6 @@ export function HarborReader({
     prefs.lineHeight,
     pdfPage,
     readingMode,
-    profile,
     progressId,
     readerText,
     readerTitle,
@@ -1066,10 +1236,74 @@ export function HarborReader({
   };
 
   const revealChrome = useCallback(() => {
+    if (pdfPage && pdfChromeManuallyHidden) return;
     setChrome(true);
     window.clearTimeout(chromeTimer.current);
     if (prefs.focusMode) chromeTimer.current = window.setTimeout(() => setChrome(false), 2200);
-  }, [prefs.focusMode]);
+  }, [pdfPage, pdfChromeManuallyHidden, prefs.focusMode]);
+
+  const startPdfTap = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pdfPage) return;
+    const target = event.target;
+    pdfTap.current =
+      event.isPrimary &&
+      event.button === 0 &&
+      target instanceof Element &&
+      target.closest("[data-pdf-reading-surface]") &&
+      !target.closest(
+        "[data-pdf-reader-controls], button, a, input, textarea, select, [role=button], [contenteditable=true]",
+      )
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+        : null;
+  };
+
+  const movePdfTap = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const tap = pdfTap.current;
+    if (
+      tap &&
+      (tap.id !== event.pointerId || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6)
+    ) {
+      pdfTap.current = null;
+    }
+  };
+
+  const handleReaderClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!pdfPage) return revealChrome();
+    const tap = pdfTap.current;
+    pdfTap.current = null;
+    const target = event.target;
+    if (
+      !tap ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.metaKey ||
+      Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6 ||
+      !(target instanceof Element) ||
+      !target.closest("[data-pdf-reading-surface]") ||
+      target.closest(
+        "[data-pdf-reader-controls], button, a, input, textarea, select, [role=button], [contenteditable=true]",
+      ) ||
+      panel ||
+      chaptersOpen ||
+      editing ||
+      (!window.getSelection()?.isCollapsed && window.getSelection()?.toString())
+    )
+      return;
+    // Like the manga reader, leave the page-turn edges of the book alone.
+    if (readingMode === "book") {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width;
+      if (x < 0.35 || x > 0.65) return;
+    }
+    window.clearTimeout(chromeTimer.current);
+    setPdfChromeManuallyHidden(chromeVisible);
+    if (!chromeVisible) {
+      setChrome(true);
+      if (prefs.focusMode) chromeTimer.current = window.setTimeout(() => setChrome(false), 2200);
+    }
+  };
 
   const goTo = useCallback(
     (index: number) => {
@@ -1096,14 +1330,15 @@ export function HarborReader({
   );
 
   useEffect(() => {
-    const saved = loadEBookProgress(profile, bookId, progressId);
+    if (readingMode === "continuous") return;
+    const line = lineToOpen.current();
     const timer = window.setTimeout(() => {
-      goTo(saved);
-      persistReadingPosition(saved);
+      goTo(line);
+      if (isTheirs()) persistReadingPosition(line);
       updateTrace();
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [bookId, goTo, persistReadingPosition, profile, progressId, updateTrace]);
+  }, [bookId, goTo, isTheirs, persistReadingPosition, readingMode, updateTrace]);
 
   useEffect(() => {
     const root = scroller.current;
@@ -1146,7 +1381,9 @@ export function HarborReader({
     let wheel = 0;
     let reset = 0;
     const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !paragraphs.length) return;
+      // PDF pages have no rendered paragraph blocks, even when text extraction succeeded.
+      // Keep native wheel scrolling instead of intercepting events we cannot navigate.
+      if (pdfPage || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !paragraphs.length) return;
       event.preventDefault();
       wheel += event.deltaY;
       window.clearTimeout(reset);
@@ -1184,7 +1421,7 @@ export function HarborReader({
       root.removeEventListener("wheel", onWheel);
       window.clearTimeout(reset);
     };
-  }, [paragraphs.length, persistReadingPosition, readingMode, updateTrace]);
+  }, [paragraphs.length, pdfPage, persistReadingPosition, readingMode, updateTrace]);
 
   useEffect(() => {
     const root = scroller.current;
@@ -1411,12 +1648,47 @@ export function HarborReader({
 
   const selectChapter = (target?: EBookChapter) => {
     if (!target) return;
+    const source = readingMode === "continuous" ? pdfChapterSource(target.id) : null;
+    if (source && source.path === pdfSource?.path && pdfScrollApi.current) {
+      pdfScrollApi.current.goToPage(source.page);
+      setChaptersOpen(false);
+      return;
+    }
     stopSpeech();
     setSelection(null);
     setEditing(null);
     if (target.id === chapter.legacyNext?.chapterId)
       saveEBookProgress(profile, bookId, `${target.id}:harbor`, chapter.legacyNext.line);
     onSelectChapter(target);
+  };
+
+  const selectReadingMode = (mode: "harbor" | "book" | "continuous") => {
+    if (mode === readingMode) return;
+    if (!pdfSource && mode !== "continuous") {
+      patchPrefs({ mode });
+      return;
+    }
+    const target =
+      pdfSource && (readingMode === "continuous" || readingMode === "book")
+        ? pdfChapters.get(
+            readingMode === "continuous"
+              ? scrollPage
+              : flipPages.urls.length
+                ? flipPage + 1
+                : pdfSource.page,
+          )
+        : undefined;
+    const next: EBookReaderPrefs = {
+      ...prefs,
+      ...(mode === "continuous"
+        ? { pdfContinuous: true }
+        : { mode, ...(pdfSource ? { pdfContinuous: false } : {}) }),
+    };
+    stopSpeech();
+    setPanel(null);
+    saveEBookReaderPrefs(next);
+    if (target && target.id !== chapter.id) onSelectChapter(target);
+    else setPrefs(next);
   };
 
   const NARRATION_BUDGETS = [700, 1500, 3000, 4000];
@@ -1844,7 +2116,15 @@ export function HarborReader({
         filter: `brightness(${prefs.brightness}%)`,
       }}
       onMouseMove={revealChrome}
-      onClick={revealChrome}
+      onPointerDownCapture={startPdfTap}
+      onPointerMoveCapture={movePdfTap}
+      onPointerCancelCapture={() => {
+        pdfTap.current = null;
+      }}
+      onWheelCapture={() => {
+        pdfTap.current = null;
+      }}
+      onClick={handleReaderClick}
     >
       {readerBackground.image && (
         <div
@@ -1861,7 +2141,9 @@ export function HarborReader({
       )}
       <div
         data-tauri-drag-region
-        className={`absolute inset-x-0 top-0 z-30 flex h-16 items-center justify-between border-b px-5 backdrop-blur-xl transition duration-300 ${chrome ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"}`}
+        data-pdf-reader-controls
+        inert={!chromeVisible}
+        className={`absolute inset-x-0 top-0 z-30 flex h-16 items-center justify-between border-b px-5 backdrop-blur-xl transition duration-300 ${chromeVisible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}
         style={{ background: `${colors.desk}df`, borderColor: `${colors.muted}35` }}
       >
         <div className="flex items-center gap-1">
@@ -1888,16 +2170,22 @@ export function HarborReader({
           </button>
         </div>
         <div data-tauri-drag-region className="min-w-0 text-center">
-          <div className="truncate text-sm font-semibold">{readerTitle}</div>
+          <div className="truncate text-sm font-semibold">
+            {readingMode === "continuous"
+              ? activeChapter.title || t("Page {page}", { page: scrollPage })
+              : readerTitle}
+          </div>
           <div className="mt-0.5 text-[11px]" style={{ color: colors.muted }}>
-            {readingMode === "book"
-              ? `${flipPage + 1} / ${Math.max(1, flipPages.urls.length)}`
-              : `${current + 1} / ${paragraphProgress}`}{" "}
+            {readingMode === "continuous"
+              ? `${scrollPage} / ${scrollCount}`
+              : readingMode === "book"
+                ? `${flipPage + 1} / ${Math.max(1, flipPages.urls.length)}`
+                : `${current + 1} / ${paragraphProgress}`}{" "}
             · {bookTitle}
           </div>
         </div>
         <div className="flex items-center gap-1">
-          {textAvailable && (
+          {textAvailable && readingMode !== "continuous" && (
             <button
               className="reader-icon"
               onClick={() => {
@@ -1958,8 +2246,24 @@ export function HarborReader({
         </div>
       </div>
 
-      {readingMode === "book" ? (
-        <div className="absolute inset-x-0 bottom-16 top-16 overflow-hidden">
+      {readingMode === "continuous" && pdfSource && content.pdf && content.images?.[0] ? (
+        <PdfContinuousView
+          key={pdfSource.path}
+          path={pdfSource.path}
+          initialPage={pdfSource.page}
+          initialData={{ ...content.pdf, image: content.images[0], text: content.pdf.text ?? "" }}
+          knownCount={knownPdfCount}
+          view={pdfView}
+          onViewChange={onPdfViewChange}
+          onPageChange={onScrollPage}
+          apiRef={pdfScrollApi}
+          chromeVisible={chromeVisible}
+        />
+      ) : readingMode === "book" ? (
+        <div
+          data-pdf-reading-surface={pdfPage || undefined}
+          className="absolute inset-x-0 bottom-16 top-16 overflow-hidden"
+        >
           {flipLayers.map((layer) => {
             const isActive = layer.id === activeFlipLayerId;
             const isWaiting = !isActive && layer.id === flipLayers.at(-1)?.id;
@@ -1984,13 +2288,15 @@ export function HarborReader({
                   rtl={layer.presentation.rtl}
                   bg={layer.presentation.background}
                   resumePage={layer.resumePage}
+                  pageAspectRatio={layer.pageAspectRatio}
                   soundEnabled={isActive && prefs.pageTurnSound}
                   onReady={(api) => activateFlipLayer(layer.id, api)}
                   onError={() => {
                     if (flipLayersRef.current.at(-1)?.id === layer.id) setFlipFailed(true);
                   }}
-                  onProgress={(page) => {
+                  onProgress={(page, spread) => {
                     if (activeFlipLayerIdRef.current !== layer.id) return;
+                    if (!isTheirs() && spread.split("-").includes(String(flipPage + 1))) return;
                     const paragraph = layer.pages.paragraphStarts[page] ?? 0;
                     setFlipPage(page);
                     setCurrent(paragraph);
@@ -2024,15 +2330,23 @@ export function HarborReader({
           )}
         </div>
       ) : (
-        <div ref={scroller} className="absolute inset-0 overflow-y-auto px-4 pb-32 pt-24 sm:px-8">
+        <div
+          ref={scroller}
+          data-pdf-reading-surface={pdfPage || undefined}
+          className="absolute inset-0 overflow-y-auto px-4 pb-32 pt-24 sm:px-8"
+        >
           <article
             ref={article}
             dir={effectiveDirection}
-            className="relative mx-auto min-h-[calc(100vh-8rem)] select-text rounded-[2px] px-7 py-14 shadow-[0_28px_90px_rgba(0,0,0,.42)] transition-[width,background-color] duration-300 sm:px-14"
+            className={
+              pdfPage
+                ? "relative mx-auto flex min-h-full w-full flex-col items-center justify-center px-0 py-5"
+                : "relative mx-auto min-h-[calc(100vh-8rem)] select-text rounded-[2px] px-7 py-14 shadow-[0_28px_90px_rgba(0,0,0,.42)] transition-[width,background-color] duration-300 sm:px-14"
+            }
             style={
               {
-                width: `min(100%, ${prefs.width}px)`,
-                background: colors.page,
+                width: pdfPage ? "min(100%, 1120px)" : `min(100%, ${prefs.width}px)`,
+                background: pdfPage ? "transparent" : colors.page,
                 color: colors.ink,
                 "--reader-read-color": `color-mix(in srgb, ${prefs.lineTrackColor} 62%, ${colors.ink})`,
                 WebkitUserSelect: "text",
@@ -2045,7 +2359,7 @@ export function HarborReader({
             onMouseMove={(event) => prefs.mouseLineTrack && updateTrace(event.clientY)}
           >
             <div className="pointer-events-none absolute inset-y-0 start-0 w-px bg-gradient-to-b from-transparent via-black/10 to-transparent" />
-            {chapterIndex === 0 && (internalCover || bookCover) && (
+            {!pdfPage && chapterIndex === 0 && (internalCover || bookCover) && (
               <section
                 aria-label={t("{title} cover", { title: bookTitle })}
                 className="mb-14 flex min-h-[70vh] flex-col items-center justify-center border-b pb-14 text-center"
@@ -2058,17 +2372,19 @@ export function HarborReader({
                 />
               </section>
             )}
-            <header className="mb-12 border-b pb-7" style={{ borderColor: `${colors.muted}35` }}>
-              <div
-                className="mb-2 text-xs font-semibold uppercase tracking-[.24em]"
-                style={{ color: colors.muted }}
-              >
-                {t("Harbor Reader")}
-              </div>
-              <h1 className="text-balance text-[1.85em] font-semibold leading-tight">
-                {readerTitle}
-              </h1>
-            </header>
+            {!pdfPage && (
+              <header className="mb-12 border-b pb-7" style={{ borderColor: `${colors.muted}35` }}>
+                <div
+                  className="mb-2 text-xs font-semibold uppercase tracking-[.24em]"
+                  style={{ color: colors.muted }}
+                >
+                  {t("Harbor Reader")}
+                </div>
+                <h1 className="text-balance text-[1.85em] font-semibold leading-tight">
+                  {readerTitle}
+                </h1>
+              </header>
+            )}
             {!pdfPage &&
               paragraphs.map((text, index) => (
                 <p
@@ -2099,7 +2415,13 @@ export function HarborReader({
               </p>
             )}
             {content.pdf && content.images?.[0] && (
-              <PdfPageView image={content.images[0]} pdf={content.pdf} />
+              <PdfPageView
+                image={content.images[0]}
+                pdf={content.pdf}
+                view={pdfView}
+                onViewChange={onPdfViewChange}
+                chromeVisible={chromeVisible}
+              />
             )}
             {!pdfPage &&
               (content.images ?? []).map((src, index) => (
@@ -2155,7 +2477,9 @@ export function HarborReader({
       )}
 
       <div
-        className={`absolute inset-x-0 bottom-5 z-30 mx-auto flex w-fit items-center gap-1 rounded-full border p-1.5 shadow-2xl backdrop-blur-xl transition duration-300 ${chrome ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"}`}
+        data-pdf-reader-controls
+        inert={!chromeVisible}
+        className={`absolute inset-x-0 bottom-5 z-30 mx-auto flex w-fit items-center gap-1 rounded-full border p-1.5 shadow-2xl backdrop-blur-xl transition duration-300 ${chromeVisible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-20 opacity-0"}`}
         style={{ background: `${colors.desk}e8`, borderColor: `${colors.muted}45` }}
       >
         <button
@@ -2251,7 +2575,7 @@ export function HarborReader({
             )}
           </>
         )}
-        {textAvailable && (
+        {textAvailable && readingMode !== "continuous" && (
           <>
             <VoicePicker
               voices={availableNarrationVoices}
@@ -2305,7 +2629,7 @@ export function HarborReader({
                 title={t("Preparing narration audio")}
               >
                 <Loader2 size={13} className="animate-spin motion-reduce:animate-none" />
-                <span>{generationPercent > 1 ? `${generationPercent}%` : "Preparing"}</span>
+                <span>{generationPercent > 1 ? `${generationPercent}%` : t("Preparing")}</span>
               </div>
             )}
             {(speaking || audioDuration > 0) && (
@@ -2346,9 +2670,11 @@ export function HarborReader({
         )}
         <div className="px-3 text-xs tabular-nums" style={{ color: colors.muted }}>
           {Math.round(
-            readingMode === "book"
-              ? ((flipPage + 1) / Math.max(1, flipPages.urls.length)) * 100
-              : ((current + 1) / paragraphProgress) * 100,
+            readingMode === "continuous"
+              ? (scrollPage / Math.max(1, scrollCount)) * 100
+              : readingMode === "book"
+                ? ((flipPage + 1) / Math.max(1, flipPages.urls.length)) * 100
+                : ((current + 1) / paragraphProgress) * 100,
           )}
           %
         </div>
@@ -2477,19 +2803,19 @@ export function HarborReader({
                 : t("{count} chapters", { count: shownChapters.length })}
             </span>
             <span>
-              {shownChapters.some((item) => item.id === chapter.id)
-                ? `${shownChapters.findIndex((item) => item.id === chapter.id) + 1} / ${shownChapters.length}`
+              {shownChapters.some((item) => item.id === activeChapter.id)
+                ? `${shownChapters.findIndex((item) => item.id === activeChapter.id) + 1} / ${shownChapters.length}`
                 : t("Select a chapter")}
             </span>
           </div>
           <div className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pe-1 pb-10">
             {shownChapters.map((item, index) => {
-              const active = item.id === chapter.id;
+              const active = item.id === activeChapter.id;
               return (
                 <button
                   key={item.id}
                   data-current-chapter={active || undefined}
-                  onClick={() => !active && onSelectChapter(item)}
+                  onClick={() => !active && selectChapter(item)}
                   className={`group flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-start transition ${active ? "border-accent/50 bg-accent/10" : "border-transparent hover:border-white/10 hover:bg-white/5"}`}
                 >
                   <span
@@ -2549,6 +2875,9 @@ export function HarborReader({
                   patch={patchPrefs}
                   colors={colors}
                   bookModeDisabled={false}
+                  continuousAvailable={Boolean(pdfSource)}
+                  activeMode={readingMode}
+                  onModeChange={selectReadingMode}
                 />
               </>
             )}
@@ -2761,8 +3090,11 @@ export function HarborReader({
           direction={effectiveDirection}
           onChange={setEditing}
           onSave={() => storeAnnotation(editing)}
-          onDelete={() => {
-            setAnnotations(removeEBookAnnotation(profile, bookId, editing.id));
+          onDelete={async () => {
+            if (annotations.some((item) => item.id === editing.id)) {
+              if (!(await confirmDialog(t("Delete this annotation?")))) return;
+              setAnnotations(removeEBookAnnotation(profile, bookId, editing.id));
+            }
             setEditing(null);
           }}
           onClose={() => setEditing(null)}
@@ -3018,14 +3350,19 @@ function Settings({
   patch,
   colors,
   bookModeDisabled,
+  continuousAvailable,
+  activeMode,
+  onModeChange,
 }: {
   prefs: EBookReaderPrefs;
   patch: (value: Partial<EBookReaderPrefs>) => void;
   colors: (typeof paper)[keyof typeof paper];
   bookModeDisabled: boolean;
+  continuousAvailable: boolean;
+  activeMode: "harbor" | "book" | "continuous";
+  onModeChange: (mode: "harbor" | "book" | "continuous") => void;
 }) {
   const t = useT();
-  const activeMode = bookModeDisabled ? "harbor" : prefs.mode;
   const [adjustmentsOpen, setAdjustmentsOpen] = useState(true);
   const [audioCacheStatus, setAudioCacheStatus] = useState("");
   const { fonts, busy: fontBusy, error: fontError, addFont, removeFont } = useCustomFonts();
@@ -3053,16 +3390,25 @@ function Settings({
             [
               { mode: "harbor", label: t("Harbor"), icon: <Type size={18} /> },
               { mode: "book", label: t("Book"), icon: <BookOpen size={18} /> },
+              {
+                mode: "continuous",
+                label: t("Continuous scrolling"),
+                icon: <ScrollText size={18} />,
+              },
             ] as const
           )
-            .filter((item) => !bookModeDisabled || item.mode !== "book")
+            .filter(
+              (item) =>
+                (!bookModeDisabled || item.mode !== "book") &&
+                (continuousAvailable || item.mode !== "continuous"),
+            )
             .map((item) => (
               <button
                 key={item.mode}
                 type="button"
                 aria-pressed={activeMode === item.mode}
-                onClick={() => patch({ mode: item.mode })}
-                className={`flex h-14 items-center justify-center gap-2 rounded-xl border transition ${activeMode === item.mode ? "border-accent bg-accent/10 text-accent" : "hover:bg-white/5"}`}
+                onClick={() => onModeChange(item.mode)}
+                className={`flex h-14 items-center justify-center gap-2 rounded-xl border transition ${item.mode === "continuous" ? "col-span-2" : ""} ${activeMode === item.mode ? "border-accent bg-accent/10 text-accent" : "hover:bg-white/5"}`}
                 style={{ borderColor: activeMode === item.mode ? undefined : `${colors.muted}35` }}
               >
                 {item.icon}
@@ -3088,27 +3434,11 @@ function Settings({
         )}
       </Setting>
       <Setting label={t("Paper")}>
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              { background: "dark", label: t("Dark") },
-              { background: "dim", label: t("Dim") },
-              { background: "light", label: t("Light") },
-            ] as const
-          ).map(({ background, label }) => (
-            <button
-              key={background}
-              aria-label={label}
-              onClick={() => patch({ background })}
-              className={`grid h-12 place-items-center rounded-xl border capitalize ${prefs.background === background ? "border-accent text-accent" : ""}`}
-              style={{
-                borderColor: prefs.background === background ? undefined : `${colors.muted}35`,
-              }}
-            >
-              {background === "light" ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-          ))}
-        </div>
+        <ReaderPaperPicker
+          value={prefs.background}
+          edge={`${colors.muted}35`}
+          onChange={(background) => patch({ background })}
+        />
       </Setting>
       <Setting label={t("Type")}>
         <div className="grid grid-cols-3 gap-2">

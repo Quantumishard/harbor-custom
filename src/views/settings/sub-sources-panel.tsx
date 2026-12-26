@@ -110,6 +110,7 @@ export function SubSourcesPanel() {
 
   const subdlKey = (settings.subdlApiKey ?? "").trim();
   const subsourceKey = (settings.subsourceApiKey ?? "").trim();
+  const wyzieApiKey = (settings.wyzieApiKey ?? "").trim();
 
   const addonCount = addons?.length ?? null;
   const addonSub =
@@ -164,15 +165,6 @@ export function SubSourcesPanel() {
               />
             </Nested>
           )}
-          <ToggleRow
-            label={t("Wyzie")}
-            sub={t(
-              "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.",
-            )}
-            value={wyzieOn}
-            onChange={(v) => setProv("wyzie", v)}
-            leading={<img src={wyzieLogo} alt="" draggable={false} className={LEAD_IMG} />}
-          />
         </SettingGroup>
 
         <SettingGroup label={t("From your addons")}>
@@ -198,6 +190,33 @@ export function SubSourcesPanel() {
         </SettingGroup>
 
         <SettingGroup label={t("Needs an API key")}>
+          <ToggleRow
+            label={t("Wyzie")}
+            sub={t("Search the Wyzie community subtitle index. Requires an API key.")}
+            value={wyzieOn}
+            onChange={(v) => setProv("wyzie", v)}
+            leading={<img src={wyzieLogo} alt="" draggable={false} className={LEAD_IMG} />}
+            warn={wyzieOn && !wyzieApiKey ? t("Add an API key to use this source.") : undefined}
+          />
+          {wyzieOn && (
+            <Nested>
+              <SourceKeyField
+                label={t("Wyzie API key")}
+                iconSrc={wyzieLogo}
+                placeholder={t("Paste your Wyzie API key")}
+                value={settings.wyzieApiKey ?? ""}
+                onCommit={(v) => update({ wyzieApiKey: v })}
+                help={
+                  <>
+                    {t("Wyzie returns nothing until a key is saved here.")}{" "}
+                    <ExtLink href="https://sub.wyzie.io/redeem">
+                      {t("Get a free key at sub.wyzie.io/redeem")}
+                    </ExtLink>
+                  </>
+                }
+              />
+            </Nested>
+          )}
           <ToggleRow
             label={t("SUBDL")}
             sub={t("Search SUBDL for subtitles in multiple languages. Requires an API key.")}

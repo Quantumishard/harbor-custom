@@ -53,8 +53,11 @@ export function BpWhoPin({
   profile,
   onCancel,
   onSuccess,
+  verify,
 }: {
   profile: Profile;
+  /** Replaces the direct check, so a caller can unlock as it verifies. */
+  verify?: (pin: string) => Promise<boolean>;
   onCancel: () => void;
   onSuccess: () => void;
 }) {
@@ -104,7 +107,9 @@ export function BpWhoPin({
     async (candidate: string) => {
       setBusy(true);
       let ok = false;
-      if (profile.id.startsWith("nuvio-")) {
+      if (verify) {
+        ok = await verify(candidate);
+      } else if (profile.id.startsWith("nuvio-")) {
         const slot = parseInt(profile.id.replace("nuvio-", ""), 10);
         const res = await verifyNuvioPin(slot, candidate);
         ok = res.unlocked;
@@ -126,7 +131,7 @@ export function BpWhoPin({
       }
       reject();
     },
-    [hash, onSuccess, profile.id, reject],
+    [hash, onSuccess, profile.id, reject, verify],
   );
 
   const press = useCallback(

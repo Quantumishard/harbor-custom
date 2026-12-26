@@ -317,6 +317,20 @@ fn frame_insets(window: &WebviewWindow) -> (u32, u32) {
     }
 }
 
+/// A new window still counts the caption it was created with, 30 px more than its
+/// real frame at 100 %, until Windows is asked to work the frame out again. A size
+/// set before that comes out taller, and was then saved: Harbor grew at every start.
+fn settle_frame(window: &WebviewWindow) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    };
+    let Ok(hwnd) = window.hwnd() else { return };
+    let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
+    if let Err(err) = unsafe { SetWindowPos(hwnd, None, 0, 0, 0, 0, flags) } {
+        eprintln!("[harbor::window] cannot refresh the window frame: {err}");
+    }
+}
+
 fn relax_minimum(window: &WebviewWindow, area: WorkArea, frame: (u32, u32)) {
     let max_w = area.width.saturating_sub(frame.0) as f64 / area.scale;
     let max_h = area.height.saturating_sub(frame.1) as f64 / area.scale;
@@ -452,6 +466,8 @@ fn capture(window: &WebviewWindow, normalize: bool) {
         Instant::now() < memory.suspended_until || memory.borderless_active
     };
     if suppressed
+        // The small window is not the size to open with the next time.
+        || crate::pip::window_pip_is_active(window.app_handle())
         || window.is_fullscreen().unwrap_or(false)
         || window.is_minimized().unwrap_or(false)
     {
@@ -641,6 +657,7 @@ pub fn install(app: &tauri::AppHandle) {
         ".main-window-state.json"
     };
     let path = config_dir.join(filename);
+    settle_frame(&window);
     let areas = work_areas(&window);
     let saved = load_saved(&path).or_else(|| migrate_plugin_state(app));
     let valid = saved.filter(|geometry| sane_dimensions(*geometry, &areas));

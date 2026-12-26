@@ -42,7 +42,7 @@ async fn health() -> &'static str {
     "ok"
 }
 
-async fn h_settings() -> Response {
+pub(super) async fn h_settings() -> Response {
     let body = serde_json::json!({
         "values": {
             "serverVersion": "harbor-engine",
@@ -61,7 +61,7 @@ async fn h_settings() -> Response {
 }
 
 #[derive(Deserialize)]
-struct CreateBody {
+pub(super) struct CreateBody {
     #[serde(rename = "peerSearch")]
     peer_search: Option<PeerSearch>,
 }
@@ -122,7 +122,7 @@ fn urldecode(input: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-async fn h_create(
+pub(super) async fn h_create(
     State(session): State<Arc<Session>>,
     Path(hash): Path<String>,
     Json(body): Json<CreateBody>,
@@ -146,7 +146,7 @@ async fn h_create(
     }
 }
 
-async fn h_remote_stream(
+pub(super) async fn h_remote_stream(
     State(session): State<Arc<Session>>,
     Path((hash, file_id)): Path<(String, usize)>,
     RawQuery(query): RawQuery,
@@ -169,7 +169,7 @@ async fn h_stream(
     stream_file(&session, &hash, file_id, &headers, method == Method::HEAD).await
 }
 
-async fn stream_file(
+pub(super) async fn stream_file(
     session: &Arc<Session>,
     hash: &str,
     file_id: usize,

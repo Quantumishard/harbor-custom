@@ -76,6 +76,9 @@ function harness({ store: initial = {}, roster = ROSTER } = {}) {
         profilesForSessionAdoption: () => [...new Set(rosterIds.filter(Boolean))],
       };
     }
+    if (name === "./settings/secret-fields") {
+      return { SETTINGS_SECRETS_PREFIX: "harbor.settings-secrets.v1" };
+    }
     throw new Error(`Unexpected import: ${name}`);
   };
   new Function("require", "module", "exports", compiled)(require, module, module.exports);

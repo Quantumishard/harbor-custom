@@ -4,6 +4,7 @@ export type SoloistStatus = {
   preferredEngine: "librespot" | "soloist";
   executablePath: string | null;
   keyConfigured: boolean;
+  pairingState: "unknown" | "pairing" | "paired" | "failed";
   activeInHarbor: boolean;
   activePlaybackEngine: "soloist" | "librespot" | null;
   activePlaybackLive: boolean;
@@ -30,7 +31,10 @@ export function setSoloistPreference(
   engine: SoloistStatus["preferredEngine"],
   remoteDeviceConfirmation?: string,
 ): Promise<void> {
-  return invoke("music_soloist_set_engine", { engine, remoteDeviceConfirmation: remoteDeviceConfirmation ?? null });
+  return invoke("music_soloist_set_engine", {
+    engine,
+    remoteDeviceConfirmation: remoteDeviceConfirmation ?? null,
+  });
 }
 
 export function startSoloist(): Promise<SoloistStatus> {

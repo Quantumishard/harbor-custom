@@ -5,11 +5,12 @@ import { parseEvents } from "./espn-parse";
 
 const TTL = 10_000;
 const DATED_TTL = 120_000;
+const FAILED_TTL = 60_000;
 const FETCH_CONCURRENCY = 8;
 const CACHE_DAYS = 3;
 const CACHE_CAP = LEAGUES.length * CACHE_DAYS + 64;
 
-type CacheEntry = { at: number; games: SportsGame[] };
+type CacheEntry = { until: number; games: SportsGame[] };
 
 const cache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<SportsGame[]>>();
@@ -65,7 +66,7 @@ async function fetchLeagueRaw(league: string, dates?: string): Promise<SportsGam
   const res = await safeFetch(
     `${SITE_BASE}/${def.path}/scoreboard${dates ? `?dates=${dates}` : ""}`,
   );
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`ESPN scoreboard: ${res.status}`);
   const data = (await res.json()) as {
     events?: unknown[];
     leagues?: { calendar?: unknown[] }[];
@@ -112,15 +113,19 @@ function fetchLeague(league: string, dates?: string): Promise<SportsGame[]> {
   const key = dates ? `${league}@${dates}` : league;
   const ttl = dates && dates !== localStamp(new Date()) ? DATED_TTL : TTL;
   const cached = cacheGet(key);
-  if (cached && Date.now() - cached.at < ttl) return Promise.resolve(cached.games);
+  if (cached && Date.now() < cached.until) return Promise.resolve(cached.games);
   const existing = inflight.get(key);
   if (existing) return existing;
   const p = fetchLeagueRaw(league, dates)
     .then((games) => {
-      cacheSet(key, { at: Date.now(), games });
+      cacheSet(key, { until: Date.now() + ttl, games });
       return games;
     })
-    .catch(() => cache.get(key)?.games ?? [])
+    .catch(() => {
+      const games = cached?.games ?? [];
+      cacheSet(key, { until: Date.now() + Math.min(ttl, FAILED_TTL), games });
+      return games;
+    })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;

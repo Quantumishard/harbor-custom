@@ -5,22 +5,16 @@ import {
   type AddonRow,
 } from "@/lib/addons";
 import { isAdultAnime } from "@/lib/addons-store/adult-filter";
-import { awardFranchiseKey, uniqueWinnerFranchisesAcrossSources } from "@/lib/anime-awards";
+import { uniqueWinnerFranchisesAcrossSources } from "@/lib/anime-awards";
 import type { Meta } from "@/lib/cinemeta";
 import type { Collection } from "@/lib/collections";
-import { animeFranchiseKey, stripFranchiseSuffix } from "@/lib/providers/jikan";
+import { awardKey, cleanMeta } from "@/views/anime/catalog-items";
 import type { LibraryItem } from "@/lib/stremio";
 import type { AnilistRail } from "@/lib/use-anilist-anime-rails";
 import type { AwardWinnerEntry } from "@/lib/use-crunchyroll-award-metas";
 import type { MalRail } from "@/lib/use-mal-anime-rails";
 import type { HomeRow } from "@/views/home/home-types";
-import {
-  EMPTY_ROW,
-  SPECS,
-  TOP_PICKS_KEY,
-  type RowPool,
-  type RowState,
-} from "@/views/anime/anime-rows";
+import { EMPTY_ROW, SPECS, TOP_PICKS_KEY, type RowState } from "@/views/anime/anime-rows";
 
 const RANK_CAP = 10;
 
@@ -45,63 +39,25 @@ export type BpListState = { loading: boolean; error: boolean };
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-export function cleanMeta(m: Meta): Meta {
-  const cleaned = stripFranchiseSuffix(m.name);
-  return cleaned === m.name ? m : { ...m, name: cleaned };
-}
-
-// Hero franchises are deliberately not seeded here. The Big Picture hero is a
-// non-interactive billboard, so dropping its titles from the rows would leave
-// them displayed and unreachable by any input.
-export function filterSpecRows(
-  rowsByKey: Record<string, RowState>,
-  topPicks: Meta[],
-): Record<string, RowState> {
-  const seeded = new Set<string>();
-  for (const m of topPicks) seeded.add(animeFranchiseKey(m.name));
-  const pools: Record<RowPool, Set<string>> = {
-    general: new Set(seeded),
-    era: new Set(seeded),
-    genre: new Set(seeded),
-  };
-  const out: Record<string, RowState> = {};
-  for (const spec of SPECS) {
-    const row = rowsByKey[spec.key];
-    if (!row) {
-      out[spec.key] = EMPTY_ROW;
-      continue;
-    }
-    if (spec.key === "upcoming" || !row.ready) {
-      out[spec.key] = row;
-      continue;
-    }
-    const seen = pools[spec.pool ?? "general"];
-    const metas: Meta[] = [];
-    for (const m of row.metas) {
-      const fk = animeFranchiseKey(m.name);
-      if (seen.has(fk)) continue;
-      seen.add(fk);
-      metas.push(cleanMeta(m));
-    }
-    out[spec.key] = { ...row, metas };
-  }
-  return out;
-}
-
 export function mergeAwardWinners(
   rowsByKey: Record<string, RowState>,
   entries: AwardWinnerEntry[],
+  settled: boolean,
 ): BpAnimeAwardWinner[] {
   const winByKey = uniqueWinnerFranchisesAcrossSources();
   const resolved = new Map<string, Meta>();
-  for (const e of entries) resolved.set(awardFranchiseKey(e.meta.name), e.meta);
+  // An entry without art may fill a missing franchise but can never
+  // replace an existing card from a provider.
+  for (const e of entries) if (e.meta.poster) resolved.set(awardKey(e.meta), e.meta);
+  const covered = settled && entries.some((e) => !e.meta.poster) ? new Set<string>() : null;
   const seen = new Set<string>();
   const out: BpAnimeAwardWinner[] = [];
   for (const spec of SPECS) {
     const r = rowsByKey[spec.key];
     if (!r?.ready) continue;
     for (const m of r.metas) {
-      const fk = awardFranchiseKey(m.name);
+      const fk = awardKey(m);
+      covered?.add(fk);
       if (seen.has(fk)) continue;
       const win = winByKey.get(fk);
       if (!win) continue;
@@ -110,7 +66,8 @@ export function mergeAwardWinners(
     }
   }
   for (const e of entries) {
-    const fk = awardFranchiseKey(e.meta.name);
+    const fk = awardKey(e.meta);
+    if (!e.meta.poster && (!settled || covered?.has(fk))) continue;
     if (seen.has(fk)) continue;
     seen.add(fk);
     out.push({ meta: cleanMeta(e.meta), year: e.win.year });

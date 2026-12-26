@@ -1,16 +1,21 @@
+import type { ReactNode } from "react";
 import { Row } from "@/components/row";
 import { ServiceLogo } from "@/components/service-logo";
-import { useT } from "@/lib/i18n";
 import type { StreamingService } from "@/lib/settings";
-import { useView } from "@/lib/view";
+import { useViewActions } from "@/lib/view";
 
-export function StreamingRail({ services }: { services: StreamingService[] }) {
-  const { openService } = useView();
-  const t = useT();
+export function StreamingRail({
+  title,
+  services,
+}: {
+  title: ReactNode;
+  services: StreamingService[];
+}) {
+  const { openService } = useViewActions();
   if (services.length === 0) return null;
 
   return (
-    <Row title={t("Your Streaming")} min={172} shape="service" alwaysActive>
+    <Row title={title} min={172} shape="service" scrollKey="home:streaming" alwaysActive>
       {services.map((svc) => (
         <ServiceTile key={svc} service={svc} onOpen={() => openService(svc)} />
       ))}

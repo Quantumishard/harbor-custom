@@ -120,7 +120,7 @@ export function GameHighlights({
         scrollKey={`games:favorites:${selection}`}
         onEndReached={() => {
           if (!row.busy && !row.failed && row.nextOffset !== null)
-            void row.more(row.games.length + 12);
+            return row.more(row.games.length + 12);
         }}
       >
         {row.games.map((game) => (

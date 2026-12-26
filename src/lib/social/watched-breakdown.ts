@@ -2,9 +2,11 @@ import { movieWatchedIds } from "@/lib/movie-watched";
 import { watchedFlagIds } from "@/lib/watched-flag";
 import { manualWatchedRawKeys } from "@/lib/manual-watched";
 import { playbackHistoryRawKeys } from "@/lib/playback-history";
+import { resumeRawEntries } from "@/lib/resume";
 import { freshWatchedIds } from "@/lib/stremio-watched-sync";
 import { library, type LibraryItem } from "@/lib/stremio";
 import { stremioMovieWatched } from "@/lib/stremio-watched";
+import { tmdbImdbCached } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 
 export function isWatchedItem(i: LibraryItem): boolean {
   const s = i.state;
@@ -23,10 +25,24 @@ export type WatchedBreakdown = {
   minutesWatched: number;
 };
 
+/** One id for all spellings of a title: what is marked as seen is kept as `tmdb:movie:5`,
+ *  `movie:5`, `movie:movie:5` and `series:movie:5`, and under its IMDb id when that is known.
+ *  A number alone, as some addons have it, is taken for a film. */
+function titleId(id: string): string {
+  const bare = id.replace(/^(?:(?:movie|series|tmdb):)+/, "");
+  const whole = /^\d+$/.test(bare)
+    ? `tmdb:movie:${bare}`
+    : bare.startsWith("tv:")
+      ? `tmdb:${bare}`
+      : bare;
+  return tmdbImdbCached(whole) ?? whole;
+}
+
 function episodeKey(metaId: string, season: number, episode: number): string {
   return `${metaId}:s${season}e${episode}`;
 }
 
+/** Null when the library of the account could not be read: without it every number is too low. */
 export async function computeWatchedBreakdown(
   authKey?: string | null,
 ): Promise<WatchedBreakdown | null> {
@@ -52,26 +68,27 @@ export async function computeWatchedBreakdown(
               : 0;
         if (watchTime > 0) {
           totalWatchMs += watchTime;
-          libraryTimedIds.add(i._id);
+          libraryTimedIds.add(titleId(i._id));
         }
 
         if (!isWatchedItem(i)) continue;
-        allWatchedIds.add(i._id);
+        allWatchedIds.add(titleId(i._id));
 
         if (i.type === "movie" && stremioMovieWatched(i)) {
-          movieIds.add(i._id);
+          movieIds.add(titleId(i._id));
         }
       }
     } catch {
-      // ignore network/auth errors for cloud library
+      // Without the library of the account they are not all, and they go to the public page.
+      return null;
     }
   }
 
   // 2. Include local movie watched flags (harbor.moviewatched.v1)
   try {
     for (const id of movieWatchedIds()) {
-      allWatchedIds.add(id);
-      movieIds.add(id);
+      allWatchedIds.add(titleId(id));
+      movieIds.add(titleId(id));
     }
   } catch {
     // ignore
@@ -80,7 +97,7 @@ export async function computeWatchedBreakdown(
   // 3. Include local watched flags (harbor.watchedFlag.v1)
   try {
     for (const id of watchedFlagIds()) {
-      allWatchedIds.add(id);
+      allWatchedIds.add(titleId(id));
     }
   } catch {
     // ignore
@@ -92,15 +109,15 @@ export async function computeWatchedBreakdown(
       const parts = key.split("|");
       const metaId = parts[0];
       if (!metaId) continue;
-      allWatchedIds.add(metaId);
+      allWatchedIds.add(titleId(metaId));
       if (parts.length > 1) {
         const season = Number(parts[1]);
         const episode = Number(parts[2]);
         if (Number.isFinite(season) && Number.isFinite(episode)) {
           episodeKeys.add(episodeKey(metaId, season, episode));
         }
-      } else if (!movieIds.has(metaId)) {
-        movieIds.add(metaId);
+      } else {
+        movieIds.add(titleId(metaId));
       }
     }
   } catch {
@@ -111,7 +128,7 @@ export async function computeWatchedBreakdown(
   try {
     for (const id of freshWatchedIds()) {
       if (!id) continue;
-      allWatchedIds.add(id);
+      allWatchedIds.add(titleId(id));
     }
   } catch {
     // ignore
@@ -123,25 +140,21 @@ export async function computeWatchedBreakdown(
       const metaId = key.split("|")[0];
       if (!metaId) continue;
       playbackMetaIds.add(metaId);
-      allWatchedIds.add(metaId);
+      allWatchedIds.add(titleId(metaId));
     }
   } catch {
     // ignore
   }
 
-  // 7. Include local resume times (harbor.resume) for watch time calculation
+  // 7. Include local resume times for watch time calculation
   try {
-    const raw = localStorage.getItem("harbor.resume");
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, { ms?: number }>;
-      for (const [key, entry] of Object.entries(parsed)) {
-        if (typeof entry?.ms !== "number" || entry.ms <= 0) continue;
-        const metaId = key.split("|")[0];
-        if (!metaId) continue;
-        if (!playbackMetaIds.has(metaId)) continue;
-        if (libraryTimedIds.has(metaId)) continue;
-        totalWatchMs += entry.ms;
-      }
+    for (const [key, entry] of Object.entries(resumeRawEntries())) {
+      if (typeof entry?.ms !== "number" || entry.ms <= 0) continue;
+      const metaId = key.split("|")[0];
+      if (!metaId) continue;
+      if (!playbackMetaIds.has(metaId)) continue;
+      if (libraryTimedIds.has(titleId(metaId))) continue;
+      totalWatchMs += entry.ms;
     }
   } catch {
     // ignore

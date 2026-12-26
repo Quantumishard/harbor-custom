@@ -34,11 +34,11 @@ export function ThemeUpdatesBanner() {
           <span className="harbor-settings-label">{t("Updates")}</span>
           <span className={`animate-badge-pop ${COUNT_BADGE}`}>{updates.length}</span>
         </span>
-        <span className="min-w-0 flex-1 max-w-[66ch] text-[15.5px] leading-[22px] text-ink-subtle">
+        <span className="min-w-0 flex-[1_1_18rem] text-pretty text-[15.5px] leading-[22px] text-ink-subtle">
           {t("New versions are ready for themes you saved.")}
         </span>
         {updates.length > 1 && (
-          <SButton variant="primary" onClick={runAll} disabled={all || !!busy}>
+          <SButton variant="primary" className="ms-auto" onClick={runAll} disabled={all || !!busy}>
             {all && <Loader2 size={18} className="animate-spin" />}
             {t("Update all")}
           </SButton>

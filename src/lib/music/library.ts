@@ -1,9 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
-import { activeProfileId } from "@/lib/active-profile-id";
 import { confirmAction } from "@/lib/confirm-action";
 import { t } from "@/lib/i18n";
 import { renamePinnedMusicPlaylist } from "./pinned-playlists";
 import type { MusicAlbum, MusicArtist, MusicPlaylist, MusicTrack } from "./types";
+import { inMusicLibrary, musicLibraryName, readMusicLibrary } from "./whose-library";
 
 export function confirmLinkedMusicPlaylistEdit(
   playlist: Pick<MusicPlaylist, "source">,
@@ -24,19 +23,26 @@ export type MusicLibrarySnapshot = {
 
 export async function loadMusicLibrary(): Promise<MusicLibrarySnapshot> {
   const [albums, artists, playlists] = await Promise.all([
-    invoke<MusicAlbum[]>("music_list_albums"),
-    invoke<MusicArtist[]>("music_list_artists"),
-    invoke<MusicPlaylist[]>("music_list_playlists"),
+    readMusicLibrary<MusicAlbum[]>("music_list_albums"),
+    readMusicLibrary<MusicArtist[]>("music_list_artists"),
+    readMusicLibrary<MusicPlaylist[]>("music_list_playlists"),
   ]);
   return { albums, artists, playlists };
 }
 
-export async function createMusicPlaylist(name: string): Promise<MusicPlaylist> {
+export async function createMusicPlaylist(
+  name: string,
+  whose = musicLibraryName(),
+): Promise<MusicPlaylist> {
   const base = name.trim();
   let candidate = base;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await invoke<MusicPlaylist>("music_create_playlist", { name: candidate });
+      return await inMusicLibrary<MusicPlaylist>(
+        "music_create_playlist",
+        { name: candidate },
+        whose,
+      );
     } catch (error) {
       // Keep the database's uniqueness guarantee, including concurrent creations.
       if (attempt >= 4 || !/UNIQUE constraint failed:\s*playlists\.name/i.test(String(error))) {
@@ -53,31 +59,29 @@ export async function createMusicPlaylist(name: string): Promise<MusicPlaylist> 
 }
 
 export function renameMusicPlaylist(playlistId: string, name: string): Promise<MusicPlaylist> {
-  return invoke<MusicPlaylist>("music_rename_playlist", { playlistId, name }).then((playlist) => {
-    window.dispatchEvent(new Event("harbor:music-library-changed"));
-    return playlist;
-  });
+  return inMusicLibrary<MusicPlaylist>("music_rename_playlist", { playlistId, name }).then(
+    (playlist) => {
+      window.dispatchEvent(new Event("harbor:music-library-changed"));
+      return playlist;
+    },
+  );
 }
 
-export function deleteMusicPlaylist(playlistId: string): Promise<void> {
-  return invoke("music_delete_playlist", { playlistId }).then(() => {
+export function deleteMusicPlaylist(playlistId: string, whose = musicLibraryName()): Promise<void> {
+  return inMusicLibrary("music_delete_playlist", { playlistId }, whose).then(() => {
     window.dispatchEvent(new Event("harbor:music-library-changed"));
   });
 }
 
 export function listMusicPlaylists(): Promise<MusicPlaylist[]> {
-  return invoke<MusicPlaylist[]>("music_list_playlists");
+  return readMusicLibrary<MusicPlaylist[]>("music_list_playlists");
 }
 
 async function linkedPlaylistCommand(
   command: string,
   args: Record<string, string>,
 ): Promise<MusicPlaylist> {
-  const profile = activeProfileId();
-  const playlist = await invoke<MusicPlaylist>(command, args);
-  if (activeProfileId() !== profile) {
-    throw new Error("Music profile changed while fetching playlist; retry in the current profile");
-  }
+  const playlist = await readMusicLibrary<MusicPlaylist>(command, args);
   if (command === "music_sync_linked_playlist")
     renamePinnedMusicPlaylist(playlist.id, playlist.name);
   window.dispatchEvent(new Event("harbor:music-library-changed"));
@@ -103,14 +107,19 @@ export function addTrackToMusicPlaylist(
   playlistId: string,
   track: MusicTrack,
 ): Promise<MusicPlaylist> {
-  return invoke<MusicPlaylist>("music_add_to_playlist", { playlistId, track });
+  return inMusicLibrary<MusicPlaylist>("music_add_to_playlist", { playlistId, track });
 }
 
 export function addTracksToMusicPlaylist(
   playlistId: string,
   tracks: MusicTrack[],
+  whose = musicLibraryName(),
 ): Promise<MusicPlaylist> {
-  return invoke<MusicPlaylist>("music_add_tracks_to_playlist", { playlistId, tracks });
+  return inMusicLibrary<MusicPlaylist>(
+    "music_add_tracks_to_playlist",
+    { playlistId, tracks },
+    whose,
+  );
 }
 
 export function reorderMusicPlaylist(
@@ -118,20 +127,20 @@ export function reorderMusicPlaylist(
   trackId: string,
   toIndex: number,
 ): Promise<MusicPlaylist> {
-  return invoke<MusicPlaylist>("music_reorder_playlist", { playlistId, trackId, toIndex });
+  return inMusicLibrary<MusicPlaylist>("music_reorder_playlist", { playlistId, trackId, toIndex });
 }
 
 export function removeTrackFromMusicPlaylist(
   playlistId: string,
   trackId: string,
 ): Promise<MusicPlaylist> {
-  return invoke<MusicPlaylist>("music_remove_from_playlist", { playlistId, trackId });
+  return inMusicLibrary<MusicPlaylist>("music_remove_from_playlist", { playlistId, trackId });
 }
 
 export function importMusicM3u(path: string): Promise<MusicTrack[]> {
-  return invoke<MusicTrack[]>("music_import_m3u", { path });
+  return inMusicLibrary<MusicTrack[]>("music_import_m3u", { path });
 }
 
 export function exportMusicM3u(playlistId: string, path: string): Promise<void> {
-  return invoke("music_export_m3u", { playlistId, path });
+  return inMusicLibrary("music_export_m3u", { playlistId, path });
 }

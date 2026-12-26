@@ -137,6 +137,19 @@ export function AppLanguageTab() {
           value={settings.translateDescriptions}
           onChange={(v) => update({ translateDescriptions: v })}
         />
+        <ToggleRow
+          label={t("Translate missing text")}
+          sub={t(
+            "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.",
+          )}
+          lockReason={
+            settings.tmdbLanguage === ""
+              ? t("Pick a metadata language above to translate overviews.")
+              : undefined
+          }
+          value={settings.translateMissingText}
+          onChange={(v) => update({ translateMissingText: v })}
+        />
         <SettingRow
           label={t("Anime Title Language")}
           desc={t(

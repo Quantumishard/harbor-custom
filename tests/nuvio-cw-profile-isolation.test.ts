@@ -81,7 +81,7 @@ test("New episodes row dismissal isolates by profile scopeKey", () => {
   assert.equal(isDismissed("tt0903747:1:3", slot2), false);
 });
 
-test("openMyProfile in Nuvio mode resolves primary profile handle directly", async () => {
+test("openMyProfile in Nuvio mode without a Harbor account opens the page that stands in for it", async () => {
   localStorage.clear();
   localStorage.setItem("harbor.account-provider", "nuvio");
   saveNuvioState({
@@ -110,16 +110,16 @@ test("openMyProfile in Nuvio mode resolves primary profile handle directly", asy
   unsub();
 
   assert.equal(ok, true);
-  // Must strictly open the PRIMARY profile handle ("heisenberg"), not the secondary profile
-  assert.equal(openedHandle, "heisenberg");
+  // Never the name of a profile: on Harbor's server that may be somebody else.
+  assert.equal(openedHandle, "me");
 });
 
-test("signOutNuvio purges all nuvio cache, resets provider to stremio, and dispatches change events", async () => {
+test("signOutNuvio purges copies of the account, resets provider to stremio, and dispatches change events", async () => {
   localStorage.clear();
   localStorage.setItem("harbor.account-provider", "nuvio");
   localStorage.setItem("harbor.settings", JSON.stringify({ accountProvider: "nuvio" }));
   localStorage.setItem("harbor.settings.shared", JSON.stringify({ accountProvider: "nuvio" }));
-  localStorage.setItem("harbor.nuvio.local-cw.1", JSON.stringify([{ id: "tt123" }]));
+  localStorage.setItem("harbor.nuvio.watched_items.u1.slot.1", JSON.stringify([{ id: "tt123" }]));
   localStorage.setItem("harbor.newEpisodes.dismissed.nuvio.1", JSON.stringify(["tt123:1:1"]));
 
   saveNuvioState({
@@ -152,9 +152,9 @@ test("signOutNuvio purges all nuvio cache, resets provider to stremio, and dispa
   );
   assert.equal(providerChanged, "stremio");
 
-  // Nuvio cache keys must be purged
-  assert.equal(localStorage.getItem("harbor.nuvio.local-cw.1"), null);
-  assert.equal(localStorage.getItem("harbor.newEpisodes.dismissed.nuvio.1"), null);
+  // Copies of the account must be purged; what only this PC has waits for the next sign-in
+  assert.equal(localStorage.getItem("harbor.nuvio.watched_items.u1.slot.1"), null);
+  assert.notEqual(localStorage.getItem("harbor.newEpisodes.dismissed.nuvio.1"), null);
 });
 
 test("Trakt watchlist export and import work with Nuvio library in Nuvio mode", async () => {
@@ -285,7 +285,7 @@ test("openMyProfile prioritizes Harbor-authorized handle over profile name in Nu
   assert.equal(openedHandle, "walter_harbor");
   assert.equal(isMyProfileOpt, true);
 
-  // 2. Without Harbor session, handle falls back to primary profile name ("heisenberg")
+  // 2. Without Harbor session
   localStorage.removeItem("harbor.theme-session.nuvio");
   reloadSession(true);
 
@@ -298,7 +298,7 @@ test("openMyProfile prioritizes Harbor-authorized handle over profile name in Nu
   unsub();
 
   assert.equal(ok, true);
-  assert.equal(openedHandle, "heisenberg");
+  assert.equal(openedHandle, "me");
   assert.equal(isMyProfileOpt, true);
 });
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { nuvioCwEpisodeListScope } from "../src/lib/cw-display-snapshot.ts";
 
 const now = Date.now();
 const iso = (offset = 0) => new Date(now + offset).toISOString();
@@ -62,6 +63,8 @@ function compile(
       clearInterval: () => {
         delete events.poll;
       },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
       addEventListener: (name: string, fn: () => void) => {
         events[name] = fn;
       },
@@ -78,15 +81,21 @@ function compile(
   return module.exports;
 }
 
-function harness(persistentStorage = new Map<string, string>()) {
+function harness(persistentStorage = new Map<string, string>(), realManualWatched = false) {
   const events: Record<string, () => void> = {};
   const resumes = new Map<string, any>(),
     manual = new Map<string, boolean>();
   const lastPlayed = new Map<string, any>();
   const dismissed = new Set<string>();
-  let settings = { cwSources: { simkl: true }, cwHideCaughtUp: false, cwPerProfile: false };
+  let settings = {
+    accountProvider: realManualWatched ? "nuvio" : "stremio",
+    cwSources: { simkl: true },
+    cwHideCaughtUp: realManualWatched,
+    cwPerProfile: false,
+  };
   let profile = { id: "a" },
     session: object | null = { username: "fixture" };
+  let cachedSimklWatched = new Map<string, Set<string>>();
   let remote: any = progress(),
     remoteReads = 0,
     episodeReads = 0,
@@ -99,6 +108,7 @@ function harness(persistentStorage = new Map<string, string>()) {
     resolverGate: Promise<void> | null = null,
     nuvioAccount: string | null = null;
   const readIds: string[] = [];
+  const episodeListScopes: string[] = [];
   let episodes = [1, 2, 3, 4].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" }));
   const states: any[] = [],
     refs: any[] = [],
@@ -145,7 +155,13 @@ function harness(persistentStorage = new Map<string, string>()) {
       readResumeSource: () => undefined,
     },
     "@/lib/manual-watched": {
+      createManualWatchedReader: () => {
+        const snapshot = new Map(manual);
+        return (id: string, s: number, e: number) => snapshot.get(episodeKey(id, s, e));
+      },
       manualWatchedState: (id: string, s: number, e: number) => manual.get(episodeKey(id, s, e)),
+      manualWatchedStateForIndependentHistory: (id: string, s: number, e: number) =>
+        manual.get(episodeKey(id, s, e)),
     },
     "@/lib/settings": { useSettings: () => ({ settings }) },
     "@/lib/profiles": {
@@ -154,7 +170,9 @@ function harness(persistentStorage = new Map<string, string>()) {
       stremioSourceProfileId: (active: any) => active?.id ?? null,
     },
     "@/lib/auth": { readActiveStremioAuthKey: () => null },
-    "@/lib/active-profile-id": { getNuvioActiveSlot: () => 1 },
+    "@/lib/storage-recovery": {
+      persistCritical: (key: string, value: string) => persistentStorage.set(key, value),
+    },
     "@/lib/simkl/session": { getSession: () => session, subscribeSession: () => () => {} },
     "@/lib/simkl/list-status": {
       loadSimklProgress: async () => {
@@ -164,15 +182,19 @@ function harness(persistentStorage = new Map<string, string>()) {
       },
       simklWatchedForId: (map: Map<string, Set<string>>, id: string) => map.get(id) ?? new Set(),
       statusForId: (map: Map<string, string>, id: string) => map.get(id),
+      peekSimklWatchedMap: () => cachedSimklWatched,
     },
     "@/lib/cw-dismiss": {
       useCwDismissVersion: () => 0,
       isCwDismissed: (i: any) =>
         dismissed.has(episodeKey(i._id, i.state?.season, i.state?.episode)),
+      withoutDismissed: (items: any[]) =>
+        items.filter((i) => !dismissed.has(episodeKey(i._id, i.state?.season, i.state?.episode))),
     },
     "@/lib/cw-profile": { privateCwProfileId: () => (settings.cwPerProfile ? profile.id : null) },
     "@/lib/providers/anime-mapping": { relatedLibraryIds: async () => [] },
     "@/lib/anime-detect": { isDetectedAnime: () => false },
+    "@/lib/stremio-unsent-marks": {},
     "@/lib/safe-fetch": {
       safeFetch: () => {
         throw new Error("unexpected live request");
@@ -209,8 +231,14 @@ function harness(persistentStorage = new Map<string, string>()) {
     "@/lib/providers/jikan": { franchiseDedupKey: (name: string) => name.toLowerCase() },
     "@/lib/local-cw": { listLocalCw: () => [], localCwSourceEnabled: () => true },
     "@/lib/continue-watching": { localToLibraryItem: (i: any) => i },
+    "@/lib/watched-threshold": { watchedThreshold: () => 85, watchedThresholdForId: () => 85 },
     "@/lib/cw-anime-episode": {},
   };
+  if (realManualWatched) {
+    delete mocks["@/lib/manual-watched"];
+    // The real module persists through durable-store, which talks to Tauri.
+    mocks["@tauri-apps/api/core"] = { invoke: async () => null };
+  }
   const seriesSource = readFileSync("src/lib/series-episodes.ts", "utf8");
   const parsed = ts.createSourceFile("series.ts", seriesSource, ts.ScriptTarget.Latest, true);
   const nextFn = parsed.statements.find(
@@ -249,12 +277,20 @@ function harness(persistentStorage = new Map<string, string>()) {
   mocks["@/lib/cw-episode-list-cache"] = {
     cwEpisodeListCacheToken: () => "test-cache-generation",
     cwEpisodeListCacheTtl: () => 12 * 60 * 60_000,
-    fetchCachedCwEpisodeList: (meta: any, opts: any) =>
-      mocks["@/lib/series-episodes"].fetchEpisodeList(meta, { ...opts, requireComplete: true }),
+    fetchCachedCwEpisodeList: (meta: any, opts: any, scope: string) => {
+      episodeListScopes.push(scope);
+      return mocks["@/lib/series-episodes"].fetchEpisodeList(meta, {
+        ...opts,
+        requireComplete: true,
+      });
+    },
   };
   const load = (name: string): any => {
     if (name in mocks) return mocks[name];
     if (name === "./anime-detect") return mocks["@/lib/anime-detect"];
+    if (name === "./active-profile-id") return load("@/lib/active-profile-id");
+    if (name === "./durable-store")
+      return { readDurableItem: (key: string) => persistentStorage.get(key) ?? null };
     if (name === "@/lib/cw-derived-caches") return { cwCacheOwnerKey: () => "test-owner" };
     assert.ok(name.startsWith("@/"), `unexpected import ${name}`);
     if (!modules.has(name))
@@ -278,8 +314,12 @@ function harness(persistentStorage = new Map<string, string>()) {
     manual,
     dismissed,
     lastPlayed,
+    load,
     setRemote: (value: any) => {
       remote = value;
+    },
+    setCachedSimklWatched: (value: Map<string, Set<string>>) => {
+      cachedSimklWatched = value;
     },
     setPrivate: (value: boolean) => {
       settings = { ...settings, cwPerProfile: value };
@@ -328,6 +368,9 @@ function harness(persistentStorage = new Map<string, string>()) {
     },
     get readIds() {
       return readIds.slice();
+    },
+    get episodeListScopes() {
+      return episodeListScopes.slice();
     },
     setNuvioAccount(id: string | null) {
       nuvioAccount = id;
@@ -513,6 +556,157 @@ test("completed sources are hidden while pending, then yield their verified next
   assert.equal(after.length, 1, "the legitimate next episode was hidden with its source");
   assert.equal(after[0].state.episode, 2);
   assert.equal(after[0].upNext, true);
+});
+
+test("a Simkl completed anchor advances to the next episode", async () => {
+  const h = harness();
+  h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.setRemote(progress([1]));
+  const source = { ...anchor(1, "ttSimklAdvance"), upNext: true };
+  h.render([source], "", true, []);
+  const after = await h.flush();
+  assert.equal(after.length, 1, "the Simkl card must not stay on the watched episode");
+  assert.equal(after[0].state.season, 1);
+  assert.equal(after[0].state.episode, 2);
+  assert.equal(after[0].upNext, true);
+});
+
+for (const mode of [
+  "cached Simkl completion",
+  "Nuvio row with independent Simkl history",
+  "Nuvio row without independent history",
+  "explicit unwatch under an alias",
+] as const) {
+  test(`Continue Watching reconciles Nuvio unwatched state: ${mode}`, async () => {
+    const stateKey = "harbor.nuvio.state.v1";
+    const scope = "nuvio.v2.fixture.slot.1";
+    const id = "tt8714904";
+    const at = iso(-3600_000);
+    const source = { ...anchor(10, id), _ctime: at, _mtime: at, upNext: true };
+    source.state.lastWatched = at;
+    const storage = new Map([
+      ["harbor.account-provider", "nuvio"],
+      [stateKey, JSON.stringify({ activeProfileIndex: 1, session: { user: { id: "fixture" } } })],
+      [
+        `harbor.manualunwatched.v1.${scope}`,
+        JSON.stringify([`${id}|1|10`, `series:${id}|1|10`, `${id}|2|1`]),
+      ],
+    ]);
+    const h = harness(storage, true);
+    const manual = h.load("@/lib/manual-watched");
+    const series = [
+      { season: 1, episode: 10, airDate: "2018-11-16" },
+      { season: 2, episode: 1, airDate: "2020-02-13" },
+      { season: 2, episode: 2, airDate: "2020-02-13" },
+    ];
+    h.setEpisodes(series);
+    assert.equal(manual.manualWatchedState(id, 1, 10), false);
+
+    if (mode === "explicit unwatch under an alias") {
+      manual.setManualWatched(`tmdb:${id}`, 1, 10, false);
+    }
+    if (mode === "cached Simkl completion" || mode === "Nuvio row without independent history") {
+      h.setRemote(new Promise(() => {}));
+    } else {
+      const watched =
+        mode === "Nuvio row with independent Simkl history" ? ["1:10", "2:1", "2:2"] : ["1:10"];
+      h.setRemote({
+        ...progress([], id),
+        watched: new Map([[id, new Set(watched)]]),
+        watchedAt: new Map([[id, new Map([["1:10", Date.parse(at)]])]]),
+      });
+    }
+
+    const input = mode.startsWith("Nuvio row")
+      ? { ...source, external: "nuvio", upNext: false }
+      : source;
+    h.render([input], "", true, []);
+    const row = await h.flush();
+    if (mode === "Nuvio row with independent Simkl history") {
+      assert.deepEqual(row, [], "Simkl already marks the rest of the series watched");
+    } else {
+      const advance = mode === "cached Simkl completion";
+      assert.equal(row[0]?.state.video_id, advance ? `${id}:2:1` : `${id}:1:10`);
+      assert.equal(row[0]?.state.flaggedWatched, advance ? 0 : 1);
+    }
+  });
+}
+
+test("a watched Nuvio next-up card advances instead of sticking on the watched episode", async () => {
+  const h = harness();
+  h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.setRemote(progress([1], "ttNuvioUpNext"));
+  const seed = item(1, iso(-3600000), "ttNuvioUpNext");
+  const card = {
+    ...seed,
+    external: "nuvio",
+    upNext: true,
+    state: { ...seed.state, timeOffset: 0, duration: 0, flaggedWatched: 0 },
+  };
+  h.render([card], "", true, []);
+  const after = await h.flush();
+  assert.equal(after.length, 1);
+  assert.equal(after[0].state.episode, 2, "the watched target must be skipped");
+  assert.equal(after[0].upNext, true);
+});
+
+test("a Simkl card advances from the cached watched map when the remote snapshot is unavailable", async () => {
+  const h = harness();
+  h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.setRemote(null);
+  h.setCachedSimklWatched(new Map([["ttCachedSimkl", new Set(["1:1"])]]));
+  const seed = item(1, iso(-3600000), "ttCachedSimkl");
+  const card = {
+    ...seed,
+    external: "simkl",
+    upNext: true,
+    state: { ...seed.state, timeOffset: 0, duration: 0, flaggedWatched: 1 },
+  };
+  h.render([card], "", true, []);
+  const after = await h.flush();
+  assert.equal(after.length, 1);
+  assert.equal(after[0].state.episode, 2);
+});
+
+test("a finished Nuvio card at the finale is hidden instead of sticking on the last episode", async () => {
+  const h = harness();
+  h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  const finale = item(3, iso(-3600000), "ttNuvioFinale");
+  const source = {
+    ...finale,
+    external: "nuvio",
+    state: { ...finale.state, timeOffset: 1_700_000, duration: 1_800_000, flaggedWatched: 1 },
+  };
+  h.render([source], "", true, []);
+  assert.deepEqual(
+    await h.flush(),
+    [],
+    "the finished Nuvio card must not stay in Continue Watching",
+  );
+});
+
+test("Home and the Nuvio next-up verifier read the same cached episode list", async () => {
+  const storage = new Map([
+    ["harbor.account-provider", "nuvio"],
+    [
+      "harbor.nuvio.state.v1",
+      JSON.stringify({ activeProfileIndex: 2, session: { user: { id: "acct-1" } } }),
+    ],
+  ]);
+  const h = harness(storage, true);
+  h.setProfile("nuvio-2");
+  h.setNuvioAccount("acct-1");
+  h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.setRemote(progress([1], "ttSharedList"));
+  const seed = item(1, iso(-3600000), "ttSharedList");
+  h.render([{ ...seed, external: "nuvio", upNext: true }], "", true, []);
+  await h.flush();
+  assert.ok(h.episodeListScopes.length > 0, "the advancer fetched an episode list");
+  assert.deepEqual(
+    [...new Set(h.episodeListScopes)],
+    [nuvioCwEpisodeListScope(2, "acct-1")],
+    "the verifier must hit the advancer's cache entry instead of downloading the list again",
+  );
 });
 
 test("in-progress and manually unwatched checkpoints remain visible without metadata", async () => {
@@ -925,7 +1119,15 @@ test("a partial live row still replays Black Clover's verified E4 when Simkl arr
 
     const changed = {
       ...source,
-      state: { ...source.state, episode: 4, video_id: "mal:61967:1:4" },
+      state: {
+        ...source.state,
+        episode: 4,
+        video_id: "mal:61967:1:4",
+        // A freshly played paused checkpoint: finished ones stay hidden until advancement resolves them, which this test does not cover.
+        timeOffset: 300_000,
+        duration: 1_440_000,
+        flaggedWatched: 0,
+      },
     };
     const fresh = reopened.render([other, changed], "", true, []);
     assert.equal(
@@ -1073,6 +1275,180 @@ test("Phase 4C keeps a validated snapshot through an empty startup hydration pas
   assert.equal(confirmed?.state?.episode, 4);
 });
 
+const SHIELD_SEASONS = [13, 13, 15, 13, 11, 10, 13];
+function shieldEpisodes() {
+  return SHIELD_SEASONS.flatMap((count, index) =>
+    Array.from({ length: count }, (_, i) => ({
+      season: index + 1,
+      episode: i + 1,
+      airDate: "2005-01-01",
+    })),
+  );
+}
+
+test("regression: The Shield S3E15 anchor advances to S4E1", async () => {
+  const h = harness();
+  const id = "tt0286486";
+  const watched: string[] = [];
+  for (let season = 1; season <= 3; season++) {
+    for (let episode = 1; episode <= SHIELD_SEASONS[season - 1]; episode++)
+      watched.push(`${season}:${episode}`);
+  }
+  h.setRemote({
+    statuses: new Map([[id, "watching"]]),
+    watched: new Map([[id, new Set(watched)]]),
+    watchedAt: new Map([[id, new Map(watched.map((k) => [k, now]))]]),
+    completedSeries: [],
+  });
+  h.setEpisodes(shieldEpisodes());
+  const source = {
+    ...anchor(15, id),
+    upNext: true,
+    state: { ...anchor(15, id).state, season: 3, episode: 15 },
+  };
+  h.render([source], "", true, []);
+  const out = await h.flush();
+  assert.equal(out.length, 1, "card disappeared");
+  assert.equal(out[0].state.season, 4);
+  assert.equal(out[0].state.episode, 1);
+});
+
+test("regression: The Shield does not fall back to an already-watched season finale", async () => {
+  const h = harness();
+  const id = "tt0286486";
+  const watched: string[] = [];
+  for (let season = 1; season <= 3; season++) {
+    for (let episode = 1; episode <= SHIELD_SEASONS[season - 1]; episode++)
+      watched.push(`${season}:${episode}`);
+  }
+  h.setRemote({
+    statuses: new Map([[id, "watching"]]),
+    watched: new Map([[id, new Set(watched)]]),
+    watchedAt: new Map([[id, new Map(watched.map((k) => [k, now]))]]),
+    completedSeries: [],
+  });
+  h.setEpisodes(shieldEpisodes());
+  const source = {
+    ...anchor(14, id),
+    state: { ...anchor(14, id).state, season: 3, episode: 14 },
+  };
+  h.render([source], "", true, []);
+  const out = await h.flush();
+  assert.equal(out.length, 1, "card disappeared at the season boundary");
+  assert.equal(out[0].state.season, 4);
+  assert.equal(out[0].state.episode, 1);
+});
+
+test("regression: The Shield finished S4E1 advances to S4E2", async () => {
+  const h = harness();
+  const id = "tt0286486";
+  const watched: string[] = [];
+  for (let season = 1; season <= 3; season++) {
+    for (let episode = 1; episode <= SHIELD_SEASONS[season - 1]; episode++)
+      watched.push(`${season}:${episode}`);
+  }
+  watched.push("4:1");
+  h.setRemote({
+    statuses: new Map([[id, "watching"]]),
+    watched: new Map([[id, new Set(watched)]]),
+    watchedAt: new Map([[id, new Map(watched.map((k) => [k, now]))]]),
+    completedSeries: [],
+  });
+  h.setEpisodes(shieldEpisodes());
+  const source = {
+    ...anchor(1, id),
+    upNext: true,
+    state: { ...anchor(1, id).state, season: 4, episode: 1 },
+  };
+  h.render([source], "", true, []);
+  const out = await h.flush();
+  assert.equal(out.length, 1, "card disappeared");
+  assert.equal(out[0].state.season, 4);
+  assert.equal(out[0].state.episode, 2);
+});
+
+test("regression: The Shield in-progress S4E1 stays visible", async () => {
+  const h = harness();
+  const id = "tt0286486";
+  h.setEpisodes(shieldEpisodes());
+  const base = anchor(1, id);
+  const source = {
+    ...base,
+    upNext: undefined,
+    state: {
+      ...base.state,
+      season: 4,
+      episode: 1,
+      timeOffset: 1824768,
+      duration: 2640000,
+      flaggedWatched: 0,
+    },
+  };
+  h.render([source], "", true, []);
+  const out = await h.flush();
+  assert.equal(out.length, 1, "card disappeared");
+  assert.equal(out[0].state.season, 4);
+  assert.equal(out[0].state.episode, 1);
+});
+
+for (const source of ["simkl", "trakt", "publicmetadb"] as const) {
+  test(`a finished ${source} checkpoint advances instead of disappearing`, async () => {
+    const h = harness();
+    const id = `tt-finished-${source}`;
+    h.setEpisodes([1, 2, 3].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+    const finished = { ...anchor(1, id), external: source };
+    h.render([finished], "", true, []);
+    const out = await h.flush();
+    assert.equal(out.length, 1, `${source} card disappeared after finishing an episode`);
+    assert.equal(out[0].state.episode, 2);
+    assert.equal(out[0].upNext, true);
+  });
+}
+
+test("a finished tracker finale is removed instead of pinned or replayed", async () => {
+  const h = harness();
+  const id = "tt-tracker-finale";
+  h.setEpisodes([1, 2].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.render([{ ...anchor(2, id), external: "trakt" }], "", true, []);
+  assert.deepEqual(await h.flush(), []);
+});
+
+test("a finished tracker card is hidden while its successor is unresolved", async () => {
+  const h = harness();
+  const id = "tt-tracker-pending";
+  h.setEpisodes([1, 2].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  let release: () => void = () => {};
+  h.setGate(new Promise<void>((resolve) => (release = resolve)));
+  try {
+    assert.deepEqual(
+      h.render([{ ...anchor(1, id), external: "simkl" }], "", true, []),
+      [],
+      "the watched episode flashed before its successor was resolved",
+    );
+  } finally {
+    release();
+  }
+  const out = await h.flush();
+  assert.equal(out.length, 1);
+  assert.equal(out[0].state.episode, 2);
+});
+
+test("a finished tracker card stays pending through a metadata outage, never playable", async () => {
+  const h = harness();
+  const id = "tt-tracker-outage";
+  h.setEpisodes([1, 2].map((episode) => ({ season: 1, episode, airDate: "2020-01-01" })));
+  h.failMetadata();
+  const finished = { ...anchor(1, id), external: "trakt" };
+  h.render([finished], "", true, []);
+  assert.deepEqual(await h.flush(), [], "the watched episode must not be offered as a resume");
+
+  h.failMetadata(false);
+  h.render([{ ...finished }], "", true, []);
+  const recovered = await h.flush();
+  assert.equal(recovered.length, 1);
+  assert.equal(recovered[0].state.episode, 2);
+});
+
 test("Rings of Power S3E1 completed under a library 0:0 placeholder advances to aired S3E2", async () => {
   const h = harness();
   const id = "tt7631058";
@@ -1087,13 +1463,17 @@ test("Rings of Power S3E1 completed under a library 0:0 placeholder advances to 
     name: "The Lord of the Rings: The Rings of Power",
     state: {
       ...item(1, iso(-120_000), id).state,
-      season: 0, episode: 0,
-      video_id: `${id}:3:1`, timeOffset: 4_410_208,
-      duration: 4_413_504, flaggedWatched: 1,
+      season: 0,
+      episode: 0,
+      video_id: `${id}:3:1`,
+      timeOffset: 4_410_208,
+      duration: 4_413_504,
+      flaggedWatched: 1,
     },
   };
   const local = {
-    ...library, local: true,
+    ...library,
+    local: true,
     state: { ...library.state, season: 3, episode: 1 },
   };
   const merged = { ...library, cwMembers: [library, local] };

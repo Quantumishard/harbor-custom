@@ -1,4 +1,8 @@
 export default {
+  "player.noAudioDetected":
+    "音声が検出されませんでした。動画に音声がないか、音声形式がサポートされていない可能性があります。",
+  "player.mayNotPlay":
+    "このデバイスでは再生できない可能性があります。別のストリームをお試しください。",
   "floatingPlayer.playbackSettings": "再生設定",
   "floatingPlayer.restoreVideo": "Harborに戻る",
   "floatingPlayer.closeVideo": "停止して閉じる",

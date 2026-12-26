@@ -19,11 +19,11 @@ export function MusicSourcePopover({
   useEscape(onDismiss);
   useLayoutEffect(() => {
     const place = () => {
-      // The source button lives in a row the dock hides on narrow widths, so its ref can be null
-      // while the popover is open. Falling back to the dock keeps the panel over the controls
-      // instead of stranding it against the left edge.
+      // The source button lives in a row the dock hides on narrow widths, where it has no box to
+      // measure. Falling back to the dock keeps the panel over the controls instead of stranding
+      // it against the left edge.
       const dock = document.querySelector<HTMLElement>("[data-music-dock]");
-      const host = anchor.current ?? dock;
+      const host = anchor.current?.getClientRects().length ? anchor.current : dock;
       if (!host) return;
       const rect = host.getBoundingClientRect();
       const width = Math.min(360, window.innerWidth - 16);

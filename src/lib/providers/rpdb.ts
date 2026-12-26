@@ -200,7 +200,8 @@ function posterServiceArt(
   const parsed = parseMetaId(metaId);
   if (!parsed || !posterTransformEnabledFromStorage()) return fallback;
   const id = mergeAlt(parsed, altId);
-  if (mediaType) id.mediaType = mediaType;
+  // A TMDB number only names a title together with its own movie/tv type, so the hint is for IMDb and TVDB ids.
+  if (mediaType && !id.tmdbId) id.mediaType = mediaType;
 
   const host = base.toLowerCase();
   if (kind === "backdrop" && host.includes("btttr.cc")) return fallback;

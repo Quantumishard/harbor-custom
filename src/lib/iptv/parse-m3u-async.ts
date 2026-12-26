@@ -23,9 +23,10 @@ export async function parseM3uAsync(
   let worker: Worker | null = null;
   try {
     if (typeof Worker !== "undefined")
-      worker = new Worker(new URL("./m3u.worker.ts", import.meta.url), {
-        type: "module",
-      });
+      worker =
+        import.meta.env.MODE === "webos"
+          ? new Worker(new URL("./m3u.worker.ts", import.meta.url))
+          : new Worker(new URL("./m3u.worker.ts", import.meta.url), { type: "module" });
     if (worker) {
       const active = worker;
       await new Promise<void>((resolve, reject) => {

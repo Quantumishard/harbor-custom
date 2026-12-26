@@ -8,7 +8,7 @@ function keyFor(): string {
   return `${BASE_KEY}.${activeProfileId()}`;
 }
 
-const subscribers = new Set<() => void>();
+const subscribers = new Set<(edited?: boolean) => void>();
 let cached: MalSession | null = null;
 let loaded = false;
 
@@ -72,14 +72,15 @@ export function getSession(): MalSession | null {
   return cached;
 }
 
-export function setSession(session: MalSession | null): void {
+export function setSession(session: MalSession | null, local = true): void {
   ensureLoaded();
+  const edited = local && (!session || session.accessToken !== cached?.accessToken);
   cached = session;
   write(session);
-  for (const fn of subscribers) fn();
+  for (const fn of subscribers) fn(edited);
 }
 
-export function subscribeSession(fn: () => void): () => void {
+export function subscribeSession(fn: (edited?: boolean) => void): () => void {
   subscribers.add(fn);
   return () => {
     subscribers.delete(fn);

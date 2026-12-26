@@ -264,7 +264,7 @@ function InstalledRow({
             }`}
           >
             <span
-              className={`absolute start-[3px] top-[3px] h-4 w-4 rounded-full bg-ink shadow-[0_1px_2px_rgba(0,0,0,0.5)] transition-transform duration-200 ${
+              className={`absolute start-[3px] top-[3px] h-4 w-4 rounded-full ${enabled ? "bg-on-accent" : "bg-ink"} shadow-[0_1px_2px_rgba(0,0,0,0.5)] transition-transform duration-200 ${
                 enabled ? "translate-x-[18px] rtl:-translate-x-[18px]" : "translate-x-0"
               }`}
             />

@@ -148,7 +148,10 @@ impl TorrentStateInitializing {
                 })
                 .enumerate()
             {
-                if fo.check_piece(piece_id).is_err() {
+                // A sampled piece that reads but doesn't match its hash (a cached file deleted
+                // and recreated empty, or overwritten by another one) is broken data too, not
+                // only one that can't be read.
+                if !matches!(fo.check_piece(piece_id), Ok(true)) {
                     return true;
                 }
 
@@ -237,7 +240,11 @@ impl TorrentStateInitializing {
         );
 
         if self.files.restrict_have_to_selected_files() {
-            for (mut have, selected) in have_pieces.as_slice_mut().iter_mut().zip(selected_pieces.iter()) {
+            for (mut have, selected) in have_pieces
+                .as_slice_mut()
+                .iter_mut()
+                .zip(selected_pieces.iter())
+            {
                 if !*selected {
                     *have = false;
                 }

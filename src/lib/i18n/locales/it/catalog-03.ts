@@ -7,9 +7,6 @@ const catalog03: Record<string, string> = {
   Dark: "Scuro",
   "Dark Fantasy": "Dark fantasy",
   "Dark Thrillers": "Thriller cupi",
-  "Dark, immersive, and binge-worthy when the house is quiet.":
-    "Cupi, coinvolgenti e perfetti da guardare tutti d'un fiato quando la casa è silenziosa.",
-  "Data copied from {name}": "Dati copiati da {name}",
   "Date Night": "Serata romantica",
   "Date added": "Data di aggiunta",
   Daybreak: "Alba",
@@ -50,7 +47,6 @@ const catalog03: Record<string, string> = {
     "Predefinito. Esclude dimensioni anomale, estensioni sospette, incongruenze di anno o episodio, pacchetti di stagioni (per le richieste di episodi), trailer e probabili riprese da sala.",
   "Default. Top pick at the top, quality tiles, and an All-Sources drawer. Harbor scores and ranks results.":
     "Predefinito. Scelta migliore in cima, riquadri della qualità e pannello Tutte le sorgenti. Harbor valuta e ordina i risultati.",
-  "Defending champion": "Campione in carica",
   "Defends privacy, free expression, and the open internet, in the courts and in the code.":
     "Difende la privacy, la libertà di espressione e un'internet aperta, nei tribunali e nel codice.",
   "Defensive Rebounds": "Rimbalzi difensivi",
@@ -87,20 +83,16 @@ const catalog03: Record<string, string> = {
   "Delete {name}? Saved filters cannot be brought back.":
     "Eliminare {name}? I filtri salvati non possono essere recuperati.",
   'Deleted "{name}"': '"{name}" eliminato',
-  "Deletes every cached stream file and restarts the engine.":
-    "Elimina tutti i file degli stream memorizzati nella cache e riavvia il motore.",
   "Deletes every episode cached for this source":
     "Elimina dalla cache tutti gli episodi di questa sorgente",
   "Deletes the Worker from your Cloudflare account. Rooms in progress end immediately.":
     "Elimina il Worker dal tuo account Cloudflare. Le stanze attive terminano immediatamente.",
-  "Demanding a raise within 14 days": "Pretendere un aumento entro 14 giorni",
   "Denoise + upscale. Lightest, cleanest on already-sharp video.":
     "Riduzione del rumore + upscaling. La soluzione più leggera e pulita per video già nitidi.",
   "Denoise then restore. Balanced cleanup and detail.":
     "Riduce il rumore, poi ripristina. Pulizia e dettagli bilanciati.",
   "Dense plots and rich worlds for when sleep is not happening.":
     "Trame intricate e mondi ricchi per le notti in cui il sonno non arriva.",
-  Department: "Reparto",
   Deploy: "Distribuisci",
   "Deploy a relay": "Distribuisci un relay",
   "Deploy a relay (desktop only)": "Distribuisci un relay (solo desktop)",
@@ -131,13 +123,10 @@ const catalog03: Record<string, string> = {
   "Diacritic-insensitive · results ahead stay sealed":
     "Senza distinzione tra segni diacritici · i risultati successivi restano nascosti",
   Diagnostics: "Diagnostica",
-  "Diagnostics, manual overrides, things most users never need.":
-    "Diagnostica, correzioni manuali e opzioni che la maggior parte degli utenti non userà mai.",
   "Diagonal stripes across the fill, retro vibe.":
     "Strisce diagonali sul riempimento, atmosfera rétro.",
   Diary: "Diario",
   "Didn't answer": "Nessuna risposta",
-  "Didn't get it? Send another code": "Non hai ricevuto il codice? Invia un altro codice",
   "Died {date}": "Data di morte: {date}",
   "Different subtitle version": "Versione diversa dei sottotitoli",
   Dim: "Oscura",
@@ -149,9 +138,7 @@ const catalog03: Record<string, string> = {
   "Directed by": "Regia di",
   Directing: "Regia",
   Direction: "Direzione",
-  Director: "Regista",
   "Director's Cut": "Versione del regista",
-  Directors: "Registi",
   "Disable all": "Disattiva tutto",
   "Disable rule": "Disattiva regola",
   "Disable P2P entirely": "Disattiva completamente il P2P",
@@ -176,16 +163,9 @@ const catalog03: Record<string, string> = {
   "Disconnect from Simkl": "Disconnetti da Simkl",
   "Disconnect from Trakt": "Disconnetti da Trakt",
   "Discord Rich Presence": "Discord Rich Presence",
-  "Discord confirmed. Pick a username and password to finish.":
-    "Discord confermato. Scegli un nome utente e una password per completare la procedura.",
-  "Discord linked": "Discord collegato",
-  "Discord posts a message to a channel whenever Harbor pings it. Takes about a minute to set up.":
-    "Discord pubblica un messaggio in un canale ogni volta che Harbor invia un ping. La configurazione richiede circa un minuto.",
   "Discord webhook URL": "URL webhook Discord",
-  Discover: "Scopri",
   "Discover more": "Scopri altro",
   "Discovery Queue": "Coda delle scoperte",
-  Dismiss: "Chiudi",
   "Dismiss all": "Ignora tutto",
   "Dismiss episode panel": "Chiudi il pannello dell'episodio",
   "Dismiss notification": "Ignora la notifica",
@@ -215,8 +195,8 @@ const catalog03: Record<string, string> = {
     "Mostra i film, le serie TV e gli anime di tendenza oggi su Simkl.",
   "Display upcoming episodes from your watching and plan-to-watch lists.":
     "Mostra i prossimi episodi delle tue liste In visione e Da guardare.",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "Mostra ciò che stai guardando sul tuo profilo Discord, con la locandina della serie e una barra di avanzamento in tempo reale. Richiede che l'app desktop di Discord sia in esecuzione.",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "Mostra ciò che stai guardando sul tuo profilo Discord, con la locandina della serie e una barra di avanzamento in tempo reale. Richiede l'app di Discord aperta su questo computer o un account Discord collegato.",
   "Display your Watching, Plan to Watch, Up Next, and Trending rows on the home screen.":
     "Mostra nella schermata Home le righe In visione, Da guardare, Prossimi e Di tendenza.",
   "Displays the resolution, HDR format and audio (e.g. 4K · Dolby Vision · TrueHD 7.1) under the movie or episode title while playing. Off by default.":
@@ -228,10 +208,7 @@ const catalog03: Record<string, string> = {
     "Fallo una volta in una pagina di esplorazione, una volta nella pagina di una serie e una volta nel lettore.",
   "Do not disturb": "Non disturbare",
   "Do not show this again": "Non mostrare più",
-  "Do this later": "Fallo più tardi",
   Documentaries: "Documentari",
-  Documentary: "Documentario",
-  "Documentary & Discovery": "Documentari e divulgazione",
   "Documentary Series": "Serie documentarie",
   "Documentary Spotlight": "Documentari in primo piano",
   Documentation: "Documentazione",
@@ -253,32 +230,26 @@ const catalog03: Record<string, string> = {
   "Dot size": "Dimensione del punto",
   Double: "Doppia",
   "Double page gap": "Spazio tra pagine doppie",
-  "Double pay to catch you up": "Una retribuzione doppia per recuperare i mesi precedenti",
   "Double restore. Sharpest detail, for high-quality sources.":
     "Doppio ripristino. Massimo dettaglio, per fonti di alta qualità.",
   "Double soft restore. For heavy compression artifacts.":
     "Doppio ripristino morbido. Per forti artefatti di compressione.",
   Down: "Giù",
-  "Down {n} this week": "In calo di {n} questa settimana",
   Download: "Download",
   "Download Subtitle": "Scarica sottotitolo",
   "Download a movie, episode, or eBook and it will appear here with its progress and offline status.":
     "Scarica un Film, un Episodio o un eBook e apparirà qui con l'avanzamento e lo stato offline.",
   "Download all": "Scarica tutto",
-  "Download and run the installer to finish updating. If it keeps failing, run it as administrator once.":
-    "Scarica ed esegui il programma di installazione per completare l'aggiornamento. Se il problema persiste, eseguilo una volta come amministratore.",
   "Download anime diagnostics": "Scarica la diagnostica anime",
   "Download chapter": "Scarica capitolo",
   "Download cheat sheet": "Scarica il promemoria",
   "Download episode by episode": "Scarica un episodio alla volta",
   "Download failed": "Download non riuscito",
-  "Download failed  ·  click to retry": "Download non riuscito  ·  fai clic per riprovare",
   "Download failed, click to retry": "Download non riuscito, fai clic per riprovare",
   "Download failed. Check your connection and try again.":
     "Download non riuscito. Controlla la connessione e riprova.",
   "Download for offline": "Scarica per la visione offline",
   "Download full API reference": "Scarica il riferimento API completo",
-  "Download installer": "Scarica il programma di installazione",
   "Download interrupted": "Download interrotto",
   "Download relay documentation": "Scarica la documentazione del relay",
   "Download shader": "Scarica shader",
@@ -315,7 +286,6 @@ const catalog03: Record<string, string> = {
   "Downloading speech model {pct}%": "Download del modello vocale in corso: {pct}%",
   "Downloading the start of the file. Playback begins once there is enough to keep going.":
     "Download dell'inizio del file in corso. La riproduzione inizierà quando saranno disponibili dati sufficienti per proseguire senza interruzioni.",
-  "Downloading to": "Download in corso in",
   "Downloading {pct} percent, click to cancel":
     "Download al {pct} percento, fai clic per annullare",
   "Downloading {pct}%": "Download al {pct}%",
@@ -339,7 +309,6 @@ const catalog03: Record<string, string> = {
   "Drag to resize the channel column": "Trascina per ridimensionare la colonna dei canali",
   "Drag to resize. Use arrow keys to adjust, or Home to reset.":
     "Trascina per ridimensionare. Usa i tasti freccia per regolare o Home per ripristinare.",
-  Drama: "Dramma",
   "Drama Series": "Serie drammatiche",
   Draw: "Disegna",
   "Draw on screen": "Disegna sullo schermo",
@@ -359,8 +328,6 @@ const catalog03: Record<string, string> = {
   "Drop a wallpaper behind the app. The dim slider keeps text readable.":
     "Aggiungi uno sfondo all'app. Il cursore di oscuramento mantiene il testo leggibile.",
   "Drop images to add them": "Trascina qui le immagini per aggiungerle",
-  "Drop in art at any resolution. Harbor resizes and compresses anything oversized for you, so nothing gets skipped for being too big. Square PNGs with a transparent background look best.":
-    "Trascina immagini a qualsiasi risoluzione. Harbor ridimensiona e comprime quelle troppo grandi, così nulla viene ignorato per le dimensioni. Le immagini PNG quadrate con sfondo trasparente danno i risultati migliori.",
   "Drop many images, GIFs, or a .zip at once. Name each file after its slot ({example}) and we match them. Any size is fine, we resize big images and keep animated GIFs light.":
     "Trascina più immagini, GIF o un file .zip insieme. Assegna a ogni file il nome del relativo slot ({example}) e li abbineremo. Qualsiasi dimensione va bene: ridimensioniamo le immagini grandi e ottimizziamo le GIF animate.",
   "Drop screenshots or screen recordings, or click to browse":
@@ -405,7 +372,6 @@ const catalog03: Record<string, string> = {
     "Ogni shader è ospitato dal rispettivo autore e non è incluso in Harbor. Scarica quelli che vuoi; Harbor li concatena nell'ordine corretto e li applica nel player.",
   "Each style keeps its own arrangement, icons and profiles, so switching back and forth never loses work.":
     "Ogni stile mantiene disposizione, icone e profili propri, quindi passando da uno all'altro non perdi mai il lavoro.",
-  Earlier: "Prima",
   "Earn badges and they will appear here to feature":
     "Ottieni badge e appariranno qui, pronti per essere messi in evidenza",
   "Eases mouse-wheel scrolling instead of jumping line by line. Turn off if you prefer an instant response or notice any lag.":
@@ -430,7 +396,6 @@ const catalog03: Record<string, string> = {
     "Nitidezza sensibile ai bordi che valorizza i dettagli poco nitidi senza gli aloni di un filtro di nitidezza rudimentale. È un'alternativa a CAS: usa l'uno o l'altro, non entrambi.",
   Edit: "Modifica",
   "Edit Channel": "Modifica canale",
-  "Edit Folder Images": "Modifica immagini delle cartelle",
   "Edit collection": "Modifica raccolta",
   "Edit colors": "Modifica colori",
   "Edit custom theme": "Modifica tema personalizzato",
@@ -441,12 +406,10 @@ const catalog03: Record<string, string> = {
   "Edit profile": "Modifica profilo",
   "Edit reminder": "Modifica promemoria",
   "Edit review": "Modifica recensione",
-  "Edit row": "Modifica riga",
   "Edit rule": "Modifica regola",
   "Edit the HTML and CSS by hand": "Generazione Edge TTS non riuscita",
   "Edit your profile and reorder it your way: pick a font, a background, and drag your cards into the order you like.":
     "Modifica il profilo e riordinalo come preferisci: scegli un font e uno sfondo, poi trascina le schede nell'ordine che vuoi.",
-  "Edit your review": "Modifica la tua recensione",
   "Edit {name}": "Modifica {name}",
   "Editable .json": ".json modificabile",
   "Editing the TV": "Modifica della TV",
@@ -456,8 +419,6 @@ const catalog03: Record<string, string> = {
   Editors: "Editor",
   "Effective Clearances": "Disimpegni riusciti",
   "Effective Tackles": "Contrasti riusciti",
-  "Eisner Award Winners": "Vincitori dell'Eisner Award",
-  "Eisner Winner": "Vincitore dell'Eisner Award",
   "Elapsed and remaining": "Tempo trascorso e rimanente",
   "Elapsed only": "Solo tempo trascorso",
   ElegantFin: "ElegantFin",
@@ -486,7 +447,6 @@ const catalog03: Record<string, string> = {
   "Empty. The dials above cover what most people ever need.":
     "Vuoto. I controlli qui sopra coprono quasi tutte le esigenze.",
   "Enable Anime4K": "Abilita Anime4K",
-  "Enable Letterboxd integration": "Abilita l'integrazione con Letterboxd",
   "Enable Roku Network Access": "Abilita l'accesso alla rete su Roku",
   "Enable SVP": "Abilita SVP",
   "Enable TV navigation above to use focus navigation in the player.":
@@ -522,7 +482,6 @@ const catalog03: Record<string, string> = {
   "Enhanced liquid glass": "Vetro liquido migliorato",
   "Enter Harbor": "Entra in Harbor",
   "Enter URL": "Inserisci URL",
-  "Enter a URL or path.": "Inserisci un URL o un percorso.",
   "Enter a name and a valid https:// URL.": "Inserisci un nome e un URL https:// valido.",
   "Enter a valid http(s):// URL": "Inserisci un URL http(s):// valido",
   "Enter a valid http(s):// server address": "Inserisci un indirizzo server http(s):// valido",
@@ -533,11 +492,9 @@ const catalog03: Record<string, string> = {
   "Enter or exit fullscreen.": "Attiva o disattiva lo schermo intero.",
   "Enter to save": "Premi Invio per salvare",
   "Enter your PIN": "Inserisci il tuo PIN",
-  "Enter your code": "Inserisci il tuo codice",
   "Enter your username and the recovery key you saved. We'll set a new password and sign you in.":
     "Inserisci il nome utente e la chiave di recupero che hai salvato. Imposteremo una nuova password ed effettueremo l'accesso.",
   "Enter {name}'s PIN": "Inserisci il PIN di {name}",
-  Entertainment: "Intrattenimento",
   Ep: "Ep.",
   "Ep {n}": "Ep. {n}",
   "Ephron Romcoms": "Commedie romantiche di Ephron",
@@ -548,12 +505,10 @@ const catalog03: Record<string, string> = {
   "Episode 2": "Episodio 2",
   "Episode 3": "Episodio 3",
   "Episode 4": "Episodio 4",
-  "Episode Not Found": "Episodio non trovato",
   "Episode card size": "Dimensione delle schede degli episodi",
   "Episode cards": "Schede degli episodi",
   "Episode continues": "L'episodio continua",
   "Episode details": "Dettagli dell'episodio",
-  "Episode information is not available": "Le informazioni sull'episodio non sono disponibili.",
   "Episode order": "Ordine degli episodi",
   "Episode ordering": "Ordinamento degli episodi",
   "Episode ordering (TVDB, DVD, absolute, arc order)":
@@ -562,8 +517,6 @@ const catalog03: Record<string, string> = {
   "Episode titles, network info, and the alternate orderings.":
     "Titoli degli episodi, informazioni sull'emittente e ordinamenti alternativi.",
   "Episode {number}": "Episodio {number}",
-  "Episode {n}": "Episodio {n}",
-  "Episode {n} airs {when}": "L'episodio {n} va in onda {when}",
   Episodes: "Episodi",
   "Episodes and movies from shows you've saved on Stremio.":
     "Episodi e film delle serie che hai salvato su Stremio.",
@@ -577,7 +530,6 @@ const catalog03: Record<string, string> = {
   "Errors, destructive.": "Errori, azioni distruttive.",
   "Esc exits fullscreen first": "Esc esce prima dallo schermo intero",
   "Esc or click outside to close": "Premi Esc o fai clic all'esterno per chiudere",
-  Esportes: "Sport",
   "Essential 90s": "Il meglio degli anni '90",
   "Essential addons": "Add-on essenziali",
   "Estimated from your local history. Connect Trakt or Simkl for the full picture.":
@@ -610,8 +562,6 @@ const catalog03: Record<string, string> = {
     "Nessuna delle fonti provate da Harbor è riuscita ad avviarsi. Scegline un'altra o riprova tra poco.",
   "Every surface in Harbor maps to one of these 12 variables.":
     "Ogni superficie di Harbor corrisponde a una di queste 12 variabili.",
-  "Every theme is sandboxed, scanned, and reviewed before it reaches the library, so you can try any look without a second thought.":
-    "Ogni tema viene isolato, analizzato e verificato prima di entrare nella raccolta, così puoi provarne qualsiasi stile in tutta tranquillità.",
   "Every variable, selector, hook, and recipe for building custom Harbor themes.":
     "Tutte le variabili, i selettori, gli hook e le ricette per creare temi Harbor personalizzati.",
   "Every winner Harbor ships, browsable offline by year and category.":
@@ -643,8 +593,6 @@ const catalog03: Record<string, string> = {
   "Everything releasing in the current month from TMDB.":
     "Tutte le uscite del mese in corso da TMDB.",
   "Everything releasing this month from TMDB": "Tutte le uscite di questo mese da TMDB",
-  "Everything you pick is saved into one file. Restoring it later only touches what is in the file. Your Stremio sign-in is always left out.":
-    "Tutto ciò che selezioni viene salvato in un unico file. Un ripristino successivo interesserà solo ciò che contiene il file. L'accesso a Stremio è sempre escluso.",
   "Everything you save here stays in this browser. Your Stremio login, API keys, watch progress, picker cache, dismissed tips. Harbor servers never see any of it. Clearing your browser data wipes it.":
     "Tutto ciò che salvi qui resta in questo browser: accesso a Stremio, chiavi API, avanzamento di visione, cache del selettore e suggerimenti ignorati. I server di Harbor non vedono mai questi dati. Se cancelli i dati del browser, andranno persi.",
   "Everything your addons offer, shown as posters. Scroll, search, or filter to what you want.":
@@ -663,7 +611,6 @@ const catalog03: Record<string, string> = {
     "Interrompi la riproduzione e torna alla schermata precedente.",
   "Exit player": "Esci dal player",
   "Exit sync mode": "Esci dalla modalità di sincronizzazione",
-  "Exit this video?": "Uscire da questo video?",
   Expand: "Espandi",
   "Expand poster cards during keyboard or remote navigation across poster rows, using preloaded wide artwork.":
     "Espandi le schede delle locandine durante la navigazione con tastiera o telecomando tra le righe di locandine, usando immagini orizzontali precaricate.",
@@ -691,14 +638,10 @@ const catalog03: Record<string, string> = {
   "Export my setup": "Esporta la mia configurazione",
   "Export player log": "Esporta il log del player",
   "Export to Trakt": "Esporta su Trakt",
-  "Export your Harbor setup to a single file — pick exactly what goes in. Restore brings back only what the file contains. Your Stremio sign-in is always left out.":
-    "Esporta la configurazione di Harbor in un unico file, scegliendo esattamente cosa includere. Il ripristino recupera solo ciò che è contenuto nel file. L'accesso a Stremio viene sempre escluso.",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup.":
     "Esporta l'intera configurazione di Harbor in un unico file, poi ripristinala su un nuovo computer o conservala come backup.",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup. Everything is included except your Stremio sign-in.":
     "Esporta l'intera configurazione di Harbor in un unico file, poi ripristinala su un nuovo computer o conservala come backup. È incluso tutto tranne l'accesso a Stremio.",
-  "Export your setup": "Esporta la configurazione",
-  "Export {n} sections": "Esporta {n} sezioni",
   Exported: "Esportato",
   "Exported {n} titles": "Esportati {n} titoli",
   "Exported {ok}, {fail} failed": "Esportati: {ok}; non riusciti: {fail}",
@@ -706,7 +649,6 @@ const catalog03: Record<string, string> = {
   "Exporting {done}/{total}…": "Esportazione di {done}/{total}…",
   "Extension dock": "Dock delle estensioni",
   "Extension repositories": "Repository delle estensioni",
-  Extensions: "Estensioni",
   External: "Esterno",
   "External site: {hostname}": "Sito esterno: {hostname}",
   "External subtitle": "Sottotitolo esterno",
@@ -727,28 +669,21 @@ const catalog03: Record<string, string> = {
   "Fade between backdrops": "Dissolvenza tra gli sfondi",
   Fail: "Errore",
   Failed: "Non riuscito",
-  "Failed to create thread": "Impossibile creare la discussione",
-  "Failed to fetch JSON": "Impossibile recuperare il JSON",
   "Failed to load": "Caricamento non riuscito",
   "Failed to load match details.": "Impossibile caricare i dettagli dell'incontro.",
-  "Failed to post comment": "Impossibile pubblicare il commento",
   "Failed to save": "Salvataggio non riuscito",
-  "Failed: {error}": "Errore: {error}",
   "Failed: {message}": "Errore: {message}",
   Fair: "Discreto",
   "Falls back to the TMDB rating only when a title has no IMDb score yet (mostly brand-new or unreleased). Off by default so cards prefer IMDb.":
     "Usa la valutazione TMDB solo quando un titolo non ha ancora un punteggio IMDb, soprattutto se è nuovissimo o non ancora uscito. Disattivato per impostazione predefinita, così le schede privilegiano IMDb.",
   "Familiar Stremio button order.": "Ordine classico dei pulsanti di Stremio.",
-  Family: "Famiglia",
   "Family Favorites": "Preferiti per tutta la famiglia",
   "Family Heart": "Cuore di famiglia",
   "Fan-made avatars for personal use. Harbor claims no rights to these characters; they belong to their creators and studios, shown here under fair use. Every one is optimized down to a tiny WebP.":
     "Avatar creati dai fan per uso personale. Harbor non rivendica alcun diritto su questi personaggi, che appartengono ai rispettivi creatori e studi e sono mostrati qui secondo il fair use. Ognuno è ottimizzato in un minuscolo file WebP.",
   "Fanart.tv": "Fanart.tv",
   "Fanart.tv · logos and backdrops": "Fanart.tv · loghi e sfondi",
-  Fantasy: "Fantasy",
   "Fast Break Points": "Punti in contropiede",
-  "Fast Hands": "Mani veloci",
   "Fast Mouth": "Parlantina veloce",
   "Fast · recommended for chapters": "Veloce · consigliato per i capitoli",
   "Faster and quieter than P2P if you already pay for Usenet. Configure on the addon page, paste the manifest URL it returns.":
@@ -763,7 +698,6 @@ const catalog03: Record<string, string> = {
   "Favorite {channel}": "Aggiungi {channel} ai preferiti",
   Favorited: "Aggiunto ai preferiti",
   Favorites: "Preferiti",
-  "Favorites ({n})": "Preferiti ({n})",
   "Favour titles from where you are": "Dai priorità ai titoli del luogo in cui ti trovi",
   "Favour titles from your region on Home": "Dai priorità in Home ai titoli della tua regione",
   "Favourite books": "Libri preferiti",
@@ -775,7 +709,6 @@ const catalog03: Record<string, string> = {
     "Metti questo catalogo in evidenza nel carosello principale",
   Featured: "In evidenza",
   "Featured & Recommended": "In evidenza e consigliati",
-  "Featured at Anime Expo": "In evidenza all'Anime Expo",
   "Featured books · Metadata picks": "Libri in evidenza · Scelte in base ai metadati",
   "Featured film": "Film in evidenza",
   "Featured hero": "Contenuto principale in evidenza",
@@ -785,9 +718,7 @@ const catalog03: Record<string, string> = {
   "Featured pick": "Scelta in evidenza",
   "Featured source": "Fonte in evidenza",
   "Featured theme": "Tema in evidenza",
-  "Featured tonight": "In evidenza stasera",
   "Featured {n}": "{n} in evidenza",
-  "Fee to the listing agent": "A pagare la commissione dell'agente immobiliare",
   "Feel-Good Hits": "Successi che fanno stare bene",
   Feishin: "Feishin",
   "Fetches DuckDuckGo results and feeds top hits into the model prompt.":
@@ -796,8 +727,8 @@ const catalog03: Record<string, string> = {
     "Scarica un piccolo file pubblico di prova tramite P2P, poi verifica passo dopo passo il traffico in uscita UDP e HTTPS, l'avvio DHT e la raggiungibilità dei tracker.",
   "Fetching library index…": "Recupero dell'indice della libreria…",
   "Fetching {n} items…": "Recupero di {n} elementi…",
-  "Fetching {n} items…#few": "Recupero di {n} elementi…#few",
-  "Fetching {n} items…#one": "Recupero di {n} elementi…#one",
+  "Fetching {n} items…#few": "Recupero di {n} elementi…",
+  "Fetching {n} items…#one": "Recupero di {n} elementi…",
   "Fetching…": "Recupero…",
   "Fewer episodes": "Meno episodi",
   Fiction: "Narrativa",
@@ -806,7 +737,6 @@ const catalog03: Record<string, string> = {
   Fight: "Combattimento",
   File: "File",
   "File is not a Harbor layout profile.": "Il file non è un profilo di layout di Harbor.",
-  "File it with the government": "Lo deposita presso un'autorità pubblica",
   Filename: "Nome file",
   "Filename hidden": "Nome file nascosto",
   "Filename shown": "Nome file visibile",
@@ -826,7 +756,6 @@ const catalog03: Record<string, string> = {
   "Fills the screen, edges cropped away": "Riempie lo schermo tagliando i bordi",
   "Fills the screen, picture distorted": "Riempie lo schermo deformando l'immagine",
   Film: "Film",
-  "Film & TV": "Film e TV",
   "Film / Movie of the Year": "Film dell'anno",
   "Film and television": "Cinema e televisione",
   "Film {n} of {total}": "Film {n} di {total}",
@@ -841,7 +770,6 @@ const catalog03: Record<string, string> = {
   Filter: "Filtra",
   "Filter by media type after the sources merge. Leave them all on to send everything.":
     "Filtra per tipo di contenuto dopo l'unione delle fonti. Lasciali tutti attivi per inviare tutto.",
-  "Filter by name or title": "Filtra per nome o titolo",
   "Filter by type after the sources merge. Leave them all on to send everything.":
     "Filtra per tipo dopo l'unione delle fonti. Lasciali tutti attivi per inviare tutto.",
   "Filter categories": "Filtra categorie",
@@ -855,7 +783,6 @@ const catalog03: Record<string, string> = {
   "Filters off · still empty": "Filtri disattivati · ancora vuoto",
   "Filters out streams from adult catalogs and addons. On by default.":
     "Esclude gli stream dai cataloghi e dagli Add-on per adulti. Attivo per impostazione predefinita.",
-  Final: "Finale",
   "Find a group": "Trova un gruppo",
   "Find a movie, show, or person and jump straight to it without leaving the player.":
     "Trova un film, una serie o una persona e apri subito il risultato senza uscire dal lettore.",
@@ -868,7 +795,6 @@ const catalog03: Record<string, string> = {
     "Trova persone che guardano ciò che guardi tu. Unisciti a un gruppo per condividere liste, pubblicare post e guardare insieme.",
   "Find the line you hear right now, then Sync from here. Everything shifts to match.":
     "Trova la battuta che senti in questo momento, poi seleziona Sincronizza da qui. Tutto verrà spostato per farlo coincidere.",
-  "Finding peers": "Ricerca dei peer",
   "Finding subtitles…": "Ricerca sottotitoli…",
   "Finding the one": "Alla ricerca di quello giusto",
   "Finding titles…": "Ricerca titoli…",
@@ -881,20 +807,17 @@ const catalog03: Record<string, string> = {
     "Regola quanto devi inclinare la levetta prima che venga rilevata e la velocità di ripetizione delle direzioni tenute premute.",
   "Finish an episode and the card jumps to the next one instead of sitting at 0m left.":
     "Quando finisci un episodio, la scheda passa a quello successivo invece di restare su 0 min rimanenti.",
-  "Finish creating my account": "Completa la creazione del mio account",
   "Finish later": "Completa più tardi",
   "Finish setting up Harbor": "Completa la configurazione di Harbor",
   "Finish setup on your phone": "Completa la configurazione sul telefono",
   "Finish the install above first. Flipping this on now won't do anything until Harbor can find SVP's engine.":
     "Prima completa l'installazione qui sopra. Attivarlo ora non avrà effetto finché Harbor non troverà il motore di SVP.",
-  "Finish updating Harbor": "Completa l'aggiornamento di Harbor",
   Finished: "Completato",
   "Finishing an anime episode updates your AniList progress. Forward only: it never lowers a count you already have.":
     "Quando finisci un episodio anime, i tuoi progressi su AniList vengono aggiornati. Solo in avanti: un conteggio già raggiunto non viene mai ridotto.",
   "Finishing an anime episode updates your MyAnimeList progress. Forward only: it never lowers a count you already have.":
     "Quando finisci un episodio anime, i tuoi progressi su MyAnimeList vengono aggiornati. Solo in avanti: un conteggio già raggiunto non viene mai ridotto.",
   Finnish: "Finlandese",
-  "First aired": "Prima messa in onda",
   "First anchor": "Primo ancoraggio",
   "First match wins. Most people need only one.":
     "Vince la prima corrispondenza. Alla maggior parte delle persone ne basta una.",
@@ -911,7 +834,6 @@ const catalog03: Record<string, string> = {
   "Fix the SVP engine": "Correggi il motore SVP",
   "Fixed shortcut": "Scorciatoia fissa",
   "Flagged ({n})": "Segnalati ({n})",
-  "Flagged shown": "Segnalati visibili",
   "Flagrant Fouls": "Falli flagranti",
   Flags: "Segnalazioni",
   "Flags anime with an English dub. Also tags dub / sub / dual on stream sources.":
@@ -930,7 +852,6 @@ const catalog03: Record<string, string> = {
   "Floating dock": "Dock mobile",
   "Floating orbs over the canvas.": "Sfere fluttuanti sulla tela.",
   "Floats over the artwork": "Sovrapposto all'immagine",
-  "Focus GIF URL": "URL della GIF attiva",
   "Focus PIN entry": "Porta il cursore sul campo PIN",
   "Focus mode": "Porta il cursore sulla modalità concentrazione",
   "Focus search": "Porta il cursore sulla ricerca",
@@ -957,7 +878,6 @@ const catalog03: Record<string, string> = {
   "For an AI agent": "Per un agente IA",
   "For an active ElfHosted subscription.": "Per un abbonamento ElfHosted attivo.",
   "For donating to a charity.": "Per una donazione in beneficenza.",
-  "For giving more than $100 to charity.": "Per una donazione in beneficenza superiore a $100.",
   "For laptop speakers and headphones. Movies mixed for 5.1 or 7.1 surround can sound hollow or have quiet dialogue on two speakers. This folds them down properly.":
     "Per altoparlanti e cuffie da portatile. I film mixati in surround 5.1 o 7.1 possono avere un suono vuoto o dialoghi troppo bassi su due altoparlanti. Questa opzione li converte correttamente.",
   "For now, please open this site on a desktop, or build Harbor from source.":
@@ -1003,12 +923,11 @@ const catalog03: Record<string, string> = {
   "Forget URL": "Dimentica URL",
   "Forgot password ?": "Password dimenticata?",
   Format: "Formato",
-  Forward: "Avanti",
   "Forward 10s": "Avanti di 10 s",
   "Forward 30 seconds": "Avanti di 30 secondi",
   "Forward {n} seconds": "Avanti di {n} secondi",
-  "Forward {n} seconds#few": "Avanti di {n} secondi#few",
-  "Forward {n} seconds#one": "Avanti di {n} secondo#one",
+  "Forward {n} seconds#few": "Avanti di {n} secondi",
+  "Forward {n} seconds#one": "Avanti di {n} secondo",
   "Forward {n}s": "Avanti di {n} s",
   Fouls: "Falli",
   Found: "Trovato",
@@ -1044,11 +963,8 @@ const catalog03: Record<string, string> = {
   "Free torrent + usenet": "Torrent + usenet gratuiti",
   "Free, about two minutes. It unlocks Trending, In Theaters, Top Rated and every streaming service row.":
     "Gratis, circa due minuti. Sblocca Tendenze, Al cinema, Più votati e la sezione di ogni servizio di streaming.",
-  "Free, two minutes. Unlocks Trending, In Theaters, Top Rated and every service rail.":
-    "Gratis, due minuti. Sblocca Tendenze, Al cinema, Più votati e la sezione di ogni servizio.",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Registrazione gratuita in due minuti. Sblocca Tendenze, Ora al cinema, Più votati e i cataloghi dei singoli servizi di streaming (Netflix, Disney+, Hulu, …). La chiave rimane su questo computer.",
-  French: "Francese",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Registrazione gratuita in due minuti. Sblocca Tendenze, Ora al cinema, Più votati e i cataloghi dei singoli servizi di streaming (Netflix, Disney+, Hulu, …).",
   "French Cinema": "Cinema francese",
   "French Films": "Film francesi",
   "French cinema": "Cinema francese",
@@ -1061,8 +977,6 @@ const catalog03: Record<string, string> = {
     "Pomodori freschi dal 60% in su, macchia per tutto ciò che è sotto.",
   "Freshest on stremio-addons.net": "I più recenti su stremio-addons.net",
   Fri: "Ven",
-  'Friend asks you to "co-sign" a loan. You agree to:':
-    "Un amico ti chiede di fare da coobbligato per un prestito. Accetti di:",
   "Friend requests": "Richieste di amicizia",
   Friends: "Amici",
   "Friends list": "Lista amici",
@@ -1085,7 +999,6 @@ const catalog03: Record<string, string> = {
   "From your addons": "Dai tuoi Add-on",
   "From your own files": "Dai tuoi file",
   "From {source}": "Da {source}",
-  "Front row seat": "Posto in prima fila",
   "Frontier Classics": "Classici della frontiera",
   "Frontline Valor": "Valore in prima linea",
   "Frost the top bar on scroll": "Sfuma la barra superiore durante lo scorrimento",
@@ -1112,7 +1025,6 @@ const catalog03: Record<string, string> = {
   "Funds research into less toxic, more targeted treatments for childhood cancer.":
     "Finanzia la ricerca su trattamenti meno tossici e più mirati contro i tumori infantili.",
   "Future Worlds": "Mondi futuri",
-  "GDP is shrinking": "Il PIL è in calo",
   "GIF export failed": "Esportazione GIF non riuscita",
   "GIF saved to {path}": "GIF salvata in {path}",
   GL: "GL",
@@ -1121,10 +1033,8 @@ const catalog03: Record<string, string> = {
   Gallery: "Galleria",
   "Game search needs an API key before it can run.":
     "La ricerca dei giochi richiede una chiave API per funzionare.",
-  Games: "Giochi",
   Gamma: "Gamma",
   "Gamma (midtones)": "Gamma (mezzitoni)",
-  "Gangster Opera": "Opera gangster",
   Gemini: "Gemini",
   "Gemini API key": "Chiave API Gemini",
   "Gemini · in-player song ID": "Gemini · riconoscimento dei brani nel player",
@@ -1151,7 +1061,6 @@ const catalog03: Record<string, string> = {
     "Ingrandisci leggermente le locandine vicine mentre ti sposti lungo una riga.",
   "Genuine 48/60fps motion on anime, rendered right inside Harbor's player. SVP supplies the engine (VapourSynth + svpflow) and runs in your tray for licensing; Harbor's own player applies the interpolation, so it stays embedded and fully under your control. One-time install, then flip it on.":
     "Movimenti anime autentici a 48/60 fps, elaborati direttamente nel player di Harbor. SVP fornisce il motore (VapourSynth + svpflow) e resta in esecuzione nell'area di notifica per la licenza; il player di Harbor applica l'interpolazione, che rimane integrata e completamente sotto il tuo controllo. Installalo una volta, poi attivalo.",
-  German: "Tedesco",
   "German Cinema": "Cinema tedesco",
   "German Films": "Film tedeschi",
   Germany: "Germania",
@@ -1159,15 +1068,13 @@ const catalog03: Record<string, string> = {
   "Get Harbor for desktop": "Scarica Harbor per desktop",
   "Get SVP (free)": "Scarica SVP (gratis)",
   "Get Started": "Inizia",
-  "Get a discount for paying early": "Ottieni uno sconto pagando in anticipo",
+  "Get a free key at sub.wyzie.io/redeem": "Ottieni una chiave gratuita su sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Ottieni una chiave gratuita su opensubtitles.com",
   "Get a free key at subdl.com": "Ottieni una chiave gratuita su subdl.com",
   "Get a free key at themoviedb.org": "Ottieni una chiave gratuita su themoviedb.org",
   "Get a key at": "Ottieni una chiave su",
   "Get a relay": "Ottieni un relay",
-  "Get all your past payments refunded": "Farti rimborsare tutti i premi versati in precedenza",
   "Get beta updates": "Ricevi gli aggiornamenti beta",
-  "Get one free at {url}": "Ottienine una gratis su {url}",
   "Get started": "Inizia",
   "Get theme": "Ottieni il tema",
   "Get your free TMDB key": "Ottieni la tua chiave TMDB gratuita",
@@ -1187,8 +1094,6 @@ const catalog03: Record<string, string> = {
     "Aggiungi una copertina, uno sfondo e i titoli che vuoi mettere in mostra. Poi condividi il link.",
   "Give to any charity below or subscribe to ElfHosted, and the badge lands on your profile.":
     "Fai una donazione a una delle organizzazioni qui sotto o abbonati a ElfHosted e il badge apparirà sul tuo profilo.",
-  'Giving "two weeks\' notice" at a job means:':
-    "Dare due settimane di preavviso al lavoro significa:",
   Glass: "Vetro",
   "Glass blur": "Sfocatura del vetro",
   "Glass cards": "Schede in vetro",
@@ -1198,7 +1103,6 @@ const catalog03: Record<string, string> = {
   "Global Impact": "Impatto globale",
   "Glow and title": "Bagliore e titolo",
   Go: "Vai",
-  "Go Back": "Torna indietro",
   "Go back": "Torna indietro",
   "Go to ep": "Vai all'ep.",
   "Go to episode": "Vai all'episodio",
@@ -1208,7 +1112,6 @@ const catalog03: Record<string, string> = {
   "Go to page {page}": "Vai alla pagina {page}",
   "Go to pages {pages}": "Vai alle pagine {pages}",
   "Go to show": "Vai alla serie",
-  "Golden Bear": "Orso d'oro",
   "Golden Globe": "Golden Globe",
   "Golden Globes": "Premi Golden Globe",
   "Golden Lion": "Leone d'oro",

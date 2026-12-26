@@ -16,5 +16,25 @@ const musicQueue: Record<string, string> = {
   "music.queue.shuffleNote":
     "La lecture aléatoire est activée ; le prochain titre sera choisi au hasard.",
   "music.row.upNext": "À suivre",
+  "music.snapshots.title": "Files d’attente enregistrées",
+  "music.snapshots.hint":
+    "Enregistrez la file actuelle, la position de lecture et l’ordre d’écoute sans modifier vos playlists.",
+  "music.snapshots.current": "File d’attente actuelle",
+  "music.snapshots.trackCount": "{count} titres",
+  "music.snapshots.name": "Nom de la file d’attente",
+  "music.snapshots.save": "Enregistrer la file actuelle",
+  "music.snapshots.restore": "Restaurer",
+  "music.snapshots.restoreConfirm":
+    "Remplacer la file de lecture actuelle par cette session enregistrée ?",
+  "music.snapshots.delete": "Supprimer la file enregistrée",
+  "music.snapshots.deleteConfirm":
+    "Supprimer cette session enregistrée ? Vos playlists resteront inchangées.",
+  "music.snapshots.empty": "Aucune file d’attente enregistrée.",
+  "music.snapshots.error": "Impossible de terminer cette action. Veuillez réessayer.",
+  "music.autoplay.similar": "Lecture automatique de titres similaires",
+  "music.autoplay.recommended": "Recommandations à suivre",
+  "music.autoplay.recommendedHint": "Lecture automatique à la fin de cette file d’attente.",
+  "music.autoplay.preparing": "Recherche de titres similaires...",
+  "music.autoplay.unavailable": "Aucune recommandation disponible. Harbor réessaiera.",
 };
 export default musicQueue;

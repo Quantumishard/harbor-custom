@@ -13,7 +13,6 @@ const queueBasket: Record<string, string> = {
   "Continue your queue?": "Lanjutkan antrean?",
   "Clear your queue": "Kosongkan antrean",
   "Clear your queue?": "Kosongkan antrean?",
-  "Add to queue": "Tambahkan ke antrean",
   "In your queue": "Ada di antrean",
   "Remove from queue": "Hapus dari antrean",
   "{count} item in queue": "{count} item dalam antrean",

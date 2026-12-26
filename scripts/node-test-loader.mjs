@@ -24,6 +24,8 @@ async function existingModuleUrl(basePath) {
   return null;
 }
 
+const RAW = /\.(?:svg|json)\?raw$/;
+
 export async function resolve(specifier, context, nextResolve) {
   let sourcePath = null;
 
@@ -33,19 +35,19 @@ export async function resolve(specifier, context, nextResolve) {
     sourcePath = fileURLToPath(new URL(specifier, context.parentURL));
   }
 
-  // UiIcon consumes real SVG strings through Vite's ?raw import. Preserve that
-  // asset boundary when exercising the same action renderer in Node tests.
-  if (sourcePath && specifier.endsWith(".svg?raw")) {
+  // UiIcon consumes real SVG strings through Vite's ?raw import, and the large lists are parsed by
+  // hand. Preserve that asset boundary when exercising the same code in Node tests.
+  if (sourcePath && RAW.test(specifier)) {
     const rawPath = sourcePath.endsWith("?raw") ? sourcePath.slice(0, -4) : sourcePath;
     return { url: `${pathToFileURL(rawPath).href}?raw`, shortCircuit: true };
   }
 
-  if (sourcePath && !path.extname(sourcePath)) {
+  if (sourcePath && !extensions.includes(path.extname(sourcePath))) {
     const url = await existingModuleUrl(sourcePath);
     if (url) return { url, shortCircuit: true };
   }
 
-  if (sourcePath && /\.(?:png|jpe?g|webp|gif|svg|css|json)$/.test(sourcePath)) {
+  if (sourcePath && /\.(?:png|jpe?g|webp|gif|ico|svg|css|json)$/.test(sourcePath)) {
     return { url: pathToFileURL(sourcePath).href, shortCircuit: true };
   }
 
@@ -57,7 +59,7 @@ export async function load(url, context, nextLoad) {
   if (url.endsWith(".css")) {
     return { format: "module", source: "export {};", shortCircuit: true };
   }
-  if (url.endsWith(".svg?raw")) {
+  if (RAW.test(url)) {
     const source = await readFile(fileURLToPath(new URL(url)), "utf8");
     return {
       format: "module",
@@ -65,7 +67,7 @@ export async function load(url, context, nextLoad) {
       shortCircuit: true,
     };
   }
-  if (/\.(?:png|jpe?g|webp|gif|svg)$/.test(url)) {
+  if (/\.(?:png|jpe?g|webp|gif|ico|svg)$/.test(url)) {
     return {
       format: "module",
       source: `export default ${JSON.stringify(url)};`,

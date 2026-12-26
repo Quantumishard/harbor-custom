@@ -7,6 +7,8 @@ export type Participant = {
   ready: boolean;
   avatar?: string | null;
   color?: string | null;
+  /** Their connection dropped and the room is holding their place (relay v12+). */
+  away?: boolean;
 };
 
 export type EpisodeRef = {
@@ -42,10 +44,39 @@ export type SyncState = {
   speed?: number;
   source?: SourceDescriptor;
   guestPick?: boolean;
+  /** The host is waiting for data; the timeline is stopped. Sent by newer hosts. */
+  buffering?: boolean;
+  /** When the host read positionSeconds (relay ms on the wire, local ms in the app). */
+  sampledAt?: number;
+  /** Playback starts at this instant (relay ms on the wire, local ms in the app). */
+  playAt?: number;
+  /** The host wants the room to pause and wait for anyone whose connection drops. */
+  waitOnDrop?: boolean;
+  /** Only the host controls playback; the host ignores guests' play, pause and seek. */
+  hostOnly?: boolean;
+  /** Who made the change this state announces, so everyone can see who paused. */
+  cause?: PlaybackCause;
   updatedAt: number;
   updatedBy: string;
   hostClientId: string | null;
 };
+
+export type PlaybackAction = "play" | "pause" | "seek";
+
+/** A playback change someone made on purpose. `id` grows with each change from one host. */
+export type PlaybackCause = { by: string; action: PlaybackAction; id: number };
+
+/** Relay version that understands participant status and host grace periods. */
+export const RELAY_SYNC_STATUS_VERSION = 12;
+
+export type ParticipantSyncPhase = "ready" | "buffering";
+
+/** Relay version that relays reactions and each guest's distance from the host. */
+export const RELAY_SOCIAL_VERSION = 13;
+
+/** The reactions the relay passes on; anything else is dropped. Keep in step with worker.js. */
+export const REACTION_EMOJI = ["😂", "😮", "😍", "😢", "🔥", "👏", "💀", "👍"] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJI)[number];
 
 export type RoomCommand =
   | { action: "play" }
@@ -107,9 +138,22 @@ export type ParticipantLocation =
       episode?: { season: number; episode: number; name?: string };
     };
 
+import type {
+  ListenQueue,
+  ListenSong,
+  SongRequestAction,
+  ListenSuggestion,
+} from "@/lib/listen-together/queue";
+
 export type ClientMessage =
+  | { t: "listen-song-request"; action: SongRequestAction; track: ListenSong }
+  | { t: "listen-permission"; allowed: boolean }
   | {
       t: "hello";
+      songRequests?: boolean;
+      listenMode?: "host" | "resume" | "guest";
+      sessionId?: string;
+      resumeKey?: string;
       room: RoomCode;
       clientId: string;
       name: string;
@@ -124,6 +168,8 @@ export type ClientMessage =
       avatar?: string | null;
       color?: string | null;
     }
+  | { t: "listen-queue"; queue: ListenQueue }
+  | { t: "get-listen-queue" }
   | { t: "leave"; room: RoomCode; clientId: string }
   | { t: "state"; room: RoomCode; clientId: string; state: SyncState }
   | { t: "cmd"; room: RoomCode; clientId: string; command: RoomCommand }
@@ -161,11 +207,28 @@ export type ClientMessage =
       activeAt: number;
       location?: ParticipantLocation;
     }
+  | {
+      t: "status";
+      room: RoomCode;
+      clientId: string;
+      phase: ParticipantSyncPhase;
+      /** Seconds this guest is ahead (+) or behind (−) the host (relay v13+). */
+      offset?: number;
+    }
+  | { t: "react"; room: RoomCode; clientId: string; emoji: ReactionEmoji }
   | { t: "ping"; room: RoomCode; clientId: string };
 
 export type ServerMessage =
+  | { t: "listen-permission"; allowed: boolean }
+  | ({ t: "listen-song-request"; action: SongRequestAction } & ListenSuggestion)
+  | { t: "listen-request-status"; delivered: boolean; action?: SongRequestAction }
   | {
       t: "joined";
+      sessionId?: string;
+      resumeKey?: string;
+      queue?: ListenQueue | null;
+      allowGuestQueue?: boolean;
+      observedAt?: number;
       room: RoomCode;
       participants: Participant[];
       state: SyncState | null;
@@ -173,7 +236,14 @@ export type ServerMessage =
       started?: boolean;
       srvAt?: number;
       relayVersion?: number;
+      statuses?: Record<string, ParticipantSyncPhase>;
+      offsets?: Record<string, number>;
+      hostAway?: boolean;
     }
+  | { t: "participant-status"; clientId: string; phase: ParticipantSyncPhase; offset?: number }
+  | { t: "reaction"; from: string; name: string; emoji: ReactionEmoji; at: number }
+  | { t: "participant-away"; clientId: string }
+  | { t: "host-away"; clientId: string }
   | { t: "participant-joined"; participant: Participant }
   | { t: "participant-left"; clientId: string; name?: string }
   | { t: "started"; started: boolean }
@@ -185,7 +255,10 @@ export type ServerMessage =
   | { t: "host"; hostClientId: string | null }
   | { t: "host-leaving"; from: string; name: string; at: number }
   | { t: "summon"; from: string; name: string; target: SummonTarget; at: number }
-  | { t: "state"; state: SyncState; srvAt?: number }
+  | { t: "listen-queue"; queue: ListenQueue | null }
+  | { t: "queue-changed" | "queue-accepted"; revision: number }
+  | { t: "session-ended" }
+  | { t: "state"; state: SyncState; srvAt?: number; observedAt?: number }
   | { t: "cmd"; from: string; command: RoomCommand }
   | { t: "chat"; from: string; name: string; text: string; at: number }
   | { t: "invite"; from: string; name: string; invite: PlayInvite; at: number }

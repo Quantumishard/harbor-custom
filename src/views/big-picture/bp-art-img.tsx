@@ -3,6 +3,7 @@ import { bpArtSrc } from "./bp-ring-motion";
 
 export type BpArtProps = {
   src: string | undefined;
+  eager?: boolean;
   onLoad?: ReactEventHandler<HTMLImageElement>;
   onError?: ReactEventHandler<HTMLImageElement>;
   className?: string;
@@ -18,17 +19,22 @@ export type BpArtProps = {
 // The box also has to BE the containing block. Converting an h-full w-full img
 // inside an unpositioned span sends the art to whatever ancestor is positioned,
 // which on the awards grid was the page.
-export function BpArt({ src, onLoad, onError, className }: BpArtProps) {
+export const artClass = (className?: string) => `absolute inset-0 h-full w-full ${className ?? ""}`;
+
+export function BpArt({ eager, src, onLoad, onError, className }: BpArtProps) {
   if (!src) return null;
+  // Windowed catalogs already remove distant tiles. Holding their first
+  // page again until focus settles exposes blank cards during a held Down.
   return (
     <img
-      ref={(el) => bpArtSrc(el, src)}
+      src={eager ? src : undefined}
+      ref={eager ? undefined : (el) => bpArtSrc(el, src)}
       alt=""
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       onLoad={onLoad}
       onError={onError}
-      className={`absolute inset-0 h-full w-full ${className ?? ""}`}
+      className={artClass(className)}
     />
   );
 }

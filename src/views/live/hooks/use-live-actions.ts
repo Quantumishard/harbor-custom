@@ -3,7 +3,7 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { buildCatchupUrl } from "@/lib/iptv/catchup";
 import { headersFromChannel } from "@/lib/iptv/channel-headers";
-import { liveChannelSource } from "@/lib/iptv/playback-source";
+import { describeLiveChannel, liveChannelSource } from "@/lib/iptv/playback-source";
 import { recordChannelPlay } from "@/lib/iptv/channel-stats";
 import { buildM3u, suggestExportFilename } from "@/lib/iptv/export";
 import { findCurrent } from "@/lib/iptv/xmltv";
@@ -20,7 +20,7 @@ export function synthChannelMeta(ch: IptvChannel): Meta {
     poster: ch.logo ?? undefined,
     logo: ch.logo ?? undefined,
     background: ch.logo ?? undefined,
-    description: ch.group ? `Live channel: ${ch.group}` : "Live channel",
+    description: describeLiveChannel(ch),
     releaseInfo: "Live",
   };
 }

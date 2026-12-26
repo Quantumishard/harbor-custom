@@ -1,8 +1,9 @@
 import { usePinnedCatalogRows } from "@/views/home/hooks/use-pinned-rows";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { topMovies } from "@/lib/cinemeta";
 import { recentlyPlayed } from "@/lib/playback-history";
+import { withoutRepeats } from "@/lib/progressive-rows";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { useHideAnimeMetas, useHideAnimeRows } from "@/lib/anime-hide";
@@ -16,7 +17,9 @@ import { MobileHero } from "./mobile-hero";
 import { MobileRail, MobileRankRail } from "./mobile-rail";
 import { MobileDetail } from "./mobile-detail";
 
-type RowData = { key: string; title: string; metas: Meta[] };
+type RowData = { key: string; title: string; metas: Meta[]; limit?: number };
+
+const RAIL_LENGTH = 18;
 
 const GENRES = [
   "Action",
@@ -100,6 +103,7 @@ export function MobileMovies() {
               key: `cinemeta-${GENRES[i].toLowerCase().replace(/[^a-z]/g, "")}`,
               title: `Top ${GENRES[i]}`,
               metas: list,
+              limit: RAIL_LENGTH,
             });
           }
         }
@@ -119,6 +123,15 @@ export function MobileMovies() {
 
   const shownRows = useHideAnimeRows(rows);
   const shownHero = useHideAnimeMetas(hero);
+  const { ranked, rails } = useMemo(() => {
+    const [first, ...below] = shownRows.map((r) => ({ ...r, metas: dedupeMetas(r.metas) }));
+    const ranked = first?.metas.length >= 6 ? first.metas.slice(0, 10) : [];
+    // Without a TMDB key the rows are one chart, cut by genre.
+    const rails = below[0]?.limit
+      ? withoutRepeats(below, { order: [], hidden: [] }, ranked)
+      : below;
+    return { ranked, rails };
+  }, [shownRows]);
 
   if (loading && rows.length === 0) {
     return <MoviesSkeleton />;
@@ -147,21 +160,21 @@ export function MobileMovies() {
   return (
     <div className="flex flex-col gap-7 pt-3 motion-safe:[animation:harbor-step-in_420ms_var(--ease-out)_both]">
       <MobileHero slides={shownHero} onOpenDetail={setDetailMeta} />
-      {shownRows[0] && shownRows[0].metas.length >= 6 && (
+      {ranked.length > 0 && (
         <MobileRankRail
           title={t("Top 10 Movies Today")}
-          metas={dedupeMetas(shownRows[0].metas)}
+          metas={ranked}
           onOpenDetail={setDetailMeta}
         />
       )}
       {pinnedRows.map((row) => (
         <MobileRail key={row.key} title={row.name} metas={row.metas} onOpenDetail={setDetailMeta} />
       ))}
-      {shownRows.slice(1).map((r) => (
+      {rails.map((r) => (
         <MobileRail
           key={r.key}
           title={t(r.title)}
-          metas={dedupeMetas(r.metas).slice(0, 18)}
+          metas={r.metas.slice(0, RAIL_LENGTH)}
           onOpenDetail={setDetailMeta}
         />
       ))}

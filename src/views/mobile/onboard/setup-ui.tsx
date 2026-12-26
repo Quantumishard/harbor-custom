@@ -1,7 +1,6 @@
 import { forwardRef, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, Check, ExternalLink, Loader2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { openUrl } from "@/lib/window";
 import type { HandoffClientReject } from "@/lib/tv-handoff/handoff-client";
 import type { DeliveryState } from "./use-setup-link";
 import { SETUP_MOTION_CSS } from "./setup-motion";
@@ -104,14 +103,6 @@ export function SetupButton({
   );
 }
 
-/**
- * One form for every external link in this flow. A real user-activated anchor
- * is never popup-blocked; a button calling window.open is, and when it is the
- * tap can navigate the current tab instead, which is how js ended up stranded
- * on themoviedb.org with no way back to setup. preventDefault plus openUrl
- * keeps the Tauri path, where the url has to go to the OS browser rather than
- * a webview tab.
- */
 export function SetupLinkOut({
   href,
   label,
@@ -126,11 +117,6 @@ export function SetupLinkOut({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={(e) => {
-        if (!("__TAURI_INTERNALS__" in window)) return;
-        e.preventDefault();
-        openUrl(href);
-      }}
       className="flex min-h-[64px] w-full items-center gap-3 rounded-xl border border-edge bg-elevated px-4 py-3 text-start transition-transform duration-150 active:scale-[0.985] motion-reduce:active:scale-100"
     >
       <span className="flex min-w-0 flex-1 flex-col">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { Segmented } from "@/views/settings/shared";
 
@@ -45,12 +46,20 @@ export function EditFolderImagesModal({
 
   return createPortal(
     <div
+      data-back-layer
       className="pointer-events-auto fixed inset-0 z-[170] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Edit Folder Images")}
+        data-tv-focus-scope
+        className="flex w-full max-w-[420px] flex-col gap-6 rounded-3xl border border-edge-soft bg-elevated/95 px-8 py-8 shadow-[0_30px_80px_-25px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-200"
+      >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-[19px] font-medium tracking-tight text-ink">
@@ -72,6 +81,7 @@ export function EditFolderImagesModal({
               {t("Cover Image URL")}
             </label>
             <input
+              data-tv-initial-focus
               type="text"
               className="w-full rounded-lg border border-edge-soft bg-canvas/60 px-4 py-2.5 text-[14px] text-ink outline-none transition-colors focus:border-accent"
               value={cover}
@@ -121,7 +131,7 @@ export function EditFolderImagesModal({
                 onSave(cover.trim(), gif.trim(), layout);
                 onClose();
               }}
-              className="rounded-full bg-accent px-5 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="rounded-full bg-accent px-5 py-2 text-[13px] font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {t("Save")}
             </button>

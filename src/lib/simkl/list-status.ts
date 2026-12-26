@@ -49,6 +49,7 @@ type RawEntry = {
   show?: RawNode;
   anime?: RawNode;
   seasons?: RawSeason[];
+  user_rating?: number | null;
 };
 type RawAllItems = { movies?: RawEntry[]; shows?: RawEntry[]; anime?: RawEntry[] };
 
@@ -57,6 +58,8 @@ export type SimklProgress = {
   watched: Map<string, Set<string>>;
   watchedAt: Map<string, Map<string, number>>;
   completedSeries: LibraryItem[];
+  /** Titles with a rating of the user, which a removal from Simkl deletes as well. */
+  rated: Set<string>;
 };
 
 function isStatus(s: string | undefined): s is WatchlistStatus {
@@ -92,6 +95,7 @@ async function pull(): Promise<SimklProgress> {
   const statuses = new Map<string, WatchlistStatus>();
   const watched = new Map<string, Set<string>>();
   const watchedAt = new Map<string, Map<string, number>>();
+  const rated = new Set<string>();
   const completedSeries: LibraryItem[] = [];
   const add = async (entries: RawEntry[] | undefined, kind: "movie" | "show", isAnime = false) => {
     let sliceStarted = performance.now();
@@ -106,6 +110,7 @@ async function pull(): Promise<SimklProgress> {
       const keys = idKeys(node?.ids, kind);
       if (keys.length === 0) continue;
       if (isStatus(e.status)) for (const k of keys) statuses.set(k, e.status);
+      if (e.user_rating != null) for (const k of keys) rated.add(k);
       if (kind === "show" && e.seasons) {
         const eps = new Set<string>();
         const times = new Map<string, number>();
@@ -202,7 +207,7 @@ async function pull(): Promise<SimklProgress> {
       watched: watched.size,
     });
   }
-  return { statuses, watched, watchedAt, completedSeries };
+  return { statuses, watched, watchedAt, completedSeries, rated };
 }
 
 async function loadData(): Promise<SimklProgress> {
@@ -318,6 +323,7 @@ export async function readSimklStateStrict(target: SimklTarget) {
   return {
     status: keys.map((key) => data.statuses.get(key)).find(Boolean) ?? null,
     watched: keys.map((key) => data.watched.get(key)).find(Boolean) ?? new Set<string>(),
+    rated: keys.some((key) => data.rated.has(key)),
   };
 }
 

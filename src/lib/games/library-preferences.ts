@@ -10,6 +10,7 @@ import {
 } from "./library-titles";
 import { validLibraryLinkOrder, type LibraryLinkChange } from "./library-links";
 import { libraryMetadataMatch, type LibraryMetadataMatch } from "./library-metadata";
+import { durableSetItem } from "@/lib/durable-store";
 export type LibraryPreference = {
   pinned: boolean;
   hidden: boolean;
@@ -164,7 +165,7 @@ function writeLibraryPreferences(
       const next = transform(readLibraryPreferences(profile)),
         raw = JSON.stringify(next);
       if (new TextEncoder().encode(raw).length > MAX_BYTES) throw Error("library_prefs_limit");
-      localStorage.setItem(key, raw);
+      durableSetItem(key, raw);
       if (typeof window !== "undefined")
         window.dispatchEvent(new CustomEvent(LIBRARY_PREFERENCES_CHANGED, { detail: profile }));
       return next;

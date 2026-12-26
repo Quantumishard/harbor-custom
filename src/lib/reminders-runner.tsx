@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { emitListToast } from "@/components/lists/list-toast";
 import { useT } from "@/lib/i18n";
+import { useProfiles } from "@/lib/profiles";
 import { useSettings } from "@/lib/settings";
 import { fetchEpisodeList } from "@/lib/series-episodes";
 import {
@@ -27,11 +28,16 @@ function fire(entry: ReminderEntry, body: string): void {
 
 const DAY_OF_WINDOW_MS = 36 * 60 * 60 * 1000;
 
-async function checkOne(entry: ReminderEntry, tmdbKey: string, t: Tfn): Promise<void> {
+async function checkOne(
+  entry: ReminderEntry,
+  tmdbKey: string,
+  t: Tfn,
+  stopped: () => boolean,
+): Promise<void> {
   if (entry.type === "movie") return;
   const meta: Meta = { id: entry.id, type: "series", name: entry.name };
   const eps = await fetchEpisodeList(meta, { tmdbKey });
-  if (!eps.length) return;
+  if (stopped() || !eps.length) return;
   const now = Date.now();
   const aired = eps
     .map((e) => ({ ...e, at: e.airDate ? Date.parse(e.airDate) : NaN }))
@@ -67,13 +73,14 @@ async function checkOne(entry: ReminderEntry, tmdbKey: string, t: Tfn): Promise<
   setReminderSeen(entry.id, Array.from(new Set([...entry.seenKeys, ...airedKeys])), now);
 }
 
-async function checkAll(tmdbKey: string, t: Tfn): Promise<void> {
+async function checkAll(tmdbKey: string, t: Tfn, stopped: () => boolean): Promise<void> {
   if (running) return;
   running = true;
   try {
     for (const entry of listReminders()) {
+      if (stopped()) return;
       try {
-        await checkOne(entry, tmdbKey, t);
+        await checkOne(entry, tmdbKey, t, stopped);
       } catch {
         /* keep window; retried next cycle */
       }
@@ -86,23 +93,28 @@ async function checkAll(tmdbKey: string, t: Tfn): Promise<void> {
 export function RemindersRunner() {
   const t = useT();
   const { settings } = useSettings();
+  const child = !!useProfiles().activeProfile?.kid;
   const keyRef = useRef(settings.tmdbKey);
   keyRef.current = settings.tmdbKey;
   const tRef = useRef(t);
   tRef.current = t;
 
   useEffect(() => {
+    // One list for everybody on this PC, and what a grown-up follows is not for a child.
+    if (child) return;
+    let stopped = false;
     const run = () => {
       if (listReminders().length === 0) return;
-      void checkAll(keyRef.current, tRef.current);
+      void checkAll(keyRef.current, tRef.current, () => stopped);
     };
     const first = window.setTimeout(run, FIRST_CHECK_MS);
     const iv = window.setInterval(run, CHECK_EVERY_MS);
     return () => {
+      stopped = true;
       window.clearTimeout(first);
       window.clearInterval(iv);
     };
-  }, []);
+  }, [child]);
 
   return null;
 }

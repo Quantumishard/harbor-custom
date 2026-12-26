@@ -94,13 +94,14 @@ export function MemoryMatch() {
         </button>
       </div>
       <div className="grid w-[min(100%,520px,calc(100vh-290px))] grid-cols-4 gap-3">
-        {deck.map((card) => {
+        {deck.map((card, at) => {
           const isUp = matched.has(card.key) || flipped.includes(card.key);
           const isMatched = matched.has(card.key);
           return (
             <button
               key={card.key}
               type="button"
+              data-tv-initial-focus={at === 0 || undefined}
               onClick={() => tap(card.key)}
               aria-label={isUp ? t("Card") : t("Hidden card")}
               className="aspect-[3/4] [perspective:600px]"
@@ -130,7 +131,11 @@ export function MemoryMatch() {
         })}
       </div>
       {won && (
-        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-[#0a2a3f]/75 animate-in fade-in duration-200">
+        <div
+          role="dialog"
+          aria-label={t("You found them all!")}
+          className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-[#0a2a3f]/75 animate-in fade-in duration-200"
+        >
           {confetti.map((c, i) => (
             <img
               key={i}
@@ -154,6 +159,7 @@ export function MemoryMatch() {
             </p>
             <button
               type="button"
+              autoFocus
               onClick={reset}
               className="mt-1 flex h-14 items-center gap-2 rounded-full bg-[#ffd166] px-8 text-[18px] font-bold text-[#4a3200] transition-transform duration-150 hover:scale-[1.04] active:scale-95"
             >

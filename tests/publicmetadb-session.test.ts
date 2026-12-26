@@ -57,6 +57,7 @@ function fixture(initial: Record<string, string> = {}) {
   };
   const secrets = load("src/lib/secret-store.ts", {
     "./active-profile-id": profiles,
+    "./settings/secret-fields": { SETTINGS_SECRETS_PREFIX: "harbor.settings-secrets.v1" },
     "@tauri-apps/api/core": {
       invoke: async (command: string, args?: { content: string }) => {
         if (command === "secrets_read") return JSON.stringify(disk);

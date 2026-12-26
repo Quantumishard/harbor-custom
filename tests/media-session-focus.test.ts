@@ -22,13 +22,11 @@ function fixture(
     focused?: boolean;
     windows?: boolean;
     native?: boolean;
-    focusQuery?: Promise<boolean>;
-    registration?: Promise<void>;
     invoke?: (call: Call) => Promise<unknown>;
   } = {},
 ) {
   const calls: Call[] = [];
-  const events = new Set<(event: { payload: { focused: boolean; minimized: boolean } }) => void>();
+  let focused = options.focused ?? true;
   let locked = false;
   let now = 1000;
   const mocks: Record<string, unknown> = {
@@ -38,18 +36,6 @@ function fixture(
         calls.push(call);
         return options.invoke?.(call) ?? Promise.resolve();
       },
-    },
-    "@tauri-apps/api/event": {
-      listen: async (_name: string, handler: (event: any) => void) => {
-        await options.registration;
-        events.add(handler);
-        return () => events.delete(handler);
-      },
-    },
-    "@tauri-apps/api/window": {
-      getCurrentWindow: () => ({
-        isFocused: () => options.focusQuery ?? Promise.resolve(options.focused ?? true),
-      }),
     },
     "@/lib/platform": { isWindowsDesktop: () => options.windows ?? true },
     "@/lib/player/interaction-lock": { isPlayerInteractionLocked: () => locked },
@@ -66,14 +52,14 @@ function fixture(
     },
     exports,
     options.native === false ? {} : { __TAURI_INTERNALS__: {} },
-    { hasFocus: () => options.focused ?? true },
+    { hasFocus: () => focused },
     { now: () => now },
   );
   return {
     ...exports,
     calls,
-    focus: (focused: boolean, minimized = false) => {
-      for (const handler of events) handler({ payload: { focused, minimized } });
+    focus: (value: boolean, minimized = false) => {
+      focused = value && !minimized;
     },
     advance: (ms = 1000) => {
       now += ms;
@@ -81,13 +67,11 @@ function fixture(
     lock: (value: boolean) => {
       locked = value;
     },
-    listeners: () => events.size,
   };
 }
 
 test("paused music remains published on blur/minimize with metadata and seeking intact", async () => {
   const h = fixture();
-  h.startMediaSessionWindowTracking();
   await settle();
   h.updateMediaControls(false, "Track", "Artist", null, 180, 12, 0.6, "music", "Album");
   await settle();
@@ -120,9 +104,8 @@ test("paused music remains published on blur/minimize with metadata and seeking 
   assert.equal(h.calls.length, 3, "refocusing does not unnecessarily republish media");
 });
 
-test("background pause retains the session; paused video keeps its existing media-key gate", async () => {
+test("background pause retains the session; paused video remains controllable", async () => {
   const h = fixture();
-  h.startMediaSessionWindowTracking();
   await settle();
   h.updateMediaControls(true, "Track", "Artist", null, 180, 12, 0.6, "music");
   h.focus(false, true);
@@ -140,7 +123,7 @@ test("background pause retains the session; paused video keeps its existing medi
   await settle();
   assert.equal(h.calls.at(-1)?.args?.mediaType, "video");
   assert.equal(h.mediaKeyGate("music"), false, "music cannot take video's keys");
-  assert.equal(h.mediaKeyGate("video"), false, "paused unfocused video still declines keys");
+  assert.equal(h.mediaKeyGate("video"), true, "paused unfocused video accepts native keys");
   h.focus(true);
   h.advance();
   assert.equal(h.mediaKeyGate("video"), true);
@@ -148,7 +131,6 @@ test("background pause retains the session; paused video keeps its existing medi
 
 test("the first paused music track loaded while unfocused registers immediately", async () => {
   const h = fixture({ focused: false });
-  h.startMediaSessionWindowTracking();
   await settle();
   h.updateMediaControls(false, "Background track", "Artist", null, 90, 25, 0.5, "music");
   await settle();
@@ -157,9 +139,24 @@ test("the first paused music track loaded while unfocused registers immediately"
   assert.equal(h.mediaKeyGate("music"), true);
 });
 
+test("paused background video accepts native commands but respects interaction lock and ownership", async () => {
+  const h = fixture({ focused: false });
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  await settle();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].args?.playing, false);
+  h.lock(true);
+  assert.equal(h.mediaKeyGate("video"), false);
+  h.lock(false);
+  assert.equal(h.mediaKeyGate("music"), false);
+  assert.equal(h.mediaKeyGate("video"), true);
+  h.advance();
+  h.clearMediaControls();
+  assert.equal(h.mediaKeyGate("video"), false);
+});
+
 test("explicitly clearing a paused background session prevents focus from restoring it", async () => {
   const h = fixture();
-  h.startMediaSessionWindowTracking();
   await settle();
   h.updateMediaControls(false, "Old session", "", null, 90, 10, 0.5, "music");
   h.focus(false);
@@ -177,7 +174,6 @@ test("explicit clear waits for a pending update and a failed update does not blo
   const first = deferred<void>();
   let count = 0;
   const h = fixture({ invoke: () => (++count === 1 ? first.promise : Promise.resolve()) });
-  h.startMediaSessionWindowTracking();
   await settle();
   h.updateMediaControls(false, "Old", "", null, 90, 10, 0.5, "music");
   await settle();
@@ -194,43 +190,10 @@ test("explicit clear waits for a pending update and a failed update does not blo
   assert.equal(h.calls[2].args?.title, "New");
 });
 
-test("a late initial native focus query does not override the latest blur", async () => {
-  const query = deferred<boolean>();
-  const h = fixture({ focusQuery: query.promise });
-  h.startMediaSessionWindowTracking();
-  await settle();
-  h.updateMediaControls(false, "Paused", "", null, 90, 10);
-  h.focus(false);
-  query.resolve(true);
-  await settle();
-  assert.equal(h.mediaKeyGate("video"), false, "newer blur wins over stale focus query");
-  assert.deepEqual(
-    h.calls.map((call) => call.command),
-    ["media_controls_update"],
-  );
-});
-
-test("tracking cleans up both registered and late-registering native listeners", async () => {
-  const registration = deferred<void>();
-  const h = fixture({ registration: registration.promise });
-  const stop = h.startMediaSessionWindowTracking();
-  stop();
-  registration.resolve();
-  await settle();
-  assert.equal(h.listeners(), 0);
-  const stopAgain = h.startMediaSessionWindowTracking();
-  await settle();
-  assert.equal(h.listeners(), 1);
-  stopAgain();
-  assert.equal(h.listeners(), 0);
-});
-
 test("Linux/macOS paused session behavior and web controls remain unchanged", async () => {
   const h = fixture({ windows: false, focused: false });
-  h.startMediaSessionWindowTracking();
   h.updateMediaControls(false, "Track", "");
   await settle();
-  assert.equal(h.listeners(), 0);
   assert.equal(h.calls[0].command, "media_controls_update");
   assert.equal(h.mediaKeyGate(), true);
   const web = fixture({ native: false, focused: false });

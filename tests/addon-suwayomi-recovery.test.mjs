@@ -1,3 +1,4 @@
+import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
 import * as addonUrl from "../src/lib/addon-url.ts";
 import { streamKey } from "../src/lib/streams/identity.ts";
 import assert from "node:assert/strict";
@@ -16,6 +17,7 @@ function load(file, dependencies, globals = {}) {
   new Function("require", "module", "exports", ...Object.keys(globals), compiled)(
     (id) => {
       if (id === "@/lib/addon-url") return addonUrl;
+      if (id.endsWith("/addons-store/adult-filter")) return adultFilter;
       assert.ok(id in dependencies, `Unexpected dependency ${id}`);
       return dependencies[id];
     },
@@ -40,8 +42,11 @@ function addonsHarness(response) {
   const store = load("src/lib/addon-store.ts", {
     ...shared,
     "./auth": {},
+    "./i18n/translate": { t: (message) => message },
     "./addons": {},
     "./addons-store/reorder": {},
+    "./durable-store": { durableSetItem: (key, value) => localStorage.setItem(key, value) },
+    "./in-turn": { takingTurns: () => (job) => job() },
   });
   const streams = load(
     "src/lib/streams/addons.ts",
@@ -318,7 +323,13 @@ for (const retryAfter of ["120", "Sun, 08 Nov 2026 00:02:00 GMT", "invalid", nul
         : new Response(JSON.stringify({ id: "recovered", name: "Recovered" })),
     );
     const url = "https://limited.example/config/manifest.json";
-    await assert.rejects(h.fetchManifestAt(url), /HTTP 429/);
+    const long = retryAfter === "120" || retryAfter?.startsWith("Sun,");
+    const until = now + (long ? 120_000 : 60_000);
+    await assert.rejects(h.fetchManifestAt(url), (error) => {
+      assert.ok(error instanceof h.ManifestRateLimitError);
+      assert.equal(error.until, until);
+      return true;
+    });
     limited = false;
     now += 59_000;
     await assert.rejects(h.fetchManifestAt(url), /HTTP 429/);
@@ -335,3 +346,22 @@ for (const retryAfter of ["120", "Sun, 08 Nov 2026 00:02:00 GMT", "invalid", nul
     assert.equal(h.calls.length, 3);
   });
 }
+
+test("malformed catalog data cannot hide valid catalogs or break genre selection", async () => {
+  const catalog = { id: "a", name: "A", type: "movie" };
+  const catalogs = [
+    null,
+    { ...catalog, type: {} },
+    { ...catalog, extra: {} },
+    { ...catalog, id: "b", extra: [null, { name: "genre", options: ["Drama", {}] }] },
+  ];
+  const h = addonsHarness(async () => Response.json({ id: "test", name: "Test", catalogs }));
+  const result = await h.fetchManifestAt("https://example.test/manifest.json");
+  assert.deepEqual(
+    result.catalogs.map((item) => item.id),
+    ["a", "b"],
+  );
+  assert.equal(result.catalogs[0].extra, undefined);
+  assert.deepEqual(result.catalogs[1].extra, [{ name: "genre", options: ["Drama"] }]);
+  assert.deepEqual(h.manifestCatalogs({}), []);
+});

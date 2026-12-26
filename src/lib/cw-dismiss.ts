@@ -3,11 +3,10 @@ import { noteNotify } from "./render-cause";
 import { clearResume, readResumeEntry } from "./resume";
 import { flattenCwSourceMembers } from "./cw-members";
 import { setItemWithRecovery } from "./storage-recovery";
-import { episodeFromVideoId, libraryGetOneStrict, type LibraryItem } from "./stremio";
-import { withItemLock } from "./stremio-item-lock";
-import { cloudLibraryPut } from "./stremio-write-queue";
+import { CLOUD_OK, episodeFromVideoId, type LibraryItem } from "./stremio";
+import { cloudClearPosition } from "./stremio-write-queue";
 import { privateCwProfileId } from "./cw-profile";
-import { isNuvioSignedIn } from "./nuvio/nuvio-client";
+import { getNuvioAccountId } from "./nuvio/nuvio-client";
 import { removeExternalCwItem } from "@/lib/feed/external-cw";
 import {
   deleteWatchProgressFromNuvio,
@@ -29,8 +28,8 @@ const PRIVATE_PREFIX = "harbor.cw.dismissed.private.v1.";
 const MIGRATION_KEY = "harbor.cw.dismissed.private-migrated.v1";
 let loadedKey: string | null = null;
 const dismissed = new Map<string, number>();
-const dismissedVid = new Map<string, string>();
-const dismissedPos = new Map<string, { s?: number; e?: number; p: number }>();
+// Per marker: activity stamps later than its capped time at dismissal; they are not new playback.
+const dismissedAhead = new Map<string, number[]>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -78,8 +77,7 @@ function loadDismissed(): void {
   if (key === loadedKey) return;
   loadedKey = key;
   dismissed.clear();
-  dismissedVid.clear();
-  dismissedPos.clear();
+  dismissedAhead.clear();
   const loadNow = Date.now();
   const add = (k: string, ms: number) => {
     const prev = dismissed.get(k);
@@ -96,18 +94,13 @@ function loadDismissed(): void {
         if (typeof v === "number") {
           add(k, v);
         } else if (v && typeof v === "object") {
-          const t = (v as { t?: unknown }).t;
-          if (typeof t === "number") {
-            add(k, t);
-            const o = v as { v?: unknown; s?: unknown; e?: unknown; p?: unknown };
-            if (typeof o.v === "string" && o.v) dismissedVid.set(k, o.v);
-            if (typeof o.p === "number" && Number.isFinite(o.p)) {
-              dismissedPos.set(k, {
-                s: typeof o.s === "number" ? o.s : undefined,
-                e: typeof o.e === "number" ? o.e : undefined,
-                p: o.p,
-              });
-            }
+          const o = v as { t?: unknown; a?: unknown };
+          if (typeof o.t !== "number") continue;
+          const at = o.t;
+          add(k, at);
+          if (Array.isArray(o.a)) {
+            const ahead = o.a.filter((s): s is number => typeof s === "number" && s > at);
+            if (ahead.length > 0) dismissedAhead.set(k, ahead);
           }
         }
       }
@@ -129,31 +122,12 @@ function loadDismissed(): void {
   if (legacy) persistDismissed();
 }
 
-function persistDismissed(
-  times = dismissed,
-  videos = dismissedVid,
-  acknowledged = false,
-  positions = dismissedPos,
-): void {
+function persistDismissed(times = dismissed, acknowledged = false, ahead = dismissedAhead): void {
   try {
-    const out: Record<
-      string,
-      number | { t: number; v?: string; s?: number; e?: number; p?: number }
-    > = {};
+    const out: Record<string, number | { t: number; a?: number[] }> = {};
     for (const [k, t] of times) {
-      const v = videos.get(k);
-      const pos = positions.get(k);
-      if (v || pos) {
-        out[k] = { t };
-        if (v) out[k].v = v;
-        if (pos) {
-          if (pos.s !== undefined) out[k].s = pos.s;
-          if (pos.e !== undefined) out[k].e = pos.e;
-          out[k].p = pos.p;
-        }
-      } else {
-        out[k] = t;
-      }
+      const a = ahead.get(k);
+      out[k] = a ? { t, a } : t;
     }
     const saved = setItemWithRecovery(loadedKey ?? DISMISS_KEY, JSON.stringify(out));
     if (acknowledged && !saved) throw new Error("Storage could not save this dismissal.");
@@ -190,48 +164,26 @@ export function resolveEpisode(item: LibraryItem): { season?: number; episode?: 
   };
 }
 
-function itemActivity(item: LibraryItem): number {
-  const t = Math.max(parseMs(item._mtime), parseMs(item.state?.lastWatched));
+function activityStamps(item: LibraryItem, withMtime = true): number[] {
   const { season, episode } = resolveEpisode(item);
   const entry = readResumeEntry(item._id, season, episode);
+  const stamps = [parseMs(item.state?.lastWatched), entry?.t ?? 0];
+  if (withMtime) stamps.push(parseMs(item._mtime));
+  return stamps;
+}
+
+function aheadStamps(key: string, at: number, items: readonly LibraryItem[]): number[] {
+  const out = new Set((dismissedAhead.get(key) ?? []).filter((s) => s > at));
+  for (const item of items) for (const s of activityStamps(item)) if (s > at) out.add(s);
+  return [...out];
+}
+
+function itemActivity(item: LibraryItem): number {
   // Harbor's own resume (and external playback imports) write `harbor.resume` with
   // t=Date.now() without touching the Stremio cloud _mtime, so it must join the max
   // instead of being a fallback. Otherwise a same-episode resume after dismiss keeps
   // returning the dismissal-time _mtime and never un-dismisses.
-  return Math.max(t, entry?.t ?? 0);
-}
-
-function dismissProgressRatio(item: LibraryItem): number {
-  const duration = item.state?.duration ?? 0;
-  if (!(duration > 0)) return 0;
-  const { season, episode } = resolveEpisode(item);
-  const entry = readResumeEntry(item._id, season, episode);
-  const pct = entry?.pct;
-  const resumeMs =
-    typeof pct === "number" && Number.isFinite(pct) ? pct * duration : (entry?.ms ?? 0);
-  return Math.min(1, Math.max(item.state?.timeOffset ?? 0, resumeMs) / duration);
-}
-
-// A dismissal is lifted only by moving forward. An entry reporting an earlier episode
-// than the one dismissed - a stale tracker copy, or a sibling entry sharing the same id -
-// is not new progress, so it must stay hidden instead of resurfacing.
-function isEpisodeAhead(
-  current: { season?: number; episode?: number },
-  dismissed: { season?: number; episode?: number },
-): boolean | null {
-  const { season: cs, episode: ce } = current;
-  const { season: ds, episode: de } = dismissed;
-  if (cs == null || ce == null || ds == null || de == null) return null;
-  if (
-    !Number.isFinite(cs) ||
-    !Number.isFinite(ce) ||
-    !Number.isFinite(ds) ||
-    !Number.isFinite(de)
-  ) {
-    return null;
-  }
-  if (cs !== ds) return cs > ds;
-  return ce > de;
+  return Math.max(...activityStamps(item));
 }
 
 // A title can arrive with more than one provider id; a dismissal of any of them
@@ -242,6 +194,35 @@ function itemIds(item: LibraryItem): string[] {
     if (typeof id === "string" && id && !ids.includes(id)) ids.push(id);
   }
   return ids;
+}
+
+/** The id spellings a dismissal or cloud key can use for one title. */
+export function dismissalAliases(id: string): string[] {
+  const value = id.trim();
+  if (!value) return [];
+  const out = new Set<string>([value]);
+  const tmdb = /^(?:(?:tmdb:)?(tv|movie|series):|tmdb:)(\d+)$/.exec(value);
+  if (tmdb) {
+    const [, type, n] = tmdb;
+    out.add(n);
+    out.add(`tmdb:${n}`);
+    if (type !== "movie") {
+      out.add(`tmdb:tv:${n}`);
+      out.add(`series:${n}`);
+    }
+    if (!type || type === "movie") {
+      out.add(`tmdb:movie:${n}`);
+      out.add(`movie:${n}`);
+    }
+  } else {
+    const clean = value.replace(/^(?:series|movie|tmdb):/, "").trim();
+    if (clean) {
+      out.add(clean);
+      out.add(`tmdb:${clean}`);
+      out.add(`series:${clean}`);
+    }
+  }
+  return [...out];
 }
 
 function groupedDismissalKey(
@@ -267,59 +248,16 @@ function groupedSourceDismissalKey(source: string, id: string): string {
   return `group-source|${encodeURIComponent(source)}|${encodeURIComponent(id)}`;
 }
 
-type DismissCheckpoint = { s?: number; e?: number; p: number };
-
-/** Keep the furthest checkpoint when a stale source copy is dismissed later. */
-function furthestCheckpoint(
-  previous: DismissCheckpoint | undefined,
-  previousVideo: string | undefined,
-  next: DismissCheckpoint,
-  nextVideo: string | undefined,
-): { pos: DismissCheckpoint; video: string | undefined } {
-  if (!previous) return { pos: next, video: nextVideo };
-  const previousRank =
-    previous.s != null && previous.e != null ? previous.s * 100_000 + previous.e : -1;
-  const nextRank = next.s != null && next.e != null ? next.s * 100_000 + next.e : -1;
-  if (previousRank > nextRank || (previousRank === nextRank && previous.p > next.p)) {
-    return { pos: previous, video: previousVideo ?? nextVideo };
-  }
-  return { pos: next, video: nextVideo };
-}
-
 function isDismissedCheckpoint(
   item: LibraryItem,
   dismissedAt: number,
-  dismissedVid: string | undefined,
-  pos: DismissCheckpoint | undefined,
+  ahead: readonly number[] = [],
 ): boolean {
-  const { season, episode } = resolveEpisode(item);
-  const resume = readResumeEntry(item._id, season, episode);
-  // Only real playback can lift a checkpoint dismissal. `_mtime` also moves for
-  // library maintenance (name repair, cloud re-save, server clock skew), and
-  // treating that as new progress is what made dismissed cards return.
-  const playbackActivity = Math.max(parseMs(item.state?.lastWatched), resume?.t ?? 0);
-  const activity =
-    pos != null ? playbackActivity : Math.max(playbackActivity, parseMs(item._mtime));
-  if (activity > dismissedAt) return false;
-  const curVid = item.state?.video_id;
-  // Further-ahead position on the same episode un-dismisses even when its timestamp
-  // predates the dismissal (e.g. dismissed after watching elsewhere).
-  if (pos != null && dismissProgressRatio(item) > pos.p + 0.01) {
-    if (season === pos.s && episode === pos.e) return false;
-  }
-  if (dismissedVid && typeof curVid === "string" && curVid) {
-    if (dismissedVid !== curVid) {
-      const ahead = isEpisodeAhead(
-        episodeFromVideoId(curVid) ?? {},
-        episodeFromVideoId(dismissedVid) ?? {},
-      );
-      if (ahead === null || ahead) return false;
-    }
-  } else if (pos != null) {
-    if (season !== pos.s || episode !== pos.e) {
-      const ahead = isEpisodeAhead({ season, episode }, { season: pos.s, episode: pos.e });
-      if (ahead === null || ahead) return false;
-    }
+  // A dismissal covers the content until genuine newer playback or watched
+  // activity arrives. `_mtime`, derived next-up targets, a new season/episode,
+  // and a larger ratio from a stale copy are not playback evidence.
+  if (activityStamps(item, false).some((at) => at > dismissedAt && !ahead.includes(at))) {
+    return false;
   }
   return true;
 }
@@ -335,28 +273,31 @@ function isGroupedCheckpointDismissed(item: LibraryItem): boolean {
   ];
   const sourceKeys = ids.map((id) => groupedSourceDismissalKey(source, id));
   let dismissedAt = -1;
-  let dismissedVideo: string | undefined;
-  let pos: { s?: number; e?: number; p: number } | undefined;
+  const ahead: number[] = [];
   for (const key of [...exactKeys, ...sourceKeys]) {
     const at = dismissed.get(key);
     if (at == null || at < dismissedAt) continue;
-    if (at > dismissedAt) {
-      dismissedAt = at;
-      dismissedVideo = dismissedVid.get(key);
-      pos = dismissedPos.get(key);
-    } else {
-      // Exact and source keys are written together; prefer whichever carries
-      // the richer checkpoint when they share the dismissal timestamp.
-      dismissedVideo ??= dismissedVid.get(key);
-      pos ??= dismissedPos.get(key);
-    }
+    ahead.push(...(dismissedAhead.get(key) ?? []));
+    if (at > dismissedAt) dismissedAt = at;
   }
   if (dismissedAt < 0) return false;
-  return isDismissedCheckpoint(item, dismissedAt, dismissedVideo, pos);
+  return isDismissedCheckpoint(item, dismissedAt, ahead);
 }
 
 export function isCwDismissed(item: LibraryItem): boolean {
   loadDismissed();
+  return dismissed.size > 0 && dismissedInCurrentProfile(item);
+}
+
+// A synchronous pass uses one profile. Re-read the owner on every call,
+// including the first render after changing profile or privacy settings.
+export function withoutDismissed<T extends LibraryItem>(items: T[]): T[] {
+  if (!items.length) return items;
+  loadDismissed();
+  return dismissed.size ? items.filter((item) => !dismissedInCurrentProfile(item)) : items;
+}
+
+function dismissedInCurrentProfile(item: LibraryItem): boolean {
   if (isGroupedCheckpointDismissed(item)) return true;
   let dismissedAt = -1;
   let dismissedId = item._id;
@@ -370,15 +311,53 @@ export function isCwDismissed(item: LibraryItem): boolean {
     }
   }
   if (dismissedAt < 0) return false;
-  return isDismissedCheckpoint(
-    item,
-    dismissedAt,
-    dismissedVid.get(dismissedId),
-    dismissedPos.get(dismissedId),
-  );
+  return isDismissedCheckpoint(item, dismissedAt, dismissedAhead.get(dismissedId));
+}
+
+/**
+ * Whether a local dismissal still hides content when playback/watch evidence is
+ * dated `activityAt`. Uses the same clock-skew and grouped-record rules as the
+ * display filter, across every source spelling.
+ */
+export function cwDismissalCoversEvidence(id: string, activityAt: number): boolean {
+  if (!id) return false;
+  loadDismissed();
+  const aliases = dismissalAliases(id).filter((alias) => alias !== id);
+  const stamp = new Date(activityAt > 0 ? activityAt : 0).toISOString();
+  for (const variant of [
+    { external: undefined, local: false },
+    { external: "nuvio" as const, local: false },
+    { external: "simkl" as const, local: false },
+    { external: "trakt" as const, local: false },
+    { external: "publicmetadb" as const, local: false },
+    { external: undefined, local: true },
+  ]) {
+    if (
+      isCwDismissed({
+        _id: id,
+        altIds: aliases,
+        type: "series",
+        name: "",
+        removed: false,
+        temp: false,
+        _ctime: stamp,
+        _mtime: stamp,
+        ...variant,
+        state: { timeOffset: 0, duration: 0, lastWatched: stamp },
+      })
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 type CleanupOptions = { acknowledged?: boolean };
+
+/** Whether the Stremio account can hold the title: a file of this PC is not in it. */
+function mayBeInAccount(item: LibraryItem): boolean {
+  return !item.local || CLOUD_OK.test(item._id);
+}
 
 function clearResumeForItem(item: LibraryItem, options: CleanupOptions): void {
   const { season, episode } = resolveEpisode(item);
@@ -402,7 +381,7 @@ function cleanupGroupedSource(
   if (!id) return null;
   const nuvio =
     item.external === "nuvio" ||
-    (!item.local && !item.external && isNuvioSignedIn() && isNuvioProviderActive());
+    (!item.local && !item.external && getNuvioAccountId() && isNuvioProviderActive());
   if (nuvio) {
     clearResumeForItem(item, options);
     try {
@@ -420,23 +399,17 @@ function cleanupGroupedSource(
     }
   }
   if (item.local) {
+    // The account may hold the same title: its list can have failed when the card was made.
     clearLocalCw(id, options);
-    clearResumeForItem(item, options);
-    return null;
-  }
-  if (item.external) {
+  } else if (item.external) {
     clearResumeForItem(item, options);
     return null;
   }
   if (!authKey || !item.state || privateCwProfileId()) return null;
   clearResumeForItem(item, options);
-  if (cloudIds.has(id)) return null;
+  if (cloudIds.has(id) || !mayBeInAccount(item)) return null;
   cloudIds.add(id);
-  return cloudLibraryPut(
-    authKey,
-    { ...item, state: { ...item.state, timeOffset: 0 }, _mtime: now },
-    options,
-  );
+  return cloudClearPosition(authKey, item, now, options);
 }
 
 export type CwDismissResult = {
@@ -515,79 +488,34 @@ export function dismissCw(
     const nowMs = dismissalNow(item, members);
     const now = new Date(nowMs).toISOString();
     const times = new Map(dismissed);
-    const videos = new Map(dismissedVid);
-    const positions = new Map(dismissedPos);
-    // A deduped card represents several independent library records. Store each
-    // observed checkpoint locally so a provider-specific survivor cannot resurface.
-    // Include the visible survivor's current state: up-next may have advanced it
-    // beyond every source member retained by deduplication.
-    //
-    // The exact keys are checkpoint-scoped. The source keys are needed so a
-    // provider that later changes its video id, or a stale source copy reporting
-    // an earlier episode, is still compared against the dismissed checkpoint
-    // rather than resurfacing just because the exact key is missing.
-    type SourceCheckpoint = {
-      rank: number;
-      p: number;
-      checkpoint?: DismissCheckpoint;
-      video?: string;
-    };
-    // A later dismissal may arrive from a stale copy. Never lower an existing
-    // checkpoint or timestamp, or the more advanced episode resurfaces beneath it.
-    const apply = (key: string, checkpoint: DismissCheckpoint | undefined, video?: string) => {
-      times.set(key, Math.max(nowMs, dismissed.get(key) ?? 0));
-      if (checkpoint) {
-        const merged = furthestCheckpoint(
-          dismissedPos.get(key),
-          dismissedVid.get(key),
-          checkpoint,
-          video,
-        );
-        positions.set(key, merged.pos);
-        if (merged.video) videos.set(key, merged.video);
-        else videos.delete(key);
-      } else {
-        // No checkpoint to compare; keep any prior one rather than weakening it.
-        if (video) videos.set(key, video);
-        else videos.delete(key);
-      }
-    };
-    const sourceCheckpoints = new Map<string, SourceCheckpoint>();
-    for (const member of [...members, item]) {
+    const aheads = new Map(dismissedAhead);
+    const groupItems = [...members, item];
+    // A deduped card represents several independent source records. Store an
+    // exact checkpoint key and a source key for each so a provider changing its
+    // video id, or a stale copy reporting another episode, stays covered.
+    const keys = new Set<string>();
+    for (const member of groupItems) {
       const ids = itemIds(member);
       const { season, episode } = resolveEpisode(member);
       const source = dismissalSource(member);
       const vid = typeof member.state?.video_id === "string" ? member.state.video_id : undefined;
-      const keys = ids.map((entryId) => groupedDismissalKey(source, entryId, vid, season, episode));
-      const checkpoint = member.state
-        ? { s: season, e: episode, p: dismissProgressRatio(member) }
-        : undefined;
-      for (const key of keys) apply(key, checkpoint, vid);
-
-      const rank = season == null || episode == null ? -1 : season * 100_000 + episode;
       for (const entryId of ids) {
-        const key = groupedSourceDismissalKey(source, entryId);
-        const held = sourceCheckpoints.get(key);
-        if (!held || rank > held.rank || (rank === held.rank && (checkpoint?.p ?? 0) >= held.p)) {
-          sourceCheckpoints.set(key, {
-            rank,
-            p: checkpoint?.p ?? 0,
-            checkpoint,
-            video: vid,
-          });
-        }
+        keys.add(groupedDismissalKey(source, entryId, vid, season, episode));
+        keys.add(groupedSourceDismissalKey(source, entryId));
       }
     }
-    for (const [key, value] of sourceCheckpoints) {
-      apply(key, value.checkpoint, value.video);
+    for (const key of keys) {
+      const at = Math.max(nowMs, dismissed.get(key) ?? 0);
+      times.set(key, at);
+      const ahead = aheadStamps(key, at, groupItems);
+      if (ahead.length > 0) aheads.set(key, ahead);
+      else aheads.delete(key);
     }
-    persistDismissed(times, videos, options.acknowledged, positions);
+    persistDismissed(times, options.acknowledged, aheads);
     dismissed.clear();
-    dismissedVid.clear();
-    dismissedPos.clear();
+    dismissedAhead.clear();
     for (const [key, value] of times) dismissed.set(key, value);
-    for (const [key, value] of videos) dismissedVid.set(key, value);
-    for (const [key, value] of positions) dismissedPos.set(key, value);
+    for (const [key, value] of aheads) dismissedAhead.set(key, value);
     emit();
 
     const providerWrites: Promise<ProviderDismissResult>[] = [];
@@ -679,49 +607,26 @@ export function dismissCw(
     Date.now() + DISMISS_CLOCK_SKEW_MS,
   );
   const times = new Map(dismissed);
-  const videos = new Map(dismissedVid);
-  const positions = new Map(dismissedPos);
+  const aheads = new Map(dismissedAhead);
   const ids = itemIds(item);
-  const dismissVid = typeof item.state?.video_id === "string" ? item.state.video_id : undefined;
-  const { season, episode } = resolveEpisode(item);
-  const checkpoint = item.state
-    ? { s: season, e: episode, p: dismissProgressRatio(item) }
-    : undefined;
-  for (const entryId of ids) {
-    times.set(entryId, nowMs);
-    if (checkpoint) {
-      const merged = furthestCheckpoint(
-        dismissedPos.get(entryId),
-        dismissedVid.get(entryId),
-        checkpoint,
-        dismissVid,
-      );
-      positions.set(entryId, merged.pos);
-      if (merged.video) videos.set(entryId, merged.video);
-      else videos.delete(entryId);
-    } else {
-      positions.delete(entryId);
-      if (dismissVid) videos.set(entryId, dismissVid);
-      else videos.delete(entryId);
-    }
-  }
   const source =
-    item.external === "nuvio" || (isNuvioSignedIn() && isNuvioProviderActive())
+    item.external === "nuvio" || (getNuvioAccountId() && isNuvioProviderActive())
       ? "nuvio"
       : item.external;
-  if (source) {
-    for (const entryId of ids) {
-      const key = `${source}|${entryId}`;
-      times.set(key, Math.max(nowMs, dismissed.get(key) ?? 0));
-    }
+  const keys = new Set(ids);
+  if (source) for (const entryId of ids) keys.add(`${source}|${entryId}`);
+  for (const key of keys) {
+    const at = Math.max(nowMs, dismissed.get(key) ?? 0);
+    times.set(key, at);
+    const ahead = aheadStamps(key, at, [item]);
+    if (ahead.length > 0) aheads.set(key, ahead);
+    else aheads.delete(key);
   }
-  persistDismissed(times, videos, options.acknowledged, positions);
+  persistDismissed(times, options.acknowledged, aheads);
   dismissed.clear();
-  dismissedVid.clear();
-  dismissedPos.clear();
+  dismissedAhead.clear();
   for (const [key, value] of times) dismissed.set(key, value);
-  for (const [key, value] of videos) dismissedVid.set(key, value);
-  for (const [key, value] of positions) dismissedPos.set(key, value);
+  for (const [key, value] of aheads) dismissedAhead.set(key, value);
   emit();
   const providerWrite =
     providerSources.length > 0 ? clearProviderPlayback(item, providerSources) : null;
@@ -736,7 +641,7 @@ export function dismissCw(
       return { ...result, providerFailures: providerSources };
     }
   };
-  if (item.external === "nuvio" || (isNuvioSignedIn() && isNuvioProviderActive())) {
+  if (item.external === "nuvio" || (getNuvioAccountId() && isNuvioProviderActive())) {
     const { season, episode } = resolveEpisode(item);
     const slot = resolveNuvioProfileIndex();
     const cleanId = id.replace(/^(series|movie|tmdb):/, "").trim();
@@ -822,34 +727,13 @@ export function dismissCw(
   } catch {
     throw new Error("Removed from Continue Watching, but the saved position could not be cleared.");
   }
-  const write = withItemLock(id, async () => {
-    let fresh: LibraryItem | null;
-    try {
-      fresh = await libraryGetOneStrict(authKey, id);
-    } catch {
-      throw new Error("The current bookmark state could not be read for synchronization.");
-    }
-    const current = fresh ?? { ...item, removed: true, temp: true };
-    return cloudLibraryPut(
-      authKey,
-      {
-        ...current,
-        state: {
-          ...item.state!,
-          ...current.state,
-          duration: current.state?.duration ?? item.state!.duration,
-          timeOffset: 0,
-        },
-        _mtime: now,
-      },
-      options,
-    );
-  });
+  const write = mayBeInAccount(item) ? cloudClearPosition(authKey, item, now, options) : null;
   if (!options.acknowledged) {
-    void write.catch(() => {});
+    void write?.catch(() => {});
     if (providerWrite) void providerWrite;
     return;
   }
+  if (!write) return withProviderResult({ sync: "not-required" });
   return write.then(
     (synced) => withProviderResult({ sync: synced ? "synced" : "queued" }),
     () => {
@@ -862,23 +746,40 @@ export function dismissCw(
 
 export function undismissCw(id: string): void {
   loadDismissed();
-  const cleanId = id.replace(/^(series|movie|tmdb):/, "").trim();
-  const variants = [
-    id,
-    cleanId,
-    `tmdb:${cleanId}`,
-    `series:${cleanId}`,
-    `nuvio|${id}`,
-    `nuvio|${cleanId}`,
-  ];
+  const aliases = new Set(dismissalAliases(id));
+  const sources = new Set(["nuvio", "simkl", "trakt", "publicmetadb", "library", "local"]);
   let changed = false;
-  for (const v of variants) {
-    if (dismissed.delete(v)) changed = true;
-    if (dismissedVid.delete(v)) changed = true;
-    if (dismissedPos.delete(v)) changed = true;
+  const remove = (key: string) => {
+    if (dismissed.delete(key)) changed = true;
+    if (dismissedAhead.delete(key)) changed = true;
+  };
+  for (const key of Array.from(dismissed.keys())) {
+    if (aliases.has(key)) {
+      remove(key);
+      continue;
+    }
+    if (key.startsWith("group|")) {
+      const encoded = key.split("|")[2];
+      if (!encoded) continue;
+      try {
+        if (aliases.has(decodeURIComponent(encoded))) remove(key);
+      } catch {}
+      continue;
+    }
+    if (key.startsWith("group-source|")) {
+      const encoded = key.split("|")[2];
+      if (!encoded) continue;
+      try {
+        if (aliases.has(decodeURIComponent(encoded))) remove(key);
+      } catch {}
+      continue;
+    }
+    const pipe = key.indexOf("|");
+    if (pipe > 0 && sources.has(key.slice(0, pipe)) && aliases.has(key.slice(pipe + 1)))
+      remove(key);
   }
   if (changed) {
-    persistDismissed(dismissed, dismissedVid, false, dismissedPos);
+    persistDismissed(dismissed, false);
     emit();
   }
 }
@@ -908,4 +809,9 @@ if (typeof window !== "undefined") {
   window.addEventListener("harbor:nuvio-profile-changed", refresh);
   window.addEventListener("harbor:nuvio-state-changed", refresh);
   window.addEventListener("harbor:account-provider-changed", refresh);
+  window.addEventListener("harbor:stremio-account-changed", () => {
+    // Those of the account before have left the store.
+    loadedKey = null;
+    refresh();
+  });
 }

@@ -1,3 +1,6 @@
+import { afterFocusLayout as afterBpLayout } from "@/lib/keyboard-navigation/focus-layout";
+import { navigationSurfaces } from "@/lib/keyboard-navigation/surfaces";
+import { isTvBuild } from "@/lib/platform";
 import { SFX } from "@/lib/sfx";
 import { bpSafeAreaPx } from "./bp-safe-area";
 import { publishBpTarget } from "./bp-focus-meta";
@@ -63,6 +66,7 @@ export function bpRailRoute(): string {
 
 export function markBpInteracted(): void {
   interactionSeq += 1;
+  lastFocusX = undefined;
 }
 
 export function bpInteractionSeq(): number {
@@ -81,6 +85,7 @@ function inertBlocked(el: HTMLElement): boolean {
 }
 
 function unskip(row: HTMLElement, touched: HTMLElement[]): void {
+  if (isTvBuild() && row.closest("[data-bp-rail-row]")) return;
   if (row.style.getPropertyValue(CV) === "visible") return;
   row.style.setProperty(CV, "visible");
   touched.push(row);
@@ -127,7 +132,20 @@ export function measureFocusables(root: HTMLElement | null): Measured[] {
 }
 
 export function bpFocusables(root: HTMLElement | null): HTMLElement[] {
-  return measureFocusables(root).map((m) => m.el);
+  if (!root) return [];
+  const cells: HTMLElement[] = [];
+  for (const el of root.querySelectorAll<HTMLElement>(SEL)) {
+    if (isBpMeasurable(el)) cells.push(el);
+  }
+  return cells;
+}
+
+export function bpFirstFocusable(root: HTMLElement | null): HTMLElement | null {
+  if (!root) return null;
+  for (const el of root.querySelectorAll<HTMLElement>(SEL)) {
+    if (isBpMeasurable(el)) return el;
+  }
+  return null;
 }
 
 export function isBpFocusable(el: HTMLElement): boolean {
@@ -257,7 +275,11 @@ function bottomInset(pageBottom: number): number {
   return Math.max(bpSafeAreaPx().y, pageBottom - hintBarTop());
 }
 
-function centerScroll(el: HTMLElement): void {
+function centerScroll(el: HTMLElement, rememberX = false): number | undefined {
+  lastFocusX = undefined;
+  // The canvas scrolls its own shelves. Its wrapper has no horizontal
+  // range and the containing rail already tracks focusin.
+  if (el.hasAttribute("data-scene-home") && !el.closest("[data-bp-detail-scroll]")) return;
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
 
@@ -290,6 +312,16 @@ function centerScroll(el: HTMLElement): void {
     }
   }
 
+  // A burst can snap a scrolling track immediately. Capture its new center
+  // before writing the focus marks, which force a style flush on webOS.
+  if (rememberX) {
+    const box = track && track.scrollWidth > track.clientWidth ? el.getBoundingClientRect() : e;
+    lastFocusX = box.left + box.width / 2;
+  }
+  return revealBpVertical(el, e, behavior);
+}
+
+export function revealBpVertical(el: HTMLElement, e: DOMRect, behavior: ScrollBehavior) {
   const page = el.closest<HTMLElement>("[data-bp-scroll-y]");
   if (!page) return;
   // A rail that translates itself carries data-bp-scroll-y on the rail element,
@@ -312,6 +344,7 @@ function centerScroll(el: HTMLElement): void {
   // indices its rows became direct children of this scroller, which is exactly
   // the shape that guard refuses. The opt-in has to win or the surface freezes.
   if (page.hasAttribute("data-bp-center")) {
+    if (page.scrollHeight <= page.clientHeight) return;
     const p = page.getBoundingClientRect();
     const mid = (p.top + chromeInset() + (p.bottom - bpSafeAreaPx().y)) / 2;
     const delta = e.top + e.height / 2 - mid;
@@ -332,6 +365,16 @@ function centerScroll(el: HTMLElement): void {
   const above = e.top - (p.top + chromeInset());
   const below = e.bottom - (p.bottom - bottomInset(p.bottom));
   const delta = above < 0 ? above - 24 : below > 0 ? below + 24 : 0;
+  if (isTvBuild() && page.hasAttribute("data-bp-detail-scroll")) {
+    // Snapshot the destination while layout is clean. Reading scrollTop
+    // after moving the ring forces style recalculation and records the
+    // beginning of the smooth scroll when returning from a child page.
+    const top = page.scrollTop;
+    if (!delta) return top;
+    const target = Math.max(0, Math.min(top + delta, page.scrollHeight - page.clientHeight));
+    page.scrollTo({ top: target, behavior });
+    return target;
+  }
   if (delta !== 0) page.scrollTo({ top: page.scrollTop + delta, behavior });
 }
 
@@ -345,6 +388,24 @@ function centerScroll(el: HTMLElement): void {
 // answer with the wrong element.
 let lastRing: HTMLElement | null = null;
 let lastRows: HTMLElement[] = [];
+let lastScrollTarget: number | undefined;
+let lastFocusX: number | undefined;
+
+// A single cached button can keep the entire closed shell and its artwork alive.
+export function releaseBpFocusCache(): void {
+  lastRing = null;
+  lastRows = [];
+  lastScrollTarget = undefined;
+  lastFocusX = undefined;
+  chromeBarEl = null;
+  chromeBarSeq = -1;
+  hintTopSeq = -1;
+  resetBpAnchor();
+}
+
+export function bpFocusScrollTarget(el: HTMLElement) {
+  return el === lastRing ? lastScrollTarget : undefined;
+}
 
 function clearMarks(keep: HTMLElement): void {
   const kept = new Set(rowsOf(keep));
@@ -390,13 +451,35 @@ function rowsOf(el: HTMLElement | null): HTMLElement[] {
   return out;
 }
 
-export function applyBpFocus(el: HTMLElement, opts?: { silent?: boolean; dir?: BpDir }): boolean {
+export function applyBpFocus(
+  el: HTMLElement,
+  opts?: { silent?: boolean; dir?: BpDir; adjacent?: boolean },
+): boolean {
   if (!el.isConnected) return false;
   // Rollback may only undo what this call did. A candidate that is already the
   // ring reaches here from the seed pass and from recoverBpFocus, and stripping
   // its mark on a refused focus() left the page with nothing marked anywhere and
   // no replacement, which reads as a dead screen rather than a failed move.
   const owned = el.matches(MARK);
+  // Measured webOS rail cards already have layout. Finish focus and
+  // scroll measurements before invalidating styles on both ends of the move.
+  const measured =
+    opts?.adjacent ||
+    (isTvBuild() &&
+      (el.hasAttribute("data-scene-home") ||
+        ((el.hasAttribute("data-bp-action-primary") || el.hasAttribute("data-bp-action-icon")) &&
+          !!el.closest("[data-bp-hero-actions]")) ||
+        (el.hasAttribute("data-bp-tile") &&
+          (bpInSelfRail(el) ||
+            (opts?.dir && el.parentElement?.hasAttribute("data-bp-grid")) ||
+            ((opts?.dir === "up" || opts?.dir === "down") &&
+              !!el.closest("[data-bp-detail-scroll]"))))));
+  let scrollTarget: number | undefined;
+  if (measured) {
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) return false;
+    scrollTarget = centerScroll(el, opts?.dir === "left" || opts?.dir === "right");
+  }
   // The row carries its own mark rather than the stylesheet asking
   // :has([data-bp-focus="true"]). Chromium re-checks a :has() against every
   // candidate subtree when the tested attribute changes anywhere, so on a rail
@@ -406,28 +489,31 @@ export function applyBpFocus(el: HTMLElement, opts?: { silent?: boolean; dir?: B
   const rows = rowsOf(el);
   const rowsOwned = rows.map((r) => r.hasAttribute(ROW_ATTR));
   el.setAttribute("data-bp-focus", "true");
-  for (const row of rows) row.setAttribute(ROW_ATTR, "true");
-  const revert = revealAncestors(el);
-  // Reading a box flushes the pending recalc that un-skips this row. Without
-  // the flush the element is still skipped content and focus() is a no-op.
-  void el.getBoundingClientRect();
-  el.focus({ preventScroll: true });
-  const active = document.activeElement;
-  const landed = active === el || el.contains(active);
-  revert();
-  // The old ring is only surrendered once the new one is proven, so a refused
-  // candidate cannot leave the surface with nothing focused.
-  if (!landed) {
-    if (!owned) el.removeAttribute("data-bp-focus");
-    rows.forEach((row, i) => {
-      if (!rowsOwned[i]) row.removeAttribute(ROW_ATTR);
-    });
-    return false;
+  for (const row of rows) if (!row.hasAttribute(ROW_ATTR)) row.setAttribute(ROW_ATTR, "true");
+  if (!measured) {
+    const revert = revealAncestors(el);
+    // Reading a box flushes the pending recalc that un-skips this row. Without
+    // the flush the element is still skipped content and focus() is a no-op.
+    void el.getBoundingClientRect();
+    el.focus({ preventScroll: true });
+    const active = document.activeElement;
+    const landed = active === el || el.contains(active);
+    revert();
+    // The old ring is only surrendered once the new one is proven, so a refused
+    // candidate cannot leave the surface with nothing focused.
+    if (!landed) {
+      if (!owned) el.removeAttribute("data-bp-focus");
+      rows.forEach((row, i) => {
+        if (!rowsOwned[i]) row.removeAttribute(ROW_ATTR);
+      });
+      return false;
+    }
   }
   clearMarks(el);
-  markBpRingMoved();
+  lastScrollTarget = scrollTarget;
+  markBpRingMoved(el);
   publishBpTarget(el);
-  centerScroll(el);
+  if (!measured) lastScrollTarget = centerScroll(el);
   if (!opts?.silent) SFX.navigate(opts?.dir ?? "right", "movie");
   return true;
 }
@@ -454,6 +540,14 @@ export function setBpFocus(
 
 export function currentBpFocus(root: HTMLElement | null): HTMLElement | null {
   if (!root) return null;
+  if (
+    lastRing &&
+    lastRing === document.activeElement &&
+    root.contains(lastRing) &&
+    lastRing.matches(MARK) &&
+    lastRing.matches(SEL)
+  )
+    return lastRing;
   const marks = root.querySelectorAll<HTMLElement>(MARK);
   // Surfaces park the ring attribute on plain wrappers. The engine has to
   // reason from a real focusable or every move starts from the wrong rect.
@@ -465,17 +559,17 @@ export function currentBpFocus(root: HTMLElement | null): HTMLElement | null {
 
 export function bpOverlayOpen(): boolean {
   if (typeof document === "undefined") return false;
-  return document.querySelector("[data-bp-overlay],[data-harbor-context-layer]") !== null;
+  return navigationSurfaces("overlay").length > 0;
 }
 
 export function bpFocusScope(root: HTMLElement | null): HTMLElement | null {
   if (!root) return null;
-  const dialogs = root.querySelectorAll<HTMLElement>("[data-bp-dialog]");
+  const dialogs = navigationSurfaces("dialog", root);
   return dialogs.length > 0 ? dialogs[dialogs.length - 1] : root;
 }
 
 function bpRoot(): HTMLElement | null {
-  return bpFirstVisible("[data-bp-root]") ?? document.querySelector<HTMLElement>("[data-bp-root]");
+  return bpFirstVisible("[data-bp-root]") ?? navigationSurfaces("root")[0] ?? null;
 }
 
 // Nothing focused is a stuck screen, not a glitch. Any refused focus lands here
@@ -487,29 +581,44 @@ export function recoverBpFocus(root?: HTMLElement | null): boolean {
   const marked = currentBpFocus(scope);
   const active = document.activeElement;
   if (marked && (marked === active || marked.contains(active))) return true;
+  // A form can focus its own field while the pressed button unmounts. Keep that choice
+  // instead of sending the ring back to the page's first target.
+  if (
+    !marked &&
+    active instanceof HTMLElement &&
+    scope.contains(active) &&
+    active.matches(SEL) &&
+    applyBpFocus(active, { silent: true })
+  )
+    return true;
+  // applyBpFocus already reveals a target's ancestors. Try the explicit
+  // destinations before waking every offscreen row for a fallback search.
+  const seed = scope.querySelector<HTMLElement>("[data-bp-autofocus='true']");
+  if (marked && applyBpFocus(marked, { silent: true })) return true;
+  if (seed && seed !== marked && applyBpFocus(seed, { silent: true })) return true;
   // The reveal has to outlive the focus attempt. Reverting between the measure
   // and the focus put every off-screen candidate back into skipped content, so
   // the pool this pass just built was already stale by the time it was used.
   const revert = revealBpRows(scope);
   try {
-    const pool = bpFocusables(scope);
-    const seed = scope.querySelector<HTMLElement>("[data-bp-autofocus='true']");
-    const order: HTMLElement[] = [];
-    for (const el of [marked, seed, ...pool]) {
-      if (el && !order.includes(el)) order.push(el);
+    for (const el of scope.querySelectorAll<HTMLElement>(SEL)) {
+      if (el === marked || el === seed || !isBpMeasurable(el)) continue;
+      if (applyBpFocus(el, { silent: true })) return true;
     }
-    return focusFirstOf(order, { silent: true }) !== null;
+    return false;
   } finally {
     revert();
   }
 }
 
-let recoveryRaf = 0;
+export { afterBpLayout };
 
+let recovering = false;
 function scheduleBpRecovery(): void {
-  if (typeof window === "undefined" || recoveryRaf) return;
-  recoveryRaf = window.requestAnimationFrame(() => {
-    recoveryRaf = 0;
+  if (typeof window === "undefined" || recovering) return;
+  recovering = true;
+  afterBpLayout(document.documentElement, () => {
+    recovering = false;
     recoverBpFocus();
   });
 }
@@ -566,7 +675,17 @@ export function candidatesFor(from: HTMLElement, pool: Measured[], dir: BpDir): 
   // Horizontal stays inside the track it started in. Without this, Left/Right
   // in a chip strip leaks into whatever happens to sit below it.
   const track = bpTrackScope(from, dir);
-  if (!track) return rankMeasured(from, pool, dir);
+  if (!track) {
+    // A page without rows has no track to stay in, but its sideways presses must not climb into the
+    // nav above it. The way there is Left at the start of a row, which use-bp-focus handles itself.
+    const sideways = (dir === "left" || dir === "right") && !bpInChrome(from);
+    if (sideways) return rankMeasured(from, splitBpChrome(pool).page, dir);
+    // The highlighted cell is drawn larger, so its neighbours sit a few pixels lower. On the last
+    // row they were the only thing "below", and every Down stepped sideways.
+    const strip = from.closest<HTMLElement>("[data-bp-scroll-x]");
+    const reachable = strip ? pool.filter((m) => m.el === from || !strip.contains(m.el)) : pool;
+    return rankMeasured(from, reachable, dir);
+  }
   return rankMeasured(
     from,
     pool.filter((m) => track.contains(m.el)),
@@ -580,6 +699,23 @@ const LEAD_KEYS = ["label:", "bp-lead:"];
 
 export function isBpLeadKey(key: string | undefined): boolean {
   return key !== undefined && LEAD_KEYS.some((p) => key.startsWith(p));
+}
+
+/** The cell a vertical press enters a row at: the one it was left on, else its first title. */
+export function bpRowEntry(row: HTMLElement | null, cells: Measured[]): Measured | undefined {
+  const rowKey = row?.dataset.bpRowKey;
+  const wantKey = rowKey ? readBpRowPosition(railRouteKey, rowKey) : null;
+  // Landing on a lead tile every time would mean repeated Down never reaches
+  // content, so the first-card fallback steps over it. Both namespaces, from
+  // one predicate: this used to test the "label:" prefix alone, so Discover's
+  // five "bp-lead:" tiles were never skipped and every Down into a band parked
+  // on "Genres, Surprise me" rather than on a genre. Do NOT add a second
+  // string literal here when a third prefix appears; the two drifted once.
+  return (
+    (wantKey ? cells.find((c) => c.el.dataset.bpRestoreKey === wantKey) : undefined) ??
+    cells.find((c) => !isBpLeadKey(c.el.dataset.bpRestoreKey)) ??
+    cells[0]
+  );
 }
 
 export type BpRailPick = { el: HTMLElement; revert: BpRevert };
@@ -608,42 +744,122 @@ export function bpInSelfRail(el: HTMLElement): boolean {
 
 export function bpRailStep(from: HTMLElement, dir: BpDir): BpRailPick | null {
   const row = from.closest<HTMLElement>("[data-bp-rail-row]");
-  const rail = row?.parentElement;
-  if (!row || !rail) return null;
-
-  const at = Number(row.dataset.bpRailRow ?? -1);
-  if (at < 0) return null;
+  // The detail hero sits outside the numbered rail. Ranking by distance
+  // skips a full-width episode strip in favour of a narrower crew card.
+  const fromHero =
+    !row && dir === "down" && from.matches("[data-bp-action-primary],[data-bp-action-icon]");
+  const rail = fromHero
+    ? from.closest("[data-bp-detail-scroll]")?.querySelector<HTMLElement>("[data-bp-detail-rail]")
+    : row?.parentElement;
+  if (!rail) return null;
+  const at = Number(row?.dataset.bpRailRow ?? -1);
+  if (at < 0 && !fromHero) return null;
   const step = dir === "down" ? 1 : -1;
 
   for (let i = at + step; i >= 0; i += step) {
-    const target = rail.querySelector<HTMLElement>(`[data-bp-rail-row="${i}"]`);
+    const indexed = rail.children?.[i];
+    const target =
+      indexed instanceof HTMLElement && indexed.dataset.bpRailRow === String(i)
+        ? indexed
+        : rail.querySelector<HTMLElement>(`[data-bp-rail-row="${i}"]`);
     if (!target) return null;
     const revert = revealBpRows(target);
+    const section = target.matches(ROW) ? target : target.querySelector<HTMLElement>(ROW);
+    const rowKey = section?.dataset.bpRowKey ?? "";
+    const wantKey = rowKey ? readBpRowPosition(railRouteKey, rowKey) : null;
+
+    // A flat catalog row has one destination on entry. Check that card
+    // first and retain the complete search for hidden or missing targets.
+    if (isTvBuild()) {
+      const track = section?.querySelector<HTMLElement>("[data-bp-linear]");
+      const card = wantKey
+        ? track?.querySelector<HTMLElement>(`[data-bp-restore-key="${CSS.escape(wantKey)}"]`)
+        : track?.firstElementChild?.hasAttribute("data-bp-strip")
+          ? track.firstElementChild.firstElementChild
+          : track?.firstElementChild;
+      if (
+        card instanceof HTMLElement &&
+        card.hasAttribute("data-bp-tile") &&
+        isBpMeasurable(card)
+      ) {
+        setBpAnchorFrom(card);
+        return { el: card, revert };
+      }
+    }
     const cells = measureFocusables(target);
     if (cells.length === 0) {
       revert();
       continue;
     }
-    const section = target.matches(ROW) ? target : target.querySelector<HTMLElement>(ROW);
-    const rowKey = section?.dataset.bpRowKey ?? "";
-    const wantKey = rowKey ? readBpRowPosition(railRouteKey, rowKey) : null;
-
-    let best: Measured | undefined;
-    if (wantKey) best = cells.find((c) => c.el.dataset.bpRestoreKey === wantKey);
-    // Landing on a lead tile every time would mean repeated Down never reaches
-    // content, so the first-card fallback steps over it. Both namespaces, from
-    // one predicate: this used to test the "label:" prefix alone, so Discover's
-    // five "bp-lead:" tiles were never skipped and every Down into a band parked
-    // on "Genres, Surprise me" rather than on a genre. Do NOT add a second
-    // string literal here when a third prefix appears; the two drifted once.
-    if (!best) best = cells.find((c) => !isBpLeadKey(c.el.dataset.bpRestoreKey)) ?? cells[0];
+    const best = bpRowEntry(section, cells)!;
     anchorX = best.rect.cx;
     return { el: best.el, revert };
+  }
+  // Above the first populated detail row only the hero actions precede
+  // the top bar. Keep spatial ranking without measuring the rows below.
+  if (dir === "up" && rail.hasAttribute("data-bp-detail-rail")) {
+    const hero = rail
+      .closest("[data-bp-detail-scroll]")
+      ?.querySelector<HTMLElement>("[data-bp-hero-actions]");
+    if (hero) {
+      const [el] = rankMeasured(from, measureFocusables(hero), dir);
+      if (el) return { el, revert: NO_REVERT };
+    }
   }
   return null;
 }
 
 export function setBpAnchorFrom(el: HTMLElement): void {
+  if (el === lastRing && lastFocusX !== undefined) {
+    anchorX = lastFocusX;
+    return;
+  }
   const r = el.getBoundingClientRect();
   anchorX = r.left + r.width / 2;
+}
+
+// Long enough for a cold TMDB page on a stick, short enough that a genuinely
+// empty page stops observing rather than watching an idle subtree forever.
+const LANDING_MS = 8000;
+
+/**
+ * Puts the ring inside a surface that has just replaced the one holding it.
+ *
+ * Not a single frame: a grid can fill from the network, and on an LG the drawn
+ * grid only mounts once its width is known. One early look finds nothing to
+ * focus, and recovery then gives the ring to the tab bar. This keeps looking
+ * until it lands.
+ */
+export function landBpFocusIn(scope: () => HTMLElement | null): () => void {
+  markBpInteracted();
+  let cancel: (() => void) | undefined;
+  let observer: MutationObserver | null = null;
+  const stop = () => {
+    window.clearTimeout(give);
+    observer?.disconnect();
+    observer = null;
+    cancel?.();
+    cancel = undefined;
+  };
+  const attempt = () => {
+    cancel = undefined;
+    const root = scope();
+    if (!root) return;
+    if (currentBpFocus(root)) return stop();
+    // The mark before the pool: a header button would otherwise win by document order.
+    const seed =
+      root.querySelector<HTMLElement>("[data-bp-autofocus='true']") ?? bpFirstFocusable(root);
+    if (seed && setBpFocus(seed, { silent: true })) stop();
+  };
+  const schedule = () => {
+    if (!cancel) cancel = afterBpLayout(scope(), attempt);
+  };
+  const give = window.setTimeout(stop, LANDING_MS);
+  const root = scope();
+  if (root) {
+    observer = new MutationObserver(schedule);
+    observer.observe(root, { childList: true, subtree: true });
+  }
+  schedule();
+  return stop;
 }

@@ -4,7 +4,8 @@ use zip::write::SimpleFileOptions;
 mod passwords;
 #[path = "archives_split_zip_tests.rs"]
 mod split_zip;
-pub(super) static SERIAL: Mutex<()> = Mutex::new(());
+// archives::start admits one operation per process, so every test that runs the engine holds this.
+pub(crate) static SERIAL: Mutex<()> = Mutex::new(());
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {

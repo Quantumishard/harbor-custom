@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ModeStrip } from "../manga-read/mode-strip";
+import type { RemoteMangaStripSegment } from "@/lib/remote/protocol";
 import { useMangaGestures, type MangaGestureInput } from "./use-manga-gestures";
 
 type Props = {
@@ -10,7 +11,15 @@ type Props = {
   spreadLabel?: string;
   layout: "swipe" | "strip" | "strip-h" | "tap";
   pageUrls: string[];
+  enhancedUrls?: (string | null)[];
+  stripSegments?: RemoteMangaStripSegment[];
+  downloadPages?: number[];
+  renderDownloadButton?: (page: number) => React.ReactNode;
+  cropBorders?: boolean;
   initialPage: number;
+  initialFraction?: number;
+  onNextChapter?: () => void;
+  nextChapterLabel?: string;
   rtl?: boolean;
   showPreview: boolean;
   onPageVisible: (page: number, scroll?: number, vel?: number) => void;
@@ -24,7 +33,15 @@ export function MangaPageSurface({
   spreadLabel,
   layout,
   pageUrls,
+  enhancedUrls,
+  stripSegments,
+  downloadPages,
+  renderDownloadButton,
+  cropBorders,
   initialPage,
+  initialFraction,
+  onNextChapter,
+  nextChapterLabel,
   rtl,
   showPreview,
   onPageVisible,
@@ -36,13 +53,23 @@ export function MangaPageSurface({
   const bigLabel = spreadLabel || String(Math.min(displayPage + 1, total));
   const atStart = displayPage <= 0 && !gestures.canPrev;
   const atEnd = displayPage >= pageCount - 1 && !gestures.canNext;
+  const hintRight = (visual.hintDir === "next") !== (gestures.axis !== "y" && gestures.rtl);
 
   if ((layout === "strip" || layout === "strip-h") && pageUrls.length > 0) {
     return (
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ModeStrip
           pages={pageUrls}
+          enhancedUrls={enhancedUrls}
+          stripSegments={stripSegments}
+          renderPageAction={renderDownloadButton ? (i) => renderDownloadButton(i + 1) : undefined}
+          cropBorders={cropBorders}
           initialPage={initialPage}
+          initialFraction={initialFraction}
+          followPage={initialPage}
+          followFraction={initialFraction}
+          onNextChapter={onNextChapter}
+          nextChapterLabel={nextChapterLabel}
           direction={layout === "strip-h" ? "horizontal" : "vertical"}
           rtl={rtl}
           showImages={showPreview}
@@ -70,6 +97,13 @@ export function MangaPageSurface({
             transform: `translate3d(${visual.tx}px, ${visual.ty}px, 0) scale(${visual.scale})`,
           }}
         >
+          {renderDownloadButton && (
+            <div className="absolute end-2 top-6 z-10 flex flex-col gap-2">
+              {downloadPages?.map((page) => (
+                <div key={page}>{renderDownloadButton(page)}</div>
+              ))}
+            </div>
+          )}
           <span className="absolute inset-x-4 top-4 h-px bg-edge-soft/50" />
           <span className="max-w-[80%] truncate text-[12.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             {chapterLabel}
@@ -88,10 +122,10 @@ export function MangaPageSurface({
 
       {visual.hintDir && !gestures.reduce && (
         <div
-          className={`pointer-events-none absolute inset-y-0 flex items-center ${visual.hintDir === "next" ? "end-5" : "start-5"}`}
+          className={`pointer-events-none absolute inset-y-0 flex items-center ${hintRight ? "right-5" : "left-5"}`}
         >
           <span className="grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent">
-            {visual.hintDir === "next" ? (
+            {hintRight ? (
               <ChevronRight size={26} strokeWidth={2.6} />
             ) : (
               <ChevronLeft size={26} strokeWidth={2.6} />
@@ -102,10 +136,10 @@ export function MangaPageSurface({
 
       {layout === "tap" && (
         <>
-          <div className="pointer-events-none absolute inset-y-0 start-0 flex w-14 items-center justify-start ps-2.5 opacity-30">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex w-14 items-center justify-start pl-2.5 opacity-30">
             <ChevronLeft size={22} strokeWidth={2.4} className="text-ink-subtle" />
           </div>
-          <div className="pointer-events-none absolute inset-y-0 end-0 flex w-14 items-center justify-end pe-2.5 opacity-30">
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex w-14 items-center justify-end pr-2.5 opacity-30">
             <ChevronRight size={22} strokeWidth={2.4} className="text-ink-subtle" />
           </div>
         </>

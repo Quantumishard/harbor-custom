@@ -114,11 +114,12 @@ export async function fetchTvdbOrderBySeriesId(
       if (result.seasonNamesResolved || !(mode === "direct" || allowProxyNames)) return result;
       const nameType =
         seasonType === "aired" || seasonType === "official" ? "official" : seasonType;
-      return tvdbSeasonNames(apiKey, seriesId, nameType, lang)
+      let whole = true;
+      return tvdbSeasonNames(apiKey, seriesId, nameType, lang, () => (whole = false))
         .then(async (names) => {
           const enriched: TvdbOrder = {
             ...result,
-            seasonNamesResolved: true,
+            seasonNamesResolved: whole,
             seasons: result.seasons.map((season) => {
               const translated = names.get(season.seasonNumber);
               // A generic English fallback must not hide a real season title.
@@ -134,6 +135,8 @@ export async function fetchTvdbOrderBySeriesId(
               };
             }),
           };
+          // Names that are missing because TVDB did not answer are asked for again.
+          if (!whole) return enriched;
           await persistOrderCache(
             apiKey,
             seriesId,

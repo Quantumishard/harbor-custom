@@ -6,10 +6,12 @@ import { readActiveStremioAuthKey } from "@/lib/auth";
 import { addonBasesForOrigin, fetchAddonMeta, gatherCatalogAddons } from "@/lib/addons";
 import { tmdbLocalizedPoster } from "@/lib/providers/tmdb/tmdb-images";
 import {
-  pickTmdbTitle,
   tmdbEnglishTitle,
+  tmdbEnglishTranslation,
   tmdbLanguageBase,
 } from "@/lib/providers/tmdb/tmdb-title-fallback";
+import { aiPickTmdbTitle, aiTranslateOverview } from "@/lib/metadata-ai-translation";
+import { safeFetch } from "@/lib/safe-fetch";
 import { loadStoredSettings } from "@/lib/settings/load";
 
 const metaHydrateCache = new Map<string, Promise<Meta | null>>();
@@ -54,7 +56,7 @@ export async function hydrateLibraryMeta(
         const languageBase = tmdbLanguageBase(language);
         const wantsTranslations =
           settings.translateTitles && !!languageBase && languageBase !== "en";
-        const r = await fetch(
+        const r = await safeFetch(
           `https://api.themoviedb.org/3/${tmdbType}/${tmdbId}?api_key=${tmdbKey}&language=${encodeURIComponent(language)}${wantsTranslations ? "&append_to_response=translations" : ""}`,
         );
         if (r.ok) {
@@ -64,11 +66,20 @@ export async function hydrateLibraryMeta(
           );
           const localized = j.title || j.name || "";
           const original = j.original_title || j.original_name || "";
+          const englishOverview = tmdbEnglishTranslation(j.translations)?.overview?.trim();
+          const overviewEnglishFallback =
+            !!englishOverview && (j.overview ?? "").trim() === englishOverview;
+          const translatedOverview = settings.translateDescriptions
+            ? await aiTranslateOverview(j.overview || undefined, {
+                language,
+                englishFallback: overviewEnglishFallback,
+              })
+            : undefined;
           return {
             id,
             type,
             name: settings.translateTitles
-              ? pickTmdbTitle({
+              ? await aiPickTmdbTitle({
                   localized,
                   original,
                   english: tmdbEnglishTitle(j.translations),
@@ -86,7 +97,9 @@ export async function hydrateLibraryMeta(
             releaseInfo: (j.release_date || j.first_air_date)?.slice(0, 4),
             originalLanguage: j.original_language,
             imdbRating: typeof j.vote_average === "number" ? j.vote_average.toFixed(1) : undefined,
-            description: settings.translateDescriptions ? j.overview || undefined : undefined,
+            description: settings.translateDescriptions
+              ? translatedOverview || j.overview || undefined
+              : undefined,
             genres: Array.isArray(j.genres)
               ? j.genres.map((genre: { name?: string }) => genre.name).filter(Boolean)
               : undefined,

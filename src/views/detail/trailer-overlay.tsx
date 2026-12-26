@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { Cast, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -191,7 +192,7 @@ function YouTubeEmbed({ id, title }: { id: string; title: string }) {
     <>
       <iframe
         src={`https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`}
-        title={`${title} trailer`}
+        title={t("{title} trailer", { title })}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
@@ -224,10 +225,12 @@ function ExternalTrailerFallback({
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-8 text-center">
       {logo ? (
-        <img
+        <TitleLogo
+          keep={title}
           src={logo}
           alt={title}
           className="max-h-24 w-auto max-w-[55%] object-contain opacity-90 drop-shadow-[0_18px_45px_rgba(0,0,0,0.55)]"
+          onDark
         />
       ) : (
         <p className="font-display text-[40px] font-medium leading-[0.98] tracking-tight text-white drop-shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
@@ -256,10 +259,12 @@ function TrailerLoader({ title, logo }: { title: string; logo?: string }) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-7">
       {logo ? (
-        <img
+        <TitleLogo
+          keep={title}
           src={logo}
           alt={title}
           className="max-h-32 w-auto max-w-[60%] animate-loader-pulse object-contain drop-shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+          onDark
         />
       ) : (
         <p className="animate-loader-pulse font-display text-[56px] font-medium leading-[0.96] tracking-tight text-white drop-shadow-[0_18px_45px_rgba(0,0,0,0.55)]">

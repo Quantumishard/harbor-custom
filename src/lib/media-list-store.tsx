@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useProfiles } from "./profiles";
 import { persistableAddonOrigin, persistableVideos, type Meta } from "./cinemeta";
+import { durableRemoveItem, durableSetItem, syncDurableStore } from "./durable-store";
 import {
   captureMembershipProfile,
+  isSharedProfileCurrent,
   isMembershipItemInput,
   type MembershipProfile,
   type MembershipResult,
@@ -74,7 +76,7 @@ function readMap(key: string): Map<string, MediaEntry> {
 
 function writeMap(key: string, map: Map<string, MediaEntry>): void {
   try {
-    localStorage.setItem(key, JSON.stringify([...map.values()]));
+    durableSetItem(key, JSON.stringify([...map.values()]));
   } catch {
     return;
   }
@@ -151,10 +153,11 @@ export function createMediaListStore(prefix: string) {
 
   function removeData(pid: string): void {
     try {
-      localStorage.removeItem(keyFor(pid));
+      durableRemoveItem(keyFor(pid));
     } catch {
       return;
     }
+    syncDurableStore();
   }
 
   function setExternal(pid: string, input: MediaInput, on: boolean): void {
@@ -187,12 +190,8 @@ export function createMediaListStore(prefix: string) {
         entries: Array<string | { id: string; [key: string]: unknown }>;
       }
     | { status: "error"; reason: MembershipFailureReason } {
-    const current = captureMembershipProfile();
-    if (!current) return { status: "error", reason: "storage-failed" };
-    if (
-      current.activeId !== profile.activeId ||
-      current.settingsLinked !== profile.settingsLinked
-    ) {
+    if (!captureMembershipProfile()) return { status: "error", reason: "storage-failed" };
+    if (!isSharedProfileCurrent(profile)) {
       return { status: "error", reason: "profile-changed" };
     }
     const key = keyFor(profile.activeId ?? "default");
@@ -270,7 +269,7 @@ export function createMediaListStore(prefix: string) {
       });
     }
     try {
-      localStorage.setItem(key, JSON.stringify(entries));
+      durableSetItem(key, JSON.stringify(entries));
     } catch {
       return { status: "error", reason: "storage-failed" };
     }

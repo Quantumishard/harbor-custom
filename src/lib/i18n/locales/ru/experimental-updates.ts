@@ -32,7 +32,6 @@ export default {
     "Для установки экспериментальных сборок пока требуется управляемая установщиком Harbor версия Windows с проверенным возвратом к бета-версии.",
   "Experimental builds": "Экспериментальные сборки",
   Experimental: "Экспериментальный",
-  Beta: "Бета",
   Stable: "Стабильный",
   "Test upcoming changes": "Тестируйте будущие изменения",
   "Available to Harbor accounts with a Tester, Moderator, Admin, or Dev badge.":

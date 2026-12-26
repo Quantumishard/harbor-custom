@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmAction } from "@/lib/confirm-action";
-import { Check, ChevronDown, LoaderCircle, RotateCcw, Speaker } from "@/components/icons/music-icons";
+import {
+  Check,
+  ChevronDown,
+  LoaderCircle,
+  RotateCcw,
+  Speaker,
+} from "@/components/icons/music-icons";
 import { useT } from "@/lib/i18n";
 import { getSpotifyStatus } from "@/lib/music/sources";
 import { soloistStatus } from "@/lib/music/soloist";
@@ -37,7 +43,9 @@ export function SpotifyLibrespotPairing({ onPaired }: { onPaired?: () => void })
       .catch(() => {
         if (mounted) setLocalReady(false);
       });
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const paired = () => {
@@ -57,14 +65,21 @@ export function SpotifyLibrespotPairing({ onPaired }: { onPaired?: () => void })
           <p className="text-[13px] font-semibold leading-6 text-ink">
             {t("music.spotifySetup.pairTitle")}
           </p>
-          <p role="status" className="mt-1 flex items-center gap-2 text-[12px] leading-5 text-ink-muted">
+          <p
+            role="status"
+            className="mt-1 flex items-center gap-2 text-[12px] leading-5 text-ink-muted"
+          >
             <span className="size-1.5 shrink-0 rounded-full bg-ink-muted" aria-hidden="true" />
             {t("music.spotify.playbackConnected")}
           </p>
           <details className="group mt-3 border-t border-edge-soft pt-3">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1 text-[12px] font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               {t("music.spotifySetup.repair")}
-              <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180" />
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180"
+              />
             </summary>
             <div className="pt-3">
               <SpotifyDevicePairing disabled={false} onPaired={paired} />
@@ -102,15 +117,19 @@ export function SpotifyPlaybackTarget() {
           (soloist.value.running || (soloist.value.keyConfigured && !!soloist.value.executablePath))
             ? "Harbor Soloist"
             : null;
-        if (found.status === "fulfilled") setDevices(selectableSpotifyDevices(found.value, managedName));
+        if (found.status === "fulfilled")
+          setDevices(selectableSpotifyDevices(found.value, managedName));
         else setError(describe(found.reason));
         if (chosen.status === "fulfilled") {
           setTarget(chosen.value);
           const managedSelected =
-            !!managedName && found.status === "fulfilled" &&
-            found.value.some((device) =>
-              device.id === chosen.value &&
-              device.name.trim().toLocaleLowerCase() === managedName.toLocaleLowerCase());
+            !!managedName &&
+            found.status === "fulfilled" &&
+            found.value.some(
+              (device) =>
+                device.id === chosen.value &&
+                device.name.trim().toLocaleLowerCase() === managedName.toLocaleLowerCase(),
+            );
           setLegacySoloistTarget(managedSelected);
         } else setError(describe(chosen.reason));
       })
@@ -149,7 +168,8 @@ export function SpotifyPlaybackTarget() {
       if (target !== null) {
         const accepted = await confirmAction({
           title: "Change Spotify playback output",
-          message: "Changing playback output may pause the currently selected Spotify Connect device. The new output will play the next track. Continue?",
+          message:
+            "Changing playback output may pause the currently selected Spotify Connect device. The new output will play the next track. Continue?",
           confirmLabel: "Change output",
         });
         if (!accepted) return;
@@ -174,10 +194,9 @@ export function SpotifyPlaybackTarget() {
           <p className="text-[13px] leading-5 text-ink-muted">{t("music.spotifyDevices.body")}</p>
           {legacySoloistTarget && (
             <p role="status" className="mt-2 text-[12px] leading-5 text-ink-muted">
-              Harbor Soloist was previously saved as a remote device. It's now
-              controlled directly by Harbor's Soloist engine, and the saved
-              selection will be corrected when the next song starts. Select
-              Harbor below to switch sooner (which may pause this song).
+              {t(
+                "Harbor Soloist was previously saved as a remote device. It's now controlled directly by Harbor's Soloist engine, and the saved selection will be corrected when the next song starts. Select Harbor below to switch sooner (which may pause this song).",
+              )}
             </p>
           )}
           <p className="mt-1 text-[12px] font-medium text-ink-muted" role="status">
@@ -257,7 +276,6 @@ export function SpotifyPlaybackTarget() {
           {error}
         </p>
       )}
-
     </section>
   );
 }

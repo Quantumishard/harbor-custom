@@ -46,6 +46,8 @@ export type ContextMenuTarget = ContentContext & {
     | {
         kind: "meta";
         meta: Meta;
+        posterForPicker?: string;
+        hidePosterPicker?: boolean;
         membership?: MembershipContext;
         primary?: ActionSource;
         extra?: ActionSource;
@@ -91,7 +93,17 @@ type MenuState = {
   origin: HTMLElement | null;
   session: number;
   phase: "open" | "closing";
+  scrollPositions: Map<Element, { left: number; top: number }>;
 };
+
+function captureMenuScroll(origin: Element | null) {
+  const positions = new Map<Element, { left: number; top: number }>();
+  for (let node = origin; node; node = node.parentElement)
+    positions.set(node, { left: node.scrollLeft, top: node.scrollTop });
+  for (const node of [document.documentElement, document.body])
+    if (node) positions.set(node, { left: node.scrollLeft, top: node.scrollTop });
+  return positions;
+}
 type CtxValue = {
   state: MenuState | null;
   open: (e: React.MouseEvent | MouseEvent, target: ContextMenuTarget) => void;
@@ -233,6 +245,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
       origin: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       session: ++generation.current,
       phase: "open" as const,
+      scrollPositions: captureMenuScroll(document.activeElement),
     };
     current.current = next;
     setState(next);
@@ -283,6 +296,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
       origin,
       session: ++generation.current,
       phase: "open" as const,
+      scrollPositions: captureMenuScroll(origin),
     };
     current.current = next;
     setState(next);
@@ -315,6 +329,17 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
       const t = e.target;
       if (t instanceof Element && t.closest("[data-harbor-context-layer]")) return;
       if (t instanceof Element && t.closest("[data-harbor-player]")) return;
+      const scroller = t === document ? (document.scrollingElement ?? document.documentElement) : t;
+      if (!(scroller instanceof Element)) return;
+      const position = state.scrollPositions.get(scroller);
+      // Rows can emit scroll events while focus and scroll snapping settle.
+      // Only movement of the source's scroll containers moves its menu anchor.
+      if (
+        !position ||
+        (Math.abs(scroller.scrollLeft - position.left) < 0.5 &&
+          Math.abs(scroller.scrollTop - position.top) < 0.5)
+      )
+        return;
       close(false, state.session);
     };
     // Fullscreen window chrome can briefly resize while opening a context menu.

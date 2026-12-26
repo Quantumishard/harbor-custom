@@ -1,3 +1,5 @@
+import { confirmTrackerRemoval, trackerRemovalError } from "@/lib/tracker-removal";
+import { emitListToast } from "@/components/lists/list-toast";
 import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import malLogo from "@/assets/mal.png";
@@ -86,15 +88,17 @@ export function AddToMalButton({ harborId, title }: { harborId: string; title: s
   };
 
   const remove = async () => {
+    setMenuOpen(false);
+    if (!(await confirmTrackerRemoval(t, title, "MyAnimeList"))) return;
     setBusy(true);
     const prevStatus = status;
     setStatus(null);
-    setMenuOpen(false);
     try {
       if (!(await deleteListEntry(malId))) throw new Error("MyAnimeList did not confirm removal.");
       notifyTrackerStatusChanged();
     } catch {
       setStatus(prevStatus);
+      emitListToast(trackerRemovalError(t, "MyAnimeList"), "error");
     } finally {
       setBusy(false);
     }

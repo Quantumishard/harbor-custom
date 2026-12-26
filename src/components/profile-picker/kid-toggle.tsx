@@ -84,7 +84,7 @@ function Switch({ on, onClick }: { on: boolean; onClick: () => void }) {
     >
       <span
         className={`absolute top-1 h-5 w-5 rounded-full shadow transition-all duration-300 ${
-          on ? "left-6 bg-[#0d4f73]" : "left-1 bg-ink/55"
+          on ? "start-6 bg-[#0d4f73]" : "start-1 bg-ink/55"
         }`}
       />
     </button>

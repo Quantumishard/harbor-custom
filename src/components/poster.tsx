@@ -1,3 +1,4 @@
+import { enqueueArtwork } from "@/lib/scene/artwork-queue";
 import {
   memo,
   useCallback,
@@ -22,6 +23,7 @@ import {
   useTmdbIdFromImdb,
   useTmdbImdbId,
 } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
+import { isTvBuild } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { firstPosterTransform, posterTransformEnabled } from "@/lib/metadata-sources";
 import { externalToKitsu, kitsuToImdb, kitsuToTvdb } from "@/lib/providers/anime-mapping";
@@ -34,7 +36,7 @@ import {
   sizeImageUrl,
 } from "@/lib/img-size";
 import { shouldLocalizePosters } from "@/lib/providers/tmdb/tmdb-image-lang";
-import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
+import { answeredFile, forgetAnsweredFile, useProxiedImageSrc } from "@/lib/remote-image-proxy";
 import { observeResize, observeWithin } from "@/lib/visibility";
 import { noteProbe, recordRenderCause } from "@/lib/render-cause";
 import { resolveRowScrollRoot, ScrollRootContext } from "./row";
@@ -194,15 +196,15 @@ export function usePosterChain(
   const { animeImdb, animeTvdb, animeTmdb } = useAnimeRpdbIds(rpdbKey, metaId);
   const { url: localized, localizing } = useLocalizedPoster(metaId);
   const pinned = useTitlePoster(metaId);
-  const candidates = useMemo(() => {
-    if (pending && !pinned) return [];
+  const { candidates, defaults } = useMemo(() => {
+    if (pending && !pinned) return { candidates: [], defaults: [] };
     const base = localized ?? metaPoster;
     const out: string[] = [];
     const seen = new Set<string>();
     // While the localized poster is being resolved, hold the artwork instead of flashing the
     // original-language (e.g. Japanese) search poster, which then swaps to English once resolved.
     const fallbacks = localizing
-      ? [pinned]
+      ? []
       : [
           transformPoster && animeImdb
             ? rpdbPoster(rpdbKey, animeImdb, base, animeTmdb, transformBase, type)
@@ -222,7 +224,7 @@ export function usePosterChain(
         out.push(u);
       }
     }
-    return out;
+    return { candidates: out, defaults: fallbacks.filter((u): u is string => !!u) };
   }, [
     rpdbKey,
     settings.posterBaseUrl,
@@ -281,6 +283,8 @@ export function usePosterChain(
   }, [src]);
   return {
     src,
+    // The poster without a pin, which can be the pinned one itself.
+    defaultSrc: defaults.find((url) => !failedRef.current.has(url)),
     onError,
     backdrop,
   };
@@ -306,9 +310,20 @@ const RATIO_AR: Record<Ratio, number> = {
   square: 1,
 };
 
+// Capped at 2. An Android TV WebView reports devicePixelRatio 4 because it is
+// describing the 4K panel, while the window it rasterises is 1920x1080, so the
+// raw value asks for a bucket twice as wide and four times the pixels.
+function imageWidthFor(cssWidth: number, qMult: number): number {
+  // LG renders its 4K panel through a 1080p app canvas. Keep the
+  // user's quality multiplier, including the original-size option.
+  const limit = isTvBuild() ? 1.25 : 2;
+  return Math.ceil(cssWidth * Math.min(limit, window.devicePixelRatio || 1) * qMult);
+}
+
 function PosterBody({
   src,
   seed,
+  fallbackTitle,
   ratio = "portrait",
   className = "",
   children,
@@ -316,9 +331,13 @@ function PosterBody({
   lazy = false,
   preferDirect = false,
   fallbacks,
+  cardWidth,
+  episodeNumber,
+  paceArtwork = false,
 }: {
   src?: string;
   seed: string;
+  fallbackTitle?: string;
   lowResImdb?: string;
   ratio?: Ratio;
   className?: string;
@@ -328,6 +347,11 @@ function PosterBody({
   /** For public browse-grid covers, try HTTPS img loading before the native proxy. */
   preferDirect?: boolean;
   fallbacks?: Array<string | null | undefined>;
+  /** Width of the card when the row it is in shows it. The image then waits for no observer. */
+  cardWidth?: number;
+  /** For an episode's still: a theme can show the number when there is no picture. */
+  episodeNumber?: number;
+  paceArtwork?: boolean;
 }) {
   const { settings } = useSettings();
   const renderCauseRef = useRef<{
@@ -353,25 +377,30 @@ function PosterBody({
   const effect = settings.posterEffect;
   const pageScrollRoot = useContext(ScrollRootContext);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [imageEnabled, setImageEnabled] = useState(!lazy);
-  const imageEnabledRef = useRef(!lazy);
-  const [targetPx, setTargetPx] = useState(0);
-  const targetPxRef = useRef(0);
-  const measuredPxRef = useRef(0);
+  // A row tells its width only to a card it is about to show, and while the browser skips the row no
+  // observer reports.
+  const startEnabled = !lazy || cardWidth !== undefined;
+  const [imageEnabled, setImageEnabled] = useState(startEnabled);
+  const imageEnabledRef = useRef(startEnabled);
   const qMult = qualityMultiplier(settings.posterQuality);
+  const [targetPx, setTargetPx] = useState(() => imageWidthFor(cardWidth ?? 0, qMult));
+  const targetPxRef = useRef(targetPx);
+  const measuredPxRef = useRef(0);
   const rawCandidates = [src, ...(fallbacks ?? [])].filter((u): u is string => !!u);
   const rawCandidatesRef = useRef(rawCandidates);
   rawCandidatesRef.current = rawCandidates;
   // Wake lazy images once, and pause the shimmer outside the artwork loading range.
   useEffect(() => {
     const el = rootRef.current;
-    if (!el) return;
+    if (!el || (isTvBuild() && imageEnabledRef.current)) return;
     return observeWithin(
       el,
       "360px",
       (entry) => {
         const near = entry.isIntersecting;
-        el.toggleAttribute("data-idle", !near);
+        // A loaded image already hides its shimmer. Avoid invalidating
+        // the entire card for every boundary crossing after that.
+        if (near || !el.hasAttribute("data-loaded")) el.toggleAttribute("data-idle", !near);
         if (!near || imageEnabledRef.current) return;
         imageEnabledRef.current = true;
         setImageEnabled(true);
@@ -386,10 +415,7 @@ function PosterBody({
     return observeResize(el, (box) => {
       if (box.width <= 0) return;
       const need = Math.max(box.width, box.height * RATIO_AR[ratio]);
-      // Capped at 2. An Android TV WebView reports devicePixelRatio 4 because it is
-      // describing the 4K panel, while the window it rasterises is 1920x1080, so the
-      // raw value asks for a bucket twice as wide and four times the pixels.
-      const t = Math.ceil(need * Math.min(2, window.devicePixelRatio || 1) * qMult);
+      const t = imageWidthFor(need, qMult);
       measuredPxRef.current = t;
       const prev = targetPxRef.current;
       if (t <= prev) return;
@@ -430,6 +456,7 @@ function PosterBody({
   const firedRef = useRef(false);
   const failBurstRef = useRef<{ t: number; n: number }>({ t: 0, n: 0 });
   const shownRef = useRef<string | undefined>(undefined);
+  const priorSeed = useRef(seed);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
@@ -441,7 +468,8 @@ function PosterBody({
     if (!url) return;
     rememberDecoded(url);
     shownRef.current = url;
-    rootRef.current?.setAttribute("data-loaded", "1");
+    const root = rootRef.current;
+    if (root && !root.hasAttribute("data-loaded")) root.setAttribute("data-loaded", "1");
   }, []);
 
   useEffect(() => {
@@ -455,13 +483,21 @@ function PosterBody({
     const next = candidatesRef.current[0];
     // Cached images can load before this effect runs. Do not hide that same image
     // or create a redundant crossfade base that then needs a second cleanup render.
-    if (shown !== next) {
+    const recycled = priorSeed.current !== seed && paceArtwork && isTvBuild();
+    priorSeed.current = seed;
+    if (recycled && shown !== next) {
+      // The previous cover belongs to another book. Never show that
+      // cover under the new title while the artwork queue catches up.
+      rootRef.current?.removeAttribute("data-loaded");
+      shownRef.current = undefined;
+      if (displayedRef.current) setDisplayed(undefined);
+    } else if (shown !== next) {
       rootRef.current?.removeAttribute("data-loaded");
       if (shown && displayedRef.current !== shown) setDisplayed(shown);
     } else if (displayedRef.current) {
       setDisplayed(undefined);
     }
-  }, [sig]);
+  }, [sig, seed, paceArtwork]);
 
   // `lazy="release"` used to unmount the `<img>` once a poster sat more than 2400px away for 1.5s.
   // The image stays mounted once loaded. Catalog rows can release the entire card when far away.
@@ -475,15 +511,21 @@ function PosterBody({
   const displayedThumbWidth = nativePosterThumbnailWidth(displayed, posterWidth);
   // Remote plain-HTTP images (e.g. a Suwayomi server on a VPS) are mixed-content
   // blocked by the WebView; resolve them to a same-origin blob URL.
-  const currentSrc = useProxiedImageSrc(current, {
+  const canLoad = imageEnabled && (qMult === 0 || targetPx > 0);
+  const proxiedSrc = useProxiedImageSrc(current, {
     forceProxy:
       /^https?:\/\//.test(current ?? "") &&
       (!preferDirect || nativeRetryUrl === current || !current?.startsWith("https://")),
     persistent: true,
-    enabled: imageEnabled && (qMult === 0 || targetPx > 0),
+    enabled: canLoad,
     thumbWidthPx,
     originalSize: thumbWidthPx === undefined,
   });
+  // Rows and views take cards out of the page and build them again all the time. A picture that was
+  // shown before is there on the first paint. The cache is asked all the same, and its answer wins.
+  const [, reportStaleFile] = useReducer((n: number) => n + 1, 0);
+  const currentSrc =
+    proxiedSrc ?? (canLoad && current ? answeredFile(current, thumbWidthPx) : undefined);
   const displayedSrc = useProxiedImageSrc(displayed, {
     forceProxy:
       /^https?:\/\//.test(displayed ?? "") &&
@@ -576,10 +618,21 @@ function PosterBody({
   const currentRef = useRef(current);
   currentRef.current = current;
   const imgElRef = useRef<HTMLImageElement | null>(null);
+  const queuedSrc = paceArtwork && isTvBuild() ? currentSrc : undefined;
   const handleImgRef = useCallback(
     (el: HTMLImageElement | null) => {
       imgElRef.current = el;
       if (!el) return;
+      if (queuedSrc) {
+        // Rebind the existing image in a virtual cell. Clear the previous
+        // request synchronously, before a paced replacement can wait a frame.
+        if (el.hasAttribute("src")) el.removeAttribute("src");
+        const cancel = enqueueArtwork(el, queuedSrc);
+        return () => {
+          cancel();
+          imgElRef.current = null;
+        };
+      }
       if (el.complete) {
         // complete=true with no decoded pixels can mean a deferred or
         // not-yet-started load. Only the img onError event is a failure.
@@ -587,7 +640,7 @@ function PosterBody({
         return;
       }
     },
-    [fail, markLoaded],
+    [fail, markLoaded, queuedSrc],
   );
   useEffect(() => {
     if (!displayed) return;
@@ -633,11 +686,20 @@ function PosterBody({
     <div
       ref={rootRef}
       data-poster-effect={effect}
+      data-missing-episode={showPlate ? episodeNumber : undefined}
       className={`harbor-poster your-card relative w-full overflow-hidden rounded-[var(--poster-radius,12px)] ${className}`}
       style={showPlate ? { background: gradient(hue) } : undefined}
     >
       <div aria-hidden style={{ paddingTop: ASPECT_PAD[ratio] }} />
       {showShimmer && <span aria-hidden className="harbor-shimmer absolute inset-0" />}
+      {showPlate && !displayed && fallbackTitle && isTvBuild() && (
+        <span
+          aria-hidden
+          className="absolute inset-0 flex items-center justify-center overflow-hidden px-3 text-center text-sm font-semibold leading-tight text-white"
+        >
+          <span className="line-clamp-4 break-words">{fallbackTitle}</span>
+        </span>
+      )}
       {displayed && displayed !== current && displayedSrc && (
         <img
           src={displayedSrc}
@@ -650,18 +712,27 @@ function PosterBody({
       )}
       {current && currentSrc && (qMult === 0 || targetPx > 0) && (
         <img
-          key={current}
+          key={queuedSrc ? "paced" : current}
           ref={handleImgRef}
-          src={currentSrc}
+          src={queuedSrc ? undefined : currentSrc}
           alt=""
           draggable={false}
           decoding="async"
           // Rows already gate mounting ahead of the viewport; browser lazy loading
           // would postpone that prefetch until the user is almost on top of the card.
           loading="eager"
-          onLoad={() => markLoaded(current)}
-          onError={() => {
-            if (
+          onLoad={(event) => {
+            if (!queuedSrc || event.currentTarget.getAttribute("src") === queuedSrc)
+              markLoaded(current);
+          }}
+          onError={(event) => {
+            if (queuedSrc && event.currentTarget.getAttribute("src") !== queuedSrc) return;
+            if (proxiedSrc === undefined) {
+              // The file from before is gone. Wait for the cache, as on a first visit.
+              forgetAnsweredFile(current, thumbWidthPx);
+              rootRef.current?.removeAttribute("data-loaded");
+              reportStaleFile();
+            } else if (
               preferDirect &&
               current.startsWith("https://") &&
               currentSrc === current &&
@@ -694,6 +765,11 @@ function gradient(hue: number) {
   const a = hue;
   const b = (hue + 140) % 360;
   const c = (hue + 60) % 360;
+  // Dynamic OKLCH values cannot be lowered by the webOS CSS build.
+  if (isTvBuild() && !window.CSS?.supports("color", "oklch(0.5 0 0)")) {
+    return `radial-gradient(ellipse at 25% 30%, hsl(${a},45%,28%), transparent 65%),
+      linear-gradient(135deg, hsl(${c},35%,14%), hsl(${b},42%,10%))`;
+  }
   return `
     radial-gradient(ellipse at 25% 30%, oklch(0.45 0.14 ${a}) 0%, transparent 55%),
     radial-gradient(ellipse at 75% 75%, oklch(0.32 0.10 ${b}) 0%, transparent 55%),

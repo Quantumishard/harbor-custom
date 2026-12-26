@@ -4,6 +4,7 @@ import { LogIn, X } from "lucide-react";
 import stremioWordmark from "@/assets/stremio-wordmark.png";
 import { AuthModal } from "@/components/auth-modal";
 import { useT } from "@/lib/i18n";
+import { isMobilePhoneLayout } from "@/lib/platform";
 
 const DISMISS_KEY = "harbor.addons.sync-nudge.dismissed.v1";
 
@@ -41,10 +42,11 @@ export function SyncNudge({ authKey }: { authKey: string | null }) {
     setTimeout(() => setDismissed(true), 220);
   };
 
-  return createPortal(
+  const mobilePreview = isMobilePhoneLayout();
+  const nudge = (
     <>
       <div
-        className={`fixed bottom-6 end-6 z-[120] w-[min(92vw,358px)] transition-all duration-300 ease-out ${
+        className={`${mobilePreview ? "w-full" : "fixed bottom-6 end-6 z-[120] w-[min(92vw,358px)]"} transition-all duration-300 ease-out ${
           entered ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         }`}
         role="complementary"
@@ -97,7 +99,7 @@ export function SyncNudge({ authKey }: { authKey: string | null }) {
         </div>
       </div>
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
-    </>,
-    document.body,
+    </>
   );
+  return mobilePreview ? nudge : createPortal(nudge, document.body);
 }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Harbor mobile preview</title>
+    <style>
+      body {
+        display: grid;
+        min-height: 100dvh;
+        margin: 0;
+        place-items: center;
+        background: radial-gradient(ellipse at 50% 0%, #292626, #101010 70%);
+        color-scheme: dark;
+      }
+
+      iframe {
+        box-sizing: content-box;
+        width: min(390px, calc(100vw - 24px));
+        height: min(844px, calc(100dvh - 24px));
+        border: 1px solid #47413e;
+        border-radius: 24px;
+        background: #121212;
+        box-shadow: 0 24px 64px #0009;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe title="Harbor in a phone-sized viewport" src="/?mobile-preview=1"></iframe>
+  </body>
+</html>

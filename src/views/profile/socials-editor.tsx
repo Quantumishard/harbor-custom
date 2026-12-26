@@ -12,6 +12,7 @@ import {
   SocialIcon,
   type SocialKey,
 } from "@/lib/social/socials";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { saveSocials } from "./profile-api";
 import type { ProfileSummary, SocialEntry } from "./profile-types";
@@ -150,14 +151,20 @@ export function SocialsEditor({
 
   return createPortal(
     <div
+      data-back-layer
       className="animate-fade-in fixed inset-0 z-[230] flex items-start justify-center bg-canvas/80 p-4 pt-[10vh]"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Social links")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         style={surfaceStyle}
         className="animate-modal-in flex w-[min(94vw,480px)] flex-col rounded-2xl border border-edge-soft bg-elevated shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-center justify-between px-5 pt-5">
           <h2 className="font-display text-[19px] font-medium text-ink">{t("Social links")}</h2>
           <button

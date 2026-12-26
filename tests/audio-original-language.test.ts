@@ -5,6 +5,7 @@ import test from "node:test";
 import ts from "typescript";
 import { expandOriginalAudioLang, ORIGINAL_AUDIO_LANG } from "../src/lib/player/audio-language";
 import { pickPreferredAudio, trackPreferences } from "../src/lib/player/track-preferences";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 import * as language from "../src/lib/subtitles/language";
 
 test("Original ranks clearly titled untagged dubs ahead of the stream default", () => {
@@ -128,6 +129,7 @@ test("the keyless IMDb source only answers when one language is listed", async (
   new Function("require", "module", "exports", compiled)(
     (id: string) => {
       if (id === "@/lib/metadata-policy") return { addonOnlyMetadata: () => false };
+      if (id === "@/lib/recent-failures") return { recentFailures };
       if (id === "@/lib/safe-fetch")
         return {
           safeFetch: async () => {
@@ -196,6 +198,7 @@ async function originalLanguageFixture() {
               : { original_language: tmdbLanguage };
           },
         };
+      if (id === "@/lib/recent-failures") return { recentFailures };
       if (id === "@/lib/safe-fetch")
         return {
           safeFetch: async () => {

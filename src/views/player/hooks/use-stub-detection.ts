@@ -40,7 +40,7 @@ export function useStubDetection(params: {
         const sf = {
           infoHash: src.streamRef?.infoHash ?? undefined,
           fileIdx: undefined,
-          url: src.url,
+          url: src.historyUrl ?? src.url,
           addonId: src.streamRef?.addonId ?? "",
           title: src.streamRef?.title ?? src.title,
         };
@@ -56,5 +56,14 @@ export function useStubDetection(params: {
     return () => {
       cancelled = true;
     };
-  }, [instantPlay, snap.durationSec, snap.status, src.url, src.meta, src.streamRef, src.title]);
+  }, [
+    instantPlay,
+    snap.durationSec,
+    snap.status,
+    src.url,
+    src.historyUrl,
+    src.meta,
+    src.streamRef,
+    src.title,
+  ]);
 }

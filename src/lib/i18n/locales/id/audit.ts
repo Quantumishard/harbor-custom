@@ -18,8 +18,6 @@ const audit: Record<string, string> = {
     "Pengganda luma klasik berbasis jaringan saraf yang diarahkan oleh tepi. Kualitas sangat tinggi, tetapi membebani GPU. Lebih banyak neuron berarti lebih tajam dan lebih lambat.",
   "A dead source is dropped and the next one starts.":
     "Sumber yang tidak aktif dilewati dan sumber berikutnya dimulai.",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Indeks subtitle komunitas yang cepat. Nonaktif secara default; aktifkan untuk cakupan tambahan pada rilisan yang lebih baru atau kurang populer.",
   "A full screen, couch friendly Harbor for TVs, handhelds and big monitors.":
     "Pengalaman Harbor layar penuh yang nyaman digunakan dari sofa untuk TV, perangkat genggam, dan monitor besar.",
   "A good correction only has to be found once. Harbor can share verified fixes so the next person with the same file and subtitle gets an instant result. Records are keyed by salted fingerprints, never your files or anything personal.":
@@ -307,13 +305,10 @@ const audit: Record<string, string> = {
   "Delete after I finish watching": "Hapus setelah saya selesai menonton",
   "Denoise then restore. Balanced cleanup and detail.":
     "Kurangi noise, lalu pulihkan. Pembersihan seimbang dengan detail yang tetap terjaga.",
-  Deploy: "Deploy",
   "Deploy a relay": "Deploy relay",
   "Deploy a relay (desktop only)": "Deploy relay (khusus desktop)",
   "Deploy mine instead": "Deploy milik saya sebagai gantinya",
-  "Deploy relay": "Deploy relay",
   "Deploy your relay": "Deploy relay Anda",
-  "Deploy:": "Deploy:",
   "Diacritic-insensitive · results ahead stay sealed":
     "Tidak peka terhadap diakritik · hasil berikutnya tetap disembunyikan",
   "Diagnostics, manual overrides, things most users never need.":
@@ -518,15 +513,14 @@ const audit: Record<string, string> = {
   Health: "Kondisi",
   "Health check returns 5xx": "Pemeriksaan kondisi mengembalikan 5xx",
   "Health for {n} service": "Kondisi {n} layanan",
-  "Health for {n} service#few": "Kondisi {n} layanan#few",
-  "Health for {n} service#one": "Kondisi {n} layanan#one",
+  "Health for {n} service#few": "Kondisi {n} layanan",
+  "Health for {n} service#one": "Kondisi {n} layanan",
   "Health for {n} services": "Kondisi {n} layanan",
   "Health for {n} services below": "Kondisi {n} layanan di bawah ini",
-  "Health for {n} services below#few": "Kondisi {n} layanan di bawah ini#few",
-  "Health for {n} services below#one": "Kondisi {n} layanan di bawah ini#one",
-  "Health for {n} services#few": "Kondisi {n} layanan#few",
-  "Health for {n} services#one": "Kondisi {n} layanan#one",
-  "Hello World": "Hello World",
+  "Health for {n} services below#few": "Kondisi {n} layanan di bawah ini",
+  "Health for {n} services below#one": "Kondisi {n} layanan di bawah ini",
+  "Health for {n} services#few": "Kondisi {n} layanan",
+  "Health for {n} services#one": "Kondisi {n} layanan",
   "Hide subtitles when the player shrinks into the floating PiP window.":
     "Sembunyikan subtitle saat pemutar mengecil ke jendela PiP mengambang.",
   "Hide the top and bottom bars while reading. Arrows, page number, and bookmark stay; the bars return when your cursor reaches the screen edge.":
@@ -558,7 +552,6 @@ const audit: Record<string, string> = {
     "Tampilan Anda di Watch Together, sesi, dan obrolan. Profil ini menjadi identitas tambahan di atas akun Stremio Anda.",
   "Identifies the song with Google Gemini (free tier, no usage cap). Get a key at":
     "Mengidentifikasi lagu dengan Google Gemini (paket gratis, tanpa batas penggunaan). Dapatkan kunci di",
-  Idle: "Idle",
   "Idle for now": "Idle untuk saat ini",
   "If a stream hasn't started playing in time (a dead source or an addon that's down), automatically try the next available stream. Off by default.":
     "Jika stream belum mulai diputar dalam waktu yang ditentukan (sumber mati atau addon tidak aktif), coba stream berikutnya yang tersedia secara otomatis. Nonaktif secara default.",
@@ -735,7 +728,6 @@ const audit: Record<string, string> = {
   "Moved, but Harbor couldn't confirm the result. Reload to see the current state.":
     "Dipindahkan, tetapi Harbor tidak dapat mengonfirmasi hasilnya. Muat ulang untuk melihat status saat ini.",
   "Moves: {moves}": "Pemindahan: {moves}",
-  "Multi-view": "Multi-view",
   "Mute / Unmute": "Bisukan / Aktifkan suara",
   "Mute or unmute audio.": "Bisukan atau aktifkan suara.",
   "Mute page-turn sound": "Bisukan suara saat membalik halaman",
@@ -797,9 +789,9 @@ const audit: Record<string, string> = {
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.":
     "Tidak ada yang bisa dikirim. Semua {n} item daftar tontonan adalah anime, yang tidak dapat dilacak oleh Trakt.",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#few":
-    "Tidak ada yang bisa dikirim. Semua {n} item daftar tontonan adalah anime, yang tidak dapat dilacak oleh Trakt.#few",
+    "Tidak ada yang bisa dikirim. Semua {n} item daftar tontonan adalah anime, yang tidak dapat dilacak oleh Trakt.",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#one":
-    "Tidak ada yang bisa dikirim. Semua {n} item daftar tontonan adalah anime, yang tidak dapat dilacak oleh Trakt.#one",
+    "Tidak ada yang bisa dikirim. Semua {n} item daftar tontonan adalah anime, yang tidak dapat dilacak oleh Trakt.",
   "Nothing until next year begins": "Tidak ada apa pun hingga tahun depan dimulai",
   "Now playing touchpad. Swipe to move focus on the display, tap to select.":
     "Touchpad Sedang Diputar. Geser untuk memindahkan fokus di layar, ketuk untuk memilih.",
@@ -895,7 +887,6 @@ const audit: Record<string, string> = {
     "Menyiapkan hingga dua sumber debrid dengan cache yang telah dikonfirmasi penyedia saat pemilih terbuka, sehingga Play dapat dimulai lebih cepat. Tindakan ini mungkin membuat atau memperbarui transfer di akun debrid Anda sebelum Anda mengeklik Play. Fitur ini tidak pernah menyentuh sumber P2P atau sumber tanpa cache, dibatasi lajunya, dan hanya menyimpan tautan yang telah disiapkan dalam memori selama dua menit. Dinonaktifkan secara bawaan.",
   "Press buttons and move the sticks. This mirrors your controller in real time.":
     "Tekan tombol dan gerakkan stik. Tampilan ini mencerminkan pengontrol Anda secara waktu nyata.",
-  "Prime Time": "Prime Time",
   "Private Stremio add-ons with 10x the rate limits and built-in stream proxying, from $9 a month.":
     "Addon Stremio privat dengan batas laju 10 kali lebih tinggi dan proxy stream bawaan, mulai dari $9 per bulan.",
   "Private mode (no community sync contact)": "Mode privat (tanpa koneksi sinkronisasi komunitas)",
@@ -1032,7 +1023,6 @@ const audit: Record<string, string> = {
     "Menggunakan Cinemeta. Tambahkan kunci TMDB di Pengaturan kapan pun Anda mau.",
   "Running self-test": "Menjalankan uji mandiri",
   "Running the latest Watch Together protocol.": "Menggunakan protokol Watch Together terbaru.",
-  Runs: "Berjalan",
   "Runs after an upscaler to recover the detail and sharpness a doubler softens. Best paired with FSRCNNX or RAVU, not used alone.":
     "Dijalankan setelah upscaler untuk memulihkan detail dan ketajaman yang dilunakkan oleh penggandaan. Paling cocok dipasangkan dengan FSRCNNX atau RAVU, bukan digunakan sendiri.",
   "Runs in the app's WebView. You're modding your own client. No sandbox, no safety net. Errors land in the console.":
@@ -1071,9 +1061,9 @@ const audit: Record<string, string> = {
   "Saved {n} entries to {path}. Send us that file.":
     "Sebanyak {n} entri disimpan ke {path}. Kirimkan file tersebut kepada kami.",
   "Saved {n} entries to {path}. Send us that file.#few":
-    "Sebanyak {n} entri disimpan ke {path}. Kirimkan file tersebut kepada kami.#few",
+    "Sebanyak {n} entri disimpan ke {path}. Kirimkan file tersebut kepada kami.",
   "Saved {n} entries to {path}. Send us that file.#one":
-    "Sebanyak {n} entri disimpan ke {path}. Kirimkan file tersebut kepada kami.#one",
+    "Sebanyak {n} entri disimpan ke {path}. Kirimkan file tersebut kepada kami.",
   "Saving to system default": "Menyimpan ke lokasi bawaan sistem",
   "Say hi.": "Ucapkan hai.",
   "Scan who is on screen while playing":
@@ -1088,12 +1078,12 @@ const audit: Record<string, string> = {
   'Search for "Media Assistant" (channel ID 782875, free).':
     'Cari "Media Assistant" (ID saluran 782875, gratis).',
   "Search {n} EPG channels": "Cari {n} saluran EPG",
-  "Search {n} EPG channels#few": "Cari {n} saluran EPG#few",
-  "Search {n} EPG channels#one": "Cari {n} saluran EPG#one",
+  "Search {n} EPG channels#few": "Cari {n} saluran EPG",
+  "Search {n} EPG channels#one": "Cari {n} saluran EPG",
   "Search {n} channel": "Cari {n} saluran",
   "Search {n} channels": "Cari {n} saluran",
-  "Search {n} channels#few": "Cari {n} saluran#few",
-  "Search {n} channels#one": "Cari {n} saluran#one",
+  "Search {n} channels#few": "Cari {n} saluran",
+  "Search {n} channels#one": "Cari {n} saluran",
   "Searches and streams directly off Easynews. No debrid needed. Just your Easynews login.":
     "Mencari dan melakukan stream langsung dari Easynews. Tidak perlu debrid. Cukup gunakan informasi login Easynews Anda.",
   "Second anchor": "Titik jangkar kedua",
@@ -1130,7 +1120,6 @@ const audit: Record<string, string> = {
   "Set as theme backdrop": "Jadikan latar belakang tema",
   "Set on the root. Override any to swap typography.":
     "Atur pada root. Timpa nilai mana pun untuk mengganti tipografi.",
-  "Set up Live TV": "Siapkan Live TV",
   "Set up a Cloudflare relay for Watch Together": "Siapkan relay Cloudflare untuk Watch Together",
   "Set. If the subtitles drift later on, play ahead and Sync from here again at a later line to fix the drift.":
     "Atur. Jika subtitle kembali melenceng nanti, lanjutkan pemutaran lalu pilih Sinkronkan dari sini lagi pada baris yang lebih akhir untuk memperbaiki pergeseran tersebut.",
@@ -1138,6 +1127,10 @@ const audit: Record<string, string> = {
     "Mengatur ketersediaan stream dan rentang waktu rilis Sedang Diputar. Pilih negara dan Harbor akan menawarkan untuk menyesuaikan bahasa antarmuka, metadata, subtitle, dan audio dengan negara tersebut.",
   "Settings, Harbor Relay, then": "Pengaturan, Harbor Relay, lalu",
   "Settings, Harbor Relay, then {kbd}.": "Pengaturan, Harbor Relay, lalu {kbd}.",
+  "Needs Share watch activity on and a public profile.":
+    'Memerlukan "Bagikan aktivitas menonton" aktif dan profil publik.',
+  "Save your profile to apply the Share watch activity change.":
+    'Simpan profil Anda untuk menerapkan perubahan "Bagikan aktivitas menonton".',
   "Share live watching status": "Bagikan status menonton secara real-time",
   "Shared collections from across Harbor will show up here soon.":
     "Koleksi yang dibagikan dari seluruh Harbor akan segera muncul di sini.",
@@ -1262,7 +1255,6 @@ const audit: Record<string, string> = {
     "Alihkan menu dan tombol ke bahasa Anda. Bahasa Arab membalik tata letak menjadi dari kanan ke kiri.",
   "System default": "Bawaan sistem",
   "TAAF (detail logo)": "TAAF (logo terperinci)",
-  TBD: "TBD",
   "THEN notify on": "LALU kirim notifikasi melalui",
   "TMDB is connected. Your TV has it.": "TMDB terhubung. Kini tersedia di TV Anda.",
   "TMDB is temporarily unavailable. Try your search again shortly.":
@@ -1469,14 +1461,12 @@ const audit: Record<string, string> = {
     "Digunakan untuk memeriksa cache dan membuka batasan tautan. Harbor tidak pernah menambahkan atau menghapus apa pun di akun Anda secara otomatis.",
   "Using AIOStreams or another aggregator addon? Its own sorting and filtering happen inside the addon before Harbor ever sees the results, then Harbor applies the stream filter and result order above on top. If results look thinner than expected, keep one side permissive: either relax the addon's internal filters or set Harbor's stream filter to Balanced or Off.":
     "Menggunakan AIOStreams atau addon agregator lain? Pengurutan dan pemfilteran internalnya dilakukan di dalam addon sebelum Harbor melihat hasilnya, lalu Harbor menambahkan filter stream dan urutan hasil di atas. Jika hasil lebih sedikit dari yang diharapkan, buat salah satu sisi lebih longgar: longgarkan filter internal addon atau atur filter stream Harbor ke Seimbang atau Nonaktif.",
-  Venice: "Venice",
   "Venice Film Festival": "Venice Film Festival",
   "Version and capabilities come straight from the addon's manifest. Ratings and categories come from the":
     "Versi dan kemampuan berasal langsung dari manifest addon. Peringkat dan kategori berasal dari",
   "Video files": "Berkas video",
   "Vietnam & After": "Vietnam & Era Setelahnya",
   "View more": "Lihat selengkapnya",
-  Viewport: "Viewport",
   "Voice languages": "Bahasa dialog",
   "Vote average ≥ 8.0": "Rata-rata nilai ≥ 8.0",
   "WWII on Film": "WWII dalam Film",
@@ -1521,8 +1511,6 @@ const audit: Record<string, string> = {
     "Saat film atau episode dimulai, tampilkan sebentar panduan orang tua IMDb (kekerasan, kata-kata kasar, penggunaan zat, adegan menakutkan, dan lainnya) beserta tingkat keparahannya. Menghilang otomatis.",
   "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own.":
     "Jika subtitle muncul terlalu awal atau terlambat, Harbor menganalisis ucapan dan mengoreksi waktu subtitle secara otomatis.",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "Jika subtitle muncul terlalu awal atau terlambat, Harbor menganalisis ucapan dan mengoreksi waktu subtitle secara otomatis. Nonaktif secara default.",
   "When the Up Next pill appears before an episode ends. Auto scales to the episode length, so short episodes stop prompting so early. Off hides it.":
     "Waktu munculnya label Berikutnya sebelum episode berakhir. Otomatis menyesuaikan dengan durasi episode agar episode pendek tidak memunculkannya terlalu dini. Jika dinonaktifkan, label akan disembunyikan.",
   "When you exit playback, keep the window fullscreen instead of dropping back to a window. Turn off to leave fullscreen automatically whenever the player closes.":
@@ -1599,7 +1587,6 @@ const audit: Record<string, string> = {
   favorited: "ditambahkan ke favorit",
   "for higher rate limits; leave blank for the free anonymous tier.":
     "untuk batas jumlah permintaan yang lebih tinggi; biarkan kosong untuk paket anonim gratis.",
-  "hdr-toys tone-mapping": "hdr-toys tone-mapping",
   "hex or rgb/hsl": "hex atau rgb/hsl",
   "if the first page is 0. Use this when the URL counts pages.":
     "jika halaman pertama adalah 0. Gunakan ini saat URL menggunakan nomor halaman.",
@@ -1631,8 +1618,8 @@ const audit: Record<string, string> = {
   "{code} with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
     "{code} dengan peningkatan WebSocket: membuka ruang Watch Together. Status disimpan dalam Durable Object, tanpa persistensi setelah sesi aktif berakhir.",
   "{count} friends in common": "{count} teman bersama",
-  "{count} friends in common#few": "{count} teman bersama#few",
-  "{count} friends in common#one": "{count} teman bersama#one",
+  "{count} friends in common#few": "{count} teman bersama",
+  "{count} friends in common#one": "{count} teman bersama",
   "{count} installed. Add or remove them under Streaming sources.":
     "{count} terinstal. Tambahkan atau hapus di bagian Sumber stream.",
   "{count} picks ready": "{count} pilihan sudah siap",

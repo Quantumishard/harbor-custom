@@ -345,3 +345,20 @@ test("unavailable remembered audio produces honest one-time feedback after decod
   run();
   assert.deepEqual(errors, ["The saved audio track could not be restored. Choose an audio track."]);
 });
+
+test("a saved embedded track waits for the browser's file index", () => {
+  const selected = embedded("mkv-2", "Dialogue");
+  const h = restoreHarness({ updatedAt: 1 }, []);
+  let notices = 0;
+  Object.assign(h.scope, {
+    rememberedSession: { subtitle: playbackSubtitleChoice(selected) },
+    emitListToast: () => notices++,
+  });
+  h.scope.snap.discoveringCaptions = true;
+  h.run();
+  assert.equal(notices, 0);
+  h.scope.snap.discoveringCaptions = false;
+  h.scope.snap.subtitleTracks = [selected];
+  h.run();
+  assert.deepEqual(h.picks, ["mkv-2"]);
+});

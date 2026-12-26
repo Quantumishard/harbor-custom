@@ -1,4 +1,7 @@
 export default {
+  "player.noAudioDetected":
+    "Aucun son détecté. La vidéo est peut-être muette ou utilise un format audio non pris en charge.",
+  "player.mayNotPlay": "Cet appareil risque de ne pas pouvoir lire ce flux. Essayez-en un autre.",
   "floatingPlayer.playbackSettings": "Réglages de lecture",
   "floatingPlayer.restoreVideo": "Retour à Harbor",
   "floatingPlayer.closeVideo": "Arrêter et fermer",

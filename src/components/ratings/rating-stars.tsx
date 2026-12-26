@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { Star } from "lucide-react";
 
@@ -52,6 +53,7 @@ export function RatingStars({
   readOnly?: boolean;
   ariaLabel?: string;
 }) {
+  const t = useT();
   const [hover, setHover] = useState(0);
   const active = hover || value || 0;
 
@@ -60,7 +62,7 @@ export function RatingStars({
       <div
         className="inline-flex items-center gap-[2px]"
         role="img"
-        aria-label={ariaLabel ?? `${value} out of 10`}
+        aria-label={ariaLabel ?? t("{value} out of 10", { value })}
       >
         {STARS.map((n) => (
           <StarGlyph key={n} size={size} fill={fillLevel(n, value)} />
@@ -78,7 +80,7 @@ export function RatingStars({
     <div
       className="inline-flex items-center"
       role="slider"
-      aria-label={ariaLabel ?? "Your rating"}
+      aria-label={ariaLabel ?? t("Your rating")}
       aria-valuemin={0}
       aria-valuemax={10}
       aria-valuenow={value}

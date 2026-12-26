@@ -40,6 +40,7 @@ export const LoaderLayer = memo(function LoaderLayer({
           snap={snap}
           forceShow={forceShow}
           failed={sourceFailed && !isLocalSrc && !isLiveSrc}
+          onRetry={onRetry}
           onCancel={onCancel}
           engineStats={engineStats}
           onShowingChange={onShowingChange}

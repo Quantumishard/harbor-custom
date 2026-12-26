@@ -82,6 +82,12 @@ for (const remote of [
     const queue = load(
       "src/lib/stremio-write-queue.ts",
       {
+        "./stremio-session": {
+          stremioSignIns: () => [{ authKey: "fixture", user: "test" }],
+          isMadeUpAccount: () => false,
+        },
+        "./storage-recovery": { setItemOrThrow: (k, v) => data.set(k, v) },
+        "./stremio-item-lock": { withItemLock: (_id, fn) => fn() },
         "./active-profile-id": { isNuvioProviderActive: () => false },
         "@/lib/active-profile-id": { isNuvioProviderActive: () => false },
         "@/lib/stremio": {
@@ -111,14 +117,7 @@ for (const remote of [
 }
 
 test("non-browser-ready file URLs are not mistaken for live MPEG-TS", () => {
-  const source = read("src/lib/player/html5/bridge.ts");
-  const assignment = source.match(/isLiveSrc = src\.[^;]+;/)[0];
-  const start = source.indexOf("      const bare = src.url.toLowerCase()");
-  const end = source.indexOf("      if (isHls && Hls.isSupported())", start);
-  const classify = new Function(
-    "src",
-    "let isLiveSrc;" + assignment + source.slice(start, end) + ";return {isLiveSrc,isTs,isHls};",
-  );
+  const classify = load("src/lib/player/html5/source.ts").classifySource;
   assert.deepEqual(
     classify({ url: "https://files.example/download/fixture", notWebReady: true, isLive: false }),
     { isLiveSrc: false, isTs: false, isHls: false },
@@ -150,9 +149,17 @@ for (const membership of [
       { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
     ).outputText;
     const mocks = {
+      "@/lib/watched-threshold": {
+        watchedThresholdForId: () => 85,
+        isAnimePlayback: () => false,
+        watchedThreshold: () => 85,
+      },
       "@/lib/stremio": { libraryGetOneStrict: async () => membership },
       "@/lib/stremio-item-lock": { withItemLock: async (id, fn) => fn() },
       "@/lib/stremio-write-queue": {
+        notePlay: (_auth, play) =>
+          writes.push(load("src/lib/stremio-play-record.ts").recordAfter(play, membership)),
+        flushTitle: async () => true,
         cloudLibraryPut: async (auth, item) => {
           writes.push(item);
           return true;
@@ -165,7 +172,6 @@ for (const membership of [
       "fixture",
       { meta: { id: "tt1", name: "Fixture", type: "movie" } },
       { durationSec: 3600, status: "playing" },
-      { _id: "tt1", removed: false, temp: false, state: {} },
       "tt1",
       300,
       false,

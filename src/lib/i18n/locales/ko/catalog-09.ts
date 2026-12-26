@@ -138,7 +138,6 @@ const catalog09: Record<string, string> = {
   "Set up": "설정",
   "Set up Anime4K": "Anime4K 설정",
   "Set up Harbor": "Harbor 설정",
-  "Set up Live TV": "실시간 TV 설정",
   "Set up a Cloudflare relay for Watch Together": "함께 보기를 위한 Cloudflare 릴레이 설정",
   "Set up a debrid": "debrid 설정",
   "Set up a source": "소스 설정",
@@ -194,6 +193,10 @@ const catalog09: Record<string, string> = {
   "Share collection": "컬렉션 공유",
   "Share diagnostics": "진단 정보 공유",
   "Share list": "목록 공유",
+  "Needs Share watch activity on and a public profile.":
+    "'시청 활동 공유'을(를) 켜고 프로필을 공개해야 합니다.",
+  "Save your profile to apply the Share watch activity change.":
+    "'시청 활동 공유' 변경 사항을 적용하려면 프로필을 저장하세요.",
   "Share live watching status": "실시간 시청 상태 공유",
   "Share profile": "프로필 공유",
   "Share something with {group}": "{group}에 공유하기",
@@ -268,6 +271,7 @@ const catalog09: Record<string, string> = {
   "Show MDBList score on cards": "카드에 MDBList 점수 표시",
   "Show Metacritic score on cards": "카드에 Metacritic 점수 표시",
   "Show More info button": "추가 정보 버튼 표시",
+  "Show addon names": "애드온 이름 표시",
   "Show P2P status chip": "P2P 상태 칩 표시",
   "Show P2P status overlay": "P2P 상태 오버레이 표시",
   "Show Playlists tab": "재생목록 탭 표시",
@@ -356,7 +360,6 @@ const catalog09: Record<string, string> = {
   "Show me more like this": "비슷한 작품 더 보기",
   "Show more": "더 보기",
   "Show more chapters": "챕터 더 보기",
-  "Show my rating on movie posters": "영화 포스터에 내 평점 표시",
   "Show off your taste": "취향 뽐내기",
   "Show off. [b]bold[/b], [color=gold]color[/color], [youtube]link[/youtube], [img]https://...[/img] and more.":
     "마음껏 꾸며 보세요. [b]굵게[/b], [color=gold]색상[/color], [youtube]링크[/youtube], [img]https://...[/img] 등을 사용할 수 있습니다.",
@@ -442,11 +445,11 @@ const catalog09: Record<string, string> = {
   "Show {label}": "{label} 표시",
   "Show {langs} only": "{langs}만 표시",
   "Show {n} more addons": "애드온 {n}개 더 표시",
-  "Show {n} more addons#few": "애드온 {n}개 더 보기#few",
-  "Show {n} more addons#one": "애드온 {n}개 더 보기#one",
+  "Show {n} more addons#few": "애드온 {n}개 더 보기",
+  "Show {n} more addons#one": "애드온 {n}개 더 보기",
   "Show {n} more reviews": "리뷰 {n}개 더 보기",
-  "Show {n} more reviews#few": "리뷰 {n}개 더 보기#few",
-  "Show {n} more reviews#one": "리뷰 {n}개 더 보기#one",
+  "Show {n} more reviews#few": "리뷰 {n}개 더 보기",
+  "Show {n} more reviews#one": "리뷰 {n}개 더 보기",
   Showcase: "쇼케이스",
   "Showing all sources.": "모든 소스를 표시합니다.",
   "Showing first {n1} of {n2} channels. Use search or a category to narrow down.":
@@ -738,7 +741,6 @@ const catalog09: Record<string, string> = {
   "Source:": "소스:",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
     "소스: {code}. 의존성 없이 약 200줄의 JavaScript로 구성됩니다. 무엇이 실행되는지 알고 싶다면 배포 전에 읽어 보세요.",
-  Sources: "소스",
   "Sources & library": "소스 및 라이브러리",
   "Sources Harbor flagged as broken. Clear to give them another chance.":
     "Harbor에서 작동하지 않는 것으로 표시한 소스입니다. 다시 시도하려면 삭제하세요.",
@@ -795,7 +797,6 @@ const catalog09: Record<string, string> = {
   "Square play button": "정사각형 재생 버튼",
   Stable: "안정 버전",
   "Stable selectors": "안정적인 선택자",
-  Stance: "자세",
   "Standalone guide source to attach to existing playlists.":
     "기존 재생목록에 연결할 독립형 편성표 소스입니다.",
   "Starring a Favorite": "좋아하는 배우 출연작",
@@ -846,7 +847,6 @@ const catalog09: Record<string, string> = {
   "Starting…": "시작 중…",
   "Starts at": "시작 시간",
   "Startup & default": "시작 및 기본값",
-  Statistics: "통계",
   "Statistics not available yet.": "아직 통계 정보가 없습니다.",
   Stats: "통계",
   "Stats overlay": "통계 오버레이",
@@ -958,7 +958,6 @@ const catalog09: Record<string, string> = {
   "Streaming catalogs (Netflix, Disney+, etc.)": "스트리밍 카탈로그(Netflix, Disney+ 등)",
   "Streaming now": "현재 스트리밍 중",
   "Streaming quality": "스트리밍 화질",
-  "Streaming server": "스트리밍 서버",
   "Streaming server restarted.": "스트리밍 서버를 다시 시작했습니다.",
   "Streaming services on the TV": "TV의 스트리밍 서비스",
   "Streaming sources": "스트리밍 소스",

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { giveWindowBack } from "@/lib/player/small-window";
 import { showHarborError } from "./error-view";
 
 type State = { crashed: boolean };
@@ -11,6 +12,8 @@ export class HarborErrorBoundary extends Component<{ children: ReactNode }, Stat
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // Whatever else would make a small Harbor whole again is gone with the page.
+    void giveWindowBack().catch(() => {});
     showHarborError({
       fatal: true,
       code: error.name || "Crash",

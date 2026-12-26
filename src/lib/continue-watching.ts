@@ -11,16 +11,23 @@ import {
 import { animeCwIdsVersion, subscribeAnimeCwIds } from "@/lib/anime-cw-ids";
 import { dedupeAnimeCw, warmCwAnimeIdentities } from "@/lib/cw-anime-identity";
 import { sortCwFinal } from "@/lib/cw-order";
-import { reconcileCompletedMovies, movieCompletionAliasWarmRows, isCompletedMovieCheckpoint } from "@/lib/cw-movie-completion";
+import {
+  reconcileCompletedMovies,
+  movieCompletionAliasWarmRows,
+  isCompletedMovieCheckpoint,
+} from "@/lib/cw-movie-completion";
 import { isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
 import { setExternalCwSources } from "@/lib/feed/external-cw";
 import { useExternalCw } from "@/lib/feed/external-cw";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
+import { useStateOf } from "@/lib/use-state-of";
 import {
   ANIME_CLOUD_ID,
   cwMemberViaResume,
   cwSortKey,
   episodeFromVideoId,
   isCwMember,
+  isFinishedSeriesCheckpoint,
   library,
   resumeSourceForItem,
   type ExternalCwSource,
@@ -63,7 +70,11 @@ export function localToLibraryItem(e: LocalCwEntry): LibraryItem {
       video_id:
         e.videoId ??
         (e.season != null && e.episode != null ? `${e.id}:${e.season}:${e.episode}` : undefined),
-      flaggedWatched: e.durationMs > 0 && e.positionMs / e.durationMs >= 0.9 ? 1 : 0,
+      flaggedWatched:
+        e.durationMs > 0 &&
+        e.positionMs / e.durationMs >= watchedThresholdForId(e.id, e.isAnime, 90) / 100
+          ? 1
+          : 0,
       lastWatched: new Date(e.t).toISOString(),
     },
     removed: false,
@@ -150,20 +161,16 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
       (!hideSharedCw && (cwSources.trakt || cwSources.simkl || cwSources.publicmetadb)),
     ),
   );
-  const [items, setItems] = useState<LibraryItem[]>([]);
+  const [items, setItems] = useStateOf(authKey, cwCacheKey === authKey ? cwCacheItems : []);
   const [localVersion, setLocalVersion] = useState(0);
   const animeIdsVersion = useSyncExternalStore(subscribeAnimeCwIds, animeCwIdsVersion);
   const dismissVersion = useCwDismissVersion();
 
   useEffect(() => {
-    if (!authKey) {
-      setItems([]);
-      return;
-    }
+    if (!authKey) return;
     let cancelled = false;
     let timer: number | null = null;
     let attempt = 0;
-    if (cwCacheKey === authKey && cwCacheItems.length > 0) setItems(cwCacheItems);
     const load = () => {
       library(authKey)
         .then((li) => {
@@ -206,24 +213,42 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
 
   useEffect(() => {
     if (isNuvioProvider) return;
-    const libraryMovies = !hideSharedCw && cwSources.library
-      ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : [];
+    const libraryMovies =
+      !hideSharedCw && cwSources.library ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : [];
     const localMovies = listLocalCwMerged(hideSharedCw)
       .filter((entry) => localCwSourceEnabled(entry, cwSources))
       .map(localToLibraryItem);
     // Include only enabled, privacy-allowed external checkpoints. A newer
     // tracker completion may be the ONLY proof that an older local movie was
     // finished, and warmed aliases are needed for IMDb/TMDB cross-ID pairs.
-    const trackerMovies = hideSharedCw ? [] : externalCw.filter((row) =>
-      row.external === "trakt" ? cwSources.trakt :
-      row.external === "simkl" ? cwSources.simkl :
-      row.external === "publicmetadb" ? cwSources.publicmetadb : false);
+    const trackerMovies = hideSharedCw
+      ? []
+      : externalCw.filter((row) =>
+          row.external === "trakt"
+            ? cwSources.trakt
+            : row.external === "simkl"
+              ? cwSources.simkl
+              : row.external === "publicmetadb"
+                ? cwSources.publicmetadb
+                : false,
+        );
     const candidates = movieCompletionAliasWarmRows([
-      ...libraryMovies, ...localMovies, ...trackerMovies,
+      ...libraryMovies,
+      ...localMovies,
+      ...trackerMovies,
     ]);
     if (candidates.length > 0)
       void warmCwAnimeIdentities(candidates, { tmdbKey: settings.tmdbKey }).catch(() => {});
-  }, [items, externalCw, localVersion, hideSharedCw, isNuvioProvider, cwSources, settings.tmdbKey, activeProfile?.id]);
+  }, [
+    items,
+    externalCw,
+    localVersion,
+    hideSharedCw,
+    isNuvioProvider,
+    cwSources,
+    settings.tmdbKey,
+    activeProfile?.id,
+  ]);
 
   const cards = useMemo(() => {
     void localVersion;
@@ -248,7 +273,8 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
         const offset = i.state?.timeOffset ?? 0;
         const dur = i.state?.duration ?? 0;
         if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
-        if (dur > 0 && offset / dur >= 0.9) return false;
+        if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime, 90) / 100)
+          return false;
       }
       return true;
     });
@@ -265,10 +291,13 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
       isNuvio ? false : localCwSourceEnabled(e, cwSources),
     );
     const pool = isNuvio ? base : [...base, ...local.map(localToLibraryItem)];
-    const merged = reconcileCompletedMovies(pool).rows
-      .filter((i) => {
+    const merged = reconcileCompletedMovies(pool)
+      .rows.filter((i) => {
         if ((i.type as string) === "other" || i._id.startsWith("iptv:")) return false;
         if (!isCwMember(i)) return false;
+        // Cast and social suggestions play these coordinates directly; only the advancement pipeline may name a successor for a finished card.
+        if (i.caughtUp || i.waitingForAir) return false;
+        if (isFinishedSeriesCheckpoint(i)) return false;
         if (isCwDismissed(i)) return false;
         // A disabled source's backfilled resume entry must not resurrect library cards.
         if (disabledSources.size > 0 && cwMemberViaResume(i)) {

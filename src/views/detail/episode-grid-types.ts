@@ -21,6 +21,9 @@ export type GridEpisode = {
   upcoming?: boolean;
   meta?: Meta;
   sourceMetaId?: string;
+  /** IMDb coordinates used by the episode heatmap without changing native playback numbering. */
+  heatmapSeason?: number;
+  heatmapEpisode?: number;
   /** IMDb series id and IMDb numbering of the episode, for its reviews. */
   reviews?: { imdbId: string; season: number; episode: number };
   play: (opts?: { resume?: boolean }) => void;

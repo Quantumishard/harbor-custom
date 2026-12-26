@@ -11,20 +11,18 @@ import { Rails } from "./rails";
 type CountryFilter = MetaFilter & { kind: "country" };
 
 export function CountryBody({ filter }: { filter: CountryFilter }) {
-  const { details, stats } = useBrandStats(filter);
+  const { details, stats, loading } = useBrandStats(filter);
   const canon = useCountryCanon(filter.iso, filter.mediaType);
   const people = useCountryPeople(filter.iso);
   return (
     <>
-      <BrandFacts filter={filter} details={details} stats={stats} />
+      <BrandFacts filter={filter} details={details} stats={stats} loading={loading} />
       <CountryCanon name={filter.name} mediaType={filter.mediaType} titles={canon} />
       <Rails filter={filter} />
-      {stats && filter.mediaType === "movie" && <BoxOfficeRail stats={stats} />}
-      {stats && <FranchisesRail stats={stats} name={filter.name} />}
-      {stats && filter.mediaType === "tv" && (
-        <LongestRunningRail stats={stats} name={filter.name} />
-      )}
-      <CountryPeopleRails name={filter.name} people={people} />
+      {stats && filter.mediaType === "movie" && <BoxOfficeRail filter={filter} stats={stats} />}
+      {stats && <FranchisesRail filter={filter} stats={stats} />}
+      {stats && filter.mediaType === "tv" && <LongestRunningRail filter={filter} stats={stats} />}
+      <CountryPeopleRails filter={filter} people={people} />
       {stats && <DecadesSection filter={filter} stats={stats} />}
       <BrandBrowse filter={filter} />
     </>

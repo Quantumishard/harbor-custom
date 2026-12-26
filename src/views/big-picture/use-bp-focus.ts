@@ -1,25 +1,31 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { adjacentPoster } from "@/lib/keyboard-navigation/poster-grid";
 import { SFX } from "@/lib/sfx";
 import {
   readBpPosition,
   rememberBpPosition,
   rememberBpRowPosition,
+  findByRestoreKey,
   restoreKeyOf,
   rowKeyOf,
   scrollerOf,
 } from "./bp-restore";
 import { bpGuideHandledKey } from "./bp-guide-key";
 import { isBpNavJumpKey } from "./bp-logic";
+import { isTvBuild } from "@/lib/platform";
 import { bpPressOff, bpPressOn } from "./bp-press";
 import { bpSeeAllEnter, bpSeeAllExit, isBpRowSeeAll } from "./bp-row-see-all";
 import { bpOnboardHandledKey } from "./onboarding/bp-onboard-key";
 import { bpQueueHandledKey } from "./queue/bp-queue-key";
 import {
+  afterBpLayout,
   applyBpFocus,
   belowBpChrome,
   bpChromeOrder,
+  bpFirstFocusable,
   bpFocusables,
   bpFocusScope,
+  bpFocusScrollTarget,
   bpInSelfRail,
   bpInteractionSeq,
   bpOverlayOpen,
@@ -32,12 +38,14 @@ import {
   focusFirstOf,
   isBpFocusable,
   isBpMeasurable,
+  landBpFocusIn,
   markBpInteracted,
   measureFocusables,
   rankMeasured,
   recoverBpFocus,
   resetBpAnchor,
   revealBpRows,
+  revealBpVertical,
   setBpAnchorFrom,
   setBpFocus,
   setBpRailRoute,
@@ -49,11 +57,14 @@ import {
 } from "./bp-focus-core";
 
 export {
+  afterBpLayout,
+  bpFirstFocusable,
   bpFocusables,
   bpFocusScope,
   bpOverlayOpen,
   currentBpFocus,
   focusBpTopBar,
+  landBpFocusIn,
   markBpInteracted,
   measureFocusables,
   rankMeasured,
@@ -64,6 +75,12 @@ export {
 };
 
 const SETTLE_WINDOW_MS = 6000;
+const directions: Record<string, BpDir> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
 
 type BpPick = { el: HTMLElement | null; revert: BpRevert };
 
@@ -95,6 +112,12 @@ function moveVertically(
   const { page, chrome } = splitBpChrome(pool);
   const fromChrome = chrome.some((m) => m.el === from);
   if (fromChrome && dir === "up") return { el: null, revert: NO_REVERT };
+  if (fromChrome && dir === "down") {
+    // The canvas covers the viewport behind the bar. Its single focus
+    // target therefore fails the usual below-the-bar geometry filter.
+    const home = page.find(({ el }) => el.dataset?.sceneHome === "picture")?.el;
+    if (home && applyBpFocus(home, { dir })) return { el: home, revert: NO_REVERT };
+  }
 
   const order = (ms: Measured[]): HTMLElement[] =>
     fromChrome ? rankMeasured(from, belowBpChrome(ms), dir) : candidatesFor(from, ms, dir);
@@ -164,7 +187,13 @@ export function useBpFocusRoot(params: {
     if (!key) return;
     rememberBpPosition(routeKeyRef.current, {
       key,
-      scrollTop: scrollerOf(el)?.scrollTop ?? 0,
+      rowKey: rowKeyOf(el),
+      // Translated rails have no native vertical scroll. Reading scrollTop
+      // just after moving the ring forces another style flush on webOS.
+      scrollTop:
+        isTvBuild() && bpInSelfRail(el)
+          ? 0
+          : (bpFocusScrollTarget(el) ?? scrollerOf(el)?.scrollTop ?? 0),
     });
     const rk = rowKeyOf(el);
     if (rk) rememberBpRowPosition(routeKeyRef.current, rk, key);
@@ -177,6 +206,16 @@ export function useBpFocusRoot(params: {
       interactedRef.current = true;
       markBpInteracted();
 
+      // A canvas step keeps the same DOM focus. Only measure direction and
+      // build spatial navigation helpers when focus leaves the scene.
+      const ring = currentBpFocus(root);
+      if (
+        ring?.dataset?.sceneHome &&
+        !ring.dispatchEvent(new CustomEvent("harbor:scene-move", { detail: dir, cancelable: true }))
+      ) {
+        if (!root.contains(ring)) recoverBpFocus(root);
+        return;
+      }
       const across = dir === "left" || dir === "right";
       let opening: BpRevert = NO_REVERT;
       let deep: BpRevert = NO_REVERT;
@@ -228,7 +267,6 @@ export function useBpFocusRoot(params: {
       };
 
       try {
-        const ring = currentBpFocus(root);
         const live = ring !== null && isBpMeasurable(ring);
 
         // Fast paths, before the page is measured at all. Measuring all 271
@@ -238,10 +276,41 @@ export function useBpFocusRoot(params: {
         // have filtered the page pool down to anyway, so the candidate list is
         // identical rather than an approximation.
         if (ring && live) {
+          if (dir === "down" && isBpRowSeeAll(ring)) {
+            landed = bpSeeAllExit(ring, dir);
+            if (landed) return;
+          }
+
           const grid = ring.closest<HTMLElement>("[data-bp-grid]");
           if (grid) {
+            if (isTvBuild() && ring.parentElement === grid && ring.hasAttribute("data-bp-tile")) {
+              const next = adjacentPoster(ring, dir, true);
+              if (next?.hasAttribute("data-bp-tile") && isBpMeasurable(next)) {
+                landed = focusFirstOf([next], { dir });
+                if (landed) return;
+              }
+            }
             landed = focusFirstOf(candidatesFor(ring, measureFocusables(grid), dir), { dir });
             if (landed) return;
+            // A stack of heading + grid sections has no controls between grids.
+            // Rank the adjacent section first, keeping the full page fallback
+            // for the ends, hidden sections and refused focus.
+            const section = grid.parentElement;
+            if (
+              !across &&
+              isTvBuild() &&
+              section?.parentElement?.hasAttribute("data-bp-grid-stack")
+            ) {
+              const sibling =
+                dir === "up" ? section.previousElementSibling : section.nextElementSibling;
+              const neighbor = sibling?.querySelector<HTMLElement>(":scope > [data-bp-grid]");
+              if (neighbor) {
+                landed = focusFirstOf(rankMeasured(ring, measureFocusables(neighbor), dir), {
+                  dir,
+                });
+                if (landed) return;
+              }
+            }
             // gridEscapes refuses horizontal, so a horizontal dead end inside a
             // grid is the whole answer and no page-wide pool can change it.
             // Vertical does escape, and that escape needs the rest of the page.
@@ -254,6 +323,26 @@ export function useBpFocusRoot(params: {
 
           const track = bpTrackScope(ring, dir);
           if (track) {
+            // Only flat tracks guarantee DOM order matches screen order.
+            // Ranked wrappers, disabled tiles and row ends use geometry below.
+            if (
+              isTvBuild() &&
+              track.hasAttribute("data-bp-linear") &&
+              (ring.parentElement === track || ring.parentElement?.hasAttribute("data-bp-strip")) &&
+              (bpInSelfRail(ring) || !!track.closest("[data-bp-detail-scroll]"))
+            ) {
+              const next =
+                (dir === "right") !== isRtl ? ring.nextElementSibling : ring.previousElementSibling;
+              if (
+                next instanceof HTMLElement &&
+                next.hasAttribute("data-bp-tile") &&
+                isBpMeasurable(next) &&
+                applyBpFocus(next, { dir, adjacent: true })
+              ) {
+                landed = next;
+                return;
+              }
+            }
             // Terminal on purpose. The slow path would narrow the page pool back
             // down to this same track and reach the identical dead end, so all
             // that is left after it is the two row escapes and the shake.
@@ -390,7 +479,6 @@ export function useBpFocusRoot(params: {
     void routeKey;
 
     let observer: MutationObserver | null = null;
-    let raf = 0;
     const deadline = Date.now() + SETTLE_WINDOW_MS;
     const seq = bpInteractionSeq();
     interactedRef.current = false;
@@ -399,6 +487,8 @@ export function useBpFocusRoot(params: {
 
     const saved = readBpPosition(routeKey);
     let restored = false;
+    let layout: ResizeObserver | undefined;
+    let settle: number | undefined;
 
     const attempt = () => {
       if (bpOverlayOpen() || bpInteractionSeq() !== seq) return;
@@ -407,12 +497,11 @@ export function useBpFocusRoot(params: {
       const focused = currentBpFocus(root);
 
       if (!restored && saved) {
-        const previous = root.querySelector<HTMLElement>(
-          `[data-bp-restore-key="${CSS.escape(saved.key)}"]`,
-        );
+        const previous = findByRestoreKey(root, saved.key, saved.rowKey);
         if (previous) {
           const scroller = scrollerOf(previous);
-          if (scroller) scroller.scrollTop = saved.scrollTop;
+          if (scroller && !(isTvBuild() && bpInSelfRail(previous)))
+            scroller.scrollTop = saved.scrollTop;
           // Only a landed restore may disarm the seed pass below. A remembered
           // key can resolve to an element that refuses focus.
           restored = setBpFocus(previous, { silent: true });
@@ -421,6 +510,27 @@ export function useBpFocusRoot(params: {
           // would drop the ring on card one of the row just returned to.
           if (restored) {
             remember(previous);
+            // Episodes and cast can arrive after the saved row. Keep the
+            // ring in view without replaying focus or horizontal motion.
+            if (
+              scroller?.hasAttribute("data-bp-detail-scroll") &&
+              typeof ResizeObserver !== "undefined"
+            ) {
+              layout = new ResizeObserver(() => {
+                if (
+                  !previous.isConnected ||
+                  bpInteractionSeq() !== seq ||
+                  currentBpFocus(root) !== previous ||
+                  bpOverlayOpen()
+                ) {
+                  layout?.disconnect();
+                  return;
+                }
+                revealBpVertical(previous, previous.getBoundingClientRect(), "auto");
+              });
+              for (const child of scroller.children) layout.observe(child);
+              settle = window.setTimeout(() => layout?.disconnect(), SETTLE_WINDOW_MS);
+            }
             return;
           }
         }
@@ -433,24 +543,31 @@ export function useBpFocusRoot(params: {
         return;
       }
       const marked = root.querySelector<HTMLElement>("[data-bp-autofocus='true']");
-      const target = marked ?? (focused ? null : bpFocusables(root)[0]);
+      const target = marked ?? (focused ? null : bpFirstFocusable(root));
       if (!target || target === focused) return;
       setBpFocus(target, { silent: true });
     };
 
+    // Late shelves and action buttons can arrive after the first focus
+    // attempt. Their retries also need the browser's completed layout.
+    const root = bpFocusScope(rootRef.current);
+    let cancelPending: (() => void) | undefined;
     const tick = () => {
-      raf = 0;
+      cancelPending = undefined;
       attempt();
       if (Date.now() > deadline) observer?.disconnect();
     };
 
     const schedule = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(tick);
+      if (cancelPending) return;
+      if (isTvBuild() && bpInteractionSeq() !== seq) {
+        observer?.disconnect();
+        return;
+      }
+      cancelPending = afterBpLayout(rootRef.current, tick);
     };
 
     schedule();
-    const root = bpFocusScope(rootRef.current);
     if (root) {
       observer = new MutationObserver(schedule);
       observer.observe(root, { childList: true, subtree: true });
@@ -465,7 +582,9 @@ export function useBpFocusRoot(params: {
 
     return () => {
       window.clearInterval(keepAlive);
-      if (raf) window.cancelAnimationFrame(raf);
+      window.clearTimeout(settle);
+      cancelPending?.();
+      layout?.disconnect();
       observer?.disconnect();
     };
   }, [enabled, routeKey, rootRef, interactedRef, remember]);
@@ -476,25 +595,30 @@ export function useBpFocusRoot(params: {
   // browser drops focus to whatever is left, and every later arrow press finds
   // no origin and re-seeds instead of moving. During a normal move there are
   // briefly two marks and never zero, so zero is only ever the broken state.
-  useEffect(() => {
+  // Cancel the outgoing route's blur during commit, before recovery can
+  // focus the first card of the new route ahead of its saved card.
+  useLayoutEffect(() => {
     if (!enabled) return;
-    let raf = 0;
+    let cancel: (() => void) | undefined;
     const onOut = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
+      if (cancel) return;
+      cancel = afterBpLayout(rootRef.current, () => {
+        cancel = undefined;
+        if (routeKeyRef.current !== routeKey) return;
         const root = bpFocusScope(rootRef.current);
         if (!root || bpOverlayOpen()) return;
-        if (currentBpFocus(root)) return;
+        // A preserved canvas can retain the mark while Chromium has
+        // returned native focus to the body during a dialog teardown.
+        if (currentBpFocus(root) && document.activeElement !== document.body) return;
         recoverBpFocus(root);
       });
     };
     document.addEventListener("focusout", onOut, true);
     return () => {
       document.removeEventListener("focusout", onOut, true);
-      if (raf) cancelAnimationFrame(raf);
+      cancel?.();
     };
-  }, [rootRef, enabled]);
+  }, [rootRef, enabled, routeKey]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -504,13 +628,7 @@ export function useBpFocusRoot(params: {
     };
     const onKey = (e: KeyboardEvent) => {
       if (bpOverlayOpen()) return;
-      const dirs: Record<string, BpDir> = {
-        ArrowUp: "up",
-        ArrowDown: "down",
-        ArrowLeft: "left",
-        ArrowRight: "right",
-      };
-      const dir = dirs[e.key];
+      const dir = directions[e.key];
       if (dir) {
         e.preventDefault();
         e.stopPropagation();
@@ -594,14 +712,46 @@ export function useBpFocusRoot(params: {
     const onUp = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") bpPressOff();
     };
+    // Keep the ring and viewport together on Magic Remote wheel input.
+    // A wheel turn sends several ticks, so advance by rows, like the D-pad.
+    let wheelAt = -Infinity;
+    let wheelDir = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.deltaY || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const viewport = e.target instanceof Element && e.target.closest("[data-bp-viewport]");
+      if (!viewport || !rootRef.current?.contains(viewport) || editing() || bpOverlayOpen()) return;
+      if (bpFocusScope(rootRef.current) !== rootRef.current) return;
+      e.preventDefault();
+      const now = performance.now();
+      const sign = Math.sign(e.deltaY);
+      if (wheelDir === sign && now - wheelAt < 280) return;
+      wheelAt = now;
+      wheelDir = sign;
+      move(sign > 0 ? "down" : "up");
+    };
+    if (isTvBuild()) window.addEventListener("wheel", onWheel, { passive: false });
+    // OK acts on the highlighted control, so a click moves the highlight with it.
+    const onClick = (e: MouseEvent) => {
+      const el =
+        e.isTrusted && e.target instanceof Element
+          ? e.target.closest<HTMLElement>("[data-bp-focusable]")
+          : null;
+      const root = bpFocusScope(rootRef.current);
+      if (!el || !root?.contains(el) || el === currentBpFocus(root) || editing()) return;
+      markBpInteracted();
+      if (setBpFocus(el, { silent: true }) && !bpInChrome(el)) remember(el);
+    };
+    window.addEventListener("click", onClick, true);
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("keyup", onUp, true);
     return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("click", onClick, true);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onUp, true);
       bpPressOff();
     };
-  }, [enabled, move, select, onBack, onOptions, onTab, onDir, rootRef]);
+  }, [enabled, move, select, remember, onBack, onOptions, onTab, onDir, rootRef]);
 
   return { move, select };
 }

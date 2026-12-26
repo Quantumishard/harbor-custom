@@ -21,6 +21,18 @@ test("unrelated rerenders cannot replace the live clock with a stale snapshot be
   assert.equal(h.writes.at(-1)?.[1], 605000);
 });
 
+test("playback history uses the raw season the picker reads, not the IMDb-mapped one", () => {
+  const h = resumeAutosaveHarness();
+  const p = playbackParams();
+  p.src.streamRef = { infoHash: "mapped", addonId: "aiostreams" };
+  p.src.episode = { ...p.src.episode, imdbSeason: 3 };
+  h.render(p);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 300, durationSec: 3600 } });
+  h.clock(300);
+  h.tick();
+  assert.deepEqual(h.history.at(-1)?.slice(2), [1, 1]);
+});
+
 test("seeking backwards saves the actual new position instead of the furthest position", () => {
   const h = resumeAutosaveHarness();
   const p = playbackParams();
@@ -76,6 +88,43 @@ test("switching streams does not let the outgoing session overwrite the new sour
   h.tick();
   assert.equal(h.history.at(-1)?.[1]?.infoHash, "varyg");
   h.unmount();
+});
+
+test("once somebody else is open, only the place of the one before is still saved", () => {
+  const h = resumeAutosaveHarness();
+  const p = playbackParams();
+  h.render(p);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 300, durationSec: 3600 } });
+  h.clock(300);
+  h.setProfile("second");
+  h.tick();
+  assert.deepEqual([h.writes.at(-1)?.[7], h.localOwners, h.history], ["fixture", ["fixture"], []]);
+  h.clock(3500);
+  h.tick();
+  assert.deepEqual([h.watched, h.watchEvents, h.cleared], [[], [], []]);
+});
+
+test("the next episode belongs to whoever is there from its first second", () => {
+  const h = resumeAutosaveHarness();
+  const play = (p: ReturnType<typeof playbackParams>, at: number) => {
+    h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: at, durationSec: 3600 } });
+    h.clock(at);
+    h.tick();
+  };
+  h.render(playbackParams());
+  play(playbackParams(), 300);
+  h.setProfile("second");
+  play(playbackParams(), 301);
+  h.render(playbackParams(1, 2));
+  play(playbackParams(1, 2), 302);
+  assert.deepEqual(
+    h.writes.map((write) => [write[3], write[7]]),
+    [
+      [1, "fixture"],
+      [1, "fixture"],
+      [2, "second"],
+    ],
+  );
 });
 
 test("episode transition cleanup saves the old source with its old season and duration", () => {
@@ -182,6 +231,22 @@ test("normal completion still records the watched episode and clears its resume 
   assert.equal(h.synced[0]?.[1], "tt100");
 });
 
+test("Stremio is told once of a finished episode, since what does not get there waits", async () => {
+  const h = resumeAutosaveHarness();
+  h.setStremioPush(() => false);
+  let p = playbackParams();
+  h.render(p);
+  p = { ...p, snap: { ...p.snap, status: "playing", positionSec: 3500, durationSec: 3600 } };
+  h.render(p);
+  h.clock(3500);
+  h.tick();
+  await new Promise((r) => setTimeout(r, 0));
+  h.clock(3510);
+  h.tick();
+  assert.equal(h.watched.length, 1);
+  assert.equal(h.synced.length, 1);
+});
+
 test("loading with stale telemetry cannot save progress for an episode that never starts", () => {
   const h = resumeAutosaveHarness();
   const first = playbackParams();
@@ -243,6 +308,29 @@ test("outgoing anime tracker sync uses its own resolved ID and reaches both trac
   );
 });
 
+test("anime tracker sync keeps its 70% cut-off until the user picks a watched threshold", async () => {
+  for (const [threshold, synced] of [
+    [null, true],
+    [85, false],
+  ] as const) {
+    const h = resumeAutosaveHarness();
+    h.enableAnimeSync(threshold);
+    const p = playbackParams();
+    p.src.meta.id = "tmdb:tv:100";
+    h.render(p);
+    h.render({
+      ...p,
+      snap: { ...p.snap, status: "playing", positionSec: 2700, durationSec: 3600 },
+    });
+    h.clock(2700);
+    h.clock(0);
+    h.render(playbackParams(2, 1, { resolvedImdbId: "tt200" }));
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(h.trackerProgress.length > 0, synced, `threshold ${threshold}`);
+    assert.equal(h.trackerStatus.length > 0, !synced, `threshold ${threshold}`);
+  }
+});
 
 test("verified live scrobble updates AniList and MAL by native cour while retaining the original resume record", () => {
   const h = resumeAutosaveHarness();
@@ -252,9 +340,11 @@ test("verified live scrobble updates AniList and MAL by native cour while retain
   p.src.episode = { season: 6, episode: 1, kitsuStreamId: "kitsu:49847:1" } as typeof p.src.episode;
   const proof = {
     work: {
-      entryId: "kitsu:49847", entryEpisode: 1,
+      entryId: "kitsu:49847",
+      entryEpisode: 1,
       aliases: { kitsu: "kitsu:49847", mal: "mal:61469", anilist: "anilist:190327" },
-      catalogIds: ["tmdb:tv:45790"], evidence: "pack+window",
+      catalogIds: ["tmdb:tv:45790"],
+      evidence: "pack+window",
     },
   };
   const withProof = { ...p, liveScrobble: { phase: "ready", proof } };
@@ -265,11 +355,23 @@ test("verified live scrobble updates AniList and MAL by native cour while retain
   });
   h.clock(950);
   h.tick();
-  assert.equal(h.trackerProgress.some((write) =>
-    write[0] === "anilist" && write[1] === "anilist:190327" && write[2] === 1), true);
-  assert.equal(h.trackerProgress.some((write) =>
-    write[0] === "mal" && write[1] === "mal:61469" && write[2] === 1), true);
-  assert.equal(h.cleared.at(-1)?.[0], "mal:14719", "completed episode clears only the original resume identity");
+  assert.equal(
+    h.trackerProgress.some(
+      (write) => write[0] === "anilist" && write[1] === "anilist:190327" && write[2] === 1,
+    ),
+    true,
+  );
+  assert.equal(
+    h.trackerProgress.some(
+      (write) => write[0] === "mal" && write[1] === "mal:61469" && write[2] === 1,
+    ),
+    true,
+  );
+  assert.equal(
+    h.cleared.at(-1)?.[0],
+    "mal:14719",
+    "completed episode clears only the original resume identity",
+  );
   assert.equal(h.history.at(-1)?.[0], "mal:14719", "original playback history never changes");
   h.unmount();
 });

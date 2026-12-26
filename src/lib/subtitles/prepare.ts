@@ -1,4 +1,5 @@
-import { Unzip, UnzipInflate } from "fflate";
+import { noteHostLimited } from "./limit-signal";
+import { gunzipSync, Unzip, UnzipInflate } from "fflate";
 import { safeFetchBytes } from "@/lib/safe-fetch";
 import { languageName, normalizeLang } from "./language";
 import { decodeSubtitleBytesDetailed, type SubtitleDecodeResult } from "./encoding";
@@ -50,14 +51,33 @@ export type SubtitlePreparationReason =
 export class SubtitlePreparationError extends Error {
   readonly reason: SubtitlePreparationReason;
 
-  constructor(reason: SubtitlePreparationReason, message: string) {
-    super(message);
+  constructor(reason: SubtitlePreparationReason, message: string, cause?: unknown) {
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "SubtitlePreparationError";
     this.reason = reason;
   }
 }
 
+/** Why a subtitle could not be prepared, without the address it came from. */
+export function subtitleFailureDetail(error: unknown): string {
+  const text = (value: unknown) => (value instanceof Error ? value.message : String(value ?? ""));
+  const reason = error instanceof SubtitlePreparationError ? error.reason : "unknown";
+  const cause = error instanceof Error ? error.cause : undefined;
+  return (
+    [reason, text(error), text(cause)]
+      .filter(Boolean)
+      .join(": ")
+      .replace(/https?:\/\/[^\s)"']+/gi, "[url]")
+      // The log privacy filter drops everything after "path:", including the system's reason.
+      .replace(/\bat path: .*? with error: /gi, "because of: ")
+      // print-text expands ${property}.
+      .replaceAll("$", "")
+      .slice(0, 300)
+  );
+}
+
 export type SubtitlePreparationHints = {
+  explicitSelection?: boolean;
   format?: SubFormat;
   encoding?: string;
   language?: string;
@@ -147,6 +167,30 @@ function isZip(bytes: Uint8Array): boolean {
       (bytes[2] === 0x05 && bytes[3] === 0x06) ||
       (bytes[2] === 0x07 && bytes[3] === 0x08))
   );
+}
+
+function isGzip(bytes: Uint8Array): boolean {
+  return bytes[0] === 0x1f && bytes[1] === 0x8b;
+}
+
+function inflateGzip(bytes: Uint8Array, limits: SubtitlePreparationLimits) {
+  if (bytes.length < 18) throw new SubtitlePreparationError("invalid-archive", "short gzip file");
+  const size = new DataView(bytes.buffer, bytes.byteOffset).getUint32(bytes.length - 4, true);
+  if (size > limits.archiveInflatedBytes)
+    throw new SubtitlePreparationError("inflated-limit", "gzip exceeds inflated byte limit");
+  if (size > limits.subtitleFileBytes)
+    throw new SubtitlePreparationError("subtitle-limit", "gzip exceeds subtitle byte limit");
+  let data: Uint8Array;
+  try {
+    // One spare byte detects a lying size trailer even when the decoder truncates its output.
+    data = gunzipSync(bytes, { out: new Uint8Array(size + 1) });
+    if (data.length !== size) throw Error("gzip length mismatch");
+  } catch (error) {
+    throw new SubtitlePreparationError("invalid-archive", "invalid gzip file", error);
+  }
+  if (isZip(data) || isGzip(data))
+    throw new SubtitlePreparationError("nested-archive", "nested gzip archive");
+  return data;
 }
 
 function hasZipEndRecord(bytes: Uint8Array): boolean {
@@ -254,7 +298,7 @@ export function extractSafeSubtitleEntries(
           next.set(prefix);
           next.set(chunk.subarray(0, needed), prefix.length);
           prefix = next;
-          if (isZip(prefix)) {
+          if (isZip(prefix) || isGzip(prefix)) {
             file.terminate?.();
             fail("nested-archive", `nested archive content rejected: ${file.name}`);
           }
@@ -376,31 +420,27 @@ function candidateScore(name: string, hints: SubtitlePreparationHints): number {
   return score;
 }
 
-function validateCues(
+// Real files often carry a zero-length line or a credit held for minutes. Those lines are
+// left out; a file that is mostly such lines, or holds an hours-long notice, is not a subtitle.
+function usableCues(
   cues: SubCue[],
   hints: SubtitlePreparationHints,
   minimumCues: number,
-): boolean {
-  if (cues.length < minimumCues) return false;
-  let valid = 0;
-  let previousStart = -1;
-  for (const cue of cues) {
-    if (
-      !Number.isFinite(cue.start) ||
-      !Number.isFinite(cue.end) ||
-      cue.start < 0 ||
-      cue.end <= cue.start ||
-      cue.start < previousStart ||
-      cue.end - cue.start > 120
-    ) {
-      return false;
-    }
-    previousStart = cue.start;
-    valid += 1;
-  }
-  const last = cues[cues.length - 1]?.end ?? 0;
-  if (hints.durationSec && last > hints.durationSec * 1.25 + 300) return false;
-  return valid >= minimumCues && last - cues[0].start >= 1;
+): SubCue[] | null {
+  if (cues.some((cue) => cue.end - cue.start >= 3_600)) return null;
+  const usable = cues.filter(
+    (cue) =>
+      Number.isFinite(cue.start) &&
+      Number.isFinite(cue.end) &&
+      cue.start >= 0 &&
+      cue.end > cue.start &&
+      (hints.explicitSelection || cue.end - cue.start <= 120),
+  );
+  const required = hints.explicitSelection ? 1 : minimumCues;
+  if (usable.length < required || usable.length < cues.length * 0.9) return null;
+  const last = usable[usable.length - 1].end;
+  if (hints.durationSec && last > hints.durationSec * 1.25 + 300) return null;
+  return hints.explicitSelection || last - usable[0].start >= 1 ? usable : null;
 }
 
 function parseEntry(
@@ -416,12 +456,12 @@ function parseEntry(
   if (!decode.healthy) return null;
   const format = detectFormat(entry.name, formatHint, decode.text);
   if (!format) return null;
-  const cues = parseSubtitle(decode.text, format);
+  const parsed = parseSubtitle(decode.text, format);
   // Self-hosted translation addons may omit the pending response filename.
   // Partial translations carry the same long-lived notice after the dialogue.
   if (
     hints.translation &&
-    cues.some(
+    parsed.some(
       (cue) =>
         cue.end - cue.start > 120 &&
         cue.end === 4 * 60 * 60 &&
@@ -438,7 +478,8 @@ function parseEntry(
   ) {
     throw new SubtitlePreparationError("translation-pending", "subtitle translation is pending");
   }
-  if (!validateCues(cues, hints, minimumCues)) return null;
+  const cues = usableCues(parsed, hints, minimumCues);
+  if (!cues) return null;
   const score = candidateScore(entry.name, hints);
   if (score <= -10_000) return null;
   return {
@@ -566,19 +607,23 @@ export async function prepareSubtitleBytes(
       `subtitle download exceeds ${limits.networkBytes} bytes`,
     );
   }
-  const archive = isZip(bytes);
+  const gzip = isGzip(bytes);
+  const archive = gzip || isZip(bytes);
   if (!archive && bytes.length > limits.subtitleFileBytes) {
     throw new SubtitlePreparationError(
       "subtitle-limit",
       `subtitle file exceeds ${limits.subtitleFileBytes} bytes`,
     );
   }
-  const entries = archive
-    ? extractSafeSubtitleEntries(bytes, limits)
-    : [{ name: hints.filename || originalUrl, bytes }];
+  const name = hints.filename || originalUrl;
+  const entries = gzip
+    ? [{ name: name.replace(/\.gz(?=[?#]|$)/i, ""), bytes: inflateGzip(bytes, limits) }]
+    : archive
+      ? extractSafeSubtitleEntries(bytes, limits)
+      : [{ name, bytes }];
   const parsed = entries
     .map((entry) =>
-      parseEntry(entry, hints, limits.minimumCues, archive ? undefined : hints.format),
+      parseEntry(entry, hints, limits.minimumCues, archive && !gzip ? undefined : hints.format),
     )
     .filter((entry): entry is ParsedEntry => entry != null)
     .sort((a, b) => b.score - a.score || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -601,7 +646,9 @@ export async function prepareSubtitleBytes(
       : null;
     throw new SubtitlePreparationError(
       format ? "invalid-cues" : "unsupported-format",
-      format ? "subtitle cues failed validation" : "unsupported subtitle format",
+      format
+        ? `subtitle cues failed validation (${entries.length} files, ${bytes.length} bytes)`
+        : "unsupported subtitle format",
     );
   }
   const utf8 = new TextEncoder().encode(best.decode.text);
@@ -648,6 +695,7 @@ export async function prepareSubtitle(
       limits.networkBytes,
       input.allowLocalNetwork === true,
     );
+    if (response.status === 429) noteHostLimited(input.url);
     const bytes = await readSubtitleResponseBytes(response, limits.networkBytes);
     // SubMaker uses HTTP 200 for both placeholders and partial translations. Its
     // response filename is independent of the user's chosen interface language.
@@ -671,9 +719,9 @@ export async function prepareSubtitle(
       );
     }
     if (timedOut || (error as { name?: string } | null)?.name === "AbortError") {
-      throw new SubtitlePreparationError("timeout", "subtitle preparation timed out");
+      throw new SubtitlePreparationError("timeout", "subtitle preparation timed out", error);
     }
-    throw new SubtitlePreparationError("network-error", "subtitle preparation failed");
+    throw new SubtitlePreparationError("network-error", "subtitle preparation failed", error);
   } finally {
     clearTimeout(timer);
   }

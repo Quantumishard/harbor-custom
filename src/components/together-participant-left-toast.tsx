@@ -1,8 +1,10 @@
+import { useT } from "@/lib/i18n";
 import { useEffect } from "react";
 import { useTogether } from "@/lib/together/provider";
 import { Avatar } from "./together-modal/avatar";
 
 export function TogetherParticipantLeftToast() {
+  const t = useT();
   const { incomingParticipantLeft, dismissParticipantLeft, snapshot } = useTogether();
 
   useEffect(() => {
@@ -20,7 +22,9 @@ export function TogetherParticipantLeftToast() {
         <span className="shrink-0 ps-0.5">
           <Avatar name={name} src={avatar ?? null} color={color ?? null} size={36} />
         </span>
-        <span className="text-[13.5px] font-semibold text-ink">{name} left the room</span>
+        <span className="text-[13.5px] font-semibold text-ink">
+          {t("{name} left the room", { name })}
+        </span>
       </div>
     </div>
   );

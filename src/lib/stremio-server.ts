@@ -1,4 +1,6 @@
+import { legacyServerEnabled, pairedEngineUrl, pinnedEngine } from "./devices/paired-engine";
 import { invoke } from "@tauri-apps/api/core";
+import { safeFetchBytes } from "@/lib/safe-fetch";
 
 export const DEFAULT_BUNDLED_PORT = 11470;
 const PROBE_TIMEOUT_MS = 1500;
@@ -17,28 +19,38 @@ export function bundledServerUrl(): string {
   return `http://127.0.0.1:${bundledPort}`;
 }
 
-export function remoteStreamServerUrl(): string {
+let legacySettings: { raw: string | null; url: string; strict: boolean } = {
+  raw: null,
+  url: "",
+  strict: false,
+};
+function readLegacyServer() {
   try {
     const raw = localStorage.getItem("harbor.settings");
-    if (!raw) return "";
-    const url = (JSON.parse(raw) as { remoteStreamServerUrl?: string }).remoteStreamServerUrl;
-    return typeof url === "string" ? url.trim().replace(/\/+$/, "") : "";
+    if (raw !== legacySettings.raw) {
+      const settings = raw && JSON.parse(raw);
+      const url = settings?.remoteStreamServerUrl;
+      legacySettings = {
+        raw,
+        url: typeof url === "string" ? url.trim().replace(/\/+$/, "") : "",
+        strict: settings?.remoteStreamServerStrict === true,
+      };
+    }
+    return legacySettings;
   } catch {
-    return "";
+    return null;
   }
 }
 
+export function remoteStreamServerUrl(): string {
+  const paired = pairedEngineUrl();
+  if (paired || pinnedEngine() || !legacyServerEnabled()) return paired;
+  return readLegacyServer()?.url ?? "";
+}
+
 export function remoteStreamServerStrict(): boolean {
-  if (!remoteStreamServerUrl()) return false;
-  try {
-    const raw = localStorage.getItem("harbor.settings");
-    if (!raw) return false;
-    return (
-      (JSON.parse(raw) as { remoteStreamServerStrict?: boolean }).remoteStreamServerStrict === true
-    );
-  } catch {
-    return false;
-  }
+  if (pinnedEngine()) return true;
+  return !!remoteStreamServerUrl() && readLegacyServer()?.strict === true;
 }
 
 export function isBundledEngineUrl(url: string | undefined | null): boolean {
@@ -55,6 +67,31 @@ export function isBundledEngineUrl(url: string | undefined | null): boolean {
 export function isLocalEngineUrl(url: string | undefined | null): boolean {
   if (!url) return false;
   return /^https?:\/\/(127\.0\.0\.1|localhost):\d+\/stream\//i.test(url);
+}
+
+// Harbor's own server sends no CORS headers, so the webview can't read its replies from another machine.
+export function fetchFromServer(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (isTauri) return safeFetchBytes(url, init, timeoutMs, undefined, true);
+  // The deadline also covers reading the body, so it is left running after the headers arrive.
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  if (init.signal?.aborted) stop();
+  init.signal?.addEventListener("abort", stop, { once: true });
+  setTimeout(stop, timeoutMs);
+  return fetch(url, { ...init, signal: ctrl.signal });
+}
+
+// Any web service can answer 200 with JSON; a streaming server's settings carry its version.
+export async function isStreamServerReply(res: Response): Promise<boolean> {
+  if (!res.ok) return false;
+  const body = (await res.json().catch(() => null)) as {
+    values?: { serverVersion?: unknown } | null;
+  } | null;
+  return typeof body?.values?.serverVersion === "string";
 }
 
 let probeCache: { ok: boolean; at: number; base: string } | null = null;
@@ -96,6 +133,7 @@ export async function restartCastServer(): Promise<string | null> {
 
 export async function awaitCastServerReady(timeoutMs = 5000): Promise<boolean> {
   const remote = remoteStreamServerUrl();
+  if (!remote && pinnedEngine()) return false;
   if (remote) {
     if (await probeStremioServer(true)) return true;
     if (remoteStreamServerStrict()) return false;
@@ -140,12 +178,13 @@ async function httpProbe(force: boolean, base: string): Promise<boolean> {
   try {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
-    const res = await fetch(`${base}/settings`, {
-      method: "GET",
-      signal: ctrl.signal,
-    });
+    const res = await fetchFromServer(
+      `${base}/settings`,
+      { method: "GET", signal: ctrl.signal },
+      PROBE_TIMEOUT_MS,
+    );
+    const ok = await isStreamServerReply(res);
     window.clearTimeout(timer);
-    const ok = res.ok;
     if (ok) probeCache = { ok, at: Date.now(), base };
     else probeCache = null;
     return ok;
@@ -182,7 +221,7 @@ export function engineBaseFor(url: string): string {
 
 export function getStremioServerUrl(): string {
   const remote = remoteStreamServerUrl();
-  if (remote) return remote;
+  if (remote || pinnedEngine()) return remote;
   if (!isTauri && typeof window !== "undefined" && window.location.port === "11471") {
     return `http://${window.location.hostname}:${DEFAULT_BUNDLED_PORT}`;
   }

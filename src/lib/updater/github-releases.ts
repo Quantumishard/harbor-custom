@@ -1,4 +1,5 @@
 import { safeFetch } from "@/lib/safe-fetch";
+import { writeCacheBestEffort } from "@/lib/storage-recovery";
 import type { ReleaseNote } from "./release-notes";
 import type { VersionEntry } from "./versions";
 import {
@@ -44,11 +45,8 @@ function readCache(): Cache | null {
 
 function writeCache(cache: Cache): GithubRelease[] {
   memory = cache;
-  try {
-    storage()?.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    /* private mode: the in-memory copy still serves this session */
-  }
+  // A quota rescue may have dropped this cache; the in-memory copy serves the session.
+  writeCacheBestEffort(CACHE_KEY, JSON.stringify(cache));
   return cache.releases;
 }
 

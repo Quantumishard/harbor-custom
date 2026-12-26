@@ -1,3 +1,5 @@
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { BookMarked } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import type { EBook } from "@/lib/ebook/api";
@@ -11,7 +13,7 @@ export function EBookRow({ items, onClose }: { items: EBook[]; onClose: () => vo
 
   const open = (book: EBook) => {
     onClose();
-    openEBook(book.id);
+    openEBook(book);
   };
 
   return (
@@ -20,7 +22,7 @@ export function EBookRow({ items, onClose }: { items: EBook[]; onClose: () => vo
         <BookMarked size={11} strokeWidth={2.2} />
         {t("eBooks")}
       </h3>
-      <div className="grid min-w-0 gap-1">
+      <ResultList className="grid min-w-0 gap-1">
         {items.slice(0, 8).map((book) => {
           const meta = [book.year, book.authors.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
           return (
@@ -32,6 +34,7 @@ export function EBookRow({ items, onClose }: { items: EBook[]; onClose: () => vo
               <span className="flex h-[96px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
                 {book.cover ? (
                   <CoverImg
+                    as={PacedImage}
                     src={book.cover}
                     alt=""
                     loading="lazy"
@@ -53,7 +56,7 @@ export function EBookRow({ items, onClose }: { items: EBook[]; onClose: () => vo
             </button>
           );
         })}
-      </div>
+      </ResultList>
     </section>
   );
 }

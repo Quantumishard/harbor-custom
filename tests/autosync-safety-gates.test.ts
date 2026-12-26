@@ -706,12 +706,13 @@ test("ASR language and ASS application paths are wired conservatively", () => {
   assert.doesNotMatch(torrent, /UNVERIFIED_BASELINE_NCC|BASELINE_Z/);
 
   const hook = read("src/views/player/hooks/use-auto-sync.ts");
-  const protection = hook.indexOf('if (fmt === "ass" || fmt === "ssa")');
+  const protection = hook.indexOf('if (!styled && (fmt === "ass" || fmt === "ssa"))');
   const rewrite = hook.indexOf("const finalCues = transformCues(cues, t);");
   assert.ok(
     protection >= 0 && rewrite > protection,
-    "ASS/SSA must be rejected before cue serialization",
+    "ASS/SSA that cannot be read must be rejected before cue serialization",
   );
+  assert.match(hook, /const text = styled\s*\? retimeAss\(source, t\)/);
   assert.match(hook, /formatOf\(b, activeSelected\)/);
 
   const driftPorts = read("src/lib/subtitles/autosync/drift-ports.ts");

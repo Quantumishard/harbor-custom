@@ -1,59 +1,30 @@
-import { useEffect, useRef } from "react";
-import { currentAuthor, subscribeAuthor } from "@/lib/theme-auth";
-import { fetchMyRatings, upsertRating } from "./ratings-api";
-import { mergeServerRatings } from "@/lib/ratings/store";
-import type { MyRating } from "@/lib/ratings/types";
-
-const PUSH_BUDGET = 45;
-const PUSH_GAP_MS = 1100;
-
-const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
-
-async function pushLocalOnly(list: MyRating[], stopped: () => boolean): Promise<void> {
-  const queue = list.slice(0, PUSH_BUDGET);
-  for (const r of queue) {
-    if (stopped()) return;
-    try {
-      await upsertRating({
-        itemKey: r.itemKey,
-        mediaType: r.mediaType,
-        title: r.title,
-        poster: r.poster,
-        score: r.score,
-        review: r.review,
-        spoiler: r.spoiler,
-      });
-    } catch (e) {
-      if ((e as { status?: number })?.status === 429) return;
-    }
-    await sleep(PUSH_GAP_MS);
-  }
-}
+import { useEffect } from "react";
+import { captureSessionScope, currentAuthor, subscribeAuthor } from "@/lib/theme-auth";
+import { matchRatings, sendRatings } from "@/lib/ratings/import/bulk";
 
 export function useRatingsSync(): void {
-  const busy = useRef(false);
-
   useEffect(() => {
-    let cancelled = false;
+    let closed = false;
+    // Whether the run under way is still for the account that is signed in now. If it is not, it
+    // ends by itself, and the next account does not wait for that.
+    let running: (() => boolean) | null = null;
     const load = async () => {
-      const handle = currentAuthor()?.handle;
-      if (!handle || busy.current) return;
-      busy.current = true;
+      if (!currentAuthor()?.handle || running?.()) return;
+      const isCurrent = captureSessionScope();
+      running = isCurrent;
       try {
-        const server = await fetchMyRatings();
-        if (cancelled) return;
-        const { localOnly } = mergeServerRatings(server);
-        await pushLocalOnly(localOnly, () => cancelled);
+        const { toSend } = await matchRatings();
+        await sendRatings(toSend, () => closed || !isCurrent());
       } catch {
         /* ignore */
       } finally {
-        busy.current = false;
+        if (running === isCurrent) running = null;
       }
     };
     void load();
     const off = subscribeAuthor(() => void load());
     return () => {
-      cancelled = true;
+      closed = true;
       off();
     };
   }, []);

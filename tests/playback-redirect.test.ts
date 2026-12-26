@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hookHarness, flushPromises } from "./helpers/hook-harness.ts";
 import { isPlaybackRedirectCandidate } from "../src/lib/streams/playback-redirect.ts";
+import { playbackEpisodeSpan, verifiedPlaybackFileName } from "../src/lib/streams/episode-file.ts";
+import { playbackFileHints } from "../src/lib/subtitles/file-hints.ts";
 import { isLivePlaybackSrc } from "../src/lib/player/live-src.ts";
 
 const original = "https://addon.debridio.com/fixture/play";
@@ -162,16 +164,26 @@ function pickerHarness(
     via: "direct",
     data: { url: stream.url },
   }),
+  sources = 1,
 ) {
   const opened: any[] = [],
     history: any[] = [],
-    downloads: any[] = [];
+    downloads: any[] = [],
+    exhausted: boolean[] = [],
+    next: number[] = [],
+    errors: unknown[] = [];
   let lookups = 0;
   let redirect = async () => finalUrl;
   const h = hookHarness("src/views/play-picker/use-pick-handler.ts", "usePickHandler", {
     "@/lib/player/live-src": { isLivePlaybackSrc },
+    "@/lib/streams/episode-file": { playbackEpisodeSpan, verifiedPlaybackFileName },
+    "@/lib/subtitles/file-hints": { playbackFileHints },
     "@/lib/debrid/playback-preparation": { invalidatePreparedDebridLink() {} },
-    "@/lib/playback-history": { savePlayback: (_id: string, entry: any) => history.push(entry) },
+    "@/lib/playback-history": {
+      capturePlaybackActor: () => "fixture",
+      isPlaybackActorCurrent: (actor: string) => actor === "fixture",
+      savePlayback: (_id: string, entry: any) => history.push(entry),
+    },
     "@/lib/season-lock": { saveSeasonLock() {} },
     "@/lib/dead-streams": { markStreamDead() {}, recordStubEvent() {} },
     "@/lib/torrent/stremio-stream": {
@@ -228,6 +240,7 @@ function pickerHarness(
   const noop = () => {};
   const api = h.render({
     meta: { id: "tt100", name: "Fixture" },
+    episode: { season: 1, episode: 2 },
     debrids: [],
     isCached: () => true,
     streamMode: "both",
@@ -237,14 +250,14 @@ function pickerHarness(
     inviteSentRef: { current: null },
     openPlayer: (src: any) => opened.push(src),
     intent,
-    autoActive: false,
+    autoActive: true,
     autoAttemptIdx: 0,
-    autoCandidatesLength: 1,
+    autoCandidatesLength: sources,
     autoFiredRef: { current: false },
-    setAutoAttemptIdx: noop,
-    setAutoExhausted: noop,
+    setAutoAttemptIdx: (index: number) => next.push(index),
+    setAutoExhausted: (value: boolean) => exhausted.push(value),
     setFailedStreams: noop,
-    setResolveError: noop,
+    setResolveError: (error: unknown) => error && errors.push(error),
     setResolving: noop,
   });
   return {
@@ -253,6 +266,9 @@ function pickerHarness(
     opened,
     history,
     downloads,
+    exhausted,
+    next,
+    errors,
     get lookups() {
       return lookups;
     },
@@ -271,6 +287,28 @@ test("manual selection loads the final URL and preserves the original source in 
   assert.equal(h.opened[0].historyUrl, original);
   assert.equal(h.history[0].url, original);
   assert.equal(h.opened[0].autoFired, false);
+});
+
+test("autoplay with every source tried says so and opens nothing", async () => {
+  const h = pickerHarness();
+  h.api.onPlay(null, false, false, true);
+  await flushPromises();
+  assert.deepEqual(h.exhausted, [true]);
+  assert.equal(h.opened.length, 0);
+});
+
+test("what is wrong with a source is told when no other one follows by itself", async () => {
+  const broken = async (): Promise<never> => {
+    throw new Error("connection lost");
+  };
+  const h = pickerHarness("play", broken, 2);
+  h.api.onPlay({ url: original }, true, false, true);
+  await flushPromises();
+  assert.deepEqual([h.next, h.errors], [[1], []]);
+  const last = pickerHarness("play", broken);
+  last.api.onPlay({ url: original }, true, false, true);
+  await flushPromises();
+  assert.deepEqual([last.next, last.exhausted, last.errors], [[], [true], [{ code: "error" }]]);
 });
 
 test("manual Torrentio selection supersedes a pending AIOStreams resolution", async () => {
@@ -314,6 +352,17 @@ test("automatic selection resolves redirects while downloads keep their existing
   assert.equal(download.downloads[0].url, original);
 });
 
+test("the opened source carries the addon's file hash and size for subtitle addons", async () => {
+  const h = pickerHarness();
+  h.api.onPlay({
+    url: original,
+    behaviorHints: { videoHash: "8e245d9679d31e12", videoSize: 652_174_912 },
+  });
+  await flushPromises();
+  assert.equal(h.opened[0].streamRef.videoHash, "8e245d9679d31e12");
+  assert.equal(h.opened[0].streamRef.videoSize, 652_174_912);
+});
+
 test("a cancelled manual selection never opens or saves the resolved stream", async () => {
   const h = pickerHarness();
   let finish!: (url: string) => void;
@@ -349,4 +398,37 @@ test("cancelling automatic selection during redirect resolution never opens the 
   await flushPromises();
   assert.equal(h.opened.length, 0);
   assert.equal(h.history.length, 0);
+});
+
+test("a direct stream's addon range label never widens coverage", async () => {
+  const h = pickerHarness("play", async (stream: { url: string }) => ({
+    ok: true,
+    via: "direct",
+    data: { url: stream.url, filename: "Show.S01E01-E04.mkv" },
+  }));
+  h.api.onPlay({ url: original });
+  await flushPromises();
+  assert.deepEqual(h.opened[0].episodeSpan, { season: 1, episode: 2, episodeEnd: 2 });
+});
+
+test("a p2p selected episode file keeps single-episode coverage", async () => {
+  const h = pickerHarness("play", async (stream: { url: string }) => ({
+    ok: true,
+    via: "p2p",
+    data: { url: stream.url, filename: "Show.S01E02.mkv" },
+  }));
+  h.api.onPlay({ url: original, behaviorHints: { filename: "Show.S01E01-E04.mkv" } });
+  await flushPromises();
+  assert.deepEqual(h.opened[0].episodeSpan, { season: 1, episode: 2, episodeEnd: 2 });
+});
+
+test("a p2p multi-episode physical file keeps its range coverage", async () => {
+  const h = pickerHarness("play", async (stream: { url: string }) => ({
+    ok: true,
+    via: "p2p",
+    data: { url: stream.url, filename: "Show.S01E01-E04.mkv" },
+  }));
+  h.api.onPlay({ url: original });
+  await flushPromises();
+  assert.deepEqual(h.opened[0].episodeSpan, { season: 1, episode: 1, episodeEnd: 4 });
 });

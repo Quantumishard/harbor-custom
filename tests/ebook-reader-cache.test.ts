@@ -148,8 +148,14 @@ test("Book Mode double-buffers the WebGL book until replacement pages are ready"
   assert.match(reader, /ebook-book-crossfade-out/);
   assert.doesNotMatch(reader, /ebook-book-tear/);
   assert.match(bookView, /instanceName = NAME/);
-  assert.match(bookView, /name: instanceName/);
-  assert.match(bookView, /d\.name !== instanceName/);
+  // eBook layers keep their supplied instance names; manga generations
+  // isolate retired page-change events after a direction change.
+  assert.match(
+    bookView,
+    /const eventName = paperPhysics \? `\$\{instanceName\}-\$\{\+\+bookGeneration\}` : instanceName;/,
+  );
+  assert.match(bookView, /name: eventName/);
+  assert.match(bookView, /cancelled \|\| !d \|\| d\.name !== eventName/);
 });
 
 test("Book Mode cannot stay stuck on the preparing screen", async () => {

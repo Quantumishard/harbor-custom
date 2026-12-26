@@ -8,7 +8,6 @@ const downloads: Record<string, string> = {
   "No downloads yet": "لا توجد تنزيلات بعد",
   "Open any movie or show, hover an episode, and click the download icon. Pick the exact source you want and it saves here for offline watching.":
     "افتح أي فيلم أو مسلسل، مرر المؤشر فوق حلقة، وانقر على أيقونة التنزيل. اختر المصدر الذي تريده بدقة وسيتم حفظه هنا للمشاهدة بدون اتصال.",
-  "Failed: {error}": "فشل: {error}",
   Canceled: "أُلغي",
   "Interrupted: re-download to finish": "قوطع: أعد التنزيل للإكمال",
   "Cancel download": "إلغاء التنزيل",
@@ -47,8 +46,6 @@ const downloads: Record<string, string> = {
   "Saving to": "جارٍ الحفظ في",
   "Saving to system default": "جارٍ الحفظ في الإعداد الافتراضي للنظام",
   "Reset to default folder": "الإعادة إلى المجلد الافتراضي",
-  Scanning: "جارٍ الفحص",
-  Filename: "اسم الملف",
   File: "ملف",
   "Same file": "الملف نفسه",
   "{shown} of {total} file from your computer": "{shown} من {total} ملف من جهازك",
@@ -73,7 +70,6 @@ const downloads: Record<string, string> = {
   Completed: "اكتمل",
   Failed: "فشل",
   Interrupted: "توقّف",
-  Remove: "إزالة",
 };
 
 export default downloads;

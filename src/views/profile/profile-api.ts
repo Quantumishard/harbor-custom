@@ -1,3 +1,10 @@
+import { publishProfileCardSummary } from "@/lib/social/profile-card-summary";
+import {
+  foldHandle,
+  ownProfileReadStart,
+  ownProfileWriteStart,
+  reportOwnProfileRead,
+} from "@/lib/social/own-profile-sink";
 import { safeFetch } from "@/lib/safe-fetch";
 import { authToken, currentAuthor, refreshToken } from "@/lib/theme-auth";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
@@ -75,27 +82,38 @@ export class ProfileApiError extends Error {
   }
 }
 
-function foldHandle(s: string): string {
-  return s
-    .replace(/[‎‏‪-‮⁦-⁩]/g, "")
-    .trim()
-    .toLowerCase();
-}
-
 function sameHandle(mine: string | null | undefined, viewing: string): boolean {
   return !!mine && foldHandle(mine) === foldHandle(viewing);
 }
 
 export async function fetchSummary(handle: string, signal?: AbortSignal) {
+  const startedAt = ownProfileReadStart();
   const summary = await getJson<ProfileSummary>(`/u/${encodeURIComponent(handle)}`, signal);
-  if (summary.isOwner) return summary;
+  if (summary.isOwner) return recordSharingFrom(summary, startedAt);
   if (!authToken() || !sameHandle(currentAuthor()?.handle, handle)) return summary;
   if (!(await refreshToken())) return summary;
   try {
-    return await getJson<ProfileSummary>(`/u/${encodeURIComponent(handle)}`, signal);
+    return recordSharingFrom(
+      await getJson<ProfileSummary>(`/u/${encodeURIComponent(handle)}`, signal),
+      startedAt,
+    );
   } catch {
     return summary;
   }
+}
+
+function recordSharingFrom(summary: ProfileSummary, startedAt: number): ProfileSummary {
+  reportOwnProfileRead(summary, startedAt);
+  // A successful clear removes the legacy field. A failed clear retries on the next owner read.
+  if (
+    summary.isOwner &&
+    sameHandle(currentAuthor()?.handle, summary.handle) &&
+    "letterboxd" in summary &&
+    summary.letterboxd != null
+  ) {
+    void mutate("/me/profile", "PATCH", { letterboxd: null }).catch(() => {});
+  }
+  return summary;
 }
 
 export function fetchFriends(handle: string, signal?: AbortSignal) {
@@ -160,9 +178,14 @@ export async function setCommentLike(
   return { liked: result.liked, likeCount: result.likeCount };
 }
 
-export async function saveSettings(input: ProfileSettingsInput): Promise<ProfileSummary> {
+export async function saveSettings(input: Partial<ProfileSettingsInput>): Promise<ProfileSummary> {
+  const started = ownProfileWriteStart();
   const res = await mutate("/me/profile", "PATCH", input);
-  return (await res.json()) as ProfileSummary;
+  const summary = (await res.json()) as ProfileSummary;
+  if (input.showJoinDate !== undefined && summary.showJoinDate !== input.showJoinDate)
+    throw new Error("Join-date privacy requires the latest backend deployment.");
+  publishProfileCardSummary(summary, started);
+  return summary;
 }
 
 export async function saveSlogan(slogan: string): Promise<ProfileSummary> {

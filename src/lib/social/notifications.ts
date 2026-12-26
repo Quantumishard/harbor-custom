@@ -22,7 +22,7 @@ export type SocialNotif = {
 
 export type CenterNotif = {
   id: string;
-  source: "theme" | "social" | "game";
+  source: "theme" | "social" | "game" | "library";
   kind: string;
   title: string;
   body?: string;
@@ -92,7 +92,7 @@ function socialToCenter(n: SocialNotif): CenterNotif {
           staff: staff.name || t("Harbor Staff"),
         }),
       body: n.body || undefined,
-      data: { ...(n.data || {}), requestId: n.entityId },
+      data: { ...n.data, requestId: n.entityId },
       createdAt: ms(n.createdAt),
       read: !!n.read,
     };
@@ -101,13 +101,15 @@ function socialToCenter(n: SocialNotif): CenterNotif {
   return {
     id: `s:${n.id}`,
     source: "social",
-    kind: n.type,
+    kind:
+      n.type === "friend-request" && n.title === "Request accepted" ? "friend-accepted" : n.type,
     title: n.title || (n.type === "comment" ? t("New profile comment") : t("Notification")),
     body: n.body || undefined,
     edgeId: isRequest ? n.entityId : undefined,
     entityType: n.entityType,
     targetId: n.entityId,
     data: n.data,
+    cover: typeof n.data?.posterUrl === "string" ? n.data.posterUrl : undefined,
     createdAt: ms(n.createdAt),
     read: !!n.read,
   };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAnilist } from "@/lib/anilist/provider";
 import { loadAnilistWatchedMap } from "@/lib/anilist/watched-map";
 import {
   loadSimklStatusMap,
@@ -25,12 +26,18 @@ export function useBpAnimeWatched(ids: string[]): BpAnimeWatched {
   const { isConnected: simklConnected } = useSimkl();
   const [simklWatched, setSimklWatched] = useState<Map<string, Set<string>>>(() => new Map());
   const [simklStatus, setSimklStatus] = useState<Map<string, WatchlistStatus>>(() => new Map());
-  const [anilistWatched, setAnilistWatched] = useState<Map<string, Set<string>>>(() => new Map());
+  const { isConnected, session } = useAnilist();
+  const userId = isConnected ? session?.userId : undefined;
+  const empty = useMemo(() => new Map<string, Set<string>>(), []);
+  const [history, setHistory] = useState<{
+    userId: number;
+    entries: Map<string, Set<string>>;
+  } | null>(null);
 
   useEffect(() => {
     if (!simklConnected) {
-      setSimklWatched(new Map());
-      setSimklStatus(new Map());
+      setSimklWatched((prev) => (prev.size ? new Map() : prev));
+      setSimklStatus((prev) => (prev.size ? new Map() : prev));
       return;
     }
     let cancelled = false;
@@ -53,25 +60,33 @@ export function useBpAnimeWatched(ids: string[]): BpAnimeWatched {
   // those passes add no anime id at all. Keying on the joined anime subset keeps
   // `wanted` identical across them, so the map is not rewalked for nothing.
   const wantedKey = useMemo(() => {
+    if (userId == null) return "";
     const out = new Set<string>();
     for (const id of ids) if (ANIME_ID.test(id)) out.add(id);
     return [...out].sort().join("|");
-  }, [ids.join("|")]);
+  }, [userId, userId == null ? "" : ids.join("|")]);
 
   const wanted = useMemo(() => (wantedKey === "" ? NO_IDS : wantedKey.split("|")), [wantedKey]);
 
   useEffect(() => {
-    if (wanted.length === 0) return;
+    if (userId == null || !wanted.length) {
+      setHistory(null);
+      return;
+    }
     let cancelled = false;
     loadAnilistWatchedMap(wanted)
       .then((m) => {
-        if (!cancelled) setAnilistWatched(m);
+        if (!cancelled) setHistory(m.size ? { userId, entries: m } : null);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [wanted]);
+  }, [userId, wanted]);
+
+  // A new account must never inherit the previous account's watched filters.
+  const anilistWatched =
+    history && history.userId === userId && wanted.length ? history.entries : empty;
 
   const isAnimeWatched = useCallback(
     (id: string): boolean =>

@@ -1,7 +1,12 @@
+import type { SelectionContext } from "@/lib/streams/selection";
 import { safeFetch as fetch } from "@/lib/safe-fetch";
-import { isPlayableVideoPath } from "@/lib/media-file";
+import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  pickEpisodeFile,
+  type EpisodeFilePick,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -14,8 +19,9 @@ import {
 } from "./types";
 
 const BASE = "https://www.premiumize.me/api";
+const VIDEO_EXTS = [".mkv", ".mp4", ".avi", ".m4v", ".webm", ".ts", ".mov", ".wmv"];
 const LIBRARY_TTL_MS = 5 * 60_000;
-const LIBRARY_CACHE = new Map<string, { at: number; data: LibraryEntry[] }>();
+const LIBRARY_CACHE = createLibraryCache(LIBRARY_TTL_MS);
 
 export function createPremiumize(apiKey: string): DebridStore {
   const withKey = (path: string): string => {
@@ -109,34 +115,44 @@ export function createPremiumize(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
+    const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);
     const direct = await postForm<PmDirectDl>("/transfer/directdl", { src: fullMagnet }, signal);
     if (!direct.ok) return direct;
     const content = direct.data.content ?? [];
     if (content.length === 0) {
-      return { ok: false, code: "not-cached", status: 0, raw: { hash: hashFromMagnet(magnet) } };
+      return { ok: false, code: "not-cached", status: 0, raw: { hash } };
     }
-    const file = pickPmFile(content, fileIdx, hint);
-    if (!file) return { ok: false, code: "no-video-file", status: 0 };
+    const pick = pickPmFile(content, fileIdx, hint, fileName, selection, hash);
+    if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
+    const file = pick.file;
     const url =
       file.transcode_status === "finished" && file.stream_link ? file.stream_link : file.link;
-    if (!url) return { ok: false, code: "no-link", status: 0 };
+    if (!url) return { ok: false, code: "link-failure", status: 0, raw: file };
+    const sizeBytes = typeof file.size === "string" ? Number(file.size) : file.size;
     return {
       ok: true,
       data: {
         url,
         filename: file.path?.split("/").pop(),
-        filesize: typeof file.size === "string" ? Number(file.size) : file.size,
+        filesize: sizeBytes,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "pm",
+          torrentPath: file.path,
+          name: file.path,
+          sizeBytes,
+        },
       },
     };
   }
 
   async function listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>> {
     const cached = LIBRARY_CACHE.get(apiKey);
-    if (cached && Date.now() - cached.at < LIBRARY_TTL_MS) {
-      return { ok: true, data: cached.data };
-    }
+    if (cached) return { ok: true, data: cached };
     const r = await get<{ status: string; transfers: PmTransfer[] }>("/transfer/list", signal);
     if (!r.ok) return r;
     const list = r.data.transfers ?? [];
@@ -148,7 +164,7 @@ export function createPremiumize(apiKey: string): DebridStore {
         hash: "",
         name: t.name ?? "",
       }));
-    LIBRARY_CACHE.set(apiKey, { at: Date.now(), data });
+    LIBRARY_CACHE.set(apiKey, data);
     return { ok: true, data };
   }
 
@@ -201,17 +217,24 @@ function pickPmFile(
   content: PmFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
-): PmFile | null {
-  if (content.length === 0) return null;
-  if (fileIdx != null && content[fileIdx]) return content[fileIdx];
-  const videos = content.filter((f) => isPlayableVideoPath(f.path ?? ""));
-  const pool = videos.length > 0 ? videos : content;
-  const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.path ?? ""),
+  fileName?: string,
+  selection?: SelectionContext,
+  infoHash?: string,
+): EpisodeFilePick<PmFile> {
+  return pickEpisodeFile(
+    content,
+    fileIdx,
     hint,
+    {
+      name: (f) => f.path ?? "",
+      size: (f) => Number(f.size ?? 0),
+      isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+    },
+    fileName,
+    selection,
+    "pm",
+    infoHash,
   );
-  if (mi >= 0) return pool[mi];
-  return pool.slice().sort((a, b) => Number(b.size ?? 0) - Number(a.size ?? 0))[0];
 }
 
 type PmEnvelope = {

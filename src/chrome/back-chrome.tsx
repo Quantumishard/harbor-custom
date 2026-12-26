@@ -26,7 +26,7 @@ export function BackChrome() {
   return (
     <button
       onClick={goBack}
-      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg ps-2 pe-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-ink/[0.07] hover:text-ink"
+      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-canvas/70 ps-2 pe-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-raised hover:text-ink"
     >
       <ArrowLeft size={16} strokeWidth={2.2} className="dir-icon" />
       {t("common.back")}

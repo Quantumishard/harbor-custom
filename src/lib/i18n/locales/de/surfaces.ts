@@ -573,7 +573,6 @@ const surfaces: Record<string, string> = {
   Report: "Melden",
   "Report this pack": "Dieses Paket melden",
   Reported: "Gemeldet",
-  Repositories: "Repositorys",
   "Repository update failed.": "Repository-Aktualisierung fehlgeschlagen.",
   "Reset icon": "Symbol zurücksetzen",
   "Reset to default name": "Auf Standardnamen zurücksetzen",
@@ -637,6 +636,10 @@ const surfaces: Record<string, string> = {
   "Share a pack": "Paket teilen",
   "Share a theme": "Design teilen",
   "Share an icon pack": "Symbolpaket teilen",
+  "Needs Share watch activity on and a public profile.":
+    "Erfordert „Wiedergabeaktivität teilen“ und ein öffentliches Profil.",
+  "Save your profile to apply the Share watch activity change.":
+    "Speichere dein Profil, um die Änderung an „Wiedergabeaktivität teilen“ zu übernehmen.",
   "Share live watching status": "Live-Wiedergabestatus teilen",
   "Share watch activity": "Wiedergabeaktivität teilen",
   "Share what you think. [b]bold[/b], [img]https://...[/img], and links welcome.":
@@ -785,7 +788,6 @@ const surfaces: Record<string, string> = {
     "Verwende deinen API-Schlüssel, um Kapitel in deine Sprache zu übersetzen. Einen Schlüssel erhältst du bei",
   "Use {color} for the line tracker": "{color} für die Fortschrittslinie verwenden",
   "Use {color} ink": "{color} als Tintenfarbe verwenden",
-  Video: "Video",
   "View identifiers": "Kennungen anzeigen",
   "View {type}": "{type} anzeigen",
   Voice: "Stimme",
@@ -802,9 +804,7 @@ const surfaces: Record<string, string> = {
   "What are you sharing?": "Was teilst du?",
   "Where the navigation lives. Pick one to see it live.":
     "Hier befindet sich die Navigation. Wähle eine Position, um sie live zu sehen.",
-  Win: "Sieg",
   "Window events": "Fensterereignisse",
-  Wins: "Siege",
   "Write CSS, watch real posters react": "CSS schreiben und echte Poster reagieren sehen",
   "Write here… nothing will interrupt you.": "Schreibe hier… nichts wird dich unterbrechen.",
   "Write something first.": "Schreib zuerst etwas.",

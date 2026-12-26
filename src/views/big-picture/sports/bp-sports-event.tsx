@@ -143,12 +143,13 @@ export function BpSportsEvent({ game }: { game: SportsGame }) {
       <div className="pointer-events-none absolute inset-0 z-[-20]">
         <BpSportsBackdrop subject={{ game: data.game, group: data.group }} />
       </div>
+      <div ref={groundRef} aria-hidden className="pointer-events-none absolute inset-0 -z-10" />
       <div
         ref={scrollRef}
+        data-bp-detail-scroll
         data-bp-scroll-y
         className="relative h-full overflow-y-auto pb-[var(--bp-hint-h)] pt-[var(--bp-page-top)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div ref={groundRef} aria-hidden className="pointer-events-none fixed inset-0 -z-10" />
         <BpSportsEventHero
           data={data}
           playLabel={watch.label}

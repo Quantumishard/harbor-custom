@@ -62,7 +62,7 @@ export function BpStepLanguage() {
                 data-bp-chip
                 aria-pressed={selected}
                 onClick={() => pick(lang.code)}
-                className={`group flex w-full items-center gap-[clamp(13px,1.3vw,24px)] rounded-[var(--bp-r-md)] border px-[clamp(16px,1.5vw,30px)] py-[clamp(12px,1.6vh,22px)] text-start transition-colors duration-[var(--bp-dur-fast)] ${
+                className={`group flex w-full items-center text-ink gap-[clamp(13px,1.3vw,24px)] rounded-[var(--bp-r-md)] border px-[clamp(16px,1.5vw,30px)] py-[clamp(12px,1.6vh,22px)] text-start transition-colors duration-[var(--bp-dur-fast)] ${
                   selected
                     ? "border-transparent bg-[var(--bp-glass)]"
                     : "border-[var(--bp-edge)] bg-[var(--bp-panel)]"
@@ -112,11 +112,11 @@ export function BpStepLanguage() {
                     </span>
                   )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-[clamp(2px,0.35vh,6px)] text-ink">
+                <span className="flex min-w-0 flex-1 flex-col gap-[clamp(2px,0.35vh,6px)]">
                   <span
                     lang={lang.code}
                     dir={lang.rtl ? "rtl" : "ltr"}
-                    className={`truncate text-[clamp(16px,2.4vh,30px)] font-semibold leading-tight ${
+                    className={`max-w-full self-start truncate text-[clamp(16px,2.4vh,30px)] font-semibold leading-tight ${
                       lang.rtl ? "font-arabic" : ""
                     }`}
                   >

@@ -2,6 +2,9 @@ export type OpenProfileOptions = {
   isMyProfile?: boolean;
 };
 
+/** My profile of somebody without a Harbor account. Nobody can have it as their handle. */
+export const OWN_PROFILE = "me";
+
 const listeners = new Set<(handle: string, options?: OpenProfileOptions) => void>();
 
 let pendingEditHandle: string | null = null;

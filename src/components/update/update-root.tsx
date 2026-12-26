@@ -8,37 +8,29 @@ import {
   updateAvailable,
   useUpdate,
 } from "@/lib/updater/use-update";
-import { isLinuxDesktop } from "@/lib/platform";
+import { inAppUpdatesSupported, useInAppUpdatesSupported } from "@/lib/updater/in-app-updates";
 import { useT } from "@/lib/i18n";
 import { UpdateCard } from "./update-card";
+import { isTvBuild, usesAndroidMpv } from "@/lib/platform";
+import { DeviceUpdateNotice } from "./device-update-notice";
+import { useChromeHidden } from "./use-chrome-hidden";
 
 const AUTO_DISMISS_MS = 12_000;
 
-function useChromeHidden(): boolean {
-  const [hidden, setHidden] = useState(
-    () =>
-      typeof document !== "undefined" && document.documentElement.dataset.chromeHidden === "true",
-  );
-  useEffect(() => {
-    const root = document.documentElement;
-    const read = () => setHidden(root.dataset.chromeHidden === "true");
-    read();
-    const obs = new MutationObserver(read);
-    obs.observe(root, { attributes: true, attributeFilter: ["data-chrome-hidden"] });
-    return () => obs.disconnect();
-  }, []);
-  return hidden;
+export function UpdateRoot() {
+  if (isTvBuild() || usesAndroidMpv()) return <DeviceUpdateNotice />;
+  return <DesktopUpdateRoot />;
 }
 
-export function UpdateRoot() {
+function DesktopUpdateRoot() {
   const t = useT();
   const u = useUpdate();
   const chromeHidden = useChromeHidden();
   const [autoHidden, setAutoHidden] = useState<string | null>(null);
 
+  const supported = useInAppUpdatesSupported();
   useEffect(() => {
-    if (isLinuxDesktop()) return;
-    startUpdateWatcher();
+    void inAppUpdatesSupported().then((ok) => ok && startUpdateWatcher());
   }, []);
 
   useEffect(() => {
@@ -58,7 +50,7 @@ export function UpdateRoot() {
     return () => window.clearTimeout(id);
   }, [pillVisible, u.status, u.version]);
 
-  if (isLinuxDesktop()) return null;
+  if (!supported) return null;
   // Explicit returns stay in their settings confirmation, never in an
   // "update available" toast with the ordinary retry/manual-download actions.
   if (u.intent === "return-beta" && u.status !== "error") return null;

@@ -1,6 +1,7 @@
 import { useContextTarget } from "@/lib/context-menu";
 import type { ContextAction } from "@/lib/context-actions";
-import { Check, Download, ImagePlus, RotateCcw } from "lucide-react";
+import { PacedImage } from "@/components/paced-image";
+import { Check, Download, ImagePlus, MonitorCheck, MonitorX, RotateCcw } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { t } from "@/lib/i18n";
@@ -13,11 +14,13 @@ function TileButton({
   icon,
   label,
   onClick,
+  tone = "default",
   className = "",
 }: {
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
+  tone?: "default" | "danger";
   className?: string;
 }) {
   return (
@@ -29,7 +32,9 @@ function TileButton({
           e.stopPropagation();
           onClick();
         }}
-        className={`flex h-8 w-8 items-center justify-center rounded-full bg-canvas/80 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform hover:scale-110 active:scale-90 ${className}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform hover:scale-110 active:scale-90 ${
+          tone === "danger" ? "bg-red-500/90 text-white hover:bg-red-500" : "bg-canvas/80 text-ink"
+        } ${className}`}
       >
         {icon}
       </button>
@@ -52,11 +57,12 @@ export function VideoTile({
         <button
           type="button"
           onClick={onPlay}
+          aria-label={v.name}
           className="relative block aspect-video w-full overflow-hidden rounded-xl bg-elevated/40 text-start"
         >
-          <img
+          <PacedImage
             src={VIDEO_THUMB(v.ytId)}
-            alt={v.name}
+            alt=""
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
@@ -93,6 +99,8 @@ export function ImageTile({
   posterPinned = false,
   backdropPinned = false,
   pinnable = false,
+  screensaverSaved = false,
+  onToggleScreensaver,
 }: {
   src: string;
   ratio: "landscape" | "portrait";
@@ -104,6 +112,8 @@ export function ImageTile({
   posterPinned?: boolean;
   backdropPinned?: boolean;
   pinnable?: boolean;
+  screensaverSaved?: boolean;
+  onToggleScreensaver?: () => void;
 }) {
   const contextRef = useContextTarget(() => {
     const actions: ContextAction[] = [];
@@ -142,7 +152,7 @@ export function ImageTile({
           posterPinned || backdropPinned ? "ring-2 ring-accent/60" : ""
         }`}
       >
-        <img
+        <PacedImage
           src={src}
           alt=""
           loading="lazy"
@@ -155,7 +165,13 @@ export function ImageTile({
           {pinnedLabel}
         </span>
       )}
-      <span className="absolute end-2 top-2 flex items-center gap-1.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+      {screensaverSaved && (
+        <span className="pointer-events-none absolute bottom-2 start-2 flex h-5 items-center gap-1 rounded-full bg-accent/15 px-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-accent ring-1 ring-accent/30 backdrop-blur-sm">
+          <MonitorCheck size={10} strokeWidth={2.4} />
+          {t("Screensaver")}
+        </span>
+      )}
+      <span className="absolute end-2 top-2 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         {onSetPoster && (
           <TileButton
             icon={
@@ -187,6 +203,21 @@ export function ImageTile({
             icon={<ImagePlus size={15} strokeWidth={2.2} />}
             label={t("Set as theme backdrop")}
             onClick={onSetBackdrop}
+          />
+        )}
+        {onToggleScreensaver && (
+          <TileButton
+            icon={
+              screensaverSaved ? (
+                <MonitorX size={15} strokeWidth={2.2} />
+              ) : (
+                <MonitorCheck size={15} strokeWidth={2.2} />
+              )
+            }
+            label={
+              screensaverSaved ? t("Remove from screensaver") : t("Add to screensaver (Custom)")
+            }
+            onClick={onToggleScreensaver}
           />
         )}
         <TileButton
@@ -239,7 +270,7 @@ export function LogoTile({
           pinned ? "border-accent/50 bg-canvas/40" : "border-edge-soft bg-canvas/30"
         }`}
       >
-        <img
+        <PacedImage
           src={src}
           alt=""
           loading="lazy"

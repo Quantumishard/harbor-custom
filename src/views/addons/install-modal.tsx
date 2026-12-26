@@ -2,13 +2,16 @@ import { createPortal } from "react-dom";
 import { Check, Loader2, Settings2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
+  checkAdultAddonInstall,
   fetchManifestAt,
   findHostnameMatch,
   loadInstalled,
+  ManifestRateLimitError,
   manifestToConfigureUrl,
   parseAddonUrl,
 } from "@/lib/addon-store";
 import { openInstallerViewport } from "@/components/installer-viewport";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { isWeb } from "@/lib/platform";
 import { useT } from "@/lib/i18n";
 import type { Addon } from "@/lib/addons";
@@ -48,6 +51,22 @@ export function AddonInstallModal({
   const [secondCopy, setSecondCopy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState<{ url: string; until: number } | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const seconds =
+    cooldown?.url === pasted.trim() ? Math.max(0, Math.ceil((cooldown.until - now) / 1000)) : 0;
+
+  useEffect(() => {
+    if (!cooldown) return;
+    const remaining = cooldown.until - now;
+    if (remaining <= 0) {
+      setCooldown(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(remaining, 1000));
+    return () => window.clearTimeout(timer);
+  }, [cooldown, now]);
+
   const [installStage, setInstallStage] = useState<InstallStage[] | null>(null);
   const [done, setDone] = useState<{ replaced: boolean; manifest: Addon["manifest"] } | null>(null);
 
@@ -70,6 +89,7 @@ export function AddonInstallModal({
       const parsed = parseAddonUrl(rawUrl);
       if (parsed.kind === "error") throw new Error(parsed.message);
       const manifest = await fetchManifestAt(parsed.url);
+      checkAdultAddonInstall(manifest);
       let matchKind: ResolveMatch["matchKind"] = "fresh";
       let replaceUrl: string | null = null;
       let replaceName: string | null = null;
@@ -95,14 +115,17 @@ export function AddonInstallModal({
       }
       setResolved({ manifest, url: parsed.url, matchKind, replaceUrl, replaceName });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Couldn't read that addon URL."));
+      if (e instanceof ManifestRateLimitError) {
+        setNow(Date.now());
+        setCooldown({ url: rawUrl.trim(), until: e.until });
+      } else setError(e instanceof Error ? e.message : t("Couldn't read that addon URL."));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (mode.kind === "install" && mode.url && !resolved && !loading && !error) {
+    if (mode.kind === "install" && mode.url && !resolved && !loading && !error && !cooldown) {
       void tryResolve(mode.url);
     }
   }, [mode]);
@@ -136,19 +159,30 @@ export function AddonInstallModal({
       if (result) setDone({ replaced: result.replaced, manifest: resolved.manifest });
       else setInstallStage(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Install failed."));
+      if (e instanceof ManifestRateLimitError) {
+        setNow(Date.now());
+        setCooldown({ url: pasted.trim(), until: e.until });
+      } else setError(e instanceof Error ? e.message : t("Install failed."));
       setInstallStage(null);
     }
   };
 
   return createPortal(
     <div
+      data-back-layer
       className="fixed inset-0 z-[185] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-150"
       onClick={(e) => {
         if (!installStage && !done && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-[min(92vw,560px)] flex-col overflow-hidden rounded-2xl border border-edge bg-elevated/97 shadow-[0_28px_72px_-20px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-150 backdrop-blur-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={mode.kind === "manage" ? t("Manage addon") : t("Install addon")}
+        data-tv-focus-scope
+        className="flex max-h-[90vh] w-[min(92vw,560px)] flex-col overflow-hidden rounded-2xl border border-edge bg-elevated/97 shadow-[0_28px_72px_-20px_rgba(0,0,0,0.85)] animate-in zoom-in-95 fade-in duration-150 backdrop-blur-xl"
+      >
+        <TvMenuKeys key={done ? "done" : "ask"} onClose={onClose} />
         <header className="flex items-center justify-between gap-4 border-b border-edge-soft px-6 py-4">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {mode.kind === "manage" && (
@@ -225,14 +259,15 @@ export function AddonInstallModal({
                   setError(null);
                 }}
                 loading={loading}
+                limited={seconds > 0}
                 onResolve={() => tryResolve(pasted.trim())}
                 step={mode.kind === "manage" ? 2 : 1}
                 managing={mode.kind === "manage"}
               />
 
-              {error && (
+              {(error || seconds > 0) && (
                 <p className="mt-3 rounded-lg bg-danger/15 px-3 py-2 text-[12.5px] text-danger ring-1 ring-danger/30">
-                  {error}
+                  {seconds > 0 ? t("games.guides.rateLimit", { seconds }) : error}
                 </p>
               )}
 
@@ -269,7 +304,7 @@ export function AddonInstallModal({
             </button>
             <button
               onClick={onSubmit}
-              disabled={(!resolved && !pasted.trim()) || loading}
+              disabled={(!resolved && !pasted.trim()) || loading || seconds > 0}
               className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {!resolved
@@ -325,6 +360,7 @@ function ManageStep1({
       </p>
       <button
         type="button"
+        data-tv-initial-focus
         onClick={onOpenSetup}
         className="ms-7 flex h-9 w-fit items-center gap-1.5 rounded-full bg-raised px-3.5 text-[12px] font-semibold text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
       >
@@ -344,6 +380,7 @@ function PasteRow({
   value,
   onChange,
   loading,
+  limited,
   onResolve,
   step,
   managing,
@@ -351,6 +388,7 @@ function PasteRow({
   value: string;
   onChange: (v: string) => void;
   loading: boolean;
+  limited: boolean;
   onResolve: () => void;
   step: number;
   managing: boolean;
@@ -373,11 +411,12 @@ function PasteRow({
         <div className="flex items-center gap-2 rounded-xl border border-edge-soft bg-canvas/40 px-3.5 py-2.5 ring-1 ring-transparent focus-within:border-ink-subtle focus-within:ring-edge">
           <input
             ref={inputRef}
+            data-tv-initial-focus={!managing || undefined}
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && value.trim() && !loading) onResolve();
+              if (e.key === "Enter" && value.trim() && !loading && !limited) onResolve();
             }}
             placeholder="https://...manifest.json or stremio://..."
             spellCheck={false}
@@ -388,7 +427,7 @@ function PasteRow({
             <button
               type="button"
               onClick={onResolve}
-              disabled={loading}
+              disabled={loading || limited}
               className="flex h-7 items-center gap-1 rounded-full bg-raised px-2.5 text-[11px] font-semibold text-ink-muted transition-colors hover:bg-elevated hover:text-ink disabled:opacity-50"
             >
               {loading ? <Loader2 size={11} className="animate-spin" /> : null}
@@ -563,6 +602,7 @@ function SuccessPane({
       </div>
       <button
         type="button"
+        data-tv-initial-focus
         onClick={onClose}
         className="mt-2 flex h-10 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition-opacity hover:opacity-90"
       >

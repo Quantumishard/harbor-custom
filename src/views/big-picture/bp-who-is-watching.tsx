@@ -30,7 +30,7 @@ type View = { kind: "list" } | { kind: "pin"; profileId: string };
 export function BpWhoIsWatching({ onClose }: { onClose: () => void }) {
   const t = useBpT();
   const titleId = useId();
-  const { profiles, activeId, selectProfile } = useProfiles();
+  const { profiles, activeId, isCurrentProfileLocked, selectProfile } = useProfiles();
   const phase = useBpWhoSyncPhase();
   const canRetry = useBpWhoSyncCanRetry();
 
@@ -87,7 +87,7 @@ export function BpWhoIsWatching({ onClose }: { onClose: () => void }) {
   const choose = useCallback(
     (profile: Profile) => {
       if (chosenId || exiting) return;
-      if (profile.id === activeId) {
+      if (profile.id === activeId && !isCurrentProfileLocked()) {
         onClose();
         return;
       }
@@ -109,7 +109,17 @@ export function BpWhoIsWatching({ onClose }: { onClose: () => void }) {
       after(CHOOSE_MS, () => setExiting(true));
       after(COMMIT_MS, () => commit(profile.id, false));
     },
-    [activeId, after, chosenId, commit, exiting, kidsAllowed, onClose, reduce],
+    [
+      activeId,
+      after,
+      chosenId,
+      commit,
+      exiting,
+      isCurrentProfileLocked,
+      kidsAllowed,
+      onClose,
+      reduce,
+    ],
   );
 
   const unlocked = useCallback(

@@ -190,6 +190,7 @@ function ChoiceRow({
 }) {
   return (
     <button
+      data-tv-initial-focus={selected || undefined}
       onClick={onSelect}
       className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-start transition-colors ${
         selected ? "border-ink bg-canvas/70" : "border-edge-soft bg-canvas/40 hover:bg-canvas/60"

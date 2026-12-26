@@ -1,18 +1,12 @@
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useDebridClients } from "@/lib/debrid/registry";
+import { Facts } from "@/components/facts";
 import { useT } from "@/lib/i18n";
 import type { PipelineResult } from "@/lib/streams/pipeline";
 import type { Stream } from "@/lib/streams/types";
-import { hasCachedMarker } from "@/lib/streams/cached";
+import { startsAtOnce } from "./modern/modern-rules";
 
-export function SourceDiagnostic({
-  result,
-  debrids,
-}: {
-  result: PipelineResult;
-  debrids: ReturnType<typeof useDebridClients>;
-}) {
+export function SourceDiagnostic({ result }: { result: PipelineResult }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const counts = useMemo(() => {
@@ -26,20 +20,17 @@ export function SourceDiagnostic({
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [result]);
   const totalRaw = counts.reduce((a, [, n]) => a + n, 0);
-  const cachedTotal = result.picker.all.filter(
-    (s) =>
-      s.url != null ||
-      debrids.some((d) => s.cached[d.slug] || s.inLibrary[d.slug]) ||
-      hasCachedMarker(s),
-  ).length;
+  const ready = result.picker.all.filter(startsAtOnce).length;
   return (
     <div className="flex flex-col gap-2">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex items-center gap-2 self-start text-[12px] text-ink-subtle/80 transition-colors hover:text-ink-muted"
+        className="flex items-center gap-2 self-start text-[12px] text-ink-muted transition-colors hover:text-ink"
       >
-        <span className="font-semibold text-ink-muted">{t("{n} cached", { n: cachedTotal })}</span>
+        <span className="font-semibold text-ink-muted">
+          {t("{ready} ready to start at once", { ready })}
+        </span>
         <span className="text-ink-subtle/40">·</span>
         <span>
           {counts.length === 1
@@ -53,22 +44,18 @@ export function SourceDiagnostic({
         />
       </button>
       {expanded && (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 ps-1 text-[11px] text-ink-subtle/70">
+        <Facts className="gap-y-1 text-[11px] text-ink-muted">
           <span>{t("{n} kept after dedupe", { n: result.picker.all.length })}</span>
-          <span className="text-ink-subtle/40">·</span>
           {counts.length === 0 ? (
-            <span className="text-ink-subtle/60">{t("no sources returned anything")}</span>
+            <span className="text-ink-muted">{t("no sources returned anything")}</span>
           ) : (
-            counts.map(([name, n], i) => (
-              <span key={name || "__unknown"} className="flex items-center gap-1.5">
-                {i > 0 && <span aria-hidden className="h-1 w-1 rounded-full bg-ink-subtle/40" />}
-                <span>
-                  {name || t("Unknown")} <span className="text-ink-subtle/45">{n}</span>
-                </span>
+            counts.map(([name, n]) => (
+              <span key={name || "__unknown"}>
+                {name || t("Unknown")} {n}
               </span>
             ))
           )}
-        </div>
+        </Facts>
       )}
     </div>
   );

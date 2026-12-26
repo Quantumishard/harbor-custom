@@ -1,7 +1,7 @@
-import { useState, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { Keyboard, Smartphone, Trash2 } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
-import { isAndroid } from "@/lib/platform";
+import { isAndroid, isWebOsTv } from "@/lib/platform";
 import { SFX } from "@/lib/sfx";
 import { useBpT } from "../bp-i18n";
 
@@ -29,7 +29,22 @@ const CHIP =
 const ICON_CHIP = `${CHIP} flex items-center gap-[clamp(5px,0.5vw,9px)]`;
 
 const SCROLL_X =
-  "flex items-center gap-[clamp(6px,0.6vw,12px)] overflow-x-auto py-[26px] -my-[26px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "flex items-center gap-[clamp(6px,0.6vw,12px)] overflow-x-auto py-[26px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+export function BpSearchChips({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+  return (
+    <div
+      data-bp-scroll-x
+      className={
+        fill
+          ? SCROLL_X + " min-h-[calc(clamp(44px,4.8vh,56px)+52px)] -my-[26px] flex-1"
+          : SCROLL_X + " -my-[26px]"
+      }
+    >
+      {children}
+    </div>
+  );
+}
 
 // The field is uncapped, like the desktop one. Do not put the 60 character
 // ceiling back: it cut long titles with no sign it had happened, and the engine
@@ -75,12 +90,26 @@ export function BpSearchField({
           data-bp-restore-key="bp-search-field"
           data-tv-text-auto
           data-controller-keyboard-managed
+          // LG opens its own keyboard on focus and intercepts arrows before
+          // Harbor sees them. OK opens the existing Big Picture keyboard.
+          readOnly={isWebOsTv()}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onClick={onStartTyping}
           onKeyDown={(e) => {
+            if (isWebOsTv() && e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey) {
+              e.preventDefault();
+              const { selectionStart, selectionEnd } = e.currentTarget;
+              const start = selectionStart ?? query.length;
+              onQuery(query.slice(0, start) + e.key + query.slice(selectionEnd ?? start));
+              const input = e.currentTarget;
+              requestAnimationFrame(() => {
+                if (input === document.activeElement) input.setSelectionRange(start + 1, start + 1);
+              });
+              return;
+            }
             if (e.key !== "Enter") return;
             e.stopPropagation();
             onStartTyping();
@@ -145,7 +174,7 @@ export function BpRecentRow({
       <span className="shrink-0 text-[clamp(11px,1.5vh,17px)] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
         {t("Recent")}
       </span>
-      <div data-bp-scroll-x className={SCROLL_X}>
+      <BpSearchChips>
         {recent.map((q) => (
           <button
             key={q}
@@ -168,7 +197,7 @@ export function BpRecentRow({
         >
           <Trash2 size={15} strokeWidth={2.2} />
         </button>
-      </div>
+      </BpSearchChips>
     </div>
   );
 }

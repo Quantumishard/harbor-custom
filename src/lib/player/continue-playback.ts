@@ -1,4 +1,5 @@
 import {
+  findPreferredSourceMatch,
   playbackSourceKey,
   actualPlaybackSourceKey,
   streamMatchesEntry,
@@ -6,10 +7,15 @@ import {
   type PlaybackActor,
   type PlaybackContinuation,
 } from "../playback-history";
+import type { RemoteStream } from "../remote/protocol";
+import { remoteStream } from "../remote/phone-playback";
 import type { Meta } from "../cinemeta";
 import type { PlayEpisode, PlayerSrc } from "../view";
 import { isLocalUrl } from "./local-url";
-import { persistablePlaybackIdentity } from "./playback-history-source";
+import {
+  persistablePlaybackIdentity,
+  playbackTransportFingerprint,
+} from "./playback-history-source";
 
 export type ContinuationServices = {
   isCurrent: (actor: PlaybackActor) => boolean;
@@ -30,13 +36,47 @@ export type ContinuationServices = {
 
 export function continuationStream<T extends Parameters<typeof streamMatchesEntry>[0]>(
   stream: T,
-  context: PlaybackContinuation,
+  context: Pick<PlaybackContinuation, "source">,
 ): T | null {
   if (!streamMatchesEntry(stream, context.source)) return null;
   if (stream.infoHash && context.source.infoHash && context.source.fileIdx != null) {
     return { ...stream, fileIdx: context.source.fileIdx };
   }
   return stream;
+}
+
+export function matchRemoteStream<T extends Parameters<typeof streamMatchesEntry>[0]>(
+  streams: T[],
+  hint: RemoteStream,
+): T | null {
+  const source = {
+    savedAt: 0,
+    addonId: hint.addon,
+    parsedTitle: hint.release,
+    infoHash: hint.infoHash,
+    fileIdx: hint.fileIdx,
+    size: hint.size,
+  };
+  const candidates = streams.map((stream) => {
+    const fingerprint = remoteStream(stream);
+    return {
+      stream,
+      infoHash: stream.infoHash,
+      fileIdx: stream.fileIdx,
+      size: stream.size,
+      parsedTitle: fingerprint?.release,
+      addonId: fingerprint?.addon,
+      contributors: stream.contributors?.map(({ id }) => ({
+        id: playbackTransportFingerprint(id) ?? "",
+      })),
+    };
+  });
+  const match = findPreferredSourceMatch(candidates, source, streamMatchesEntry);
+  if (!match) return null;
+  const selected = continuationStream(match, { source });
+  return selected && selected.fileIdx !== match.fileIdx
+    ? { ...match.stream, fileIdx: selected.fileIdx }
+    : match.stream;
 }
 
 /** A renewed URL is not itself proof that the same physical release was recovered. */

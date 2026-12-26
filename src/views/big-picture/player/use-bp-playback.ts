@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
-import { usePlaybackBufferedGated, usePlaybackPositionGated } from "@/lib/player/playback-clock";
+import {
+  getPlaybackPosition,
+  usePlaybackBufferedGated,
+  usePlaybackPositionGated,
+} from "@/lib/player/playback-clock";
 import type { RemoteEpisodeRef, RemoteSnapshot, RemoteSourceInfo } from "@/lib/remote/protocol";
 import {
   buildRemoteSnapshot,
@@ -20,6 +24,7 @@ export type BpPlayback = {
   source: RemoteSourceInfo | null;
   positionSec: number;
   durationSec: number;
+  rate: number;
   bufferedSec: number;
   playing: boolean;
   live: boolean;
@@ -98,7 +103,8 @@ export function useBpPlayback(src: PlayerSrc | null, tick: boolean): BpPlayback 
 
   const live = Boolean(src?.isLive) || Boolean(src?.meta.id?.startsWith("iptv:"));
   const duration = session.durationSec;
-  const position = session.idle ? session.positionSec : positionSec || session.positionSec;
+  const local = !session.idle && session.target.kind !== "cast";
+  const position = local && tick ? positionSec || session.positionSec : session.positionSec;
   const playing = session.playing;
 
   const playPause = useCallback(() => {
@@ -108,10 +114,11 @@ export function useBpPlayback(src: PlayerSrc | null, tick: boolean): BpPlayback 
 
   const seekBy = useCallback(
     (delta: number) => {
-      const target = position + delta;
+      const current = local ? getPlaybackPosition() || session.positionSec : session.positionSec;
+      const target = current + delta;
       seekTo(duration > 0 ? Math.min(duration - 1, Math.max(0, target)) : Math.max(0, target));
     },
-    [position, duration, seekTo],
+    [local, session.positionSec, duration, seekTo],
   );
 
   return useMemo<BpPlayback>(
@@ -124,6 +131,7 @@ export function useBpPlayback(src: PlayerSrc | null, tick: boolean): BpPlayback 
       source: session.source,
       positionSec: position,
       durationSec: duration,
+      rate: session.rate && session.rate > 0 ? session.rate : 1,
       bufferedSec,
       playing,
       live,

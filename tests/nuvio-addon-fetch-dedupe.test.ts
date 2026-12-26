@@ -87,8 +87,8 @@ const manifestRequests: string[] = [];
       ok: true,
       status: 200,
       json: async () => ({
-        id: `com.test.addon${manifestRequests.length}`,
-        name: `Addon ${manifestRequests.length}`,
+        id: `com.test.addon${addonUrls.indexOf(url) + 1}`,
+        name: `Addon ${addonUrls.indexOf(url) + 1}`,
         version: "1.0.0",
         resources: ["stream"],
         types: ["movie"],
@@ -138,7 +138,10 @@ test("concurrent Nuvio addon fetches across profiles share one manifest burst", 
   });
   manifestRequests.length = 0;
   const cacheKey = "harbor.nuvio.manifest_cache.v1." + addonUrls[0];
-  localStorage.setItem(cacheKey, JSON.stringify({ id: "old", name: "Stale", catalogs: [] }));
+  localStorage.setItem(
+    cacheKey,
+    JSON.stringify({ id: "com.test.addon1", name: "Stale", catalogs: [] }),
+  );
 
   const results = await Promise.all([
     fetchNuvioAddons(),
@@ -149,14 +152,15 @@ test("concurrent Nuvio addon fetches across profiles share one manifest burst", 
 
   assert.equal(manifestRequests.length, 2, "each addon manifest fetched exactly once");
   for (const list of results) assert.equal(list.length, 2);
+  await new Promise((resolve) => setImmediate(resolve));
   const fresh = localStorage.getItem(cacheKey)!;
-  assert.notEqual(JSON.parse(fresh).id, "old");
+  assert.equal(JSON.parse(fresh).version, "1.0.0");
 
   await fetchNuvioAddons();
   assert.equal(manifestRequests.length, 2, "a later wave reads the manifest cache");
   const now = Date.now;
   try {
-    Date.now = () => now() + 61000;
+    Date.now = () => now() + 3601000;
     offline = true;
     const fallback = await fetchNuvioAddons();
     assert.equal(manifestRequests.length, 4);
@@ -165,11 +169,34 @@ test("concurrent Nuvio addon fetches across profiles share one manifest burst", 
       JSON.parse(fresh),
     );
     offline = false;
+    Date.now = () => now() + 7202000;
     await fetchNuvioAddons();
     assert.equal(manifestRequests.length, 6);
-    assert.notEqual(localStorage.getItem(cacheKey), fresh);
+    assert.equal(localStorage.getItem(cacheKey), fresh, "unchanged manifest stays cached");
   } finally {
     offline = false;
     Date.now = now;
   }
+});
+
+test("a saved Nuvio manifest from an earlier version is replaced in the background", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  t.mock.timers.tick(4 * 60 * 60_000);
+  const key = `harbor.nuvio.manifest_cache.v1.${addonUrls[0]}`;
+  localStorage.setItem(
+    key,
+    JSON.stringify({ id: "com.test.addon1", name: "Old", version: "0.9.0" }),
+  );
+  let changes = 0;
+  const onChange = () => changes++;
+  window.addEventListener("harbor:addons-changed", onChange);
+
+  const first = await fetchNuvioAddons();
+  assert.equal(first[0]!.manifest.version, "0.9.0", "the saved copy still loads instantly");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(changes, 1);
+  assert.equal((await fetchNuvioAddons())[0]!.manifest.version, "1.0.0");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(changes, 1, "a recheck does not repeat within the hour");
+  window.removeEventListener("harbor:addons-changed", onChange);
 });

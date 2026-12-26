@@ -136,7 +136,7 @@ pub async fn subsync_prepare_cache_audio(
         session_id.as_deref(),
         tokio::time::timeout(
             Duration::from_secs(EXTRACTION_TIMEOUT_SECONDS),
-            cmd.output(),
+            crate::child_pipe::output(&mut cmd),
         ),
     )
     .await
@@ -196,8 +196,7 @@ async fn cached_subtitles(
     .kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000);
-    let output = cmd
-        .output()
+    let output = crate::child_pipe::output(&mut cmd)
         .await
         .map_err(|_| "cache-subtitle-read-failed")?;
     if !output.status.success() {
@@ -258,8 +257,7 @@ async fn packet_timeline(path: &str) -> Result<PacketTimeline, String> {
     cmd.arg("-i").arg(path).kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000);
-    let output = cmd
-        .output()
+    let output = crate::child_pipe::output(&mut cmd)
         .await
         .map_err(|_| "cache-audio-timeline-probe-failed")?;
     if !output.status.success() {

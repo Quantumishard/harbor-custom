@@ -6,6 +6,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Star,
+  Tv,
   UserPlus,
   Users,
   X,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { CenterNotif } from "@/lib/social/notifications";
 import type { PendingRequest } from "@/lib/social/friends";
+import { ReviewNotificationDetail, ReviewNotificationIdentity } from "./review-notification";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -39,6 +41,7 @@ function fullDate(ms: number): string {
 function iconFor(kind: string) {
   if (kind === "game-source-available") return ArrowDownToLine;
   if (kind === "downloads") return ArrowDownToLine;
+  if (kind === "new-episode") return Tv;
   if (kind === "stars") return Star;
   if (kind === "mention") return AtSign;
   if (kind === "friend-request") return UserPlus;
@@ -71,6 +74,9 @@ function badgeName(notif: CenterNotif): string {
 
 const TITLE_BY_KIND: Record<string, string> = {
   "friend-request": "Friend request",
+  "friend-accepted": "Friend request accepted",
+  review_reaction: "Liked your review",
+  review_comment: "Commented on your review",
   comment: "New comment",
   "group-added": "Group invite",
   "group-post": "New group post",
@@ -82,6 +88,19 @@ const TITLE_BY_KIND: Record<string, string> = {
 };
 
 export function notifTitle(notif: CenterNotif, t: Translate): string {
+  if (
+    (notif.kind === "review_reaction" || notif.kind === "review_comment") &&
+    typeof notif.data?.titleName === "string" &&
+    notif.data.titleName
+  ) {
+    const actor = notif.data.actor as { name?: string; handle?: string } | undefined;
+    return t(
+      notif.kind === "review_comment"
+        ? "{actor} commented on your review of {title}"
+        : "{actor} liked your review of {title}",
+      { actor: actor?.name || actor?.handle || t("Someone"), title: notif.data.titleName },
+    );
+  }
   if (notif.kind === "badge-received") {
     const name = badgeName(notif);
     if (name) return t("You earned the {name} badge", { name });
@@ -191,6 +210,7 @@ export function FeedRow({
   const [removing, setRemoving] = useState(false);
   const t = useT();
   const Icon = iconFor(notif.kind);
+  const reviewEvent = notif.kind === "review_reaction" || notif.kind === "review_comment";
   const dismiss = () => {
     if (removing) return;
     setRemoving(true);
@@ -199,7 +219,11 @@ export function FeedRow({
   return (
     <div
       className={`overflow-hidden transition-all duration-200 ease-out ${
-        removing ? "max-h-0 scale-[0.98] opacity-0" : "max-h-40 opacity-100"
+        removing
+          ? "max-h-0 scale-[0.98] opacity-0"
+          : reviewEvent
+            ? "opacity-100"
+            : "max-h-40 opacity-100"
       } motion-reduce:transition-none`}
     >
       <div
@@ -217,23 +241,30 @@ export function FeedRow({
           onClick={() => onOpen(notif)}
           className="flex min-w-0 flex-1 items-start gap-3 text-start outline-none"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-elevated/80 ring-1 ring-inset ring-white/[0.06]">
-            {notif.cover ? (
-              <CoverImg
-                src={notif.cover}
-                alt=""
-                className="h-full w-full object-cover"
-                draggable={false}
-              />
-            ) : (
-              <Icon size={15} className={iconTint(notif.kind)} />
-            )}
-          </span>
+          {reviewEvent ? (
+            <ReviewNotificationIdentity notif={notif} variant="poster" />
+          ) : (
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-elevated/80 ring-1 ring-inset ring-white/[0.06]">
+              {notif.cover ? (
+                <CoverImg
+                  src={notif.cover}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  draggable={false}
+                />
+              ) : (
+                <Icon size={15} className={iconTint(notif.kind)} />
+              )}
+            </span>
+          )}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[13px] leading-snug text-ink group-hover:underline">
+            <span
+              dir="auto"
+              className={`text-[13px] leading-snug text-ink group-hover:underline ${reviewEvent ? "[overflow-wrap:anywhere]" : "truncate"}`}
+            >
               {notifTitle(notif, t)}
             </span>
-            {notif.body && (
+            {notif.body && !reviewEvent && (
               <span className="truncate text-[11.5px] text-ink-subtle">{notif.body}</span>
             )}
             <span className="mt-0.5 text-[10.5px] text-ink-subtle">
@@ -264,13 +295,24 @@ export function NotificationDetail({
   onBack,
   onOpenProfile,
   ownHandle,
+  onNavigate,
 }: {
   notif: CenterNotif;
   onBack: () => void;
   onOpenProfile: (handle: string) => void;
   ownHandle?: string | null;
+  onNavigate?: () => void;
 }) {
   const t = useT();
+  if (notif.kind === "review_reaction" || notif.kind === "review_comment")
+    return (
+      <ReviewNotificationDetail
+        key={notif.id}
+        notif={notif}
+        onOpenProfile={onOpenProfile}
+        onNavigate={onNavigate}
+      />
+    );
   const Icon = iconFor(notif.kind);
   const action = detailAction(notif, onBack, onOpenProfile, ownHandle, t);
   return (

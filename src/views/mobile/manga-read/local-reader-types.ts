@@ -7,6 +7,8 @@ export const LOCAL_MODE_KEY = "harbor.localreader.mode.v1";
 export const READER_BG_HEX = "#0b0b0d";
 
 export function proxied(url: string): string {
+  // Host-served manga pages can already be fetched on the reader's origin.
+  if (url.startsWith("/") && !url.startsWith("//")) return url;
   return `/manga-img?u=${encodeURIComponent(url)}`;
 }
 
@@ -66,7 +68,9 @@ export function saveStripPreview(show: boolean): void {
 export const LOCAL_ZOOM_KEY = "harbor.localreader.zoom.v1";
 export function loadLocalZoom(): number {
   try {
-    const v = Number(localStorage.getItem(LOCAL_ZOOM_KEY));
+    const stored = localStorage.getItem(LOCAL_ZOOM_KEY);
+    if (stored == null) return 1;
+    const v = Number(stored);
     if (Number.isFinite(v)) return Math.max(0.5, Math.min(3, v));
   } catch {
     return 1;

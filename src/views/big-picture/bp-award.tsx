@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { CssGridScene } from "@/components/catalog/css-grid-scene";
+import { sceneHomeEnabled } from "../home/scene-home";
+import type { GridSection, SceneItem } from "../home/scene-model";
+import { useBpEntryState } from "./bp-view-state";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { pushBigPicture } from "@/lib/big-picture";
 import type { CategoryWinner } from "@/lib/awards-history";
 import type { Meta } from "@/lib/cinemeta";
@@ -7,7 +11,7 @@ import { SFX } from "@/lib/sfx";
 import { useSettings } from "@/lib/settings";
 import { bpCardArt } from "./bp-art";
 import { bpArtDead, markBpArtDead } from "./use-bp-art";
-import { BpArt } from "./bp-art-img";
+import { BpArt, artClass } from "./bp-art-img";
 import { BpAwardMark, bpAwardTint } from "./bp-award-mark";
 import { BpGrid, BpGridScroller } from "./bp-grid";
 import { useBpT } from "./bp-i18n";
@@ -28,6 +32,8 @@ const POSTER_ART_W = 38;
 // Input.dispatchKeyEvent time out after twenty five seconds, and this page is
 // two presses from Discover.
 const PAGE = 90;
+const GAP = "clamp(8px,0.8vw,16px)";
+const HEIGHT = "clamp(72px,8.9vh,100px)";
 
 const TV_CATEGORY =
   /series|television|\btv\b|daytime|talk|host|reality|variety|game show|soap|miniseries|anthology/i;
@@ -42,8 +48,8 @@ export function BpAward({
   const t = useBpT();
   const awardsV = useBundledAwardsVersion();
   const detail = useMemo(() => bpAwardDetail(awardType), [awardsV, awardType]);
-  const [decade, setDecade] = useState<number | null>(null);
-  const [categoryKey, setCategoryKey] = useState<string>(ALL);
+  const [decade, setDecade] = useBpEntryState<number | null>("award-decade-" + awardType, null);
+  const [categoryKey, setCategoryKey] = useBpEntryState<string>("award-category-" + awardType, ALL);
   const tint = bpAwardTint(awardType);
 
   // The chips count what the decade actually leaves behind, so a chip can never
@@ -68,8 +74,13 @@ export function BpAward({
     [byDecade, categoryKey],
   );
 
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [decade, categoryKey, awardType]);
+  const [limit, setLimit] = useBpEntryState("award-limit-" + awardType, PAGE);
+  const filter = awardType + "-" + decade + "-" + categoryKey;
+  const lastFilter = useRef(filter);
+  useEffect(() => {
+    if (lastFilter.current !== filter) setLimit(PAGE);
+    lastFilter.current = filter;
+  }, [filter, setLimit]);
 
   const paged = useMemo(() => {
     const out: typeof groups = [];
@@ -100,6 +111,93 @@ export function BpAward({
 
   const sentinelRef = useBpAutoPage(mounted, mounted < shown.wins, () => setLimit((n) => n + PAGE));
 
+  const { settings } = useSettings();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const sections = useMemo<GridSection[]>(() => {
+    if (!sceneHomeEnabled()) return [];
+    return paged.map((g) => ({
+      key: g.category.key,
+      heading: g.category.name + "    " + t("{n} winners", { n: g.entries.length }),
+      items: g.entries.map((entry, i): SceneItem => {
+        const id = g.category.key + "-" + i + "-" + entry.year + "-" + entry.workTitle;
+        const poster = winnerPoster(entry) ?? undefined;
+        const working = busy === id,
+          failed = missing === id;
+        const activate = winnerAction({
+          entry,
+          preferTv: TV_CATEGORY.test(g.category.name),
+          onSelect,
+          busy: working,
+          setBusy: (flag) => setBusy(flag ? id : null),
+          setMissing: (flag) => setMissing(flag ? id : null),
+          tmdbKey: settings.tmdbKey,
+        });
+        return {
+          meta: {
+            type: "other",
+            id,
+            name: entry.workTitle + ", " + entry.year,
+            poster,
+            description: working ? "busy" : failed ? "missing" : entry.recipients.join(", "),
+          },
+          artWidth: POSTER_ART_W,
+          onArtError: () => {
+            if (poster) markBpArtDead(poster);
+          },
+          activate: () => void activate(),
+          template: (_, loaded) =>
+            winnerFace({
+              entry,
+              t,
+              tint,
+              activate,
+              busy: working,
+              missing: failed,
+              unlinked: !entry.imdb && !settings.tmdbKey,
+              poster: loaded ? <img alt="" className={artClass("object-cover")} /> : entry.year,
+            }),
+        };
+      }),
+    }));
+  }, [paged, t, tint, onSelect, settings.tmdbKey, busy, missing]);
+  const grid = (
+    <BpGridScroller>
+      {groups.length === 0 ? (
+        <p className="max-w-[min(52vw,820px)] pt-[clamp(14px,2vh,28px)] text-[clamp(17px,2.3vh,22px)] text-ink-subtle">
+          {t("No winners match these filters.")}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-[clamp(18px,2.6vh,42px)]">
+          {paged.map((g, gi) => (
+            <section key={g.category.key} className="flex flex-col gap-[clamp(7px,1vh,15px)]">
+              <div className="flex items-baseline justify-between gap-[clamp(9px,1vw,18px)] border-b border-[var(--bp-edge)] pb-[clamp(5px,0.7vh,11px)]">
+                <h2 className="text-[clamp(19px,2.6vh,28px)] font-bold tracking-[-0.01em] text-ink">
+                  {g.category.name}
+                </h2>
+                <span className="shrink-0 text-[clamp(12px,1.6vh,16px)] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+                  {t("{n} winners", { n: g.entries.length })}
+                </span>
+              </div>
+              <BpGrid columns={COLUMNS} gap={GAP}>
+                {g.entries.map((e, i) => (
+                  <BpAwardWinner
+                    key={`${e.year}-${e.workTitle}-${i}`}
+                    entry={e}
+                    preferTv={TV_CATEGORY.test(g.category.name)}
+                    tint={tint}
+                    autofocus={gi === 0 && i === 0}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </BpGrid>
+            </section>
+          ))}
+          <div ref={sentinelRef} className="h-px w-full" />
+        </div>
+      )}
+    </BpGridScroller>
+  );
   return (
     <div className="flex h-full flex-col pt-[var(--bp-page-top)]">
       <div className="flex items-center gap-[clamp(14px,1.4vw,30px)] px-[var(--bp-gutter)]">
@@ -177,41 +275,22 @@ export function BpAward({
       </div>
 
       <div className="mt-[clamp(9px,1.3vh,20px)] flex min-h-0 flex-1 flex-col px-[var(--bp-gutter)]">
-        <BpGridScroller>
-          {groups.length === 0 ? (
-            <p className="max-w-[min(52vw,820px)] pt-[clamp(14px,2vh,28px)] text-[clamp(17px,2.3vh,22px)] text-ink-subtle">
-              {t("No winners match these filters.")}
-            </p>
-          ) : (
-            <div className="flex flex-col gap-[clamp(18px,2.6vh,42px)]">
-              {paged.map((g, gi) => (
-                <section key={g.category.key} className="flex flex-col gap-[clamp(7px,1vh,15px)]">
-                  <div className="flex items-baseline justify-between gap-[clamp(9px,1vw,18px)] border-b border-[var(--bp-edge)] pb-[clamp(5px,0.7vh,11px)]">
-                    <h2 className="text-[clamp(19px,2.6vh,28px)] font-bold tracking-[-0.01em] text-ink">
-                      {g.category.name}
-                    </h2>
-                    <span className="shrink-0 text-[clamp(12px,1.6vh,16px)] font-bold uppercase tracking-[0.16em] text-ink-subtle">
-                      {t("{n} winners", { n: g.entries.length })}
-                    </span>
-                  </div>
-                  <BpGrid columns={COLUMNS} gap="clamp(8px,0.8vw,16px)">
-                    {g.entries.map((e, i) => (
-                      <BpAwardWinner
-                        key={`${e.year}-${e.workTitle}-${i}`}
-                        entry={e}
-                        preferTv={TV_CATEGORY.test(g.category.name)}
-                        tint={tint}
-                        autofocus={gi === 0 && i === 0}
-                        onSelect={onSelect}
-                      />
-                    ))}
-                  </BpGrid>
-                </section>
-              ))}
-              <div ref={sentinelRef} className="h-px w-full" />
-            </div>
-          )}
-        </BpGridScroller>
+        {sections.length ? (
+          <CssGridScene
+            key={filter}
+            picture
+            columns={COLUMNS}
+            gap={GAP}
+            rowHeight={HEIGHT}
+            sections={sections}
+            title={detail.meta.title}
+            more={mounted < shown.wins ? () => setLimit((n) => n + PAGE) : undefined}
+          >
+            {grid}
+          </CssGridScene>
+        ) : (
+          grid
+        )}
       </div>
     </div>
   );
@@ -235,6 +314,41 @@ function BpAwardWinner({
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   const [, redraw] = useState(0);
+  const poster = winnerPoster(entry);
+  const activate = winnerAction({
+    entry,
+    preferTv,
+    onSelect,
+    busy,
+    setBusy,
+    setMissing,
+    tmdbKey: settings.tmdbKey,
+  });
+  return winnerFace({
+    entry,
+    t,
+    autofocus,
+    tint,
+    activate,
+    busy,
+    missing,
+    unlinked: !entry.imdb && !settings.tmdbKey,
+    poster: poster ? (
+      <BpArt
+        src={poster}
+        onError={() => {
+          markBpArtDead(poster);
+          redraw((n) => n + 1);
+        }}
+        className="object-cover"
+      />
+    ) : (
+      entry.year
+    ),
+  });
+}
+
+function winnerPoster(entry: CategoryWinner) {
   // The url is unchanged: which metahub tier actually exists is an open question
   // that only a probe on the device can answer, and guessing a different one here
   // would just manufacture a different failing url. What is fixed is the memory.
@@ -246,6 +360,25 @@ function BpAwardWinner({
   const poster =
     sized && !bpArtDead(sized) ? sized : raw && raw !== sized && !bpArtDead(raw) ? raw : null;
 
+  return poster;
+}
+function winnerAction({
+  entry,
+  preferTv,
+  onSelect,
+  busy,
+  setBusy,
+  setMissing,
+  tmdbKey,
+}: {
+  entry: CategoryWinner;
+  preferTv: boolean;
+  onSelect?: (m: Meta) => void;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
+  setMissing: (missing: boolean) => void;
+  tmdbKey: string;
+}) {
   const open = (meta: Meta) => {
     if (onSelect) {
       onSelect(meta);
@@ -256,7 +389,7 @@ function BpAwardWinner({
 
   const activate = async () => {
     if (busy) return;
-    SFX.click();
+
     if (entry.imdb) {
       open({
         id: entry.imdb,
@@ -268,14 +401,14 @@ function BpAwardWinner({
     // One press, one answer. This used to return here, so a keyless winner lit
     // up under the ring, made a sound and changed nothing, which is the worst
     // thing a remote can do. The press now goes to the surface that fixes it.
-    if (!settings.tmdbKey) {
-      pushBigPicture({ kind: "settings" });
+    if (!tmdbKey) {
+      pushBigPicture({ kind: "settings", pane: "connect" });
       return;
     }
     setBusy(true);
     setMissing(false);
     try {
-      const hit = await resolveBpAwardWork(settings.tmdbKey, entry.workTitle, entry.year, preferTv);
+      const hit = await resolveBpAwardWork(tmdbKey, entry.workTitle, entry.year, preferTv);
       if (hit) {
         open({
           id: `tmdb:${hit.type}:${hit.id}`,
@@ -290,11 +423,30 @@ function BpAwardWinner({
     }
   };
 
-  // Still focusable with no key: every keyless winner would drop out at once,
-  // and a grid the ring cannot enter is a dead end, not a disabled cell. No
-  // aria-disabled either, because the press now has somewhere to go.
-  const unlinked = !entry.imdb && !settings.tmdbKey;
+  return activate;
+}
 
+function winnerFace({
+  entry,
+  t,
+  autofocus,
+  tint,
+  activate,
+  busy,
+  missing,
+  unlinked,
+  poster,
+}: {
+  entry: CategoryWinner;
+  t: ReturnType<typeof useBpT>;
+  autofocus?: boolean;
+  tint: string;
+  activate: () => Promise<void>;
+  busy: boolean;
+  missing: boolean;
+  unlinked: boolean;
+  poster: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -303,7 +455,10 @@ function BpAwardWinner({
       data-bp-autofocus={autofocus ? "true" : undefined}
       aria-busy={busy || undefined}
       data-bp-restore-key={`bp-winner:${entry.year}:${entry.workTitle}`}
-      onClick={() => void activate()}
+      onClick={() => {
+        SFX.click();
+        void activate();
+      }}
       aria-label={`${entry.workTitle}, ${entry.year}`}
       // No fade and no pulse while busy. Dimming the tile at the instant of the
       // press reads as "this is disabled", which is the opposite of what is
@@ -317,25 +472,14 @@ function BpAwardWinner({
         className="relative flex h-[clamp(56px,6.6vh,76px)] w-[clamp(38px,4.4vh,52px)] shrink-0 items-center justify-center overflow-hidden rounded-[var(--bp-r-xs)] bg-[var(--bp-panel-2)] text-[clamp(11px,1.5vh,14px)] font-bold tabular-nums text-ink-subtle"
         style={{ boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tint} 22%, transparent)` }}
       >
-        {poster ? (
-          <BpArt
-            src={poster}
-            onError={() => {
-              markBpArtDead(poster);
-              redraw((n) => n + 1);
-            }}
-            className="object-cover"
-          />
-        ) : (
-          entry.year
-        )}
+        {poster}
       </span>
-      <span className="flex min-w-0 flex-col gap-[2px]">
+      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <span className="flex items-baseline gap-[clamp(5px,0.5vw,10px)]">
           <span className="shrink-0 text-[clamp(13px,1.75vh,17px)] font-bold tabular-nums text-ink-subtle">
             {entry.year}
           </span>
-          <span className="line-clamp-2 text-[clamp(16px,2.2vh,21px)] font-semibold leading-tight text-ink">
+          <span className="line-clamp-2 min-w-0 flex-1 text-[clamp(16px,2.2vh,21px)] font-semibold leading-tight text-ink">
             {entry.workTitle}
           </span>
         </span>

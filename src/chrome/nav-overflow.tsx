@@ -56,8 +56,12 @@ export function OverflowNav({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(container);
-    document.fonts?.ready.then(measure).catch(() => {});
-    return () => ro.disconnect();
+    // A font that comes later changes the widths, but not the room.
+    document.fonts?.addEventListener("loadingdone", measure);
+    return () => {
+      ro.disconnect();
+      document.fonts?.removeEventListener("loadingdone", measure);
+    };
   }, [entries, gapPx]);
 
   const shown = entries.slice(0, visible);

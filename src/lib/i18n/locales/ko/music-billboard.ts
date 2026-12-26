@@ -5,5 +5,6 @@ const musicBillboard: Record<string, string> = {
     "여기서는 이 차트를 볼 수 없습니다. 다시 시도하거나 Billboard를 여세요.",
   "music.billboard.match": "정확히 일치하는 카탈로그 항목이 없습니다. 차트 출처를 여세요.",
   "music.billboard.source": "차트 출처 열기",
+  "music.billboard.rank": "Billboard Hot 100 {rank}위",
 };
 export default musicBillboard;

@@ -49,7 +49,7 @@ function defaultBadge(item: MusicCatalogItem): MusicCardBadge | undefined {
 
 function CoverSkeleton({ circle = false }: { circle?: boolean }) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2.5">
+    <div data-loading-boxes className="flex w-full min-w-0 flex-col gap-2.5">
       <div
         className={`aspect-square w-full bg-elevated/40 ${circle ? "rounded-full" : "rounded-md"}`}
       />
@@ -198,7 +198,7 @@ export function MusicCatalogRow({
   viewAllLabel?: string;
   titleLogo?: ReactNode;
   grid?: boolean;
-  onEndReached?: () => void;
+  onEndReached?: () => void | Promise<unknown>;
   className?: string;
 }) {
   const t = useT();

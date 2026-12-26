@@ -25,9 +25,10 @@ export async function prepareSportsChannels(
   let worker: Worker | null = null;
   try {
     if (typeof Worker !== "undefined")
-      worker = new Worker(new URL("./channel-index.worker.ts", import.meta.url), {
-        type: "module",
-      });
+      worker =
+        import.meta.env.MODE === "webos"
+          ? new Worker(new URL("./channel-index.worker.ts", import.meta.url))
+          : new Worker(new URL("./channel-index.worker.ts", import.meta.url), { type: "module" });
   } catch {
     /* Sandboxed previews can disallow workers; the fallback still yields. */
   }

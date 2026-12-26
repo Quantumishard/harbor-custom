@@ -486,8 +486,6 @@ test("mpv lifecycle and Auto Sync boundaries reset only subtitle FPS", () => {
   const properties = read("src/lib/player/mpv-properties.ts");
   const autoSyncStore = read("src/components/player/autosync/autosync-store.ts");
   const bridge = read("src/lib/player/mpv.ts");
-  const forwardingBridge = read("src/lib/player/mpv-forward.ts");
-  const hdrStageBridge = read("src/views/player/hdr-stage-bridge.tsx");
   const autoSync = read("src/views/player/hooks/use-auto-sync.ts");
   const player = read("src/views/player.tsx");
 
@@ -518,28 +516,6 @@ test("mpv lifecycle and Auto Sync boundaries reset only subtitle FPS", () => {
   assert.match(
     bridge,
     /async addSubtitle[\s\S]*const requestMediaRevision = mediaRevision[\s\S]*requestMediaRevision !== mediaRevision[\s\S]*resetSubtitleFpsBeforeMpvTransition\(\)[\s\S]*requestMediaRevision !== mediaRevision[\s\S]*"mpv_sub_add"/,
-  );
-  assert.match(
-    forwardingBridge,
-    /setSubtitleTrack\(id\)[\s\S]*\{ id, mediaKey \}[\s\S]*HDR_STAGE_SET_SUBTITLE_TRACK/,
-  );
-  assert.match(
-    forwardingBridge,
-    /setSecondarySubtitleTrack\(id\)[\s\S]*\{ id, mediaKey \}[\s\S]*HDR_STAGE_SET_SECONDARY_SUBTITLE_TRACK/,
-  );
-  assert.match(forwardingBridge, /async addSubtitle[\s\S]*forwardSubtitleAdd\(\{[\s\S]*mediaKey/);
-  assert.doesNotMatch(forwardingBridge, /name: "sid"|name: "secondary-sid"|"mpv_sub_add"/);
-  assert.match(
-    hdrStageBridge,
-    /HDR_STAGE_SET_SUBTITLE_TRACK[\s\S]*isCurrentMediaRequest[\s\S]*setSubtitleTrack/,
-  );
-  assert.match(
-    hdrStageBridge,
-    /HDR_STAGE_SET_SECONDARY_SUBTITLE_TRACK[\s\S]*isCurrentMediaRequest[\s\S]*setSecondarySubtitleTrack/,
-  );
-  assert.match(
-    hdrStageBridge,
-    /HDR_STAGE_ADD_SUBTITLE[\s\S]*isCurrentMediaRequest[\s\S]*addSubtitle[\s\S]*HDR_STAGE_ADD_SUBTITLE_RESULT/,
   );
   for (const boundary of [
     "async load",

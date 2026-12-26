@@ -178,7 +178,7 @@ export function CommentItem({
     ],
   }));
   return (
-    <div ref={contextRef} className="flex flex-col" tabIndex={0}>
+    <div ref={contextRef} role="group" className="flex flex-col" tabIndex={0}>
       <div className="group flex items-start gap-3 rounded-md p-2 transition-colors hover:bg-elevated/60">
         <UserHoverCard handle={c.authorHandle}>
           <button

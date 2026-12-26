@@ -148,6 +148,11 @@ impl Default for JellyfinConnector {
 
 #[async_trait]
 impl MusicConnector for JellyfinConnector {
+    #[cfg(all(target_os = "android", feature = "phone"))]
+    async fn restore_phone_session(&self, app: &tauri::AppHandle) {
+        let _ = self.settings(app);
+    }
+
     fn id(&self) -> &str {
         "jellyfin"
     }

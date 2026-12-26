@@ -36,6 +36,34 @@ struct Current {
     id: Option<String>,
     source: Option<String>,
     position: Option<f64>,
+    request_id: Option<u64>,
+}
+
+impl Current {
+    fn carries(&self, track_id: &SpotifyUri) -> bool {
+        track_id.to_uri().is_ok_and(|uri| self.source.as_deref() == Some(uri.as_str()))
+    }
+
+    fn bind(&mut self, request_id: u64, track_id: &SpotifyUri) -> bool {
+        if self.id.is_none() || !self.carries(track_id) {
+            return false;
+        }
+        self.request_id = Some(request_id);
+        true
+    }
+
+    fn matches(&self, request_id: u64, track_id: &SpotifyUri) -> bool {
+        self.id.is_some() && self.request_id == Some(request_id) && self.carries(track_id)
+    }
+
+    fn finish(&mut self, request_id: u64, track_id: &SpotifyUri) -> Option<String> {
+        if !self.matches(request_id, track_id) {
+            return None;
+        }
+        let id = self.id.take();
+        *self = Self::default();
+        id
+    }
 }
 
 pub struct SpotifyEngine {
@@ -113,6 +141,7 @@ impl SpotifyEngine {
         // spawns its socket tasks on that runtime, so creation and connect must run
         // inside this engine's runtime rather than on the synchronous serve thread.
         let session=create_session(&self.executor,config,cache);
+        emit_event(json!({"event":"spotify-diagnostic","stage":"session-connect-start"}));
         self.executor.block_on(session.connect(credentials,true))
             .map_err(|e|format!("Spotify sign-in failed: {e}"))?;
         if session.is_invalid() {
@@ -124,6 +153,7 @@ impl SpotifyEngine {
             session.shutdown();
             return Err("Spotify Premium is required for local playback".into());
         }
+        emit_event(json!({"event":"spotify-diagnostic","stage":"session-connected"}));
         let mixer:Arc<dyn Mixer>=Arc::new(
             SoftMixer::open(MixerConfig::default())
                 .map_err(|e|format!("Spotify mixer unavailable: {e}"))?
@@ -147,6 +177,7 @@ impl SpotifyEngine {
             while let Some(event)=events.recv().await {
                 match event {
                     PlayerEvent::TrackChanged{audio_item}=>{
+                        emit_event(json!({"event":"spotify-diagnostic","stage":"track-metadata-loaded"}));
                         if let Ok(current)=current.lock(){
                             if current.source.as_deref()==Some(audio_item.uri.as_str()){
                                 if let Some((codec,bitrate))=quality_for(&audio_item.files){
@@ -159,9 +190,15 @@ impl SpotifyEngine {
                             }
                         }
                     },
-                    PlayerEvent::Playing{position_ms,..}=>{
-                        paused.store(false,Ordering::SeqCst);
+                    PlayerEvent::Loading{play_request_id,track_id,..}=>{
+                        if let Ok(mut current)=current.lock(){current.bind(play_request_id,&track_id);}
+                        emit_event(json!({"event":"spotify-diagnostic","stage":"loading","requestId":play_request_id}));
+                    },
+                    PlayerEvent::Playing{position_ms,play_request_id,track_id,..}=>{
+                        emit_event(json!({"event":"spotify-diagnostic","stage":"playing","requestId":play_request_id}));
                         if let Ok(mut current)=current.lock(){
+                            if !current.matches(play_request_id,&track_id) && !(current.request_id.is_none() && current.bind(play_request_id,&track_id)){continue;}
+                            paused.store(false,Ordering::SeqCst);
                             current.position=Some(position_ms as f64 / 1000.0);
                             let id=current.id.clone();
                             emit_event(json!({"event":"file-loaded","trackId":id,"connectorId":"spotify"}));
@@ -169,32 +206,37 @@ impl SpotifyEngine {
                                 "trackId":id,"connectorId":"spotify"}));
                         }
                     },
-                    PlayerEvent::Paused{position_ms,..}=>{
-                        paused.store(true,Ordering::SeqCst);
+                    PlayerEvent::Paused{position_ms,play_request_id,track_id,..}=>{
                         if let Ok(mut current)=current.lock() {
+                            if !current.matches(play_request_id,&track_id){continue;}
+                            paused.store(true,Ordering::SeqCst);
                             current.position=Some(position_ms as f64 / 1000.0);
                             emit_event(json!({"event":"property-change","name":"pause","data":true,
                                 "trackId":current.id,"connectorId":"spotify"}));
                         }
                     },
-                    PlayerEvent::PositionChanged{position_ms,..}
-                    |PlayerEvent::PositionCorrection{position_ms,..}
-                    |PlayerEvent::Seeked{position_ms,..}=>{
+                    PlayerEvent::PositionChanged{position_ms,play_request_id,track_id,..}
+                    |PlayerEvent::PositionCorrection{position_ms,play_request_id,track_id,..}
+                    |PlayerEvent::Seeked{position_ms,play_request_id,track_id,..}=>{
                         if let Ok(mut current)=current.lock() {
+                            if !current.matches(play_request_id,&track_id){continue;}
                             current.position=Some(position_ms as f64 / 1000.0);
                             emit_event(json!({"event":"property-change","name":"time-pos",
                                 "data":position_ms as f64 / 1000.0,
                                 "trackId":current.id,"connectorId":"spotify"}));
                         }
                     },
-                    PlayerEvent::EndOfTrack{..}=>{
-                        let track=current.lock().ok().and_then(|v|v.id.clone());
+                    PlayerEvent::EndOfTrack{play_request_id,track_id,..}=>{
+                        let Some(track)=current.lock().ok().and_then(|mut v|v.finish(play_request_id,&track_id)) else{continue;};
                         emit_event(json!({"event":"end-file","reason":"eof",
                             "trackId":track,"connectorId":"spotify"}));
                     },
-                    PlayerEvent::Unavailable{..}=>{
+                    PlayerEvent::Unavailable{play_request_id,track_id,..}=>{
+                        // A preload can fail under the active request ID while naming another URI.
+                        let Some(track)=current.lock().ok().and_then(|mut v|v.finish(play_request_id,&track_id)) else{continue;};
+                        emit_event(json!({"event":"spotify-diagnostic","stage":"unavailable","requestId":play_request_id}));
                         emit_event(json!({"event":"player-failure","reason":"Spotify track unavailable",
-                            "connectorId":"spotify"}));
+                            "trackId":track,"connectorId":"spotify"}));
                     },
                     _=>{}
                 }
@@ -223,11 +265,13 @@ impl SpotifyEngine {
             current.id=Some(track_id.to_owned());
             current.source=Some(source_id.to_owned());
             current.position=Some(0.0);
+            current.request_id=None;
         }
         self.meter.reset();
         {
             // Player::load takes Handle::current() before it spawns its loader thread.
             let _runtime=self.executor.enter();
+            emit_event(json!({"event":"spotify-diagnostic","stage":"audio-load-requested"}));
             player.load(uri,true,0);
         }
         self.paused.store(false,Ordering::SeqCst);
@@ -326,6 +370,18 @@ impl SpotifyEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failed_preload_cannot_finish_current_song() {
+        let playing = SpotifyUri::from_uri("spotify:track:4uLU6hMCjMI75M1A2tKUQC").unwrap();
+        let next = SpotifyUri::from_uri("spotify:track:0VjIjW4GlUZAMYd2vXMi3b").unwrap();
+        let mut current = Current { id: Some("playing".into()), source: Some(playing.to_uri().unwrap()), position: Some(150.0), request_id: None };
+        assert!(current.bind(7, &playing));
+        assert!(current.finish(7, &next).is_none());
+        assert_eq!(current.position, Some(150.0));
+        assert!(current.finish(6, &playing).is_none());
+        assert_eq!(current.finish(7, &playing).as_deref(), Some("playing"));
+        assert!(current.finish(7, &playing).is_none());
+    }
     #[test]
     fn rejects_bad_credentials_without_touching_cache(){
         let mut engine=SpotifyEngine::new().unwrap();

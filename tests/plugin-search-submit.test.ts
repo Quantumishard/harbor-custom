@@ -15,7 +15,11 @@ test("a search runs when it is submitted, not as the box is typed in", () => {
     /onSubmit=\{\(e\) => \{[\s\S]{0,80}?e\.preventDefault\(\);[\s\S]{0,40}?submitSearch\(\);/,
     "the box is a form, so Enter submits it",
   );
-  assert.match(VIEW, /\}, \[asked, askRun\]\);/, "an ask, not the text, drives the search");
+  assert.match(
+    VIEW,
+    /\}, \[asked, askRun, settings\.hideContent\.adult\]\);/,
+    "the submitted query and adult filter drive the search",
+  );
   assert.ok(
     !/SEARCH_DEBOUNCE_MS/.test(VIEW),
     "nothing searches on a typing pause any more, which is what made an unanswered search " +

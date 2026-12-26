@@ -1,4 +1,5 @@
 import { resizeAvatar } from "@/views/settings/account/avatar-utils";
+import { allowFsPaths } from "@/lib/fs-scope";
 import type { AvatarPackItem } from "@/lib/avatars/packs";
 
 export type ImportEntry = { file: File; set: string | null };
@@ -81,6 +82,8 @@ export async function pickFolderNative(): Promise<ImportEntry[]> {
   const { open } = await import("@tauri-apps/plugin-dialog");
   const dir = await open({ directory: true, multiple: false });
   if (typeof dir !== "string") return [];
+  // The dialog grants only the folder's direct children; avatar sets sit in subfolders.
+  await allowFsPaths([dir]);
   const { readDir, readFile } = await import("@tauri-apps/plugin-fs");
   const { join } = await import("@tauri-apps/api/path");
   const out: ImportEntry[] = [];

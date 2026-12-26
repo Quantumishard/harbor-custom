@@ -21,6 +21,7 @@ new Function("require", "module", "exports", compiled)(
   (id) => {
     if (id === "react") return { memo: (component) => component };
     if (id === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
+    if (id === "@/lib/platform") return { usesAndroidMpv: () => true };
     if (id === "@/lib/i18n") return { useT: () => (text) => text };
     if (id === "@/lib/player/captions-popout-state")
       return { useCaptionsPopoutOpen: () => popoutOpen };
@@ -39,6 +40,8 @@ for (const engine of ["mpv", "html5"]) {
       const tree = module.exports.StageOverlays({
         engine,
         snap: {
+          videoWidth: 1920,
+          videoHeight: 1080,
           subText: "Stale or current primary cue",
           subStartSec: 12,
           secondarySubText: "Independent secondary cue",
@@ -47,9 +50,12 @@ for (const engine of ["mpv", "html5"]) {
         pipMode: false,
         subAssNative: false,
         volumeIndicator: { visible: false },
+        actionIndicator: { visible: false, feedback: null },
+        speedIndicator: { visible: false },
         contentAdvisory: { categories: [] },
       });
       const overlay = tree.props.children.find((child) => child?.type === "SubtitleOverlay");
+      assert.equal(overlay.props.videoAspect, 16 / 9);
       assert.equal(overlay.props.text, selected ? "Stale or current primary cue" : "");
       assert.equal(overlay.props.startSec, selected ? 12 : 0);
       assert.equal(overlay.props.secondaryText, "Independent secondary cue");
@@ -63,6 +69,8 @@ test("opening the subtitle pop-out hides the duplicate player overlay", () => {
     const tree = module.exports.StageOverlays({
       snap: { subtitleTracks: [{ selected: true }], subText: "Cue" },
       volumeIndicator: { visible: false },
+      actionIndicator: { visible: false, feedback: null },
+      speedIndicator: { visible: false },
       contentAdvisory: { categories: [] },
     });
     assert.equal(

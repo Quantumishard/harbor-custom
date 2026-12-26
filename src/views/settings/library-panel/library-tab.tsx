@@ -1,3 +1,6 @@
+import { TitleLogo } from "@/components/title-logo";
+import { useEffect, useState } from "react";
+import { AgeGateModal } from "@/components/age-gate-modal";
 import animeCatIcon from "@/assets/category/anime.svg";
 import adultCatIcon from "@/assets/category/adult.svg";
 import { Download, HardDrive, Minus, Plus } from "../icons";
@@ -14,6 +17,9 @@ const MIN_SIZE_STEP_MB = 50;
 export function LibraryTab() {
   const { settings, update } = useSettings();
   const { activeProfile, updateProfile } = useProfiles();
+  const [ageGateProfile, setAgeGateProfile] = useState<string | null>(null);
+  const profileId = activeProfile?.id ?? "";
+  useEffect(() => setAgeGateProfile(null), [profileId]);
   const t = useT();
   const posterSizes: DropdownOption[] = [
     { value: "w342", label: t("342px (small)") },
@@ -60,9 +66,19 @@ export function LibraryTab() {
         <ToggleRow
           label={t("Hide adult content")}
           leading={<CatIcon src={adultCatIcon} />}
-          sub={t("Filters out streams from adult catalogs and addons. On by default.")}
+          sub={t(
+            "Hides adult content and prevents adult addons and plugins from running. On by default.",
+          )}
           value={settings.hideContent.adult}
-          onChange={(v) => pushHideContent("adult", v)}
+          onChange={(hidden) => {
+            if (hidden) pushHideContent("adult", true);
+            else setAgeGateProfile(profileId);
+          }}
+        />
+        <AgeGateModal
+          open={ageGateProfile === profileId}
+          onClose={() => setAgeGateProfile(null)}
+          onPass={() => pushHideContent("adult", false)}
         />
       </Section>
 
@@ -161,7 +177,7 @@ function ArtworkSwatch({ ratio }: { ratio: "portrait" | "landscape" | "logo" }) 
     return (
       <div className="flex h-14 w-full items-center justify-center rounded-[10px] bg-elevated px-3">
         {art.logo ? (
-          <img
+          <TitleLogo
             src={art.logo}
             alt=""
             draggable={false}

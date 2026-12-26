@@ -1,15 +1,18 @@
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { ArrowDownToLine, Check, MoreHorizontal, RotateCw, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { activeDownloadFor, cancelDownload, useDownloads } from "@/lib/download/downloads-store";
 import { useView } from "@/lib/view";
+import { isTvBuild } from "@/lib/platform";
 import { useT } from "@/lib/i18n";
+import { AnchoredMenu } from "@/components/anchored-menu";
 import { AddToListMenu } from "@/components/lists/add-to-list-menu";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import type { ListItemInput } from "@/lib/custom-lists";
 import {
   AnilistMenuItems,
+  MalMenuItems,
   PmdbMenuItems,
   SimklMenuItems,
   TraktMenuItems,
@@ -45,7 +48,10 @@ export function useHeroActionOverflow(rowRef: RefObject<HTMLDivElement | null>, 
         setStage(next);
       }
     };
-    measure();
+    // On webOS the first ResizeObserver delivery can measure after browser layout.
+    // Measuring here forces a synchronous layout of the whole detail page.
+    let initialMeasure = isTvBuild();
+    if (!initialMeasure) measure();
     let frame = 0;
     const schedule = () => {
       if (frame) return;
@@ -56,6 +62,12 @@ export function useHeroActionOverflow(rowRef: RefObject<HTMLDivElement | null>, 
     };
     const widths = new WeakMap<Element, number>();
     const ro = new ResizeObserver((entries) => {
+      if (initialMeasure) {
+        initialMeasure = false;
+        for (const { target, contentRect } of entries) widths.set(target, contentRect.width);
+        measure();
+        return;
+      }
       for (const { target, contentRect } of entries) {
         if (widths.get(target) === contentRect.width) continue;
         widths.set(target, contentRect.width);
@@ -92,6 +104,7 @@ export function HeroActionOverflow({
   listItem = null,
   simkl = null,
   anilist = null,
+  mal = null,
   pmdb = null,
 }: {
   meta: Meta;
@@ -107,13 +120,14 @@ export function HeroActionOverflow({
   listItem?: ListItemInput | null;
   simkl?: { harborId: string; type: "movie" | "series" } | null;
   anilist?: { harborId: string } | null;
+  mal?: { harborId: string } | null;
   pmdb?: { harborId: string; type: "movie" | "series" } | null;
 }) {
   const t = useT();
   const { openPicker } = useView();
   useDownloads();
   const btnRef = useRef<HTMLButtonElement | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState(false);
   const [listMenu, setListMenu] = useState(false);
 
   const dl = canDownload ? activeDownloadFor(meta.id, null, null) : null;
@@ -122,40 +136,14 @@ export function HeroActionOverflow({
   const failed = dl?.status === "error";
   const pct = Math.round((dl?.ratio ?? 0) * 100);
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [menu]);
-
-  const openMenu = () => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    setMenu({
-      x: Math.max(8, Math.min(r.left, window.innerWidth - 240)),
-      y: Math.min(r.bottom + 8, window.innerHeight - 160),
-    });
-  };
-
   return (
     <>
-      <HoverTooltip label={t("More actions")} align="center" disabled={!!menu} className="shrink-0">
+      <HoverTooltip label={t("More actions")} align="center" disabled={menu} className="shrink-0">
         <button
           ref={btnRef}
           type="button"
           aria-label={t("More actions")}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => (menu ? setMenu(null) : openMenu())}
+          onClick={() => setMenu((open) => !open)}
           className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-canvas/80 text-ink transition-[transform,background-color] duration-200 hover:bg-canvas/95 active:scale-[0.94]"
         >
           <MoreHorizontal size={20} strokeWidth={1.9} />
@@ -164,128 +152,140 @@ export function HeroActionOverflow({
           )}
         </button>
       </HoverTooltip>
-      {menu &&
-        createPortal(
-          <div
-            role="menu"
-            style={{ left: menu.x, top: menu.y }}
-            onMouseDown={(e) => e.stopPropagation()}
-            className="fixed z-[320] flex max-h-[min(70vh,480px)] w-[224px] flex-col overflow-y-auto rounded-xl border border-edge bg-elevated p-1 shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] animate-popover-in"
-          >
-            {showSync && (
-              <>
-                {simkl && (
-                  <SimklMenuItems
-                    key={`simkl:${simkl.harborId}`}
-                    harborId={simkl.harborId}
-                    type={simkl.type}
-                    onAction={() => setMenu(null)}
-                  />
-                )}
-                {anilist && (
-                  <AnilistMenuItems key={`anilist:${anilist.harborId}`} harborId={anilist.harborId} onAction={() => setMenu(null)} />
-                )}
-                {pmdb && (
-                  <PmdbMenuItems
-                    key={`pmdb:${pmdb.harborId}`}
-                    harborId={pmdb.harborId}
-                    type={pmdb.type}
-                    onAction={() => setMenu(null)}
-                  />
-                )}
-                <TraktMenuItems
-                  harborId={meta.id}
-                  type={meta.type === "series" ? "series" : "movie"}
-                  onAction={() => setMenu(null)}
+      <AnchoredMenu anchorRef={btnRef} open={menu} onClose={() => setMenu(false)} width={224}>
+        <div
+          role="menu"
+          data-tv-focus-scope
+          className="flex max-h-[min(70vh,480px)] flex-col overflow-y-auto rounded-xl border border-edge bg-elevated p-1 shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] animate-popover-in [&>*]:shrink-0"
+        >
+          {showSync && (
+            <>
+              {simkl && (
+                <SimklMenuItems
+                  key={`simkl:${simkl.harborId}`}
+                  harborId={simkl.harborId}
+                  title={meta.name}
+                  type={simkl.type}
+                  onAction={() => setMenu(false)}
                 />
-                <div className="my-1 h-px bg-edge-soft" />
-              </>
-            )}
+              )}
+              {anilist && (
+                <AnilistMenuItems
+                  key={`anilist:${anilist.harborId}`}
+                  harborId={anilist.harborId}
+                  title={meta.name}
+                  onAction={() => setMenu(false)}
+                />
+              )}
+              {mal && (
+                <MalMenuItems
+                  key={`mal:${mal.harborId}`}
+                  harborId={mal.harborId}
+                  title={meta.name}
+                  onAction={() => setMenu(false)}
+                />
+              )}
+              {pmdb && (
+                <PmdbMenuItems
+                  key={`pmdb:${pmdb.harborId}`}
+                  harborId={pmdb.harborId}
+                  type={pmdb.type}
+                  onAction={() => setMenu(false)}
+                />
+              )}
+              <TraktMenuItems
+                harborId={meta.id}
+                type={meta.type === "series" ? "series" : "movie"}
+                onAction={() => setMenu(false)}
+              />
+              <div className="my-1 h-px bg-edge-soft" />
+            </>
+          )}
+          <Item
+            icon={
+              isFav ? (
+                <UiIcon name="unfavorite" className="h-3.5 w-3.5" />
+              ) : (
+                <UiIcon name="favorite" className="h-3.5 w-3.5" />
+              )
+            }
+            label={isFav ? t("Favorited") : t("Favorite")}
+            active={isFav}
+            onClick={() => {
+              onToggleFavorite();
+              setMenu(false);
+            }}
+          />
+          {listItem && (
             <Item
-              icon={
-                isFav ? (
-                  <UiIcon name="unfavorite" className="h-3.5 w-3.5" />
-                ) : (
-                  <UiIcon name="favorite" className="h-3.5 w-3.5" />
-                )
-              }
-              label={isFav ? t("Favorited") : t("Favorite")}
-              active={isFav}
+              icon={<UiIcon name="list" className="h-3.5 w-3.5" />}
+              label={t("Add to list")}
               onClick={() => {
-                onToggleFavorite();
-                setMenu(null);
+                setMenu(false);
+                setListMenu(true);
               }}
             />
-            {listItem && (
-              <Item
-                icon={<UiIcon name="list" className="h-3.5 w-3.5" />}
-                label={t("Add to list")}
-                onClick={() => {
-                  setMenu(null);
-                  setListMenu(true);
-                }}
-              />
-            )}
-            {showWatched && (
-              <Item
-                icon={
-                  watchedMark ? (
-                    <UiIcon name="mark-unwatched" className="h-3.5 w-3.5" />
-                  ) : (
-                    <UiIcon name="mark-watched" className="h-3.5 w-3.5" />
-                  )
-                }
-                label={watchedMark ? t("Marked watched") : t("Mark watched")}
-                active={watchedMark}
-                onClick={() => {
-                  onWatched?.();
-                  setMenu(null);
-                }}
-              />
-            )}
-            {hasTrailer && (
-              <Item
-                icon={<UiIcon name="trailer" className="h-3.5 w-3.5" />}
-                label={t("Watch trailer")}
-                onClick={() => {
-                  onTrailer();
-                  setMenu(null);
-                }}
-              />
-            )}
-            {canDownload && (
-              <Item
-                icon={
-                  downloading ? (
-                    <X size={14} strokeWidth={2.2} />
-                  ) : done ? (
-                    <Check size={14} strokeWidth={2.4} />
-                  ) : failed ? (
-                    <RotateCw size={14} strokeWidth={2.2} />
-                  ) : (
-                    <ArrowDownToLine size={14} strokeWidth={2} />
-                  )
-                }
-                label={
-                  downloading
-                    ? t("Downloading {pct}%  ·  cancel", { pct })
-                    : done
-                      ? t("Saved offline")
-                      : failed
-                        ? t("Retry download")
-                        : t("Download for offline")
-                }
-                active={done}
-                onClick={() => {
-                  if (downloading && dl) cancelDownload(dl.id);
-                  else openPicker(meta, undefined, { intent: "download" });
-                  setMenu(null);
-                }}
-              />
-            )}
-          </div>,
-          document.body,
-        )}
+          )}
+          {showWatched && (
+            <Item
+              icon={
+                watchedMark ? (
+                  <UiIcon name="mark-unwatched" className="h-3.5 w-3.5" />
+                ) : (
+                  <UiIcon name="mark-watched" className="h-3.5 w-3.5" />
+                )
+              }
+              label={watchedMark ? t("Marked watched") : t("Mark watched")}
+              active={watchedMark}
+              onClick={() => {
+                onWatched?.();
+                setMenu(false);
+              }}
+            />
+          )}
+          {hasTrailer && (
+            <Item
+              icon={<UiIcon name="trailer" className="h-3.5 w-3.5" />}
+              label={t("Watch trailer")}
+              onClick={() => {
+                onTrailer();
+                setMenu(false);
+              }}
+            />
+          )}
+          {canDownload && (
+            <Item
+              icon={
+                downloading ? (
+                  <X size={14} strokeWidth={2.2} />
+                ) : done ? (
+                  <Check size={14} strokeWidth={2.4} />
+                ) : failed ? (
+                  <RotateCw size={14} strokeWidth={2.2} />
+                ) : (
+                  <ArrowDownToLine size={14} strokeWidth={2} />
+                )
+              }
+              label={
+                downloading
+                  ? t("Downloading {pct}%  ·  cancel", { pct })
+                  : done
+                    ? t("Saved offline")
+                    : failed
+                      ? t("Retry download")
+                      : t("Download for offline")
+              }
+              active={done}
+              onClick={() => {
+                if (downloading && dl) cancelDownload(dl.id);
+                else openPicker(meta, undefined, { intent: "download" });
+                setMenu(false);
+              }}
+            />
+          )}
+          <TvMenuKeys onClose={() => setMenu(false)} />
+        </div>
+      </AnchoredMenu>
       {listItem && (
         <AddToListMenu
           item={listItem}

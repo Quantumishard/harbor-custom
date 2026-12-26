@@ -11,18 +11,31 @@ import { F1CircuitIcon, F1Track } from "./f1-track";
 import { AthleteVideos } from "./athlete-videos";
 
 type Portrait = { name_acronym: string; headshot_url: string; team_colour: string };
+const PORTRAITS_AGAIN_AFTER_MS = 60 * 1000;
 let portraitsPromise: Promise<Portrait[]> | undefined;
+let portraitsAgainAt = Number.POSITIVE_INFINITY;
+
+function loadPortraits(): Promise<Portrait[]> {
+  if (portraitsPromise && Date.now() < portraitsAgainAt) return portraitsPromise;
+  portraitsAgainAt = Number.POSITIVE_INFINITY;
+  portraitsPromise = sportsJson(
+    "https://api.openf1.org/v1/drivers?session_key=latest",
+    AbortSignal.timeout(9000),
+  )
+    .then((data) => (Array.isArray(data) ? (data as Portrait[]) : []))
+    .catch(() => [])
+    .then((portraits) => {
+      if (portraits.length === 0) portraitsAgainAt = Date.now() + PORTRAITS_AGAIN_AFTER_MS;
+      return portraits;
+    });
+  return portraitsPromise;
+}
+
 function usePortraits() {
   const [portraits, setPortraits] = useState<Portrait[]>([]);
   useEffect(() => {
     let active = true;
-    portraitsPromise ??= sportsJson(
-      "https://api.openf1.org/v1/drivers?session_key=latest",
-      AbortSignal.timeout(9000),
-    )
-      .then((data) => (Array.isArray(data) ? (data as Portrait[]) : []))
-      .catch(() => []);
-    void portraitsPromise.then((data) => {
+    void loadPortraits().then((data) => {
       if (active) setPortraits(data);
     });
     return () => {

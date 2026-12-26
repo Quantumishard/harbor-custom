@@ -1,62 +1,4 @@
 const library: Record<string, string> = {
-  Library: "媒体库",
-  "My Library": "我的媒体库",
-  "Couldn't find a Trakt avatar on your account.": "未在你的 Trakt 账号中找到头像。",
-  "Couldn't reach Trakt.": "无法连接 Trakt。",
-  "Couldn't find a Simkl avatar on your account.": "未在你的 Simkl 账号中找到头像。",
-  "Couldn't reach Simkl.": "无法连接 Simkl。",
-  "Use Trakt avatar": "使用 Trakt 头像",
-  "Use Simkl avatar": "使用 Simkl 头像",
-  "Use the primary profile's Stremio library, watchlist, and addons.":
-    "使用主个人资料的 Stremio 媒体库、待看列表和插件。",
-  "Sign in from the sidebar after saving. Library and addons stay separate.":
-    "保存后从侧边栏登录。媒体库和插件将保持独立。",
-  "{label} · {n} collection": "{label} · {n} 个合集",
-  "Play without sync": "不同步播放",
-  "Preparing download": "正在准备下载",
-  "Couldn't download, try again": "下载失败，请重试",
-  "Back to library": "返回媒体库",
-  Download: "下载",
-  "Download failed": "下载失败",
-  "Download to disk": "下载到磁盘",
-  List: "列表",
-  "Reset sync": "重置同步",
-  Saved: "已保存",
-  "Saved to disk": "已保存到磁盘",
-  "Saved to {folder} · open folder": "已保存到 {folder} · 打开文件夹",
-  "Search {n} favorite": "搜索 {n} 个收藏项",
-  Sync: "同步",
-  "Your copy runs {guest}, host's runs {host}. Sync may drift.":
-    "你的版本时长为 {guest}，房主的版本时长为 {host}。同步可能会逐渐偏移。",
-  "Next and Previous follow your queue": "“下一项”和“上一项”将按你的队列顺序跳转",
-  "URL saved": "URL 已保存",
-  "Sync indicator position": "同步指示器位置",
-  "Scrobble to Simkl": "将播放记录同步到 Simkl",
-  "Display Simkl Community Ratings": "显示 Simkl 社区评分",
-  "Download relay documentation": "下载中继文档",
-  "Community sync server URL": "社区同步服务器 URL",
-  "Private mode (no community sync contact)": "私密模式（不连接社区同步）",
-  "A TOP 10 corner ribbon on the Top 10 rail posters. The watchlist marker auto-moves to the opposite corner so nothing overlaps.":
-    "Top 10 横栏海报角上的 TOP 10 丝带标记。片单标记会自动移到对角，避免重叠。",
-  "After the current show's episodes, Next flows into your queue. Off keeps Next/Previous within the current show only.":
-    "当前剧集的各集播放完后，“下一项”会接着播放队列中的内容。关闭后，“上一项/下一项”仅在当前剧集中切换。",
-  "Found {n}: {names}. These are saved under the wrong id, which breaks Continue Watching and Trakt marking.":
-    "找到 {n} 项：{names}。这些内容保存在错误的 ID 下，导致“继续观看”和 Trakt 标记异常。",
-  "Queue drives Next/Previous": "由队列决定下一项/上一项",
-  "Show a bookmark on saved titles": "在已收藏的影片上显示书签",
-  "Show sync indicator": "显示同步指示器",
-  "Sync indicator": "同步指示器",
-  "Updating separated settings per profile, which may have reset your theme and keys. Harbor still has your old setup saved. Bring it back on this profile, then reload.":
-    "正在升级为按配置文件分别保存设置，这可能已重置你的主题和密钥。Harbor 仍保留着之前的设置。请将其恢复到此配置文件，然后重新加载。",
-  "Watchlist bookmark": "待看列表书签",
-  "Keep the Library Watchlist tab limited to titles you added in Stremio. Turn this off to also include anything Stremio auto-added when you pressed play.":
-    "让媒体库的“稍后观看”标签页仅显示你在 Stremio 中添加的作品。关闭此项后，还会显示你按下播放时由 Stremio 自动添加的所有内容。",
-  "Your Stremio sign-in. Library, watch progress, and addons sync from here.":
-    "你的 Stremio 登录账户。媒体库、观看进度和插件均从这里同步。",
-  "Library & metadata": "媒体库和元数据",
-  Simkl: "Simkl",
-  "Connect your Simkl account to mark what you finish as watched and sync your plan-to-watch list across apps.":
-    "连接 Simkl 账户，将看完的内容标记为已观看，并在不同应用间同步计划观看列表。",
   "MDBList · Letterboxd and Trakt scores": "MDBList · Letterboxd 和 Trakt 评分",
   "Stremio library repair": "修复 Stremio 媒体库",
   "Scans your Stremio library and rewrites any item whose shape doesn't match Stremio's exact schema.":
@@ -152,9 +94,7 @@ const library: Record<string, string> = {
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "公开模式只需用户名，即可访问想看清单、喜欢的电影、热门电影和 Top 250，无需密码。",
   "Remove list": "移除列表",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
   Watchlist: "想看清单",
-  "Could not resolve that Letterboxd list URL.": "无法解析该 Letterboxd 列表 URL。",
   "Saved frame": "保存的画面",
   "Auto-sync subtitles": "自动同步字幕",
   "Community sync": "社区同步",
@@ -216,9 +156,6 @@ const library: Record<string, string> = {
   "Couldn't auto-sync": "无法自动同步",
   "Sync manually": "手动同步",
   "Sync is unavailable right now.": "暂时无法同步。",
-  "Remove from queue": "从播放队列中移除",
-  "Add to queue": "添加到播放队列",
-  "In your queue": "已在播放队列中",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
     "你的播放队列为空。添加电影或剧集后，即可在此连续播放。",
   "{count} in queue · {time}": "队列中有 {count} 项 · {time}",
@@ -235,7 +172,6 @@ const library: Record<string, string> = {
   "My List": "我的列表",
   "Couldn't load this collection right now.": "暂时无法加载此合集。",
   "Weekend watchlist": "周末片单",
-  "Your queue": "你的队列",
   "Your queue is full. Start whenever you're ready.": "队列已满。准备好后即可开始。",
   "Your queue is saved until you clear it.": "队列会一直保存，直到你将其清空。",
   "Blended across TMDB, Trakt, Simkl and Cinemeta.": "综合 TMDB、Trakt、Simkl 和 Cinemeta 的数据。",
@@ -293,7 +229,6 @@ const library: Record<string, string> = {
   "Watchlist is what you've saved for later. History is everything you've watched. Local is files on your computer.":
     "待看清单是你保存以便稍后观看的内容；观看历史包含你看过的所有内容；本地内容是你电脑上的文件。",
   "Watchlist only": "仅待看清单",
-  "In Watchlist": "已在待看清单中",
   "Add to Watchlist": "添加到待看清单",
   "Remove from library": "从媒体库中移除",
   "Confirm remove from library": "确认从媒体库中移除",
@@ -474,7 +409,6 @@ const library: Record<string, string> = {
   "Stremio reports a different order than was saved.": "Stremio 报告的顺序与已保存的顺序不同。",
   "A safety copy of your addon order. One is saved automatically before Harbor writes any change, and you can save one yourself any time. The five most recent are kept.":
     "插件顺序的安全副本。Harbor 每次写入更改前都会自动保存一个，你也可以随时手动保存。系统会保留最近五个。",
-  "+ Watchlist": "+ 片单",
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.":
     "要将 Harbor 片单中的 {n} 部作品添加到 Trakt 吗？Trakt 会跳过已有的作品。",
   "Add {n} titles from your Trakt watchlist to Harbor?":
@@ -543,7 +477,6 @@ const library: Record<string, string> = {
   "Pick up partly-watched episodes and movies at your saved spot. Anything watched past 80% always restarts. Turn this off to always start from the beginning, handy if you rewatch shows.":
     "从保存的位置继续播放未看完的剧集和电影。观看进度超过 80% 的内容始终会从头播放。关闭此项后所有内容都会从头播放，适合重看剧集。",
   "Plays + ratings sync from Harbor to Trakt.tv.": "播放记录和评分会从 Harbor 同步到 Trakt.tv。",
-  Queue: "播放队列",
   "Rate on SIMKL": "在 SIMKL 上评分",
   "Read titles, ids, and any poster/logo/backdrop already saved next to your files. Missing images are filled from TMDB.":
     "读取标题、ID，以及已保存在文件旁的海报、Logo 和背景图。缺失的图片将从 TMDB 补充。",
@@ -737,7 +670,6 @@ const library: Record<string, string> = {
   "That's every TVDB list we could reach. Some are unavailable right now.":
     "这就是我们能访问的全部 TVDB 列表。部分列表目前不可用。",
   "That's every shared collection right now.": "这就是目前所有共享收藏集。",
-  "The key is saved on this device only.": "密钥仅保存在此设备上。",
   "This build cannot carry TV settings to the account yet. Everything on this page saves on this computer and will go up the moment the sync section names are enabled.":
     "此版本尚无法将电视设置同步到账户。此页面上的所有设置都会保存在此电脑上，并会在相关同步项目启用后立即上传。",
   "This collection is empty.": "此收藏集为空。",
@@ -787,7 +719,6 @@ const library: Record<string, string> = {
   "View collection page": "查看合集页面",
   "When people share a collection it shows up here. Build one you love and share it, that is how it starts.":
     "当有人分享合集时，它就会显示在这里。创建一个你喜欢的合集并分享出去，一切就从这里开始。",
-  "Your Letterboxd watchlist is empty.": "你的 Letterboxd 想看列表为空。",
   "Loading your library...": "正在加载你的媒体库…",
   "Nothing saved yet. Add a title from any details page.":
     "尚未保存任何内容。可从任意详情页添加作品。",
@@ -882,15 +813,11 @@ const library: Record<string, string> = {
   "Open the library, hit Share a theme, and your first publication shows up here with its review status, downloads, and version history.":
     "打开媒体库，点击“分享主题”。首次发布后，这里将显示审核状态、下载量和版本历史。",
   "Paused on Trakt": "已在 Trakt 上暂停观看",
-  "On Letterboxd": "在 Letterboxd 上查看",
   "Open Letterboxd profile": "打开 Letterboxd 个人资料",
-  "Connect Letterboxd": "连接 Letterboxd",
   "No Letterboxd lists shared yet": "尚未分享任何 Letterboxd 列表",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "关联 Letterboxd，你在那里收藏的电影和列表就会显示在这里。",
   "Show your Letterboxd card": "显示你的 Letterboxd 卡片",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "默认关闭。启用后，任何访问者都能在你的个人资料中看到 Letterboxd 名称、列表和电影数量。连接本身可在“设置”的“Letterboxd”中管理。",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "默认关闭。启用后，你的个人资料中会显示 Letterboxd 名称、列表和电影数量。仅你自己可见。连接本身可在“设置”的“Letterboxd”中管理。",
   Tabs: "标签页",
   "Show tabs": "显示标签页",
   "Choose which tabs appear in your library": "选择媒体库中显示的标签页",

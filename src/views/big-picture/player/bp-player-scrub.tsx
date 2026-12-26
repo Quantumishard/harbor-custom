@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { fmtTime } from "@/components/player/transport/transport-utils";
+import { usePlaybackBufferedGated, usePlaybackPositionGated } from "@/lib/player/playback-clock";
 import { useSettings } from "@/lib/settings";
 import { useBpT } from "../bp-i18n";
-import type { BpDir } from "../bp-focus-core";
+import { applyBpFocus, markBpInteracted, type BpDir } from "../bp-focus-core";
 import { setBpPlayerKeyHandler } from "./bp-player-key";
 import type { BpPlayback } from "./use-bp-playback";
 
@@ -40,10 +41,13 @@ function clockOf(inSec: number): string {
 export function BpPlayerScrub({
   playback,
   active,
+  tick,
 }: {
   playback: BpPlayback;
   /** True only while the chrome is up and this bar can hold the ring. */
   active: boolean;
+  /** Peek shows the live timeline without enabling input. */
+  tick?: boolean;
 }) {
   const t = useBpT();
   const { settings } = useSettings();
@@ -53,13 +57,19 @@ export function BpPlayerScrub({
   pendingRef.current = pending;
 
   const duration = playback.durationSec;
-  const position = pending ?? playback.positionSec;
+  // Keep the last clock value through the fade. Only the subscription
+  // stops. A standalone scrubber without a clock uses its supplied values.
+  const local = tick !== undefined && playback.ready && !playback.casting;
+  const clock = usePlaybackPositionGated(local && tick);
+  const buffer = usePlaybackBufferedGated(local && tick);
+  const current = local ? clock || playback.positionSec : playback.positionSec;
+  const position = pending ?? current;
   const back = settings.seekBackStepSec || 10;
   const forward = settings.seekForwardStepSec || 10;
   const steppable = active && !playback.live;
 
   const stepRef = useRef({ position: 0, duration: 0, back: 10, forward: 10 });
-  stepRef.current = { position: playback.positionSec, duration, back, forward };
+  stepRef.current = { position: current, duration, back, forward };
   const runRef = useRef(0);
 
   const seekTo = playback.seekTo;
@@ -112,8 +122,9 @@ export function BpPlayerScrub({
   }, [steppable, nudge]);
 
   const played = pct(position, duration);
-  const buffered = pct(Math.max(playback.bufferedSec, position), duration);
+  const buffered = pct(Math.max(local ? buffer : playback.bufferedSec, position), duration);
   const remaining = duration > 0 ? Math.max(0, duration - position) : 0;
+  const remainingWallSec = remaining / (playback.rate > 0 ? playback.rate : 1);
 
   return (
     <div
@@ -132,24 +143,50 @@ export function BpPlayerScrub({
         aria-valuetext={fmtTime(position)}
         data-bp-focusable={playback.live ? undefined : true}
         data-bp-restore-key="player:scrub"
+        onClick={(event) => {
+          if (!steppable) return;
+          // Enter and a controller's OK can synthesize a zero-coordinate
+          // click. Only a pointer supplies a position on the timeline.
+          if (event.detail === 0) {
+            if (pending === null) playback.playPause();
+            else {
+              seekTo(pending);
+              setPending(null);
+              runRef.current = 0;
+            }
+            return;
+          }
+          if (!(duration > 0) || !Number.isFinite(duration)) return;
+          const bar = event.currentTarget;
+          const { left, width } = bar.getBoundingClientRect();
+          if (!width) return;
+          event.stopPropagation();
+          // Stop the player's pending autofocus pass from reclaiming Play.
+          markBpInteracted();
+          applyBpFocus(bar, { silent: true });
+          pendingRef.current = null;
+          setPending(null);
+          runRef.current = 0;
+          seekTo(Math.max(0, Math.min(duration - 1, ((event.clientX - left) / width) * duration)));
+        }}
         className="group relative flex h-[clamp(44px,5vh,60px)] items-center outline-none"
       >
         <div className="relative h-[clamp(5px,0.6vh,8px)] w-full overflow-hidden rounded-full bg-[var(--bp-edge-2)]">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-ink/30"
-            style={{ width: `${buffered}%` }}
+            className="absolute inset-0 rounded-full bg-ink/30"
+            style={{ transform: `translateX(${buffered - 100}%)` }}
           />
           <div
-            className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-[var(--bp-dur-fast)] ease-linear motion-reduce:transition-none ${
+            className={`absolute inset-0 rounded-full transition-transform duration-[var(--bp-dur-fast)] ease-linear motion-reduce:transition-none ${
               playback.live ? "bg-[var(--bp-live)]" : "bg-ink"
             }`}
-            style={{ width: `${played}%` }}
+            style={{ transform: `translateX(${played - 100}%)` }}
           />
           {pending !== null && (
             <span
               aria-hidden
               className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--bp-touch)]"
-              style={{ left: `${pct(playback.positionSec, duration)}%` }}
+              style={{ left: `${pct(current, duration)}%` }}
             />
           )}
         </div>
@@ -164,7 +201,7 @@ export function BpPlayerScrub({
           className="pointer-events-none absolute inset-x-0 top-1/2 h-[clamp(5px,0.6vh,8px)] -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-[var(--bp-dur-fast)] group-data-[bp-focus=true]:opacity-100 motion-reduce:transition-none"
         />
       </div>
-      <div className="flex items-center justify-between gap-[clamp(10px,1vw,20px)] text-[clamp(12px,1.6vh,18px)] font-semibold tabular-nums text-ink-subtle">
+      <div className="flex items-center justify-between gap-[clamp(10px,1vw,20px)] text-[clamp(12px,1.6vh,18px)] font-semibold tabular-nums text-ink-muted [text-shadow:0_1px_4px_rgba(0,0,0,0.95)]">
         <span className={pending === null ? "" : "text-ink"}>{fmtTime(position)}</span>
         {playback.live ? (
           <span className="flex items-center gap-2 font-bold uppercase tracking-[0.16em] text-[var(--bp-live)]">
@@ -176,7 +213,7 @@ export function BpPlayerScrub({
             <span className="flex min-w-0 items-baseline gap-[clamp(8px,0.8vw,16px)]">
               <span>{t("{time} left", { time: fmtTime(remaining) })}</span>
               <span className="text-ink-muted">
-                {t("Ends {time}", { time: clockOf(remaining) })}
+                {t("Ends {time}", { time: clockOf(remainingWallSec) })}
               </span>
             </span>
           )

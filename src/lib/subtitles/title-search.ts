@@ -1,6 +1,7 @@
 import { searchCinemeta } from "@/lib/search";
 import { stripFranchiseSuffix } from "@/lib/providers/jikan";
 import type { Meta } from "@/lib/cinemeta";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type TitleCandidate = {
   imdbId: string;
@@ -66,7 +67,8 @@ function toCandidate(m: Meta): TitleCandidate | null {
   };
 }
 
-const cache = new Map<string, TitleCandidate[]>();
+const cache = new Map<string, { list: TitleCandidate[]; whole: boolean }>();
+const halves = recentFailures();
 
 export async function searchTitleCandidates(
   query: string,
@@ -76,11 +78,15 @@ export async function searchTitleCandidates(
   const key = parsed.title.toLowerCase();
   if (key.length < 2) return [];
   const cached = cache.get(key);
-  if (cached) return rankCandidates(cached, parsed, preferImdbId);
+  if (cached && (cached.whole || halves.has(key)))
+    return rankCandidates(cached.list, parsed, preferImdbId);
   // Franchise suffixes ("… World- Season 2 Part 2") pollute the catalog
   // search and can rank re-edits/side entries above the actual series.
+  let whole = true;
   const { movies, series } = await searchCinemeta(
     stripFranchiseSuffix(parsed.title) || parsed.title,
+    undefined,
+    () => (whole = false),
   );
   const seen = new Set<string>();
   const list: TitleCandidate[] = [];
@@ -90,7 +96,8 @@ export async function searchTitleCandidates(
     seen.add(c.imdbId);
     list.push(c);
   }
-  cache.set(key, list);
+  if (!whole) halves.add(key);
+  cache.set(key, { list, whole });
   return rankCandidates(list, parsed, preferImdbId);
 }
 

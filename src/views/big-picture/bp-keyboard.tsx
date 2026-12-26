@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { Delete, Space, X } from "lucide-react";
 import { isAndroid } from "@/lib/platform";
+import { useUiLanguage } from "@/lib/i18n";
 import { SFX } from "@/lib/sfx";
 import { useBpT } from "./bp-i18n";
 
-const LETTERS = [
-  "1234567890".split(""),
-  "qwertyuiop".split(""),
-  "asdfghjkl'".split(""),
-  "zxcvbnm,.-".split(""),
-];
+const DIGITS = "1234567890".split("");
+
+const LETTERS = [DIGITS, "qwertyuiop".split(""), "asdfghjkl'".split(""), "zxcvbnm,.-".split("")];
+
+// Titles in these scripts cannot be typed with Latin keys, and the search field
+// on LG TVs is read-only, so this keyboard is the only way in.
+const NATIVE: Partial<Record<string, string[][]>> = {
+  ar: [DIGITS, "ضصثقفغعهخحجد".split(""), "شسيبلاتنمكط".split(""), "ذئءؤرأىةوزظ".split("")],
+  ru: [DIGITS, "йцукенгшщзхъ".split(""), "фывапролджэ".split(""), "ячсмитьбюё-".split("")],
+};
 
 // [data-bp-row] is given the page gutter as padding plus a matching negative
 // margin, which would push every key row outside the panel that hosts it.
@@ -42,7 +47,7 @@ function Key({
       type="button"
       data-bp-focusable
       data-bp-disabled={disabled ? "true" : undefined}
-      tabIndex={disabled ? -1 : undefined}
+      disabled={disabled}
       data-bp-key
       aria-label={aria ?? label}
       onClick={() => {
@@ -61,20 +66,28 @@ export function BpKeyboard({
   onChar,
   onBackspace,
   onClear,
+  children,
   disabled,
 }: {
   onChar: (c: string) => void;
   onBackspace: () => void;
   onClear: () => void;
+  children?: React.ReactNode;
   disabled?: boolean;
 }) {
-  const [symbols, setSymbols] = useState(false);
+  const [page, setPage] = useState(0);
   const t = useBpT();
-  const rows = symbols ? SYMBOLS : LETTERS;
+  const native = NATIVE[useUiLanguage()];
+  const pages = [
+    ...(native ? [{ label: native[1].slice(0, 3).join(""), rows: native }] : []),
+    { label: "abc", rows: LETTERS },
+    { label: "?#+", rows: SYMBOLS },
+  ];
+  const rows = (pages[page] ?? pages[0]).rows;
+  const next = pages[(page + 1) % pages.length];
 
   if (isAndroid()) return null;
-
-  return (
+  const keys = (
     <div dir="ltr" className="flex flex-col gap-[clamp(5px,0.7vh,9px)]">
       {rows.map((row, i) => (
         <div key={i} data-bp-row style={FLUSH}>
@@ -88,9 +101,9 @@ export function BpKeyboard({
       <div data-bp-row style={FLUSH}>
         <div data-bp-scroll-x className="flex gap-[clamp(5px,0.45vw,9px)]">
           <Key
-            label={symbols ? "abc" : "?#+"}
-            aria={symbols ? t("Letters") : t("Symbols")}
-            onPress={() => setSymbols((s) => !s)}
+            label={next.label}
+            aria={next.rows === SYMBOLS ? t("Symbols") : t("Letters")}
+            onPress={() => setPage((p) => (p + 1) % pages.length)}
             wide={2}
             disabled={disabled}
           />
@@ -123,6 +136,8 @@ export function BpKeyboard({
           </Key>
         </div>
       </div>
+      {children}
     </div>
   );
+  return keys;
 }

@@ -10,9 +10,15 @@ import { useQueueGesture } from "../src/components/queue-basket/use-queue-gestur
 
 async function setup({
   queueIds = ["a", "b", "c"],
+  subscriptionIds = [],
+  withHistory = true,
+  openInitially = true,
   extraDependencies = {},
 }: {
   queueIds?: string[];
+  subscriptionIds?: string[];
+  withHistory?: boolean;
+  openInitially?: boolean;
   extraDependencies?: Record<string, unknown>;
 } = {}) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "https://fixture.invalid" });
@@ -65,6 +71,11 @@ async function setup({
       reason: "skipped" as const,
     },
   ];
+  if (!withHistory) history = [];
+  const subscriptions = subscriptionIds.map((id) => ({
+    id,
+    meta: { id, name: id, type: "series" },
+  }));
   const listeners = new Set<() => void>();
   const removed: string[] = [];
   const openPickerCalls: Array<{
@@ -79,6 +90,10 @@ async function setup({
   };
   const empty = () => null;
   const dependencies = {
+    "./queue-subscriptions-panel": {
+      QueueSubscriptionsPanel: () => React.createElement("p", null, "Auto-added shows"),
+    },
+    "@/hooks/use-queue-automation": { useQueueAutomation: () => {} },
     "@/lib/settings": {
       useSettings: () => ({
         settings: { instantPlay: true },
@@ -141,6 +156,7 @@ async function setup({
       Play: empty,
       Trash2: empty,
       X: empty,
+      ListPlus: empty,
     },
     "@/hooks/use-start-queue": { useStartQueue: () => () => false },
     "@/hooks/use-queue-surface": { useQueueSurface: () => true },
@@ -182,6 +198,7 @@ async function setup({
           () => queue,
         ),
       useQueueHistory: () => history,
+      useQueueSubscriptions: () => subscriptions,
       queueHistoryClear: () => {
         history = [];
         notify();
@@ -218,9 +235,10 @@ async function setup({
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(document.getElementById("root")!);
   await React.act(() => root.render(React.createElement(api.QueueBasket)));
-  await React.act(() =>
-    document.querySelector<HTMLButtonElement>(".queue-basket-trigger")!.click(),
-  );
+  if (openInitially)
+    await React.act(() =>
+      document.querySelector<HTMLButtonElement>(".queue-basket-trigger")!.click(),
+    );
   const list = document.querySelector("ol")!;
   const row = () => document.querySelector<HTMLLIElement>("li")!;
   const rect = (top: number, height: number) => ({
@@ -234,7 +252,7 @@ async function setup({
     y: top,
     toJSON() {},
   });
-  list.getBoundingClientRect = () => rect(0, 300);
+  if (list) list.getBoundingClientRect = () => rect(0, 300);
   for (const [index, element] of [...document.querySelectorAll("li")].entries()) {
     element.getBoundingClientRect = () => rect(index * 90, 80);
   }
@@ -591,6 +609,34 @@ test("queue count uses the singular item label", async () => {
     assert.ok(trigger);
     assert.equal(description?.textContent, "1 item in queue");
     assert.match(trigger.getAttribute("aria-label") ?? "", /1 item in queue/);
+  } finally {
+    await h.cleanup();
+  }
+});
+
+test("auto-add subscriptions do not create a floating trigger and management opens only on request", async () => {
+  const h = await setup({
+    queueIds: [],
+    subscriptionIds: ["Breaking Bad"],
+    withHistory: false,
+    openInitially: false,
+  });
+  try {
+    assert.equal(document.querySelector(".queue-basket-trigger"), null);
+    assert.equal(document.querySelector("dialog"), null);
+    await React.act(() =>
+      window.dispatchEvent(new window.Event("harbor:queue-subscriptions-open")),
+    );
+    const dialog = document.querySelector<HTMLDialogElement>("dialog");
+    assert.ok(dialog?.open);
+    assert.equal(dialog.dataset.panel, "subscriptions");
+    assert.equal(dialog.querySelector("header p")?.textContent, "1 show");
+    assert.ok(document.querySelector<HTMLButtonElement>(".queue-basket-trigger")?.hidden);
+    await React.act(() =>
+      dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(),
+    );
+    assert.equal(document.querySelector(".queue-basket-trigger"), null);
+    assert.equal(document.querySelector("dialog"), null);
   } finally {
     await h.cleanup();
   }

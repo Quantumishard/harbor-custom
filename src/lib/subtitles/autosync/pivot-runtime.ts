@@ -6,7 +6,7 @@ import { normalizeLang } from "@/lib/subtitles/language";
 import { crossLanguageSpeechTransform } from "./drift-dsp";
 import { denseAsrWindows } from "./smart-layer";
 import { rankDialogueScenes } from "./scene-window";
-import { releaseOf, subtitleStreamDescriptor } from "@/lib/subtitles/provider-label";
+import { releaseOf, subtitleStreamFilename } from "@/lib/subtitles/provider-label";
 import { subtitleTrackDownloadHeaders } from "@/lib/subtitles/provider-auth";
 import type { StreamHints } from "@/lib/subtitles/stream-hints";
 import type { ProviderCtx } from "@/lib/subtitles/autosync/sub-sources";
@@ -55,6 +55,7 @@ export type PivotRuntimeSettings = Pick<
   | "subtitleAutoSyncPivot"
   | "autoSyncApplyStructural"
   | "subProvidersEnabled"
+  | "wyzieApiKey"
   | "subdlApiKey"
   | "subsourceApiKey"
 >;
@@ -143,7 +144,7 @@ export function buildPivotSearchQuery(
     langs: [audioLanguage],
     videoHash: ctx.moviehash,
     videoSize: ctx.moviebytesize,
-    filename: subtitleStreamDescriptor(src.streamRef),
+    filename: subtitleStreamFilename(src),
   };
 }
 
@@ -669,6 +670,7 @@ export async function runExperimentalPivotAutoSync(
               : await withTimeout(discoverAddons(authKey ?? null), ADDON_DISCOVERY_TIMEOUT_MS, []);
           const found = await search(query, {
             timeoutMs: SEARCH_TIMEOUT_MS,
+            wyzieApiKey: settings.subProvidersEnabled.wyzie ? settings.wyzieApiKey || null : null,
             providers: {
               wyzie: settings.subProvidersEnabled.wyzie === true,
               addons: settings.subProvidersEnabled.addons !== false,

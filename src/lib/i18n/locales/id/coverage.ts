@@ -1,4 +1,23 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} terputus. Menunggu dia kembali…",
+  "When someone drops": "Saat seseorang terputus",
+  "Keep playing": "Tetap putar",
+  "Always wait": "Selalu tunggu",
+  "Everyone else carries on": "Yang lain tetap menonton",
+  "Pauses and waits in rooms of up to 3 people": "Menjeda dan menunggu di ruangan hingga 3 orang",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Menjeda dan menunggu hingga 2 menit sampai mereka kembali",
+  "Waiting for {names} to reconnect…": "Menunggu {names} tersambung kembali…",
+  "Rejoin watch party": "Gabung lagi ke nonton bareng",
+  Rejoin: "Gabung lagi",
+  "Update your relay to use this": "Perbarui relay kamu untuk memakai ini",
+  "Waiting for {names} to load…": "Menunggu {names} selesai memuat…",
+  "Start when everyone is ready": "Mulai saat semua siap",
+  "Counts down, then plays for the room": "Menghitung mundur, lalu memutar untuk ruangan",
+  "Starting in {n}… Cancel": "Mulai dalam {n}… Batal",
+  "Starting together in {n}…": "Mulai bersama dalam {n}…",
+  "Waiting for {name} to load…": "Menunggu {name} selesai memuat…",
   "Waiting for {name}…": "Menunggu {name}…",
   "Keeping the source you were watching.": "Mempertahankan sumber yang sedang Anda tonton.",
   "Sound descriptions": "Deskripsi suara",
@@ -13,7 +32,6 @@ const coverage: Record<string, string> = {
   " through ": " melalui ",
   " · Series": " · Serial",
   " · Syncing Trakt…": " · Menyinkronkan Trakt…",
-  " · away": " · lagi",
   " · host": " · host",
   " · left the video": " · keluar dari video",
   " · muted": " · dibisukan",
@@ -26,12 +44,7 @@ const coverage: Record<string, string> = {
     '"{name}" beserta seluruh isinya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
   "#{position} in {label} Today": "Peringkat #{position} di {label} Hari Ini",
   "${n} for {days} days": "${n} selama {days} hari",
-  "'s setup page in Harbor's built-in browser. Pick your options. When you click Install on their page, Harbor catches the link automatically and updates the addon.":
-    " membuka halaman penyiapannya di browser bawaan Harbor. Pilih opsi yang Anda inginkan. Saat Anda mengeklik Instal di halaman tersebut, Harbor otomatis menangkap tautannya dan memperbarui addon.",
-  "'s setup page. Pick your options, then copy the install link it gives you and paste it below to update the addon.":
-    " membuka halaman penyiapannya. Pilih opsi yang Anda inginkan, lalu salin tautan instalasi yang diberikan dan tempel di bawah untuk memperbarui addon.",
   "), put that suffix here.": "), masukkan akhiran tersebut di sini.",
-  "+ Watchlist": "+ Daftar tontonan",
   "+{n} ep": "+{n} ep",
   "+{n} more": "+{n} lainnya",
   "+{n} more, search to find yours": "+{n} lainnya, cari untuk menemukan pilihan Anda",
@@ -44,7 +57,6 @@ const coverage: Record<string, string> = {
   "1 day ago": "1 hari yang lalu",
   "1 episode": "1 episode",
   "1 episode on disk": "1 episode di disk",
-  "1 file": "1 file",
   "1 frame stored. Wiping rebuilds them next time you watch.":
     "1 frame tersimpan. Jika dihapus, frame akan dibuat ulang saat Anda menonton lagi.",
   "1 friend in common": "1 teman yang sama",
@@ -58,7 +70,6 @@ const coverage: Record<string, string> = {
   "1 option active": "1 opsi aktif",
   "1 other Harbor": "1 Harbor lain",
   "1 selected": "1 dipilih",
-  "1 title needs review — help us identify it.": "1 judul perlu ditinjau, bantu kami mengenalinya.",
   "1 week": "1 minggu",
   "1 year": "1 tahun",
   "1. Fill in the top": "1. Isi bagian atas",
@@ -69,8 +80,6 @@ const coverage: Record<string, string> = {
   "100 GB": "100 GB",
   "100,000 requests per day.": "100.000 permintaan per hari.",
   "101+": "101+",
-  "10k+": "10 rb+",
-  "10ms CPU time per request.": "10 md CPU per permintaan.",
   "10s": "10 dtk",
   "11-25": "11-25",
   "12 seconds": "12 detik",
@@ -125,7 +134,6 @@ const coverage: Record<string, string> = {
   "4 episodes": "4 episode",
   "4 hours": "4 jam",
   "4-digit PIN is set.": "PIN 4 digit telah ditetapkan.",
-  "4. Paging + search tokens": "4. Token halaman + pencarian",
   "40 character session ID": "ID sesi 40 karakter",
   "40-character token": "Token 40 karakter",
   "45 min": "45 mnt",
@@ -142,7 +150,6 @@ const coverage: Record<string, string> = {
   "6 hours": "6 jam",
   "6 months": "6 bulan",
   "6-digit code": "Kode 6 digit",
-  "6. How to find a selector": "6. Cara menemukan selector",
   "64 neurons": "64 neuron",
   "70s": "70-an",
   "70s Auteurs": "Sineas 70-an",
@@ -157,9 +164,6 @@ const coverage: Record<string, string> = {
   "@handle or name": "@handle atau nama",
   "@{handle} will be removed from your friends. You can add them again later.":
     "@{handle} akan dihapus dari daftar teman Anda. Anda dapat menambahkannya lagi nanti.",
-  "A / Cross": "A / Silang",
-  "A Cloudflare Worker on your own account that hosts your Watch Together rooms.":
-    "Cloudflare Worker di akun Anda sendiri yang menghosting ruang Nonton Bersama Anda.",
   "A Harbor account": "Akun Harbor",
   "A Live TV program is about to start": "Program TV Langsung akan segera dimulai",
   "A TOP 10 corner ribbon on the Top 10 rail posters. The watchlist marker auto-moves to the opposite corner so nothing overlaps.":
@@ -172,10 +176,6 @@ const coverage: Record<string, string> = {
     "Tab browser dibuka di AniList. Setujui Harbor di sana, lalu salin teks yang ditampilkan dan tempelkan di bawah.",
   "A browser tab opened on MyAnimeList. Approve Harbor there, then copy the code or the page URL and paste it below.":
     "Tab browser dibuka di MyAnimeList. Setujui Harbor di sana, lalu salin kode atau URL halaman dan tempelkan di bawah.",
-  'A charge on your bank app sits as "pending" for a day. The merchant is:':
-    'Tagihan di aplikasi bank Anda berstatus "tertunda" selama sehari. Pedagang tersebut:',
-  "A classic neural edge-directed luma doubler. Very high quality, heavy on the GPU. More neurons means sharper and slower.":
-    "Pengganda luma klasik berbasis jaringan neural yang diarahkan oleh tepi. Kualitas sangat tinggi, tetapi membebani GPU. Lebih banyak neuron berarti lebih tajam dan lebih lambat.",
   "A client for the Stremio protocol. Two minutes to set up; most of it optional. You stay in control of every key.":
     "Klien untuk protokol Stremio. Hanya perlu dua menit untuk disiapkan; sebagian besar bersifat opsional. Anda tetap memegang kendali atas setiap kunci.",
   "A community subtitle source. Off until you add your Subsource API key.":
@@ -184,16 +184,14 @@ const coverage: Record<string, string> = {
     "Slider tegak ringkas yang dapat menaikkan level hingga lebih dari 100 persen.",
   "A complaint to HR": "Keluhan kepada HR",
   "A country releases something": "Sebuah negara merilis sesuatu",
-  "A dead source is dropped and the next one starts.":
-    "Sumber yang mati dilewati dan sumber berikutnya dimulai.",
   "A debrid service is connected. You'll get instant, high-quality streams.":
     "Layanan debrid telah terhubung. Anda akan mendapatkan stream instan berkualitas tinggi.",
   "A direct .m3u or .m3u8 address from your provider":
     "Alamat .m3u atau .m3u8 langsung dari penyedia Anda",
   'A document needs to be "notarised". You take it to someone who will:':
     'Sebuah dokumen harus "disahkan notaris". Anda membawanya kepada seseorang yang akan:',
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Indeks subtitle komunitas yang cepat. Nonaktif secara default; aktifkan untuk cakupan tambahan pada rilisan baru atau khusus.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Cari di indeks subtitle komunitas Wyzie. Memerlukan kunci API.",
   "A filter applies everywhere Harbor picks a stream: the source picker, the instant pick, and Big Picture on TV.":
     "Filter berlaku di semua tempat Harbor memilih stream: pemilih sumber, pilihan instan, dan Big Picture di TV.",
   "A fixed amount every month": "Jumlah tetap setiap bulan",
@@ -201,16 +199,8 @@ const coverage: Record<string, string> = {
   "A free Cloudflare account.": "Akun Cloudflare gratis.",
   "A free TMDB key is highly recommended. It unlocks the full Harbor experience. The rest are optional, and Cinemeta works out of the box without any.":
     "Kunci TMDB gratis sangat disarankan. Kunci ini membuka pengalaman Harbor sepenuhnya. Yang lain bersifat opsional, dan Cinemeta langsung berfungsi tanpa kunci apa pun.",
-  "A full screen, couch friendly Harbor for TVs, handhelds and big monitors.":
-    "Harbor layar penuh yang nyaman digunakan dari sofa untuk TV, perangkat genggam, dan monitor besar.",
-  "A good correction only has to be found once. Harbor can share verified fixes so the next person with the same file and subtitle gets an instant result. Records are keyed by salted fingerprints, never your files or anything personal.":
-    "Koreksi yang tepat hanya perlu ditemukan sekali. Harbor dapat membagikan perbaikan terverifikasi agar pengguna berikutnya dengan file dan subtitle yang sama langsung mendapatkan hasil. Data diidentifikasi dengan sidik jari yang diberi salt, bukan file atau informasi pribadi Anda.",
   "A grown-up can enter the parent PIN to keep watching.":
     "Orang dewasa dapat memasukkan PIN orang tua untuk terus menonton.",
-  "A hero up top, then Top 10, Trending, In Theaters and your service rows.":
-    "Hero di bagian atas, lalu Top 10, Sedang Tren, Sedang Tayang di Bioskop, dan deretan layanan Anda.",
-  "A high quality chroma upscaler. Fixes the color blur and bleeding of default chroma scaling, most visible on saturated edges and subtitles.":
-    "Upscaler chroma berkualitas tinggi. Memperbaiki warna buram dan luntur akibat penskalaan chroma bawaan, paling terlihat pada tepi dengan warna pekat dan subtitle.",
   'A job offer\'s compensation is described as "competitive". That tells you:':
     'Kompensasi untuk tawaran pekerjaan disebut "kompetitif". Artinya:',
   'A laid-off employee receives "severance". That\'s:':
@@ -225,17 +215,12 @@ const coverage: Record<string, string> = {
   "A mortgage is essentially:": "Hipotek pada dasarnya adalah:",
   "A name people can find you by across Harbor.":
     "Nama yang dapat digunakan orang untuk menemukan Anda di seluruh Harbor.",
-  "A name you keep watching": "Nama yang terus Anda tonton",
-  "A neural network that doubles luma resolution. The sharpest general-purpose upscaler, strong on both live action and anime. Pick one variant.":
-    "Jaringan neural yang menggandakan resolusi luma. Upscaler serbaguna paling tajam, cocok untuk film live action maupun anime. Pilih satu varian.",
   "A new anime comes out": "Anime baru dirilis",
   "A new job's salary is \"pro-rated\" because you start mid-year. You'll receive:":
     'Gaji pekerjaan baru "dihitung secara proporsional" karena Anda mulai di pertengahan tahun. Anda akan menerima:',
   "A new movie comes out": "Film baru dirilis",
   "A new series comes out": "Serial baru dirilis",
   "A new version is ready to download.": "Versi baru siap diunduh.",
-  "A passing test means Watch Together rooms will connect from this machine.":
-    "Jika tes berhasil, ruang Nonton Bersama dapat terhubung dari perangkat ini.",
   "A payout when employment ends": "Pesangon saat masa kerja berakhir",
   "A property registration tax": "Pajak pendaftaran properti",
   "A public profile with your stats, lists, badges, and custom styling.":
@@ -244,12 +229,6 @@ const coverage: Record<string, string> = {
     "Pemeriksaan usia singkat sebelum addon dewasa dibuka. Jawab tiga pertanyaan umum yang pasti diketahui orang dewasa, lalu Anda bisa masuk.",
   "A real poster with your scores on it. It swaps to an anime title every few seconds so you can check both sets.":
     "Poster nyata yang menampilkan skor Anda. Judulnya berganti ke anime setiap beberapa detik agar Anda dapat memeriksa kedua set.",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique":
-    "URL relay dapat dibagikan. Siapa pun yang memiliki URL tersebut dapat bergabung ke ruang Nonton Bersama yang dihosting di relay Anda. Subdomain unik",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique {code} subdomain acts as the access token. There is no login.":
-    "URL relay dapat dibagikan. Siapa pun yang memiliki URL tersebut dapat bergabung ke ruang Nonton Bersama yang dihosting di relay Anda. Subdomain unik {code} berfungsi sebagai token akses. Tidak perlu login.",
-  "A relay is a tiny Cloudflare Worker that passes play/pause/seek messages between you and your friends. No video data ever touches it. Deploy your own in one click (free tier is plenty), or paste a friend's invite link to use theirs.":
-    "Relay adalah Cloudflare Worker kecil yang meneruskan pesan putar/jeda/cari antara Anda dan teman. Data video tidak pernah melewatinya. Terapkan relay Anda sendiri dengan sekali klik (paket gratis sudah lebih dari cukup), atau tempel tautan undangan teman untuk memakai relay mereka.",
   "A relay we run. Nothing to set up, and it stays current on its own.":
     "Relay yang kami kelola. Tidak perlu disiapkan dan selalu diperbarui secara otomatis.",
   "A retirement-fund withdrawal": "Penarikan dana pensiun",
@@ -264,27 +243,17 @@ const coverage: Record<string, string> = {
   "A share matching your months worked": "Bagian yang sesuai dengan jumlah bulan masa kerja Anda",
   "A short run of films you'll actually finish. You pick every stop.":
     "Rangkaian film singkat yang benar-benar akan Anda tuntaskan. Anda memilih setiap perhentian.",
-  "A shorter jump on Shift plus the arrow keys, for nudging a few seconds at a time.":
-    "Lompatan yang lebih pendek dengan Shift plus tombol panah, untuk bergeser beberapa detik setiap kali.",
   "A small badge over the video (with live FPS) that only appears when Anime4K is actually running. Follows your anime-only setting.":
     "Lencana kecil di atas video (dengan FPS langsung) yang hanya muncul saat Anime4K benar-benar berjalan. Mengikuti pengaturan khusus anime Anda.",
   "A special thank you to the team at Stremio-Addons. Please consider supporting them.":
     "Terima kasih khusus kepada tim Stremio-Addons. Pertimbangkan untuk mendukung mereka.",
-  "A specific genre releases": "Genre tertentu merilis judul baru",
   "A specific summary lands faster than a long paragraph. Steps to reproduce help most of all.":
     "Ringkasan yang spesifik lebih cepat dipahami daripada paragraf panjang. Langkah-langkah untuk mereproduksi masalah sangat membantu.",
-  "A starting point for the dials. Hover one to see what it changes.":
-    "Titik awal untuk pengaturan. Arahkan kursor ke salah satunya untuk melihat apa yang diubah.",
   "A streamer releases something": "Seorang streamer merilis sesuatu",
   'A subscription "auto-renews" at the end of the term. That means:':
     'Langganan "diperpanjang otomatis" pada akhir periode. Artinya:',
   "A subtle tvOS style light sweep across a poster when you hover it. Off by default; the card lift stays either way.":
     "Sapuan cahaya halus bergaya tvOS pada poster saat kursor diarahkan ke sana. Nonaktif secara default; efek kartu terangkat tetap ada dalam kedua kondisi.",
-  "A to Z": "A hingga Z",
-  "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
-    "Pengganda luma terlatih yang cukup ringan untuk selalu diaktifkan. Sangat baik untuk anime dan sumber dengan warna datar. Pilih radius; semakin besar, semakin tajam dan berat.",
-  "A typical Watch Together session uses a few hundred messages per hour. Solo and small-group use stays well under free tier limits.":
-    "Sesi Nonton Bersama biasanya menggunakan beberapa ratus pesan per jam. Penggunaan sendiri dan dalam grup kecil tetap jauh di bawah batas paket gratis.",
   'A will names someone as "executor". Their job is to:':
     'Surat wasiat menunjuk seseorang sebagai "pelaksana wasiat". Tugasnya adalah:',
   "A yearly property tax bill": "Tagihan pajak properti tahunan",
@@ -305,9 +274,6 @@ const coverage: Record<string, string> = {
   AMC: "AMC",
   "AMC+": "AMC+",
   "AMD FSR": "AMD FSR",
-  "AMD FSR upscaler": "Peningkat resolusi AMD FSR",
-  "AMD FidelityFX Super Resolution. A fast spatial upscaler that fires when the video is smaller than the window. A great default for live action where Anime4K is the wrong tool.":
-    "AMD FidelityFX Super Resolution. Peningkat resolusi spasial cepat yang aktif saat video lebih kecil daripada jendela. Pilihan default yang sangat baik untuk video live action ketika Anime4K bukan alat yang tepat.",
   "AMD's cheap, natural sharpener. Runs last in the chain and lifts detail on soft sources without the halos of a naive sharpen.":
     "Penajam ringan dan alami dari AMD. Berjalan terakhir dalam rangkaian dan memperjelas detail pada sumber yang lembut tanpa efek halo dari penajaman biasa.",
   "API budget": "Anggaran API",
@@ -334,8 +300,6 @@ const coverage: Record<string, string> = {
   "Above the main line": "Di atas baris utama",
   "Abs E{n}": "Abs E{n}",
   Absolute: "Absolut",
-  "Academy Award": "Penghargaan Academy",
-  "Academy Awards": "Penghargaan Academy",
   Accent: "Aksen",
   "Accent glow": "Cahaya aksen",
   Accept: "Terima",
@@ -345,7 +309,6 @@ const coverage: Record<string, string> = {
   "Access denied": "Akses ditolak",
   Accessibility: "Aksesibilitas",
   Acclaim: "Pujian",
-  "Acclaimed across critics and audiences": "Diakui oleh kritikus dan penonton",
   "Acclaimed directors": "Sutradara ternama",
   Account: "Akun",
   "Account & sync": "Akun & sinkronisasi",
@@ -357,12 +320,10 @@ const coverage: Record<string, string> = {
   "Acorn TV": "Acorn TV",
   Action: "Aksi",
   "Action & Adventure": "Aksi & Petualangan",
-  "Action Heroine": "Heroine Aksi",
   "Action Hits": "Film Aksi Populer",
   "Action failed": "Tindakan gagal",
   Actions: "Tindakan",
   Active: "Aktif",
-  "Active and reachable": "Aktif dan dapat dijangkau",
   "Active transfers": "Transfer aktif",
   Activity: "Aktivitas",
   Actor: "Aktor",
@@ -377,7 +338,6 @@ const coverage: Record<string, string> = {
   Adaptations: "Adaptasi",
   "Adaptive Sharpen": "Penajaman Adaptif",
   Add: "Tambah",
-  "Add Custom Source": "Tambah Sumber Khusus",
   "Add Source": "Tambah Sumber",
   "Add a Discord or Telegram URL above before creating rules.":
     "Tambahkan URL Discord atau Telegram di atas sebelum membuat aturan.",
@@ -418,22 +378,17 @@ const coverage: Record<string, string> = {
     "Tambahkan kunci TMDB untuk menelusuri berdasarkan filter ini.",
   "Add a TMDB key to export metadata.": "Tambahkan kunci TMDB untuk mengekspor metadata.",
   "Add a TMDB key to load rankings": "Tambahkan kunci TMDB untuk memuat peringkat",
-  "Add a few friends and their watching, ratings, and favorites land here.":
-    "Tambahkan beberapa teman agar tontonan, penilaian, dan favorit mereka muncul di sini.",
   "Add a list": "Tambah daftar",
   "Add a local folder": "Tambah folder lokal",
   "Add a manga source": "Tambah sumber manga",
   "Add a manga source to open these": "Tambahkan sumber manga untuk membukanya",
   "Add a movie or show to this list...": "Tambahkan film atau acara ke daftar ini...",
   "Add a playlist": "Tambah playlist",
-  "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
-    "Tambahkan profil untuk orang lain agar semua orang memiliki Lanjutkan Menonton, riwayat tontonan, dan progres masing-masing.",
   "Add a repository": "Tambah repositori",
   "Add a review": "Tambah ulasan",
   "Add a source": "Tambah sumber",
   "Add a tag": "Tambah tag",
   "Add a video": "Tambah video",
-  "Add an M3U link or Xtream Codes login": "Tambahkan tautan M3U atau info masuk Xtream Codes",
   "Add an MDBList API key to unlock this.": "Tambahkan kunci API MDBList untuk membuka fitur ini.",
   "Add an MDBList key above to unlock.": "Tambahkan kunci MDBList di atas untuk membuka fitur.",
   "Add an OMDb key above to unlock this.": "Tambahkan kunci OMDb di atas untuk membuka fitur ini.",
@@ -465,18 +420,14 @@ const coverage: Record<string, string> = {
   "Add group photo": "Tambah foto grup",
   "Add key": "Tambah kunci",
   "Add list": "Tambah daftar",
-  "Add people in the Custom calendar manager first, then come back here.":
-    "Tambahkan orang di pengelola kalender Khusus terlebih dahulu, lalu kembali ke sini.",
   "Add photo": "Tambah foto",
   "Add playlist": "Tambah playlist",
   "Add profile": "Tambah profil",
   "Add rule": "Tambah aturan",
   "Add server": "Tambah server",
-  "Add someone by their handle": "Tambahkan seseorang berdasarkan handle mereka",
   "Add source": "Tambah sumber",
   "Add source icon": "Tambah ikon sumber",
   "Add status": "Tambah status",
-  "Add tags (anime, horror, cozy...)": "Tambahkan tag (anime, horor, nyaman...)",
   "Add titles": "Tambah judul",
   'Add titles with the search above, or hit "Add to list" on any movie or show\'s page.':
     'Tambahkan judul lewat pencarian di atas, atau tekan "Tambahkan ke daftar" di halaman film atau acara apa pun.',
@@ -496,10 +447,6 @@ const coverage: Record<string, string> = {
     "Tambahkan hingga {max} profil. Masukkan handle Anda saja, bukan tautan lengkap.",
   "Add up to {max} tags so people can find this in the community.":
     "Tambahkan hingga {max} tag agar orang dapat menemukannya di komunitas.",
-  "Add your Groq API key in Settings, AI search to use this model.":
-    "Tambahkan kunci API Groq Anda di Pengaturan, agar pencarian AI dapat menggunakan model ini.",
-  "Add your OpenRouter API key in Settings, AI search to use this model.":
-    "Tambahkan kunci API OpenRouter Anda di Pengaturan, agar pencarian AI dapat menggunakan model ini.",
   "Add your TMDB key in Settings first": "Tambahkan kunci TMDB Anda terlebih dahulu di Pengaturan",
   "Add your TMDB key in Settings to search.":
     "Tambahkan kunci TMDB Anda di Pengaturan untuk melakukan pencarian.",
@@ -509,15 +456,15 @@ const coverage: Record<string, string> = {
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.":
     "Tambahkan {n} judul dari daftar tontonan Harbor Anda ke Trakt? Trakt akan melewati judul yang sudah ada.",
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.#few":
-    "Tambahkan {n} judul dari daftar tontonan Harbor Anda ke Trakt? Trakt akan melewati judul yang sudah ada.#few",
+    "Tambahkan {n} judul dari daftar tontonan Harbor Anda ke Trakt? Trakt akan melewati judul yang sudah ada.",
   "Add {n} titles from your Harbor watchlist to Trakt? Trakt skips any it already has.#one":
-    "Tambahkan {n} judul dari daftar tontonan Harbor Anda ke Trakt? Trakt akan melewati judul yang sudah ada.#one",
+    "Tambahkan {n} judul dari daftar tontonan Harbor Anda ke Trakt? Trakt akan melewati judul yang sudah ada.",
   "Add {n} titles from your Trakt watchlist to Harbor?":
     "Tambahkan {n} judul dari daftar tontonan Trakt Anda ke Harbor?",
   "Add {n} titles from your Trakt watchlist to Harbor?#few":
-    "Tambahkan {n} judul dari daftar tontonan Trakt Anda ke Harbor?#few",
+    "Tambahkan {n} judul dari daftar tontonan Trakt Anda ke Harbor?",
   "Add {n} titles from your Trakt watchlist to Harbor?#one":
-    "Tambahkan {n} judul dari daftar tontonan Trakt Anda ke Harbor?#one",
+    "Tambahkan {n} judul dari daftar tontonan Trakt Anda ke Harbor?",
   "Add {title} to AniList": "Tambahkan {title} ke AniList",
   "Add {title} to MyAnimeList": "Tambahkan {title} ke MyAnimeList",
   "Add {title} to Simkl": "Tambahkan {title} ke Simkl",
@@ -545,20 +492,12 @@ const coverage: Record<string, string> = {
   Addresses: "Alamat",
   "Adds a Big Picture button to Harbor's navigation. Turn this off to keep it out of the way.":
     "Menambahkan tombol Big Picture ke navigasi Harbor. Nonaktifkan agar tidak mengganggu.",
-  "Adds a Hide option when you right-click an episode. Hidden episodes disappear from the list and are skipped by Up Next. A Show hidden toggle on each show lets you bring them back.":
-    "Menambahkan opsi Sembunyikan saat Anda mengeklik kanan episode. Episode tersembunyi tidak akan muncul dalam daftar dan dilewati oleh Berikutnya. Tombol Tampilkan yang tersembunyi di setiap acara dapat digunakan untuk menampilkannya kembali.",
   "Adds a Playlists item to the navigation for browsing movies and shows from your M3U or Xtream playlists (the same ones you add for Live TV). Off by default to keep the nav tidy.":
     "Menambahkan item Daftar Putar ke navigasi untuk menelusuri film dan acara dari daftar putar M3U atau Xtream Anda (daftar yang sama dengan yang ditambahkan untuk TV Langsung). Dinonaktifkan secara default agar navigasi tetap rapi.",
   "Adds a Playlists tab to the nav for your M3U and Xtream libraries.":
     "Menambahkan tab Daftar Putar ke navigasi untuk perpustakaan M3U dan Xtream Anda.",
-  "Adds a Seasons/Arcs switch on shows that have a story-arc grouping (like One Piece), so you can browse by saga instead of scrolling seasons. Needs a TMDB key. Off by default.":
-    "Menambahkan tombol Musim/Alur pada acara yang memiliki pengelompokan berdasarkan alur cerita (seperti One Piece), sehingga Anda dapat menelusuri berdasarkan saga tanpa perlu menggulir semua musim. Memerlukan kunci TMDB. Dinonaktifkan secara default.",
   "Adds a blurred glass effect behind the stream picker panel.":
     "Menambahkan efek kaca buram di belakang panel pemilih stream.",
-  "Adds a row under Continue Watching listing episodes that aired recently for shows you were already watching. Dismiss them one at a time or clear the whole row. Off by default.":
-    "Menambahkan baris di bawah Lanjutkan Menonton yang berisi episode terbaru dari acara yang sudah Anda tonton. Singkirkan satu per satu atau kosongkan seluruh baris. Dinonaktifkan secara default.",
-  "Adds a timer button next to Downloads. Set a time or episode limit from anywhere; playback pauses when it runs out.":
-    "Menambahkan tombol pengatur waktu di sebelah Unduhan. Atur batas waktu atau jumlah episode dari mana saja; pemutaran akan dijeda saat batas tercapai.",
   'Adds an "Ask AI" button to search, so you can type things like a plain-language request.':
     'Menambahkan tombol "Tanya AI" ke pencarian, sehingga Anda dapat mengetik permintaan dengan bahasa sehari-hari.',
   "Adds an X-Ray button in the player to see the full cast with photos and tap through to any actor. Needs a TMDB key for photos and filmographies.":
@@ -577,7 +516,6 @@ const coverage: Record<string, string> = {
   "Advanced. Target .harbor-custom-hover for the poster, .group:hover for the hover state. Shows live in the preview.":
     "Lanjutan. Targetkan .harbor-custom-hover untuk poster, .group:hover untuk status saat disorot. Perubahan langsung terlihat di pratinjau.",
   Adventure: "Petualangan",
-  "Adventure Master": "Sang Petualang",
   "Affected settings:": "Pengaturan yang terpengaruh:",
   After: "Setelah",
   "After 2": "Setelah 2",
@@ -587,19 +525,15 @@ const coverage: Record<string, string> = {
   "After Dark": "Selepas Senja",
   "After a moment on a slide, the featured title's trailer plays muted in the background. Uses more bandwidth.":
     "Setelah beberapa saat di sebuah slide, trailer judul unggulan akan diputar tanpa suara di latar belakang. Menggunakan lebih banyak bandwidth.",
-  "After several episodes auto-play in a row with no input, pause and check you're still there before continuing. Off by default.":
-    "Setelah beberapa episode diputar otomatis berturut-turut tanpa interaksi, jeda dan pastikan Anda masih menonton sebelum melanjutkan. Dinonaktifkan secara default.",
   "After the current show's episodes, Next flows into your queue. Off keeps Next/Previous within the current show only.":
     "Setelah episode acara saat ini selesai, Berikutnya akan berlanjut ke antrean Anda. Jika dinonaktifkan, Berikutnya/Sebelumnya hanya akan berpindah dalam acara saat ini.",
   "After the news": "Setelah berita",
   "After the one playing ends": "Setelah yang sedang diputar selesai",
-  "After you pick a source, show a subtitle picker so you can set the exact track and language before the video starts. Off by default, Harbor keeps picking one for you automatically.":
-    "Setelah Anda memilih sumber, tampilkan pemilih subtitle agar Anda dapat menentukan trek dan bahasa sebelum video dimulai. Jika dinonaktifkan, Harbor akan tetap memilihkannya secara otomatis.",
   "After you stop watching, a stream file stays cached for this long so reopening resumes instead of re-downloading. Older files are cleaned up automatically. Off deletes the file as soon as you leave the player.":
     "Setelah Anda berhenti menonton, file stream akan tetap disimpan dalam cache selama waktu ini agar saat dibuka kembali dapat dilanjutkan tanpa mengunduh ulang. File lama dibersihkan secara otomatis. Jika dinonaktifkan, file akan langsung dihapus saat Anda keluar dari pemutar.",
   "After {n} episodes": "Setelah {n} episode",
-  "After {n} episodes#few": "Setelah {n} episode#few",
-  "After {n} episodes#one": "Setelah {n} episode#one",
+  "After {n} episodes#few": "Setelah {n} episode",
+  "After {n} episodes#one": "Setelah {n} episode",
   "After-hours picks": "Pilihan selepas jam kerja",
   "Afternoon Picks": "Pilihan Sore",
   "Afternoon Roll": "Tontonan Sore",
@@ -611,14 +545,11 @@ const coverage: Record<string, string> = {
   Aired: "Telah Tayang",
   "Aired {date}": "Tayang {date}",
   Airing: "Sedang Tayang",
-  "Airing Now": "Sedang Tayang Sekarang",
   "Airing now": "Sedang tayang sekarang",
   "Alcohol, Drugs & Smoking": "Alkohol, Narkoba & Merokok",
   Align: "Selaraskan",
   "Align to now": "Selaraskan ke waktu sekarang",
   "Align {dir}": "Selaraskan {dir}",
-  Aligned: "Terselaraskan",
-  "Aligned here": "Terselaraskan di sini",
   Alignment: "Penyelarasan",
   All: "Semua",
   "All Ages": "Semua Umur",
@@ -626,7 +557,6 @@ const coverage: Record<string, string> = {
   "All Extensions": "Semua Ekstensi",
   "All addons": "Semua addon",
   "All addons ({n})": "Semua addon ({n})",
-  "All badges back to default": "Semua lencana dikembalikan ke default",
   "All categories": "Semua kategori",
   "All caught up": "Sudah mengikuti semuanya",
   "All channels": "Semua saluran",
@@ -639,8 +569,6 @@ const coverage: Record<string, string> = {
   "All genres": "Semua genre",
   "All languages": "Semua bahasa",
   "All movies": "Semua film",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Semuanya aktif secara default. Nonaktifkan yang tidak Anda bayar.",
   "All releases on GitHub": "Semua rilis di GitHub",
   "All reviews": "Semua ulasan",
   "All selected": "Semua dipilih",
@@ -655,11 +583,11 @@ const coverage: Record<string, string> = {
   "All video": "Semua video",
   "All years": "Semua tahun",
   "All {n} channels loaded": "Semua {n} saluran dimuat",
-  "All {n} channels loaded#few": "Semua {n} saluran dimuat#few",
-  "All {n} channels loaded#one": "Semua {n} saluran dimuat#one",
+  "All {n} channels loaded#few": "Semua {n} saluran dimuat",
+  "All {n} channels loaded#one": "Semua {n} saluran dimuat",
   "All {total} channels loaded": "Semua {total} saluran dimuat",
-  "All {total} channels loaded#few": "Semua {total} saluran dimuat#few",
-  "All {total} channels loaded#one": "Semua {total} saluran dimuat#one",
+  "All {total} channels loaded#few": "Semua {total} saluran dimuat",
+  "All {total} channels loaded#one": "Semua {total} saluran dimuat",
   "All-Time Great Series": "Serial Terbaik Sepanjang Masa",
   "All-Time Greats": "Karya Terbaik Sepanjang Masa",
   "All-time bests": "Yang terbaik sepanjang masa",
@@ -670,9 +598,6 @@ const coverage: Record<string, string> = {
     "Izinkan pemberian rating untuk film, acara, dan anime secara langsung dengan pemilih bintang.",
   "Almost done": "Hampir selesai",
   "Almost there": "Sedikit lagi",
-  "Already have a TMDB login? Sign in and skip ahead. Otherwise press Register and fill in a username, password and email.":
-    "Sudah punya akun TMDB? Masuk dan lewati langkah berikutnya. Jika belum, tekan Daftar lalu isi nama pengguna, kata sandi, dan email.",
-  "Already on the closest match for this release": "Sudah pada kecocokan terdekat untuk rilis ini",
   "Also known as": "Juga dikenal sebagai",
   "Also won": "Juga menang",
   Alternate: "Alternatif",
@@ -681,11 +606,7 @@ const coverage: Record<string, string> = {
   "Always re-encode when casting": "Selalu enkode ulang saat melakukan casting",
   "Always re-encode when casting (recommended)":
     "Selalu enkode ulang saat melakukan casting (disarankan)",
-  "Always show the report button": "Selalu tampilkan tombol laporkan",
   "Always stream P2P": "Selalu gunakan stream P2P",
-  "Amazon-style X-Ray: open the cast while you watch and tap anyone for their bio and everything they have been in. On-device face matching to show who is on screen is coming next. Off by default.":
-    "X-Ray ala Amazon: buka daftar pemeran sambil menonton dan ketuk siapa saja untuk melihat biodata serta semua karya mereka. Pencocokan wajah di perangkat untuk menunjukkan siapa yang ada di layar akan segera hadir. Nonaktif secara default.",
-  Amber: "Amber",
   Ambience: "Suasana",
   "Ambient screensaver": "Screensaver ambien",
   "American Epics": "Epos Amerika",
@@ -697,15 +618,10 @@ const coverage: Record<string, string> = {
     "Alamat XMLTV untuk menambahkan jadwal ke saluran yang sudah Anda miliki",
   "An actor you keep watching": "Aktor yang terus Anda tonton",
   "An agreement between landlord and tenant": "Perjanjian antara pemilik dan penyewa",
-  "An award pack is a single JSON file plus the images it points to. Host both anywhere public (your own server, a GitHub repo, etc.) and share the JSON URL. Harbor only stores the URLs you install, never the images.":
-    "Paket penghargaan adalah satu file JSON beserta gambar yang dirujuknya. Hosting keduanya di mana saja yang dapat diakses publik (server Anda sendiri, repo GitHub, dll.) lalu bagikan URL JSON. Harbor hanya menyimpan URL yang Anda instal, bukan gambarnya.",
   "An empty selector before": "Pemilih kosong sebelumnya",
   "An error occurred": "Terjadi kesalahan",
   "An unexpected error occurred": "Terjadi kesalahan tak terduga",
-  "Anchor Selection": "Jangkar Pilihan",
   "Ancient Civilizations": "Peradaban Kuno",
-  "And for the naughty ones: browsing or rating an adult addon never shows on Discord.":
-    "Dan untuk yang nakal: menjelajahi atau memberi rating pada addon dewasa tidak pernah muncul di Discord.",
   AniList: "AniList",
   "AniList Comments": "Komentar AniList",
   "AniList connection": "Koneksi AniList",
@@ -748,8 +664,6 @@ const coverage: Record<string, string> = {
   "NYT Books API key": "Kunci API NYT Books",
   "Choose whether Harbor prefers direct and debrid sources, peer-to-peer torrents, or shows both.":
     "Pilih apakah Harbor mengutamakan sumber langsung dan debrid, torrent peer-to-peer, atau menampilkan keduanya.",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Largest first": "Terbesar dulu",
   "Smallest first": "Terkecil dulu",
   "Default order": "Urutan bawaan",
@@ -767,18 +681,35 @@ const coverage: Record<string, string> = {
   "Increase the subtitle text size.": "Perbesar ukuran teks subtitle.",
   "Audio: {name}": "Audio: {name}",
   "Subtitle size: {size}": "Ukuran subtitle: {size}",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "Mengonversi sumber HDR ke SDR. Berfungsi dengan pemutaran tertanam dan layar SDR.",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "Menggunakan jendela asli mpv dan manajemen warna otomatis Wayland (disarankan mpv 0.41 atau lebih baru). Memerlukan driver GPU dan kompositor yang kompatibel serta layar dengan HDR aktif. Pada X11, pemutaran kembali menggunakan SDR. Mulai ulang pemutaran untuk menerapkan perubahan.",
+  "Watched status": "Status ditonton",
+  "Anime watched threshold": "Persentase untuk menandai anime telah ditonton",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Setelah mencapai persentase pemutaran ini, tandai episode anime sebagai ditonton dan sinkronkan progres pelacak.",
+  "Movies and series watched threshold": "Persentase untuk menandai film dan serial telah ditonton",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Setelah mencapai persentase pemutaran ini, tandai film dan episode serial sebagai ditonton dan sinkronkan progres pelacak.",
+  "Only I control playback": "Hanya saya yang mengontrol pemutaran",
+  "Guests can't play, pause or skip": "Tamu tidak bisa memutar, menjeda, atau melompat",
+  "{name} locked playback": "{name} mengunci pemutaran",
+  "{name} unlocked playback": "{name} membuka kunci pemutaran",
+  "Only {name} can control playback": "Hanya {name} yang bisa mengontrol pemutaran",
+  "{name} paused": "{name} menjeda",
+  "{name} resumed": "{name} melanjutkan",
+  "{name} skipped to {time}": "{name} melompat ke {time}",
+  "{name} skipped": "{name} melompat",
+  React: "Beri reaksi",
+  Reactions: "Reaksi",
+  " · loading": " · memuat",
+  " · {n}s behind": " · tertinggal {n} dtk",
+  " · {n}s ahead": " · lebih cepat {n} dtk",
+  "−{n}s": "−{n} dtk",
+  "+{n}s": "+{n} dtk",
+  "This item is no longer available.": "Item ini tidak lagi tersedia.",
 };
 
 export default coverage;

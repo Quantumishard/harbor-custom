@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { avatarLetters } from "@/lib/avatar-letters";
 import { useSettings } from "@/lib/settings";
 import { useTogether, type RemoteCursor } from "@/lib/together/provider";
 import { useView } from "@/lib/view";
@@ -218,6 +219,8 @@ function RemotePointer({
   peerColor: string | null;
 }) {
   const color = peerColor ?? `oklch(0.78 0.13 ${nameHue(cursor.name)})`;
+  // The colour made from the name is always a light one, and the rule cannot read oklch.
+  const letters = peerColor === null ? "text-black" : avatarLetters(peerColor);
   let left: number;
   let top: number;
   if (main) {
@@ -259,7 +262,7 @@ function RemotePointer({
         />
       </svg>
       <span
-        className="absolute left-[18px] top-[18px] inline-flex max-w-[140px] items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white shadow-[0_2px_8px_rgba(0,0,0,0.35)] whitespace-nowrap"
+        className={`absolute left-[18px] top-[18px] inline-flex max-w-[140px] items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${letters} shadow-[0_2px_8px_rgba(0,0,0,0.35)] whitespace-nowrap`}
         style={{ backgroundColor: color }}
       >
         {cursor.name}

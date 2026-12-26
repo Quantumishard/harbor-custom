@@ -1,10 +1,8 @@
 const catalogSU: Record<string, string> = {
   "SAG Award": "SAG पुरस्कार",
   "SAG Awards": "SAG पुरस्कार",
-  SCORE: "स्कोर",
   SETUP: "सेटअप",
   SHOTS: "शॉट्स",
-  SIMKL: "SIMKL",
   "SIMKL community rating. Works independently, no API key required.":
     "SIMKL समुदाय की रेटिंग। स्वतंत्र रूप से काम करती है, API कुंजी की ज़रूरत नहीं।",
   SLAM: "स्लैम",
@@ -50,7 +48,6 @@ const catalogSU: Record<string, string> = {
   Saturation: "सैचुरेशन",
   "Saturn Award": "Saturn पुरस्कार",
   "Saturn Awards": "Saturn पुरस्कार",
-  Save: "सेव करें",
   "Save (single anchor)": "सेव करें (एक एंकर)",
   "Save .txt": ".txt सेव करें",
   "Save a TMDB key in Library & metadata to turn on streaming catalogs.":
@@ -101,27 +98,23 @@ const catalogSU: Record<string, string> = {
   "Save this look as a template": "इस लुक को टेम्प्लेट के रूप में सेव करें",
   "Save this {code} next to it:": "इसके बगल में यह {code} सेव करें:",
   "Save to": "यहाँ सेव करें",
-  "Save to my collections": "मेरे कलेक्शन में सेव करें",
   "Save to my lists": "मेरी सूचियों में सेव करें",
   "Save to your favorites": "अपने पसंदीदा में सेव करें",
   "Save video clip": "वीडियो क्लिप सेव करें",
   "Save with one anchor?": "एक एंकर के साथ सेव करें?",
   "Save your recovery code": "अपना रिकवरी कोड सेव करें",
-  Saved: "सेव किया गया",
   "Saved .nfo and artwork": ".nfo और आर्टवर्क सेव किए गए",
   "Saved as .ts (works in mpv, VLC, ffmpeg)": ".ts के रूप में सेव किया गया (mpv, VLC, ffmpeg में चलता है)",
   "Saved audio": "सेव किया गया ऑडियो",
   "Saved audio deleted": "सेव किया गया ऑडियो डिलीट कर दिया गया",
   "Saved for Now": "अभी के लिए सेव किया गया",
   "Saved frame": "फ़्रेम सेव किया गया",
-  "Saved from @{handle}. You can share their link, but only they can list it in the community.":
-    "@{handle} से सेव किया गया। आप उनका लिंक शेयर कर सकते हैं, लेकिन कम्युनिटी में इसे सिर्फ़ वही सूचीबद्ध कर सकते हैं।",
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.":
     "harbor-anime-diagnostics.txt सेव की गई ({n} एंट्रियाँ)। वह फ़ाइल हमें भेजें।",
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.#few":
-    "harbor-anime-diagnostics.txt सेव की गई ({n} एंट्रियाँ)। वह फ़ाइल हमें भेजें।#few",
+    "harbor-anime-diagnostics.txt सेव की गई ({n} एंट्रियाँ)। वह फ़ाइल हमें भेजें।",
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.#one":
-    "harbor-anime-diagnostics.txt सेव की गई ({n} एंट्रियाँ)। वह फ़ाइल हमें भेजें।#one",
+    "harbor-anime-diagnostics.txt सेव की गई ({n} एंट्रियाँ)। वह फ़ाइल हमें भेजें।",
   "Saved locally. Connect Trakt in Settings to sync.":
     "डिवाइस पर सेव किया गया। सिंक करने के लिए सेटिंग्स में Trakt कनेक्ट करें।",
   "Saved locally; AniList sync is pending": "स्थानीय रूप से सेव किया गया; AniList सिंक बाकी है",
@@ -134,15 +127,12 @@ const catalogSU: Record<string, string> = {
   "Saved on this device": "इस डिवाइस पर सेव किया गया",
   "Saved on this device. Another Harbor install starts fresh.":
     "इस डिवाइस पर सेव किया गया। दूसरे Harbor इंस्टॉलेशन में नई शुरुआत होगी।",
-  "Saved on your device, but it couldn't be uploaded for others to see. Try again.":
-    "आपके डिवाइस पर सेव किया गया, लेकिन दूसरों को दिखाने के लिए इसे अपलोड नहीं किया जा सका। फिर कोशिश करें।",
   "Saved on your server": "आपके सर्वर पर सेव किया गया",
   "Saved on your server, reads instantly": "आपके सर्वर पर सेव किया गया, तुरंत उपलब्ध होता है",
   "Saved stream filters": "सेव किए गए स्ट्रीम फ़िल्टर",
   "Saved to Downloads as harbor-mpv-log.txt": "Downloads में harbor-mpv-log.txt के रूप में सेव किया गया",
   "Saved to disk": "डिस्क पर सेव किया गया",
   "Saved to this passage": "इस अंश पर सेव किया गया",
-  "Saved to your collections": "आपके कलेक्शन में सेव किया गया",
   "Saved to your favorites": "आपके पसंदीदा में सेव किया गया",
   "Saved to your library.": "आपकी लाइब्रेरी में सेव हो गया।",
   "Saved to {folder} · open folder": "{folder} में सेव किया गया · फ़ोल्डर खोलें",
@@ -150,12 +140,10 @@ const catalogSU: Record<string, string> = {
   "Saved {d} from Harbor {a}.": "Harbor {a} से {d} सेव किया गया।",
   "Saved {n} entries to {path}. Send us that file.": "{n} एंट्रियाँ {path} में सेव की गईं। वह फ़ाइल हमें भेजें।",
   "Saved {n} entries to {path}. Send us that file.#few":
-    "{n} एंट्रियाँ {path} में सेव की गईं। वह फ़ाइल हमें भेजें।#few",
+    "{n} एंट्रियाँ {path} में सेव की गईं। वह फ़ाइल हमें भेजें।",
   "Saved {n} entries to {path}. Send us that file.#one":
-    "{n} एंट्रियाँ {path} में सेव की गईं। वह फ़ाइल हमें भेजें।#one",
+    "{n} एंट्रियाँ {path} में सेव की गईं। वह फ़ाइल हमें भेजें।",
   "Saved {when} from Harbor {app}.": "Harbor {app} से {when} सेव किया गया।",
-  "Saved {when} from Harbor {app}. Your Stremio sign-in stays as is.":
-    "Harbor {app} से {when} सेव किया गया। आपका Stremio साइन-इन वैसा ही रहेगा।",
   "Saved, but Harbor couldn't confirm the new order. Retry to re-check.":
     "सेव हो गया, लेकिन Harbor नए क्रम की पुष्टि नहीं कर सका। दोबारा जाँचने के लिए फिर कोशिश करें।",
   Saves: "सेव",
@@ -191,11 +179,8 @@ const catalogSU: Record<string, string> = {
   "Scan this with your phone camera to open the Harbor remote, then type straight into the search box.":
     "Harbor रिमोट खोलने के लिए इसे अपने फ़ोन के कैमरे से स्कैन करें, फिर सीधे सर्च बॉक्स में टाइप करें।",
   "Scan who is on screen while playing": "चलाते समय स्क्रीन पर कौन है, यह स्कैन करें",
-  "Scan with your phone camera, or type the address above.":
-    "अपने फ़ोन के कैमरे से स्कैन करें या ऊपर दिया गया पता टाइप करें।",
   "Scan with your phone to sign in without typing on the remote.":
     "रिमोट पर टाइप किए बिना साइन इन करने के लिए अपने फ़ोन से स्कैन करें।",
-  Scanning: "स्कैन हो रहा है",
   "Scanning the catalog": "कैटलॉग स्कैन हो रहा है",
   "Scanning your library…": "आपकी लाइब्रेरी स्कैन हो रही है…",
   "Scanning your network...": "आपका नेटवर्क स्कैन किया जा रहा है...",
@@ -207,16 +192,12 @@ const catalogSU: Record<string, string> = {
   "Scans your Stremio library and rewrites any item whose shape doesn't match Stremio's exact schema. Safe to run anytime; only items that need fixing get touched.":
     "आपकी Stremio लाइब्रेरी को स्कैन करता है और ऐसे हर आइटम को फिर से लिखता है जिसकी संरचना Stremio की सटीक स्कीमा से मेल नहीं खाती। इसे कभी भी चलाना सुरक्षित है; केवल सुधार की ज़रूरत वाले आइटम बदले जाते हैं।",
   "Schedule & options": "शेड्यूल और विकल्प",
-  "Sci-Fi": "साइंस फ़िक्शन",
-  "Sci-Fi & Fantasy": "साइंस फ़िक्शन और फ़ैंटेसी",
   "Sci-fi, fantasy & horror": "साइंस फ़िक्शन, फ़ैंटेसी और हॉरर",
-  Score: "स्कोर",
   "Score /10": "स्कोर /10",
   "Scale TV score badges": "टीवी कार्ड के रेटिंग बैज का आकार बदलें",
   "Shrink the score stack when several ratings are enabled.": "कई रेटिंग चालू होने पर रेटिंग बैज छोटे करें।",
   "Score badges on cards": "कार्ड पर स्कोर बैज",
   "Score position": "स्कोर की जगह",
-  Scores: "स्कोर",
   "Scores will appear here once play begins.": "प्लेबैक शुरू होने पर स्कोर यहाँ दिखाई देंगे।",
   "Scream Queen": "स्क्रीम क्वीन",
   Screen: "स्क्रीन",
@@ -228,8 +209,6 @@ const catalogSU: Record<string, string> = {
   "Screenshots and recordings": "स्क्रीनशॉट और रिकॉर्डिंग",
   "Scrobble to SIMKL": "SIMKL पर स्क्रॉबल करें",
   "Scrobble to Simkl": "Simkl पर स्क्रॉबल करें",
-  "Scroll awards left": "अवार्ड सूची को बाईं ओर स्क्रॉल करें",
-  "Scroll awards right": "अवार्ड सूची को दाईं ओर स्क्रॉल करें",
   "Scroll cast left": "कलाकार सूची को बाएँ स्क्रॉल करें",
   "Scroll cast right": "कलाकार सूची को दाएँ स्क्रॉल करें",
   "Scroll down": "नीचे स्क्रॉल करें",
@@ -239,13 +218,10 @@ const catalogSU: Record<string, string> = {
   "Scroll right": "दाएँ स्क्रॉल करें",
   "Scroll to top": "ऊपर तक स्क्रॉल करें",
   "Scroll up for the trailer": "ट्रेलर के लिए ऊपर स्क्रॉल करें",
-  Search: "खोजें",
-  "Search Harbor": "Harbor में खोजें",
   "Search TMDB…": "TMDB में खोजें…",
   "Search a line by its words": "शब्दों से कोई पंक्ति खोजें",
   "Search actors, directors…": "अभिनेता, निर्देशक खोजें…",
   "Search addons": "ऐडऑन खोजें",
-  "Search all sources again": "सभी स्रोतों में फिर से खोजें",
   "Search all sources again for more subtitles": "और सबटाइटल के लिए सभी स्रोतों में फिर से खोजें",
   "Search any show or movie": "कोई भी शो या फ़िल्म खोजें",
   "Search artists": "कलाकार खोजें",
@@ -278,7 +254,6 @@ const catalogSU: Record<string, string> = {
   "Search languages (Tamil, Telugu, ...)": "भाषाएँ खोजें (तमिल, तेलुगु, ...)",
   "Search manga...": "मांगा खोजें...",
   "Search movies": "फ़िल्में खोजें",
-  "Search movies, shows, and manga to add": "जोड़ने के लिए फ़िल्में, शो और मंगा खोजें",
   "Search movies, shows, anime, manga": "फ़िल्में, शो, ऐनिमे, मांगा खोजें",
   "Search movies, shows, people, genres, years...": "फ़िल्में, शो, लोग, जॉनर, साल खोजें...",
   "Search movies, shows, people...": "फ़िल्में, शो, लोग खोजें...",
@@ -295,22 +270,21 @@ const catalogSU: Record<string, string> = {
   "Search {language}": "{language} खोजें",
   "Search {name}": "{name} में खोजें",
   "Search {n} EPG channels": "{n} EPG चैनलों में खोजें",
-  "Search {n} EPG channels#few": "{n} EPG चैनलों में खोजें#few",
-  "Search {n} EPG channels#one": "{n} EPG चैनल में खोजें#one",
+  "Search {n} EPG channels#few": "{n} EPG चैनलों में खोजें",
+  "Search {n} EPG channels#one": "{n} EPG चैनल में खोजें",
   "Search {n} channel": "{n} चैनल खोजें",
   "Search {n} channels": "{n} चैनलों में खोजें",
-  "Search {n} channels#few": "{n} चैनलों में खोजें#few",
-  "Search {n} channels#one": "{n} चैनल में खोजें#one",
+  "Search {n} channels#few": "{n} चैनलों में खोजें",
+  "Search {n} channels#one": "{n} चैनल में खोजें",
   "Search {n} favorite": "{n} पसंदीदा में खोजें",
-  "Search {n} favorite#few": "{n} पसंदीदा में खोजें#few",
-  "Search {n} favorite#one": "{n} पसंदीदा में खोजें#one",
+  "Search {n} favorite#few": "{n} पसंदीदा में खोजें",
+  "Search {n} favorite#one": "{n} पसंदीदा में खोजें",
   "Search {n} favorites": "{n} पसंदीदा में खोजें",
-  "Search {n} favorites#few": "{n} पसंदीदा में खोजें#few",
-  "Search {n} favorites#one": "{n} पसंदीदा में खोजें#one",
+  "Search {n} favorites#few": "{n} पसंदीदा में खोजें",
+  "Search {n} favorites#one": "{n} पसंदीदा में खोजें",
   "Searches and streams directly off Easynews. No debrid needed. Just your Easynews login.":
     "Easynews से सीधे खोजता और स्ट्रीम करता है। किसी डीब्रिड की ज़रूरत नहीं। बस आपका Easynews लॉगिन चाहिए।",
   "Searches when you stop typing": "आपके टाइप करना बंद करते ही खोजता है",
-  Searching: "खोज जारी है",
   "Searching every source again": "हर स्रोत में फिर से खोज जारी है",
   "Searching every source for more subtitles…": "और सबटाइटल के लिए हर स्रोत में खोज जारी है…",
   "Searching sources…": "स्रोतों में खोज जारी है…",
@@ -318,18 +292,16 @@ const catalogSU: Record<string, string> = {
   "Searching works without a key. A key lets Harbor line subtitles up with the audio automatically.":
     "बिना कुंजी के भी खोज काम करती है। कुंजी से Harbor सबटाइटल को ऑडियो के साथ अपने-आप सिंक कर सकता है।",
   "Searching {count} sources…": "{count} स्रोतों में खोज जारी है…",
-  "Searching {count} sources…#few": "{count} स्रोतों में खोज जारी है…#few",
-  "Searching {count} sources…#one": "{count} स्रोत में खोज जारी है…#one",
+  "Searching {count} sources…#few": "{count} स्रोतों में खोज जारी है…",
+  "Searching {count} sources…#one": "{count} स्रोत में खोज जारी है…",
   "Searching...": "खोज जारी है...",
   "Searching…": "खोज जारी है…",
-  Season: "सीज़न",
   "Season saved offline": "सीज़न ऑफ़लाइन सेव किया गया",
   "Season {number}": "सीज़न {number}",
   "Season {n}": "सीज़न {n}",
   "Season {n} has started": "सीज़न {n} शुरू हो गया है",
   "Season {n} of {m}": "{m} में से सीज़न {n}",
   "Season {s}": "सीज़न {s}",
-  Seasons: "सीज़न",
   "Second anchor": "दूसरा एंकर",
   "Second line": "दूसरी पंक्ति",
   "Second line size": "दूसरी पंक्ति का आकार",
@@ -369,8 +341,6 @@ const catalogSU: Record<string, string> = {
   "Seek to the beginning.": "शुरुआत तक सीक करें।",
   "Seek to the last half second.": "आखिरी आधे सेकंड तक सीक करें।",
   Seeking: "सीक हो रहा है",
-  "Seiun Award Winners": "सेइउन पुरस्कार विजेता",
-  "Seiun Winner": "सेइउन विजेता",
   Select: "चुनें",
   'Select "Control by mobile apps" and set Network access to "Default".':
     '"मोबाइल ऐप्स से नियंत्रित करें" चुनें और नेटवर्क एक्सेस को "डिफ़ॉल्ट" पर सेट करें।',
@@ -394,7 +364,6 @@ const catalogSU: Record<string, string> = {
     "बग रिपोर्ट सीधे Harbor टीम को भेजें। आप स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग भी भेज सकते हैं।",
   "Send audio to specific speakers, headphones or a receiver. System default follows Windows.":
     "ऑडियो चुने हुए स्पीकर, हेडफ़ोन या रिसीवर पर भेजें। सिस्टम डिफ़ॉल्ट Windows की सेटिंग के अनुसार चलता है।",
-  "Send code": "कोड भेजें",
   "Send rating": "रेटिंग भेजें",
   "Send suggestion": "सुझाव भेजें",
   "Send test": "टेस्ट भेजें",
@@ -454,7 +423,6 @@ const catalogSU: Record<string, string> = {
   "Server reachable in {ms}ms. Harbor will use it for torrent streaming.":
     "सर्वर तक {ms}ms में पहुँचा जा सकता है। Harbor टोरेंट स्ट्रीमिंग के लिए इसका इस्तेमाल करेगा।",
   "Server returned an empty response": "सर्वर से खाली जवाब मिला",
-  Servers: "सर्वर",
   "Serves this exact install of Harbor as a web app on your network. Open it on a phone, laptop, or TV browser, sign in there, and it streams through this computer.":
     "Harbor के इसी इंस्टॉलेशन को आपके नेटवर्क पर वेब ऐप के रूप में सर्व करता है। इसे फ़ोन, लैपटॉप या TV ब्राउज़र पर खोलें, वहाँ साइन इन करें, और यह इस कंप्यूटर के ज़रिए स्ट्रीम करेगा।",
   "Serves this exact install of Harbor as a web app on your network. Open it on a phone, laptop, or TV browser, sign in there, and it streams through this computer. You can also use the phone remote to control playback and cast to another device on this machine.":
@@ -496,7 +464,6 @@ const catalogSU: Record<string, string> = {
   "Set up": "सेट अप करें",
   "Set up Anime4K": "Anime4K सेट अप करें",
   "Set up Harbor": "Harbor सेट अप करें",
-  "Set up Live TV": "लाइव TV सेट अप करें",
   "Set up a Cloudflare relay for Watch Together": "साथ में देखने के लिए Cloudflare रिले सेट अप करें",
   "Set up a debrid": "डीब्रिड सेट अप करें",
   "Set up a source": "सोर्स सेट अप करें",
@@ -527,7 +494,6 @@ const catalogSU: Record<string, string> = {
   "Settings, Harbor Relay, then {kbd}.": "सेटिंग्स, Harbor Relay, फिर {kbd}।",
   "Settings, lists and progress follow you between machines.":
     "सेटिंग्स, सूचियाँ और प्रगति अलग-अलग कंप्यूटरों पर भी आपके साथ रहती हैं।",
-  "Settle the estate's affairs": "मृतक की संपत्ति के मामलों का निपटारा करें",
   Setup: "सेटअप",
   "Setup .txt": "सेटअप .txt",
   "Setup QR code": "सेटअप QR कोड",
@@ -547,13 +513,16 @@ const catalogSU: Record<string, string> = {
   "Shape the sound without touching your system EQ. Applies on the mpv engine; the HTML5 engine plays audio untouched.":
     "अपने सिस्टम EQ को बदले बिना ध्वनि को मनचाहा बनाएँ। यह mpv इंजन पर लागू होता है; HTML5 इंजन ऑडियो को बिना बदलाव के चलाता है।",
   "Shape your anime feed.": "अपनी एनीमे फ़ीड को मनचाहा बनाएँ।",
-  Share: "साझा करें",
   "Share a pack": "पैक शेयर करें",
   "Share a theme": "थीम शेयर करें",
   "Share an icon pack": "आइकन पैक शेयर करें",
   "Share collection": "कलेक्शन साझा करें",
   "Share diagnostics": "डायग्नोस्टिक्स शेयर करें",
   "Share list": "सूची साझा करें",
+  "Needs Share watch activity on and a public profile.":
+    'इसके लिए "देखने की गतिविधि शेयर करें" चालू और सार्वजनिक प्रोफ़ाइल चाहिए।',
+  "Save your profile to apply the Share watch activity change.":
+    '"देखने की गतिविधि शेयर करें" का बदलाव लागू करने के लिए अपनी प्रोफ़ाइल सहेजें।',
   "Share live watching status": "देखने का लाइव स्टेटस शेयर करें",
   "Share profile": "प्रोफ़ाइल साझा करें",
   "Share something with {group}": "{group} के साथ कुछ साझा करें",
@@ -568,8 +537,6 @@ const catalogSU: Record<string, string> = {
   "Share with {name}": "{name} के साथ साझा करें",
   "Share your thoughts (optional)": "अपने विचार साझा करें (वैकल्पिक)",
   Shared: "साझा किया गया",
-  "Shared collections from across Harbor will show up here soon.":
-    "पूरे Harbor से साझा किए गए कलेक्शन जल्द ही यहाँ दिखाई देंगे।",
   "Shared to the community": "कम्युनिटी में साझा किया गया",
   "Shared transition curves. Use anywhere you transition.":
     "साझा ट्रांज़िशन कर्व। जहाँ भी ट्रांज़िशन हो, इनका उपयोग करें।",
@@ -595,7 +562,6 @@ const catalogSU: Record<string, string> = {
   Shelf: "शेल्फ़",
   "Shelves built from your installed source catalog": "आपके इंस्टॉल किए गए स्रोत कैटलॉग से बनी शेल्फ़",
   Shift: "Shift",
-  "Shift + Arrows": "Shift + Arrows",
   "Shift subtitle timing earlier (Shift for fine steps).":
     "सबटाइटल का समय पहले करें (बारीक बदलाव के लिए Shift)।",
   "Shift subtitle timing later (Shift for fine steps).":
@@ -609,15 +575,12 @@ const catalogSU: Record<string, string> = {
   "Short version: don't. Harbor takes no donations and no cut of anything on this page.":
     "संक्षेप में: मत करें। Harbor न तो दान लेता है, न ही इस पेज की किसी चीज़ से कोई हिस्सा लेता है।",
   "Short version: don't. Harbor takes no donations.": "संक्षेप में: मत करें। Harbor कोई दान नहीं लेता।",
-  "Short {word} {n} seconds": "छोटा {word} {n} सेकंड",
   Shortcuts: "शॉर्टकट",
   Shots: "शॉट्स",
   "Shots on Target": "टारगेट पर शॉट्स",
   Show: "दिखाएँ",
   "Show 'Watching something' with no show name or poster.":
     "शो का नाम या पोस्टर दिखाए बिना 'कुछ देख रहे हैं' दिखाएँ।",
-  "Show 1 reply": "1 जवाब दिखाएँ",
-  "Show AniList comments": "AniList की टिप्पणियाँ दिखाएँ",
   "Show Anime4K indicator": "Anime4K संकेतक दिखाएँ",
   "Show DUB badge on anime cards": "एनीमे कार्ड पर DUB बैज दिखाएँ",
   "Show HI/SDH": "HI/SDH दिखाएँ",
@@ -627,7 +590,6 @@ const catalogSU: Record<string, string> = {
   "Show MAL score on cards": "कार्ड पर MAL स्कोर दिखाएँ",
   "Show MDBList score on cards": "कार्ड पर MDBList स्कोर दिखाएँ",
   "Show Metacritic score on cards": "कार्ड पर Metacritic स्कोर दिखाएँ",
-  "Show More info button": "अधिक जानकारी वाला बटन दिखाएँ",
   "Show P2P status chip": "P2P स्टेटस चिप दिखाएँ",
   "Show P2P status overlay": "P2P स्टेटस ओवरले दिखाएँ",
   "Show Playlists tab": "प्लेलिस्ट टैब दिखाएँ",
@@ -638,9 +600,6 @@ const catalogSU: Record<string, string> = {
   "Show TMDB score on cards": "कार्ड पर TMDB स्कोर दिखाएँ",
   "Show Trakt score on cards": "कार्ड पर Trakt स्कोर दिखाएँ",
   "Show Up Next on Simkl rail": "Simkl रेल पर अगला दिखाएँ",
-  "Show a Minecraft card on your profile. Leave the username blank to hide it.":
-    "अपनी प्रोफ़ाइल पर Minecraft कार्ड दिखाएँ। इसे छिपाने के लिए यूज़रनेम खाली छोड़ें।",
-  "Show a Minecraft card with your username": "अपने यूज़रनेम वाला Minecraft कार्ड दिखाएँ",
   "Show a Skip Intro / Skip Credits button when Harbor detects one. Turn this off to never show it. The button hides itself when the intro or credits end, or after the delay below.":
     "Harbor को इंट्रो या क्रेडिट मिलने पर इंट्रो छोड़ें / क्रेडिट छोड़ें बटन दिखाएँ। इसे कभी न दिखाने के लिए यह विकल्प बंद करें। इंट्रो या क्रेडिट खत्म होने पर, या नीचे दी गई देरी के बाद, बटन अपने आप छिप जाता है।",
   "Show a Skip button when a known injected ad plays, and a small report button on new releases so you can mark ads for review.":
@@ -648,11 +607,8 @@ const catalogSU: Record<string, string> = {
   "Show a bookmark on saved titles": "सेव किए गए शीर्षकों पर बुकमार्क दिखाएँ",
   "Show a button on the detail page to mark a title or episode as watched. Syncs to Trakt and Simkl if connected.":
     "किसी टाइटल या एपिसोड को देखा हुआ चिह्नित करने के लिए विवरण पेज पर बटन दिखाएँ। कनेक्ट होने पर Trakt और Simkl के साथ सिंक होता है।",
-  "Show a featured banner at the top of your library": "अपनी लाइब्रेरी के ऊपर फ़ीचर्ड बैनर दिखाएँ",
   "Show a laurel award tab on winning titles, like Netflix. Replaces the corner award chip and sits centered so it clears the rating and watchlist pills. Pick where it sits below.":
     "Netflix की तरह विजेता टाइटल पर लॉरेल अवॉर्ड टैब दिखाएँ। यह कोने के अवॉर्ड चिप की जगह लेता है और बीच में दिखता है, ताकि रेटिंग और वॉचलिस्ट पिल्स से न टकराए। नीचे चुनें कि इसे कहाँ दिखाना है।",
-  "Show a lock control in the player that blocks mouse, keyboard, remote, and media-key input until you unlock it.":
-    "प्लेयर में लॉक कंट्रोल दिखाएँ, जो तब तक माउस, कीबोर्ड, रिमोट और मीडिया-की इनपुट को ब्लॉक करता है, जब तक आप इसे अनलॉक न करें।",
   "Show a new code": "नया कोड दिखाएँ",
   "Show a quick volume overlay when you change volume with the player controls hidden, so keyboard and scroll wheel changes are always visible.":
     "प्लेयर कंट्रोल छिपे होने पर वॉल्यूम बदलते ही वॉल्यूम ओवरले दिखाएँ, ताकि कीबोर्ड और स्क्रॉल व्हील से किए गए बदलाव हमेशा दिखाई दें।",
@@ -701,8 +657,6 @@ const catalogSU: Record<string, string> = {
   "Show flagged": "फ़्लैग किए गए आइटम दिखाएँ",
   "Show flagged ({n})": "फ़्लैग किए गए दिखाएँ ({n})",
   "Show format chips on stream rows": "स्ट्रीम पंक्तियों पर फ़ॉर्मैट चिप दिखाएँ",
-  "Show forum threads and comments from AniList on anime detail pages.":
-    "एनीमे विवरण पेजों पर AniList के फ़ोरम थ्रेड और टिप्पणियाँ दिखाएँ।",
   "Show full descriptions": "पूरे विवरण दिखाएँ",
   "Show full documentation": "पूरा डॉक्यूमेंटेशन दिखाएँ",
   "Show fullscreen clock": "फ़ुलस्क्रीन घड़ी दिखाएँ",
@@ -710,7 +664,6 @@ const catalogSU: Record<string, string> = {
   "Show image": "चित्र दिखाएँ",
   "Show in folder": "फ़ोल्डर में दिखाएँ",
   "Show in nav": "नेविगेशन में दिखाएँ",
-  "Show in windowed mode": "विंडो मोड में दिखाएँ",
   "Show instructions": "निर्देश दिखाएँ",
   "Show less": "कम दिखाएँ",
   "Show logo": "लोगो दिखाएँ",
@@ -719,7 +672,6 @@ const catalogSU: Record<string, string> = {
   "Show me more like this": "इस तरह का और कंटेंट दिखाएँ",
   "Show more": "और दिखाएँ",
   "Show more chapters": "और अध्याय दिखाएँ",
-  "Show my rating on movie posters": "फ़िल्म के पोस्टर पर मेरी रेटिंग दिखाएँ",
   "Show off your taste": "अपनी पसंद की झलक दिखाएँ",
   "Show off. [b]bold[/b], [color=gold]color[/color], [youtube]link[/youtube], [img]https://...[/img] and more.":
     "अपना हुनर दिखाएँ। [b]बोल्ड[/b], [color=gold]रंग[/color], [youtube]लिंक[/youtube], [img]https://...[/img] और भी बहुत कुछ।",
@@ -736,8 +688,6 @@ const catalogSU: Record<string, string> = {
   "Show password": "पासवर्ड दिखाएँ",
   "Show play button": "प्ले बटन दिखाएँ",
   "Show poster": "पोस्टर दिखाएँ",
-  "Show rank numbers on the cards. Drag the titles below to set the order.":
-    "कार्ड पर रैंक नंबर दिखाएँ। क्रम तय करने के लिए नीचे दिए शीर्षकों को खींचें।",
   "Show rating": "रेटिंग दिखाएँ",
   "Show ratings on detail pages": "विवरण पेजों पर रेटिंग दिखाएँ",
   "Show remaining time": "बाकी समय दिखाएँ",
@@ -749,21 +699,17 @@ const catalogSU: Record<string, string> = {
   "Show spoiler": "स्पॉइलर दिखाएँ",
   "Show stream quality under the title": "शीर्षक के नीचे स्ट्रीम क्वालिटी दिखाएँ",
   "Show streams": "स्ट्रीम दिखाएँ",
-  "Show subtitle sync indicator": "सबटाइटल सिंक संकेतक दिखाएँ",
   "Show subtitles in Picture-in-Picture": "Picture-in-Picture में सबटाइटल दिखाएँ",
   "Show sync indicator": "सिंक संकेतक दिखाएँ",
   "Show tags on cards": "कार्ड पर टैग दिखाएँ",
   "Show tags on cards (New, In Cinema, Rerun, Awards)":
     "कार्ड पर टैग दिखाएँ (नया, सिनेमाघरों में, पुनः प्रसारण, पुरस्कार)",
-  "Show the Big Picture button": "बिग पिक्चर बटन दिखाएँ",
   "Show the IMDb rating and synopsis on episodes across the list, grid, and panel layouts.":
     "सूची, ग्रिड और पैनल लेआउट में सभी एपिसोड पर IMDb रेटिंग और सारांश दिखाएँ।",
   "Show the Skip button": "स्किप बटन दिखाएँ",
   "Show the addon's complete description instead of trimming it to a few lines. Turn off for shorter, tidier rows.":
     "ऐडऑन के विवरण को कुछ पंक्तियों तक छोटा करने के बजाय पूरा दिखाएँ। छोटी और व्यवस्थित पंक्तियों के लिए इसे बंद करें।",
   "Show the clock while playing": "प्लेबैक के दौरान घड़ी दिखाएँ",
-  "Show the current offset when you adjust subtitle timing with Z or X.":
-    "Z या X से सबटाइटल का समय एडजस्ट करते समय मौजूदा ऑफ़सेट दिखाएँ।",
   "Show the full notes for this build": "इस बिल्ड के पूरे नोट्स दिखाएँ",
   "Show the in-player Identify-song button and Now Playing card.":
     'प्लेयर में "गाना पहचानें" बटन और "अभी चल रहा है" कार्ड दिखाएँ।',
@@ -801,26 +747,22 @@ const catalogSU: Record<string, string> = {
   "Show your operating system's own title bar with its minimize, maximize, and close buttons. They stay reachable everywhere, including while a video is playing. Turn this off to use Harbor's built-in window buttons.":
     "अपने ऑपरेटिंग सिस्टम का टाइटल बार उसके मिनिमाइज़, मैक्सिमाइज़ और बंद करने वाले बटनों के साथ दिखाएँ। वीडियो चलते समय भी वे हर जगह उपलब्ध रहेंगे। Harbor के बिल्ट-इन विंडो बटन इस्तेमाल करने के लिए इसे बंद करें।",
   "Show {count} more": "{count} और दिखाएँ",
-  "Show {count} replies": "{count} जवाब दिखाएँ",
   "Show {label}": "{label} दिखाएँ",
   "Show {langs} only": "केवल {langs} दिखाएँ",
   "Show {name}": "{name} दिखाएँ",
   "Show {n} more addons": "{n} और ऐडऑन दिखाएँ",
-  "Show {n} more addons#few": "{n} और ऐडऑन दिखाएँ#few",
-  "Show {n} more addons#one": "{n} और ऐडऑन दिखाएँ#one",
+  "Show {n} more addons#few": "{n} और ऐडऑन दिखाएँ",
+  "Show {n} more addons#one": "{n} और ऐडऑन दिखाएँ",
   "Show {n} more reviews": "{n} और समीक्षाएँ दिखाएँ",
-  "Show {n} more reviews#few": "{n} और समीक्षाएँ दिखाएँ#few",
-  "Show {n} more reviews#one": "{n} और समीक्षाएँ दिखाएँ#one",
-  Showcase: "शोकेस",
+  "Show {n} more reviews#few": "{n} और समीक्षाएँ दिखाएँ",
+  "Show {n} more reviews#one": "{n} और समीक्षाएँ दिखाएँ",
   "Showing all sources.": "सभी स्रोत दिखाए जा रहे हैं।",
   "Showing first {n1} of {n2} channels. Use search or a category to narrow down.":
     "{n2} में से पहले {n1} चैनल दिखाए जा रहे हैं। नतीजे सीमित करने के लिए खोज या किसी श्रेणी का इस्तेमाल करें।",
   "Showing first {shown} of {total} channels. Use search or a category to narrow down.":
     "{total} में से पहले {shown} चैनल दिखाए जा रहे हैं। नतीजे सीमित करने के लिए खोज या किसी श्रेणी का इस्तेमाल करें।",
   "Showing keyword matches instead": "इसके बजाय कीवर्ड से मेल खाने वाले नतीजे दिखाए जा रहे हैं",
-  "Showing last synced ranking": "पिछली बार सिंक की गई रैंकिंग दिखाई जा रही है",
   "Showing now": "अभी दिखाया जा रहा है",
-  "Showing {name}": "{name} दिखाया जा रहा है",
   "Showing {shown} of {total} movies. Scroll to load more.":
     "{total} में से {shown} फ़िल्में दिखाई जा रही हैं। और फ़िल्में लोड करने के लिए स्क्रॉल करें।",
   "Showing {shown} of {total} movies. Search to find the rest.":
@@ -832,12 +774,9 @@ const catalogSU: Record<string, string> = {
   "Showing {shown} of {total}.": "{total} में से {shown} दिखाए जा रहे हैं।",
   "Showing {shown} of {total}. Refine the search to see more.":
     "{total} में से {shown} दिखाए जा रहे हैं। और नतीजे देखने के लिए खोज को और सटीक करें।",
-  Shown: "दिखाया गया",
   "Shown at the same time as your main subtitle.": "आपके मुख्य सबटाइटल के साथ ही दिखाया जाता है।",
   "Shown badges": "दिखाए जाने वाले बैज",
-  "Shown on the card and at the top of the page.": "कार्ड पर और पेज के सबसे ऊपर दिखाया जाता है।",
   "Shown order": "दिखाने का क्रम",
-  Shows: "शो",
   "Shows a small green dot on the player's subtitle button while a subtitle track is active. Turn it off if you would rather keep the controls clean.":
     "सबटाइटल ट्रैक सक्रिय होने पर प्लेयर के सबटाइटल बटन पर एक छोटा हरा बिंदु दिखाता है। अगर आप कंट्रोल्स को साफ़-सुथरा रखना चाहते हैं, तो इसे बंद कर दें।",
   "Shows as a bubble on your profile": "आपकी प्रोफ़ाइल पर बबल के रूप में दिखता है",
@@ -870,7 +809,6 @@ const catalogSU: Record<string, string> = {
     "सेव करने के बाद साइडबार से साइन इन करें। लाइब्रेरी और ऐडऑन अलग रहते हैं।",
   "Sign in to": "इसमें साइन इन करें",
   "Sign in to Harbor": "Harbor में साइन इन करें",
-  "Sign in to Harbor to check availability.": "उपलब्धता जाँचने के लिए Harbor में साइन इन करें।",
   "Sign in to Stremio": "Stremio में साइन इन करें",
   "Sign in to Stremio first so Harbor knows which watchlist to sync.":
     "पहले Stremio में साइन इन करें, ताकि Harbor जान सके कि कौन-सी वॉचलिस्ट सिंक करनी है।",
@@ -897,17 +835,14 @@ const catalogSU: Record<string, string> = {
   "Sign in to leave a comment": "टिप्पणी लिखने के लिए साइन इन करें",
   "Sign in to mirror your Continue Watching, watchlist, and any addons you've already curated. Optional; Harbor works fully signed-out.":
     "अपने 'देखना जारी रखें' सेक्शन, वॉचलिस्ट और पहले से चुने गए ऐडऑन को मिरर करने के लिए साइन इन करें। यह वैकल्पिक है; साइन आउट रहने पर भी Harbor पूरी तरह काम करता है।",
-  "Sign in to pick up where you left off.": "जहाँ आपने छोड़ा था, वहीं से जारी रखने के लिए साइन इन करें।",
   "Sign in to rate": "रेटिंग देने के लिए साइन इन करें",
   "Sign in to see your library calendar": "अपनी लाइब्रेरी का कैलेंडर देखने के लिए साइन इन करें",
   "Sign in to sync your addons across devices": "अपने ऐडऑन सभी डिवाइसों पर सिंक करने के लिए साइन इन करें",
   "Sign in to sync your library, watch progress, and addons.":
     "अपनी लाइब्रेरी, देखने की प्रगति और ऐडऑन सिंक करने के लिए साइन इन करें।",
-  "Sign in to upload a custom image.": "कस्टम इमेज अपलोड करने के लिए साइन इन करें।",
   "Sign in to your Harbor account first. Imported ratings are saved to your profile.":
     "पहले अपने Harbor खाते में साइन इन करें। इंपोर्ट की गई रेटिंग आपकी प्रोफ़ाइल में सेव होती हैं।",
   "Sign in with": "इससे साइन इन करें",
-  "Sign in with Discord": "Discord से साइन इन करें",
   "Sign in with Stremio": "Stremio से साइन इन करें",
   "Sign in with a server, username and password": "सर्वर, यूज़रनेम और पासवर्ड से साइन इन करें",
   "Sign in with email": "ईमेल से साइन इन करें",
@@ -917,8 +852,6 @@ const catalogSU: Record<string, string> = {
   "Sign-in failed": "साइन इन नहीं हो सका",
   "Sign-in failed.": "साइन-इन विफल रहा।",
   "Signed in as {name}": "{name} के रूप में साइन इन हैं",
-  "Signed in as {username}": "{username} के रूप में साइन इन हैं",
-  "Signed in to your Harbor account": "अपने Harbor अकाउंट में साइन इन हैं",
   "Signed in. Your library is on the TV.": "साइन इन हो गया। आपकी लाइब्रेरी TV पर है।",
   "Signing in to your Harbor account. Your profiles will appear in a moment.":
     "आपके Harbor खाते में साइन इन किया जा रहा है। आपकी प्रोफ़ाइलें कुछ ही पल में दिखाई देंगी।",
@@ -927,7 +860,6 @@ const catalogSU: Record<string, string> = {
   "Signing the TV in to Stremio, Trakt, AniList and the metadata keys. Scan the code with your phone from the TV itself.":
     "TV को Stremio, Trakt और AniList में साइन इन किया जा रहा है और मेटाडेटा कुंजियाँ जोड़ी जा रही हैं। TV पर दिख रहे कोड को अपने फ़ोन से स्कैन करें।",
   "Silence notifications": "सूचनाएँ म्यूट करें",
-  Silent: "साइलेंट",
   Simkl: "Simkl",
   "Simkl community scores on detail pages, and your own star ratings.":
     "विवरण पेजों पर Simkl समुदाय के स्कोर और आपकी अपनी स्टार रेटिंग।",
@@ -950,8 +882,6 @@ const catalogSU: Record<string, string> = {
     "छह क्षैतिज धारियाँ। nyan cat बिंदु के साथ मेल खाती हैं।",
   "Six places to start. Tap one and we'll filter the catalog for you.":
     "शुरू करने के छह विकल्प। किसी एक पर टैप करें और हम आपके लिए कैटलॉग फ़िल्टर कर देंगे।",
-  Size: "आकार",
-  "Size of the controller on-screen keyboard.": "कंट्रोलर के ऑन-स्क्रीन कीबोर्ड का आकार।",
   "Size outlier": "असामान्य आकार",
   "Sketch & Screen": "स्केच और स्क्रीन",
   "Sketch Royalty": "स्केच के दिग्गज",
@@ -976,7 +906,6 @@ const catalogSU: Record<string, string> = {
   "Skip setup": "सेटअप स्किप करें",
   "Skip the 'stream over peer-to-peer?' prompt and start uncached torrents immediately. Harbor remembers your choice after the first confirmation anyway.":
     "'पीयर-टू-पीयर पर स्ट्रीम करें?' प्रॉम्प्ट स्किप करें और कैश न किए गए टॉरेंट तुरंत शुरू करें। वैसे भी, पहली बार पुष्टि करने के बाद Harbor आपकी पसंद याद रखता है।",
-  "Skip the launch": "लॉन्च छोड़ें",
   "Skip these tracks": "ये ट्रैक छोड़ें",
   "Skip this and Harbor runs on Cinemeta. You just see fewer rows.":
     "इसे छोड़ने पर Harbor Cinemeta पर चलेगा। बस आपको कम पंक्तियाँ दिखाई देंगी।",
@@ -1035,7 +964,6 @@ const catalogSU: Record<string, string> = {
   "Snapdragon SGSR upscaler": "Snapdragon SGSR अपस्केलर",
   Social: "सोशल",
   "Social links": "सोशल लिंक",
-  Socials: "सोशल मीडिया",
   "Soft (Reinhard)": "सॉफ़्ट (Reinhard)",
   "Soft blur with a floating pill.": "फ़्लोटिंग पिल के साथ सॉफ़्ट ब्लर।",
   "Soft grey": "हल्का स्लेटी",
@@ -1053,7 +981,6 @@ const catalogSU: Record<string, string> = {
     "कुछ कैम और नई रिलीज़ के रिप्स में विज्ञापन सीधे वीडियो के बीच जोड़े गए होते हैं। कम्युनिटी के किसी विज्ञापन को चिह्नित करने पर स्किप बटन दिखाई देता है। आपको जो विज्ञापन दिखें, उन्हें भी समीक्षा के लिए रिपोर्ट कर सकते हैं। डिफ़ॉल्ट रूप से बंद।",
   "Some copies of new releases have ads spliced into the video itself. This is experimental: the community marks where those ads are so others can skip them.":
     "नई रिलीज़ की कुछ कॉपी में विज्ञापन सीधे वीडियो के बीच जोड़े गए होते हैं। यह प्रयोगात्मक है: कम्युनिटी चिह्नित करती है कि वे विज्ञापन कहाँ हैं, ताकि दूसरे उन्हें छोड़ सकें।",
-  Someone: "कोई व्यक्ति",
   "Someone I track has a new release": "मेरे ट्रैक किए गए किसी व्यक्ति की नई रिलीज़ आई है",
   "Something blew up while rendering. Reload to recover, or send us the technical detail.":
     "रेंडर करते समय कुछ गड़बड़ हो गई। ठीक करने के लिए रीलोड करें या हमें तकनीकी विवरण भेजें।",
@@ -1063,7 +990,6 @@ const catalogSU: Record<string, string> = {
   "Something went wrong on the way there.": "वहाँ पहुँचने के दौरान कुछ गड़बड़ी हुई।",
   "Something went wrong reaching Harbor. Check your connection and try again.":
     "Harbor से कनेक्ट करते समय कुछ गड़बड़ी हुई। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
-  "Something went wrong reaching the ranking feed.": "रैंकिंग फ़ीड तक पहुँचने में कुछ गड़बड़ी हुई।",
   "Something went wrong.": "कुछ गड़बड़ी हुई।",
   Song: "गाना",
   "Song ID provider": "गाना पहचानने की सेवा",
@@ -1085,23 +1011,18 @@ const catalogSU: Record<string, string> = {
   "Sound effects": "ध्वनि प्रभाव",
   "Sound effects volume": "ध्वनि प्रभावों की आवाज़",
   "Sound on": "आवाज़ चालू",
-  "Sound pack: {name}": "साउंड पैक: {name}",
   "Sound profile": "साउंड प्रोफ़ाइल",
   "Sound style": "साउंड स्टाइल",
-  Source: "स्रोत",
   "Source added": "स्रोत जोड़ा गया",
   "Source code": "सोर्स कोड",
-  "Source extension": "स्रोत एक्सटेंशन",
   "Source filter": "स्रोत फ़िल्टर",
   "Source mode": "स्रोत मोड",
   "Source name": "स्रोत का नाम",
   "Source overview": "स्रोत का अवलोकन",
   "Source said": "स्रोत ने कहा",
-  "Source settings": "स्रोत सेटिंग्स",
   "Source:": "स्रोत:",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
     "स्रोत: {code}। JavaScript की लगभग 200 पंक्तियाँ, कोई डिपेंडेंसी नहीं। अगर आप जानना चाहते हैं कि कौन-सा कोड चलता है, तो डिप्लॉय करने से पहले इसे पढ़ें।",
-  Sources: "स्रोत",
   "Sources & library": "स्रोत और लाइब्रेरी",
   "Sources Harbor flagged as broken. Clear to give them another chance.":
     "वे स्रोत जिन्हें Harbor ने खराब चिह्नित किया है। उन्हें एक और मौका देने के लिए यह सूची साफ़ करें।",
@@ -1115,16 +1036,13 @@ const catalogSU: Record<string, string> = {
   "South Korea": "दक्षिण कोरिया",
   Southpaw: "बाएँ हाथ वाला",
   "Soviet Classics": "सोवियत क्लासिक्स",
-  Space: "स्पेस",
   "Space Exploration": "अंतरिक्ष अन्वेषण",
   Spacefarer: "अंतरिक्ष यात्री",
   "Spaces: 2": "स्पेस: 2",
   "Spaghetti Westerns": "स्पेगेटी वेस्टर्न",
   Spain: "स्पेन",
-  Spanish: "स्पैनिश",
   "Spanish (Latin America)": "स्पैनिश (लैटिन अमेरिका)",
   "Spanish cinema": "स्पैनिश सिनेमा",
-  "Spanish-Language": "स्पैनिश भाषा में",
   Special: "विशेष",
   Specials: "विशेष एपिसोड",
   Speech: "वाणी",
@@ -1143,28 +1061,20 @@ const catalogSU: Record<string, string> = {
     "Cloudflare के मुफ़्त Workers टियर पर एक छोटा सर्वर शुरू करता है। हमेशा ऑनलाइन रहता है (या जब तक आप इसे बंद न करें)। दोस्त URL से कनेक्ट होते हैं।",
   "Spirit Award": "स्पिरिट अवॉर्ड",
   "Spirit Awards": "स्पिरिट अवॉर्ड्स",
-  "Split the borrowed amount equally": "उधार ली गई राशि बराबर बाँटें",
-  "Spoiler — Click": "स्पॉइलर - क्लिक करें",
-  "Spoiler — Click to reveal": "स्पॉइलर - देखने के लिए क्लिक करें",
   Spoilers: "स्पॉइलर",
   "Spoilers (blur)": "स्पॉइलर (ब्लर)",
   "Spooky Season": "स्पूकी सीज़न",
-  Sports: "खेल",
   "Sports & live TV": "खेल और लाइव TV",
   Spotify: "Spotify",
-  Spotlight: "स्पॉटलाइट",
   "Spotlight {n}": "स्पॉटलाइट {n}",
-  "Spotlighted at the show": "शो में विशेष रूप से प्रदर्शित",
   "Spring Awakening": "वसंत जागरण",
   Square: "वर्गाकार",
   "Square looks best": "वर्गाकार सबसे अच्छा दिखता है",
   "Square mark in the sidebar. Transparent PNG or SVG works best.":
     "साइडबार में वर्गाकार चिह्न। पारदर्शी PNG या SVG सबसे अच्छा रहता है।",
-  "Square play button": "वर्गाकार प्ले बटन",
   Stable: "स्थिर",
   "Stable selectors": "स्थिर सेलेक्टर",
   Stacked: "एक के ऊपर एक",
-  Stance: "रुख",
   "Standalone guide source to attach to existing playlists.":
     "मौजूदा प्लेलिस्ट से जोड़ने के लिए अलग गाइड स्रोत।",
   "Starring a Favorite": "पसंदीदा कलाकार अभिनीत",
@@ -1196,9 +1106,6 @@ const catalogSU: Record<string, string> = {
   "Start the conversation": "बातचीत शुरू करें",
   "Start trailers with audio": "ट्रेलर की शुरुआत ऑडियो के साथ करें",
   "Start typing to find people.": "लोगों को खोजने के लिए टाइप करना शुरू करें।",
-  "Start typing to search movies and series.": "फ़िल्में और सीरीज़ खोजने के लिए टाइप करना शुरू करें।",
-  "Start typing to search movies, series and everything your addons carry.":
-    "फ़िल्में, सीरीज़ और आपके ऐडऑन पर उपलब्ध सब कुछ खोजने के लिए टाइप करना शुरू करें।",
   "Start voyage": "सफ़र शुरू करें",
   "Start watching": "देखना शुरू करें",
   "Start week on Monday": "सप्ताह की शुरुआत सोमवार से करें",
@@ -1208,24 +1115,18 @@ const catalogSU: Record<string, string> = {
   "Started at {time}": "{time} पर शुरू किया गया",
   Starters: "शुरुआती विकल्प",
   Starting: "शुरू हो रहा है",
-  "Starting a probation period": "परिवीक्षा अवधि शुरू करना",
   "Starting a show": "शो शुरू करना",
   "Starting or joining a room. It has to happen on the device that is playing.":
     "रूम शुरू करना या उसमें शामिल होना। यह उसी डिवाइस पर करना होगा जिस पर प्लेबैक चल रहा है।",
   "Starting…": "शुरू हो रहा है…",
   "Starts at": "इस समय शुरू होता है",
   "Startup & default": "स्टार्टअप और डिफ़ॉल्ट",
-  Statistics: "आँकड़े",
   "Statistics not available yet.": "आँकड़े अभी उपलब्ध नहीं हैं।",
-  Stats: "आँकड़े",
   "Stats overlay": "आँकड़ों का ओवरले",
-  Status: "स्थिति",
-  Stay: "यहीं रहें",
   "Stay in fullscreen after closing the player": "प्लेयर बंद करने के बाद फ़ुलस्क्रीन में रहें",
   "Stay in party": "पार्टी में बने रहें",
   "Stay on one source for a season": "पूरे सीज़न के लिए एक ही स्रोत का इस्तेमाल करें",
   "Stays signed in on this device only.": "साइन इन की स्थिति सिर्फ़ इसी डिवाइस पर बनी रहती है।",
-  "Steady popularity across TMDB right now.": "अभी पूरे TMDB पर लगातार लोकप्रिय।",
   Steals: "स्टील्स",
   "Steer your Top Picks and hero toward what you love, and hide what you don't.":
     "अपनी पसंद के अनुसार टॉप पिक्स और हीरो को ढालें, और जो पसंद नहीं उसे छिपाएँ।",
@@ -1256,7 +1157,6 @@ const catalogSU: Record<string, string> = {
   "Still searching {count} more…": "अभी {count} और खोजे जा रहे हैं…",
   "Still watching?": "अभी भी देख रहे हैं?",
   "Still {n}": "स्थिर चित्र {n}",
-  Stills: "स्थिर चित्र",
   "Stoner Auteur": "नशेड़ी फ़िल्मकार",
   Stop: "रोकें",
   "Stop ({n})": "रोकें ({n})",
@@ -1272,7 +1172,6 @@ const catalogSU: Record<string, string> = {
   "Stop relay": "रिले रोकें",
   "Stop sample": "सैंपल रोकें",
   "Stop showing as second subtitle": "दूसरे सबटाइटल के रूप में दिखाना बंद करें",
-  "Stop test": "टेस्ट रोकें",
   "Stop {voice} sample": "{voice} का सैंपल रोकें",
   "Stop-Motion": "स्टॉप-मोशन",
   Stopped: "रुका हुआ",
@@ -1329,11 +1228,9 @@ const catalogSU: Record<string, string> = {
   "Streaming catalogs (Netflix, Disney+, etc.)": "स्ट्रीमिंग कैटलॉग (Netflix, Disney+, आदि)",
   "Streaming now": "अभी स्ट्रीमिंग हो रही है",
   "Streaming quality": "स्ट्रीमिंग क्वालिटी",
-  "Streaming server": "स्ट्रीमिंग सर्वर",
   "Streaming server restarted.": "स्ट्रीमिंग सर्वर रीस्टार्ट हो गया।",
   "Streaming services on the TV": "TV पर स्ट्रीमिंग सेवाएँ",
   "Streaming sources": "स्ट्रीमिंग स्रोत",
-  Streams: "स्ट्रीम्स",
   "Streams directly from peers over your own connection.":
     "आपके अपने कनेक्शन के ज़रिए सीधे पीयर्स से स्ट्रीम करता है।",
   "Streams from peers": "पीयर्स से आने वाली स्ट्रीम",
@@ -1369,13 +1266,11 @@ const catalogSU: Record<string, string> = {
   Strict: "सख्त",
   "Strict filters dropped everything": "सख्त फ़िल्टरों के कारण सब कुछ हट गया",
   Strikeouts: "स्ट्राइकआउट्स",
-  Strikes: "स्ट्राइक्स",
   Strikethrough: "स्ट्राइकथ्रू",
   "Strips the source list back to name and size.": "स्रोत सूची को केवल नाम और आकार तक सीमित करता है।",
   Strong: "मज़बूत",
   "Strong desktops with a dedicated graphics card": "अलग ग्राफ़िक्स कार्ड वाले शक्तिशाली डेस्कटॉप",
   Structured: "संरचित",
-  Studio: "स्टूडियो",
   "Stunts & Spies": "स्टंट और जासूस",
   "Style name": "स्टाइल का नाम",
   "Style the timeline at the bottom of the player. Swap the dot for a sticker, change the bar height, recolor it. Settings live-preview right here.":
@@ -1388,7 +1283,6 @@ const catalogSU: Record<string, string> = {
     "स्टाइल वाले (ASS) सबटाइटल अपने फ़ॉन्ट, रंग और इफ़ेक्ट बनाए रखते हैं। ये रिलीज़ के सबसे करीब होते हैं।",
   "Styled (ASS) subtitles": "स्टाइल वाले (ASS) सबटाइटल",
   "Sub and Dub": "सब और डब",
-  Submit: "सबमिट करें",
   "Submit bug report": "बग रिपोर्ट सबमिट करें",
   "Submit for review": "समीक्षा के लिए सबमिट करें",
   "Submit report": "रिपोर्ट सबमिट करें",
@@ -1397,7 +1291,6 @@ const catalogSU: Record<string, string> = {
   "Submitting…": "सबमिट किया जा रहा है…",
   Subsource: "Subsource",
   "Subsource subtitle source": "Subsource सबटाइटल स्रोत",
-  Subtitle: "सबटाइटल",
   "Subtitle FPS": "सबटाइटल FPS",
   "Subtitle FPS conversion is only available for text-based subtitles.":
     "सबटाइटल का FPS बदलने की सुविधा केवल टेक्स्ट-आधारित सबटाइटल के लिए उपलब्ध है।",
@@ -1429,14 +1322,11 @@ const catalogSU: Record<string, string> = {
   "Subtitle sources (OpenSubtitles, Wyzie, addons)": "सबटाइटल स्रोत (OpenSubtitles, Wyzie, ऐडऑन)",
   "Subtitle style": "सबटाइटल स्टाइल",
   "Subtitle sync": "सबटाइटल सिंक",
-  "Subtitle sync indicator": "सबटाइटल सिंक संकेतक",
   "Subtitle timing": "सबटाइटल टाइमिंग",
   "Subtitle track": "सबटाइटल ट्रैक",
   "Subtitle {number}": "सबटाइटल {number}",
   Subtitles: "सबटाइटल",
   "Subtitles already aligned": "सबटाइटल पहले से सही तालमेल में हैं",
-  "Subtitles appear early": "सबटाइटल जल्दी दिखाई देते हैं",
-  "Subtitles appear late": "सबटाइटल देर से दिखाई देते हैं",
   "Subtitles are baked into the picture so they always show. Re-encodes the video.":
     "सबटाइटल तस्वीर में ही जुड़े होते हैं, इसलिए वे हमेशा दिखाई देते हैं। वीडियो को फिर से एन्कोड करता है।",
   "Subtitles haven't been published yet. Try search below or check back in a few days.":
@@ -1455,9 +1345,7 @@ const catalogSU: Record<string, string> = {
   "Subtle text": "हल्का टेक्स्ट",
   "Suggest a source": "स्रोत सुझाएँ",
   "Suggest another": "कोई और सुझाएँ",
-  Suggested: "सुझाया गया",
   "Suggestion sent": "सुझाव भेजा गया",
-  "Sum borrowed plus earned interest": "उधार ली गई राशि और अर्जित ब्याज का योग",
   Summary: "सारांश",
   "Summary needs at least 6 characters": "सारांश में कम से कम 6 अक्षर होने चाहिए",
   "Summer Blockbusters": "गर्मियों की ब्लॉकबस्टर फ़िल्में",
@@ -1483,7 +1371,6 @@ const catalogSU: Record<string, string> = {
     "Better Posters, PostersPlus या अपना URL टेम्पलेट लगाएँ।",
   "Swapping configuration": "कॉन्फ़िगरेशन बदला जा रहा है",
   Swedish: "स्वीडिश",
-  "Swedish Cinema": "स्वीडिश सिनेमा",
   "Swedish Films": "स्वीडिश फ़िल्में",
   Switch: "बदलें",
   "Switch Harbor to {language}?": "Harbor को {language} में बदलें?",
@@ -1491,23 +1378,17 @@ const catalogSU: Record<string, string> = {
   "Switch source": "स्रोत बदलें",
   "Switch stream": "स्ट्रीम बदलें",
   "Switch stream / TV Guide": "स्ट्रीम / TV गाइड बदलें",
-  "Switch tab": "टैब बदलें",
   "Switch the menus and buttons to your language. Arabic flips the layout to right to left.":
     "मेन्यू और बटन की भाषा बदलें। अरबी में लेआउट दाएँ से बाएँ हो जाता है।",
   "Switch to Manual in settings if you'd rather pick the source yourself.":
     "अगर आप स्रोत खुद चुनना चाहते हैं, तो सेटिंग्स में मैन्युअल चुनें।",
   "Switch to channel list (hide program guide)": "चैनल सूची पर जाएँ (प्रोग्राम गाइड छिपाएँ)",
   "Switch to program guide": "प्रोग्राम गाइड पर जाएँ",
-  "Switch to sharing? This profile will use {name}'s library, watchlist and addons. Its own data is kept but hidden until you switch back.":
-    "शेयरिंग पर जाएँ? यह प्रोफ़ाइल {name} की लाइब्रेरी, वॉचलिस्ट और ऐडऑन इस्तेमाल करेगी। इसका अपना डेटा सुरक्षित रहेगा, लेकिन इस प्रोफ़ाइल पर वापस आने तक छिपा रहेगा।",
   "Switch to this playlist first": "पहले इस प्लेलिस्ट पर जाएँ",
   "Switch to {name}": "{name} पर जाएँ",
   "Switch to {name}: {why}": "{name} पर जाएँ: {why}",
   "Sword & Sorcery": "तलवार और जादूगरी",
-  Symbols: "चिह्न",
   Symptom: "लक्षण",
-  Sync: "सिंक",
-  "Sync Offset": "सिंक ऑफ़सेट",
   "Sync across your devices": "अपने सभी डिवाइस पर सिंक करें",
   "Sync and track movies, shows, and anime across everything you use. Harbor marks what you finish as watched on Simkl and keeps your plan-to-watch list in step. Free at simkl.com.":
     "अपने इस्तेमाल किए जाने वाले हर डिवाइस पर फ़िल्में, शो और ऐनिमे सिंक और ट्रैक करें। Harbor आपके पूरे किए शीर्षकों को Simkl पर देखा हुआ चिह्नित करता है और आपकी देखने की योजना वाली सूची को अपडेट रखता है। simkl.com पर मुफ़्त।",
@@ -1519,7 +1400,6 @@ const catalogSU: Record<string, string> = {
   "Sync manually": "मैन्युअल रूप से सिंक करें",
   "Sync now": "अभी सिंक करें",
   "Sync options": "सिंक विकल्प",
-  "Sync point {n}": "सिंक बिंदु {n}",
   "Sync subtitles": "सबटाइटल सिंक करें",
   "Sync subtitles via text": "टेक्स्ट से सबटाइटल सिंक करें",
   "Sync to the audio": "ऑडियो से सिंक करें",
@@ -1533,12 +1413,10 @@ const catalogSU: Record<string, string> = {
   "Sync your profile, themes, lists and friends. You can do this any time.":
     "अपनी प्रोफ़ाइल, थीम, सूचियाँ और दोस्त सिंक करें। यह आप कभी भी कर सकते हैं।",
   "Sync, themes and friends": "सिंक, थीम और दोस्त",
-  Synced: "सिंक हो गया",
   "Synced addons": "सिंक किए गए ऐडऑन",
   "Synced to AniList": "AniList के साथ सिंक किया गया",
   "Synced to MyAnimeList": "MyAnimeList के साथ सिंक किया गया",
   "Synced to Trakt": "Trakt पर सिंक हो गया",
-  "Synced: on": "सिंक: चालू",
   "Synchronizes playback state between participants in the same room.":
     "एक ही रूम में मौजूद प्रतिभागियों के बीच प्लेबैक की स्थिति सिंक करता है।",
   "Syncing Trakt…": "Trakt सिंक किया जा रहा है…",
@@ -1549,7 +1427,6 @@ const catalogSU: Record<string, string> = {
   "Syncs to your {services}": "आपके {services} के साथ सिंक होता है",
   "Syncs your profile, themes, lists and friends. Optional, and you can do it later.":
     "आपकी प्रोफ़ाइल, थीम, सूचियाँ और दोस्त सिंक करता है। यह वैकल्पिक है और आप इसे बाद में भी कर सकते हैं।",
-  Synopsis: "कहानी का सार",
   System: "सिस्टम",
   "System UI": "सिस्टम UI",
   "System default": "सिस्टम डिफ़ॉल्ट",
@@ -1561,13 +1438,10 @@ const catalogSU: Record<string, string> = {
   "S{s} E{e} is out now": "S{s} E{e} अब उपलब्ध है",
   "S{s} · E{e}": "S{s} · E{e}",
   "TAAF (detail logo)": "TAAF (विवरण पेज का लोगो)",
-  TBD: "TBD",
   "THEN notify on": "तब सूचना दें",
-  TMDB: "TMDB",
   "TMDB API key": "TMDB API कुंजी",
   "TMDB API key (v3)": "TMDB API कुंजी (v3)",
   "TMDB API key, v3 auth": "TMDB API कुंजी, v3 प्रमाणीकरण",
-  "TMDB Rating": "TMDB रेटिंग",
   "TMDB asks for an app URL when you create the key. Put any URL at all, like https://harbor.app. The only thing you need back is the API key.":
     "कुंजी बनाते समय TMDB आपसे ऐप का URL माँगता है। कोई भी URL डालें, जैसे https://harbor.app। आपको केवल API कुंजी चाहिए।",
   "TMDB asks what the key is for. Choose Yes, this is for my own personal use only.":
@@ -1640,7 +1514,6 @@ const catalogSU: Record<string, string> = {
   "Tap a profile to switch": "बदलने के लिए किसी प्रोफ़ाइल पर टैप करें",
   "Tap a star to change, then save": "बदलने के लिए किसी स्टार पर टैप करें, फिर सेव करें",
   "Tap a star to rate": "रेटिंग देने के लिए किसी स्टार पर टैप करें",
-  "Tap again to clear": "साफ़ करने के लिए फिर टैप करें",
   "Tap again to delete {n} rules": "{n} नियम डिलीट करने के लिए फिर टैप करें",
   "Tap again to remove all {n} extensions": "सभी {n} एक्सटेंशन हटाने के लिए फिर टैप करें",
   "Tap again to reset everything": "सब कुछ रीसेट करने के लिए फिर टैप करें",
@@ -1651,8 +1524,6 @@ const catalogSU: Record<string, string> = {
     "किसी एक पर टैप करते रहें, जब तक आपका शो साफ़ और ठीक से न चले!",
   "Tap the first and last line of the section, then tap the line playing now and Sync from here.":
     "सेक्शन की पहली और आखिरी पंक्ति पर टैप करें, फिर अभी चल रही पंक्ति पर टैप करके यहाँ से सिंक करें।",
-  "Tap the first line of the section you want to fix.":
-    "जिस सेक्शन को ठीक करना है, उसकी पहली पंक्ति पर टैप करें।",
   "Tap the genres you want more of. They steer the Top Picks row at the top of this page.":
     "जिन शैलियों की और सामग्री चाहते हैं, उन पर टैप करें। इनसे इस पेज के ऊपर मौजूद टॉप पिक्स पंक्ति तय होती है।",
   "Tap the heart on any movie, show, manga, or character to save it here.":
@@ -1682,7 +1553,6 @@ const catalogSU: Record<string, string> = {
   "Television's finest": "टेलीविज़न के सर्वश्रेष्ठ",
   "Tell people what changed in this version. Reviewers see it too.":
     "लोगों को बताएँ कि इस वर्ज़न में क्या बदला है। समीक्षक भी इसे देखेंगे।",
-  "Telling your boss you're quitting": "अपने बॉस को बताना कि आप नौकरी छोड़ रहे हैं",
   Template: "टेम्पलेट",
   "Temporary files": "अस्थायी फ़ाइलें",
   "Ten minutes of head start. Built for spotty Wi-Fi or a far-away server, at the cost of a longer wait before playback begins.":
@@ -1692,10 +1562,7 @@ const catalogSU: Record<string, string> = {
   Test: "टेस्ट",
   "Test badge rules (Try it)": "बैज नियम टेस्ट करें (आज़माएँ)",
   "Test connection": "कनेक्शन टेस्ट करें",
-  "Test controller": "कंट्रोलर टेस्ट करें",
   "Test failed": "टेस्ट विफल",
-  "Test mode: your controller only moves this diagram. Press Esc to stop.":
-    "टेस्ट मोड: आपका कंट्रोलर केवल इस डायग्राम को हिलाता है। रोकने के लिए Esc दबाएँ।",
   "Test relay": "रिले टेस्ट करें",
   "Test relay connection": "रिले कनेक्शन टेस्ट करें",
   "Test remote server connection": "रिमोट सर्वर कनेक्शन टेस्ट करें",
@@ -1711,7 +1578,6 @@ const catalogSU: Record<string, string> = {
   "Text sync unavailable for embedded tracks": "एम्बेडेड ट्रैक के लिए टेक्स्ट सिंक उपलब्ध नहीं है",
   "Text-based sync": "टेक्स्ट-आधारित सिंक",
   Thai: "थाई",
-  Thanks: "धन्यवाद",
   "Thanks for sharing. It'll appear in the library once it's approved. You can manage it any time from your uploads.":
     "शेयर करने के लिए धन्यवाद। मंज़ूरी मिलने के बाद यह लाइब्रेरी में दिखाई देगा। आप इसे अपने अपलोड सेक्शन से कभी भी मैनेज कर सकते हैं।",
   "Thanks! This helps us know the betas are heading the right way.":
@@ -1742,13 +1608,7 @@ const catalogSU: Record<string, string> = {
     "यह फ़ाइल {size} की है। आकार बदलने से पहले सोर्स इमेज 16 MB से कम की होनी चाहिए।",
   "That file isn't valid JSON": "वह फ़ाइल मान्य JSON नहीं है",
   "That font is over 32 MB. Try a lighter file.": "यह फ़ॉन्ट 32 MB से बड़ा है। कम आकार की फ़ाइल आज़माएँ।",
-  "That handle is not valid.": "वह हैंडल मान्य नहीं है।",
-  "That handle is reserved.": "वह हैंडल आरक्षित है।",
-  "That handle is taken.": "वह हैंडल पहले ही लिया जा चुका है।",
-  "That handle is yours to claim.": "यह हैंडल आप अपना बना सकते हैं।",
   "That image could not be read.": "वह इमेज पढ़ी नहीं जा सकी।",
-  "That image could not be used. Try a smaller PNG or WEBP.":
-    "उस इमेज का उपयोग नहीं किया जा सका। कोई छोटा PNG या WEBP आज़माएँ।",
   "That import did not go through. Try again.": "वह इंपोर्ट पूरा नहीं हुआ। फिर कोशिश करें।",
   "That is a large correction ({n}%). One of the two points may be off, double-check them.":
     "यह समायोजन काफ़ी बड़ा है ({n}%)। दोनों में से एक बिंदु गलत हो सकता है, इसलिए उन्हें दोबारा जाँचें।",
@@ -1789,8 +1649,6 @@ const catalogSU: Record<string, string> = {
     "आप {max} किताबें जोड़ चुके हैं। नई किताब जोड़ने के लिए किसी एक को हटाएँ।",
   "That's {max} games. Remove one to add another.":
     "आप {max} गेम जोड़ चुके हैं। नया गेम जोड़ने के लिए किसी एक को हटाएँ।",
-  "The 20-character key from when you created your account. Paste it or type each block.":
-    "अकाउंट बनाते समय मिली 20-कैरेक्टर की कुंजी। इसे पेस्ट करें या हर ब्लॉक टाइप करें।",
   "The Backups button at the top keeps your last five orders. One click restores any of them.":
     "ऊपर मौजूद बैकअप बटन आपकी पिछली पाँच क्रम-व्यवस्थाएँ सुरक्षित रखता है। किसी को भी एक क्लिक में बहाल करें।",
   "The Boogeyman": "द बूगीमैन",
@@ -1833,7 +1691,6 @@ const catalogSU: Record<string, string> = {
   "The badge that appears over the player when an episode syncs to your tracker.":
     "किसी एपिसोड के आपके ट्रैकर से सिंक होने पर प्लेयर के ऊपर दिखाई देने वाला बैज।",
   "The balanced default.": "संतुलित डिफ़ॉल्ट।",
-  "The bank's quarterly profit": "बैंक का तिमाही लाभ",
   "The best {genre} movies and shows, updated constantly.":
     "लगातार अपडेट होने वाली बेहतरीन {genre} फ़िल्में और शो।",
   "The best {genre} {media}, layered by mood. Browse trending, dive into a director's run, sort by decade, find quiet gems.":
@@ -1844,8 +1701,6 @@ const catalogSU: Record<string, string> = {
   "The code from sign up": "साइन अप से मिला कोड",
   "The collection shows up as its own row you can reorder or hide from that page.":
     "कलेक्शन अपनी अलग पंक्ति के रूप में दिखाई देता है, जिसका क्रम आप बदल सकते हैं या जिसे उस पेज से छिपा सकते हैं।",
-  "The comics industry's highest honor": "कॉमिक्स उद्योग का सर्वोच्च सम्मान",
-  "The cost of borrowing per year": "प्रति वर्ष उधार लेने की लागत",
   "The credentials in the URL are wrong. Edit the playlist and double check the username and password against what your provider sent.":
     "URL में मौजूद क्रेडेंशियल गलत हैं। प्लेलिस्ट संपादित करें और यूज़रनेम व पासवर्ड को अपने प्रोवाइडर द्वारा भेजी गई जानकारी से दोबारा मिलाएँ।",
   "The critics' cut": "आलोचकों का चयन",
@@ -1855,7 +1710,6 @@ const catalogSU: Record<string, string> = {
   "The draw is not published yet.": "ड्रॉ अभी प्रकाशित नहीं हुआ है।",
   "The eBook download was canceled.": "eBook डाउनलोड रद्द कर दिया गया।",
   "The eBook export was canceled.": "eBook एक्सपोर्ट रद्द कर दिया गया।",
-  'The economy has "inflation". What\'s happening?': 'अर्थव्यवस्था में "महँगाई" है। क्या हो रहा है?',
   "The editor is a working copy of the player. Click any control on it to move, resize, restyle or hide that control.":
     "एडिटर प्लेयर की कार्यशील कॉपी है। किसी भी कंट्रोल को खिसकाने, उसका आकार बदलने, उसकी स्टाइल बदलने या उसे छिपाने के लिए उस पर क्लिक करें।",
   "The end time has to be after the start.": "समाप्ति समय, प्रारंभ समय के बाद होना चाहिए।",
@@ -1865,7 +1719,6 @@ const catalogSU: Record<string, string> = {
     "पावर यूज़र के लिए उन्नत विकल्प। हर पंक्ति में key=value के रूप में एक mpv विकल्प दें, बिल्कुल mpv.conf की तरह। ये सबसे अंत में लागू होते हैं, इसलिए ऊपर की हर सेटिंग को ओवरराइड करते हैं। Harbor जिस विकल्प को पढ़ नहीं सकता, उसे छोड़ दिया जाता है, इसलिए टाइपो से प्लेबैक नहीं बिगड़ेगा। लागू करने के लिए प्लेबैक फिर से शुरू करें।",
   "The free tier is $0 for personal use. Just pick the first option, no payment needed.":
     "निजी उपयोग के लिए मुफ़्त टियर $0 का है। बस पहला विकल्प चुनें, भुगतान की ज़रूरत नहीं है।",
-  "The full annual amount upfront": "पूरी सालाना राशि का अग्रिम भुगतान",
   "The generated audio could not be played": "बनाया गया ऑडियो चलाया नहीं जा सका",
   "The highlighted tag shows its name and class.": "हाइलाइट किया गया टैग अपना नाम और क्लास दिखाता है।",
   "The home hero trailer plays with sound and a mute button in the corner, then shows a replay button when it ends. Auto-rotation pauses so it stays on the featured title.":
@@ -1873,8 +1726,6 @@ const catalogSU: Record<string, string> = {
   "The host did not respond. The URL may have expired (many providers rotate domains), the server is down, or your network is blocking it. Contact your provider for an updated URL.":
     "होस्ट ने जवाब नहीं दिया। हो सकता है URL एक्सपायर हो गया हो (कई प्रोवाइडर डोमेन बदलते रहते हैं), सर्वर बंद हो या आपका नेटवर्क उसे ब्लॉक कर रहा हो। नए URL के लिए अपने प्रोवाइडर से संपर्क करें।",
   "The host starts playback for the whole room.": "होस्ट पूरे रूम के लिए प्लेबैक शुरू करता है।",
-  "The hourly rate": "प्रति घंटे की दर",
-  "The key is saved on this device only.": "कुंजी केवल इसी डिवाइस पर सेव होती है।",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "क्वालिटी लेबल 1080p / 4K दिखाता है, लेकिन यह अपेक्षित फ़ाइल आकार या रिलीज़ अवधि से मेल नहीं खाता। अक्सर यह CAM या TS होता है, जिस पर नया लेबल लगा दिया गया हो। चलाने से पहले Theater Capture स्ट्रीम आज़माएँ या सोर्स सूची जाँचें।",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -1920,10 +1771,7 @@ const catalogSU: Record<string, string> = {
     "प्लेलिस्ट सर्वर ने कनेक्शन साफ़ तौर पर अस्वीकार कर दिया।",
   "The playlist server is down or your network is blocking it. Try again in a few minutes.":
     "प्लेलिस्ट सर्वर बंद है या आपका नेटवर्क उसे ब्लॉक कर रहा है। कुछ मिनट बाद फिर से कोशिश करें।",
-  "The pointer your right stick moves around Harbor. Pick a shape or use your own image.":
-    "वह पॉइंटर जिसे आपकी दाईं स्टिक Harbor में इधर-उधर ले जाती है। कोई आकार चुनें या अपनी इमेज इस्तेमाल करें।",
   "The practical default.": "व्यावहारिक डिफ़ॉल्ट।",
-  "The price drops by half": "कीमत आधी हो जाती है",
   "The primary manages profiles and can't be deleted. Transfer it here to delete the old one.":
     "प्राइमरी प्रोफ़ाइल दूसरी प्रोफ़ाइलों को मैनेज करती है और उसे डिलीट नहीं किया जा सकता। पुरानी प्रोफ़ाइल डिलीट करने के लिए प्राइमरी का दर्जा यहाँ ट्रांसफ़र करें।",
   "The provider refused the request. The link is likely expired, region locked, or out of quota.":
@@ -1941,7 +1789,6 @@ const catalogSU: Record<string, string> = {
   "The real footage": "असली फ़ुटेज",
   "The resolution Harbor downloads for each image when you export a title's metadata next to the file on disk.":
     "डिस्क पर फ़ाइल के साथ किसी टाइटल का मेटाडेटा एक्सपोर्ट करते समय Harbor हर इमेज को जिस रिज़ॉल्यूशन में डाउनलोड करता है।",
-  "The same as gross": "सकल राशि के समान",
   "The same camera pan on each setting. The lit lane is what you get right now.":
     "हर सेटिंग पर कैमरे का वही पैन। रोशन लेन दिखाती है कि आपको अभी क्या मिल रहा है।",
   "The series that make the rest of the night disappear.":
@@ -1967,12 +1814,10 @@ const catalogSU: Record<string, string> = {
     "पूरे होम पेज की बनावट। नीचे की सभी सेटिंग्स इसके अंदर की पंक्तियों को सँवारती हैं।",
   "The ship is sailing away. Thanks for watching with Harbor, it's time to listen to your grown-ups.":
     "जहाज़ दूर जा रहा है। Harbor के साथ देखने के लिए धन्यवाद, अब अपने बड़ों की बात सुनने का समय है।",
-  "The signing bonus from year one": "पहले वर्ष का साइनिंग बोनस",
   "The source responded but the stream would not open. Try a different one.":
     "सोर्स ने जवाब दिया, लेकिन स्ट्रीम नहीं खुली। कोई दूसरी स्ट्रीम आज़माएँ।",
   "The source returned a bad response for this manga. It may be temporary, or the title may have moved. Try another source, or head back and pick something else.":
     "इस मांगा के लिए सोर्स ने गलत जवाब दिया। यह समस्या अस्थायी हो सकती है या टाइटल कहीं और चला गया हो सकता है। कोई दूसरा सोर्स आज़माएँ या वापस जाकर कुछ और चुनें।",
-  "The standard year-end bonus": "सामान्य वर्षांत बोनस",
   "The streaming engine is still starting up. Give it a moment and press Play again.":
     "स्ट्रीमिंग इंजन अभी शुरू हो रहा है। थोड़ा इंतज़ार करें और फिर से प्ले दबाएँ।",
   "The streaming server didn't come back up.": "स्ट्रीमिंग सर्वर दोबारा शुरू नहीं हुआ।",
@@ -1987,7 +1832,6 @@ const catalogSU: Record<string, string> = {
     "टाइमिंग का अंतर इतना ज़्यादा था कि उसे सुरक्षित रूप से ठीक नहीं किया जा सका। कोई दूसरा सबटाइटल आज़माएँ।",
   "The title shown at the top of the player.": "प्लेयर के सबसे ऊपर दिखने वाला टाइटल।",
   "The token from when you shared it": "इसे शेयर करते समय मिला टोकन",
-  "The total revenue": "कुल राजस्व",
   "The two clock labels are ordinary controls. Move or hide either of them in the layout editor.":
     "घड़ी के दोनों लेबल सामान्य कंट्रोल हैं। लेआउट एडिटर में इनमें से किसी को भी खिसकाएँ या छिपाएँ।",
   "The web build can't run mpv, the trickplay generator, the local bandwidth probe, or your own Cloudflare relay. If you want HDR passthrough, TrueHD or DTS-HD audio, and smoother seeking, grab the desktop app.":
@@ -2031,7 +1875,6 @@ const catalogSU: Record<string, string> = {
     "ब्राउज़ करते समय ये बैज पोस्टर पर दिखाए जाते हैं। ऊपर दी गई कीज़ में मौजूद RPDB एक अलग विकल्प है, जो स्कोर को सीधे पोस्टर इमेज में जोड़ देता है।",
   "These cards run down your public profile. Set the order they appear in, and hide any you would rather keep to yourself.":
     "ये कार्ड आपकी सार्वजनिक प्रोफ़ाइल में ऊपर से नीचे तक दिखते हैं। इनके दिखने का क्रम तय करें और जिन्हें निजी रखना चाहें, उन्हें छिपा दें।",
-  "These episodes are already downloading.": "ये एपिसोड पहले से डाउनलोड हो रहे हैं।",
   "These live in Harbor on this computer and never touch your account.":
     "ये इस कंप्यूटर पर Harbor में सेव रहते हैं और आपके अकाउंट से कभी सिंक नहीं होते।",
   "These need the television in front of you, either because they show a pairing code or because the credential should never leave the device.":
@@ -2050,7 +1893,6 @@ const catalogSU: Record<string, string> = {
     "पहली बार वे ईमेल से एक्टिवेशन लिंक भेजते हैं। उस पर क्लिक करें, फिर वापस आकर सेव करें।",
   "They said the harbour would be quiet tonight.": "उन्होंने कहा था कि आज रात बंदरगाह शांत रहेगा।",
   "Thicker outline": "ज़्यादा मोटी आउटलाइन",
-  Thickness: "मोटाई",
   "Things you still do on the TV itself": "वे काम जो अब भी TV पर ही करने होंगे",
   "Thinner outline": "ज़्यादा पतली आउटलाइन",
   "This Afternoon": "आज दोपहर",
@@ -2073,7 +1915,6 @@ const catalogSU: Record<string, string> = {
   "This channel isn't responding": "यह चैनल जवाब नहीं दे रहा है",
   "This chapter could not be loaded from this source.": "इस स्रोत से यह चैप्टर लोड नहीं हो सका।",
   "This chapter could not be loaded.": "यह अध्याय लोड नहीं किया जा सका।",
-  "This collection does not have any titles in it right now.": "इस कलेक्शन में अभी कोई टाइटल नहीं है।",
   "This collection has no titles to show yet.": "इस कलेक्शन में अभी दिखाने के लिए कोई टाइटल नहीं है।",
   "This collection is empty.": "यह कलेक्शन खाली है।",
   "This collection is no longer here.": "यह कलेक्शन अब यहाँ नहीं है।",
@@ -2085,8 +1926,6 @@ const catalogSU: Record<string, string> = {
   "This eBook could not be exported": "यह eBook एक्सपोर्ट नहीं की जा सकी",
   "This eBook is not connected to an installed source.":
     "यह eBook किसी इंस्टॉल किए गए स्रोत से कनेक्ट नहीं है।",
-  "This exact install, served as a web app. Open it on a phone, laptop or TV browser and it streams through this computer.":
-    "यही इंस्टॉलेशन, वेब ऐप के रूप में उपलब्ध है। इसे फ़ोन, लैपटॉप या TV ब्राउज़र पर खोलें और यह इस कंप्यूटर के ज़रिए स्ट्रीम करेगा।",
   "This file has one audio track.": "इस फ़ाइल में एक ऑडियो ट्रैक है।",
   "This file is flagged as not web-playable. Try the mpv backend in Settings or pick another stream.":
     "इस फ़ाइल को वेब पर न चलने योग्य चिह्नित किया गया है। सेटिंग्स में mpv बैकएंड आज़माएँ या कोई दूसरी स्ट्रीम चुनें।",
@@ -2094,10 +1933,6 @@ const catalogSU: Record<string, string> = {
     'यह फ़ाइल OneDrive में है। अगर "Files On-Demand" चालू है, तो डाउनलोड होने तक फ़ाइल केवल क्लाउड प्लेसहोल्डर रहती है। Explorer में उस पर राइट-क्लिक करके यह चुनें',
   "This file isn't a Harbor theme.": "यह फ़ाइल Harbor की थीम नहीं है।",
   "This file isn't a readable theme.": "यह थीम फ़ाइल पढ़ी नहीं जा सकती।",
-  "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
-    "यह फ़ाइल इसमें सेव की गई {n} प्रविष्टियाँ बहाल करती है और आपके सेटअप के केवल उन्हीं हिस्सों को बदलती है। इसमें जो शामिल नहीं है, वह ठीक वैसा ही रहता है।",
-  "This font did not load. Remove it and upload it again.":
-    "यह फ़ॉन्ट लोड नहीं हुआ। इसे हटाकर फिर से अपलोड करें।",
   "This game couldn't load right now.": "यह गेम अभी लोड नहीं हो सका।",
   "This group could not be loaded.": "यह ग्रुप लोड नहीं हो सका।",
   "This group has not written a description yet.": "इस ग्रुप ने अभी तक कोई विवरण नहीं लिखा है।",
@@ -2118,7 +1953,6 @@ const catalogSU: Record<string, string> = {
   "This is a metadata-based release estimate, not a measured timing score.":
     "यह मेटाडेटा पर आधारित रिलीज़ अनुमान है, मापा गया टाइमिंग स्कोर नहीं।",
   "This is how a subtitle will look.": "सबटाइटल ऐसा दिखेगा।",
-  "This is how your subtitles will look.": "आपके सबटाइटल ऐसे दिखेंगे।",
   "This is in your local library": "यह आपकी लोकल लाइब्रेरी में है",
   "This is the only time you'll see it. If you ever forget your password, this code is the only way back into your account. Store it somewhere safe.":
     "यह आपको सिर्फ़ इसी बार दिखेगा। अगर आप कभी अपना पासवर्ड भूल जाएँ, तो अपने अकाउंट में वापस आने का यही एकमात्र तरीका होगा। इसे किसी सुरक्षित जगह पर रखें।",
@@ -2169,12 +2003,9 @@ const catalogSU: Record<string, string> = {
   "This replaces your current Harbor setup (theme, home layout, settings, addons, profiles, and more) with the {n} saved entries in this file. Your Stremio sign-in stays as is. Harbor reloads when it finishes.":
     "यह आपके मौजूदा Harbor सेटअप (थीम, होम लेआउट, सेटिंग्स, ऐडऑन, प्रोफ़ाइल और अन्य) को इस फ़ाइल में सेव की गई {n} प्रविष्टियों से बदल देता है। आपका Stremio साइन-इन जस का तस रहता है। पूरा होने पर Harbor रीलोड होता है।",
   "This repository lists no eBook extensions.": "इस रिपॉज़िटरी में कोई eBook एक्सटेंशन सूचीबद्ध नहीं है।",
-  "This repository lists no plugins.": "इस रिपॉज़िटरी में कोई प्लगइन सूचीबद्ध नहीं है।",
   "This score only appears on cards.": "यह स्कोर केवल कार्ड पर दिखाई देता है।",
   "This screen stopped. Going back to Home usually clears it.":
     "यह स्क्रीन रुक गई है। होम पर वापस जाने से आम तौर पर यह ठीक हो जाती है।",
-  "This section depends on the addon": "यह सेक्शन ऐडऑन पर निर्भर है",
-  "This section relies on TMDB discovery features.": "यह सेक्शन TMDB डिस्कवरी फ़ीचर पर निर्भर है।",
   "This server is too old to add repos from Harbor": "यह सर्वर Harbor से रेपो जोड़ने के लिए बहुत पुराना है",
   "This server lists no extensions": "इस सर्वर पर कोई एक्सटेंशन सूचीबद्ध नहीं है",
   "This server needs a username and password": "इस सर्वर के लिए यूज़रनेम और पासवर्ड चाहिए",
@@ -2192,8 +2023,6 @@ const catalogSU: Record<string, string> = {
   "This source did not respond": "इस स्रोत ने जवाब नहीं दिया",
   "This source didn't respond": "इस स्रोत ने जवाब नहीं दिया",
   "This source is down": "यह स्रोत बंद है",
-  "This source is not a downloadable season package. Pick another package.":
-    "यह स्रोत डाउनलोड करने योग्य सीज़न पैकेज नहीं है। कोई दूसरा पैकेज चुनें।",
   "This source is not cached. Harbor will stream it peer to peer, which shares data with other peers.":
     "यह स्रोत कैश में नहीं है। Harbor इसे पीयर टू पीयर स्ट्रीम करेगा, जिससे डेटा दूसरे पीयर के साथ शेयर होगा।",
   "This source is slow. Try another.": "यह स्रोत धीमा है। कोई दूसरा आज़माएँ।",
@@ -2213,23 +2042,18 @@ const catalogSU: Record<string, string> = {
   "This theme is missing a color ({color}).": "इस थीम में रंग ({color}) नहीं है।",
   "This theme is missing its colors.": "इस थीम में रंग नहीं हैं।",
   "This theme's preview colors look invalid.": "इस थीम के प्रीव्यू के रंग अमान्य लगते हैं।",
-  "This thread is locked.": "यह थ्रेड लॉक है।",
   "This title would not open": "यह टाइटल नहीं खुला",
   "This trailer plays on YouTube.": "यह ट्रेलर YouTube पर चलता है।",
   "This user has chosen to keep activity private": "इस यूज़र ने अपनी गतिविधि निजी रखने का विकल्प चुना है",
   "This user hasn't featured any lists": "इस यूज़र ने किसी सूची को फ़ीचर नहीं किया है",
   "This user hasn't set a showcase": "इस यूज़र ने कोई शोकेस सेट नहीं किया है",
   "This user hasn't written anything yet": "इस यूज़र ने अभी तक कुछ नहीं लिखा है",
-  "This user keeps their friends private": "इस यूज़र की दोस्तों की सूची निजी है",
   "This usually means antivirus removed the server file (stremio-server.exe). Add Harbor's install folder to your antivirus exclusions, then reinstall.":
     "आमतौर पर इसका मतलब है कि एंटीवायरस ने सर्वर फ़ाइल (stremio-server.exe) हटा दी है। Harbor के इंस्टॉल फ़ोल्डर को अपने एंटीवायरस की एक्सक्लूज़न सूची में जोड़ें, फिर दोबारा इंस्टॉल करें।",
   "This week": "इस हफ़्ते",
-  "Thread body (optional)": "थ्रेड की सामग्री (वैकल्पिक)",
-  "Thread title": "थ्रेड का शीर्षक",
   "Three Point %": "थ्री-पॉइंट %",
   "Three ways to add art": "आर्ट जोड़ने के तीन तरीके",
   "Three-Time Oscar": "तीन बार ऑस्कर विजेता",
-  Thriller: "थ्रिलर",
   Thrillers: "थ्रिलर",
   Thu: "गुरु",
   "Thumbs down hides this title from Featured. Thumbs up helps surface similar picks.":
@@ -2240,7 +2064,6 @@ const catalogSU: Record<string, string> = {
   "Tighter spacing": "कम अंतराल",
   "Tiles horizontally; the bar's height crops it vertically. Animated GIFs up to 2 MB play.":
     "टाइलें क्षैतिज रूप से दोहरती हैं; बार की ऊँचाई उन्हें लंबवत काटती है। 2 MB तक की एनिमेटेड GIF चलती हैं।",
-  Time: "समय",
   "Time elapsed": "बीता समय",
   "Time format": "समय का फ़ॉर्मैट",
   "Time only, with a subtle shadow.": "केवल समय, हल्की छाया के साथ।",
@@ -2250,19 +2073,13 @@ const catalogSU: Record<string, string> = {
   Timeless: "कालातीत",
   Timer: "टाइमर",
   "Timing analysis active": "टाइमिंग विश्लेषण सक्रिय है",
-  "Timing and drift are corrected. Check playback, then save.":
-    "टाइमिंग और ड्रिफ्ट ठीक कर दिए गए हैं। प्लेबैक जाँचें, फिर सेव करें।",
-  "Timing is aligned. If it becomes early or late later, repeat this at another line.":
-    "टाइमिंग मेल खा रही है। अगर आगे चलकर यह जल्दी या देर से आने लगे, तो किसी दूसरी पंक्ति पर इसे दोहराएँ।",
   "Timing looks aligned": "टाइमिंग मेल खा रही है",
   "Timing rate": "टाइमिंग रेट",
   "Timing sources": "टाइमिंग के स्रोत",
-  Title: "शीर्षक",
   "Title & info": "शीर्षक और जानकारी",
   "Title (optional)": "शीर्षक (वैकल्पिक)",
   "Title info": "शीर्षक की जानकारी",
   "Title text": "शीर्षक का टेक्स्ट",
-  Titles: "शीर्षक",
   "Titles and descriptions": "शीर्षक और विवरण",
   "Titles you ignore on the advisory card never show it again.":
     "चेतावनी कार्ड पर आप जिन शीर्षकों को अनदेखा करते हैं, उन पर यह दोबारा कभी नहीं दिखती।",
@@ -2275,10 +2092,8 @@ const catalogSU: Record<string, string> = {
   "To run a public relay, post the {code} URL on r/Stremio or wherever your community lives. Other Harbor users paste it into Settings, Harbor Relay, {kbd}.":
     "सार्वजनिक रिले चलाने के लिए, {code} URL को r/Stremio पर या जहाँ भी आपका समुदाय मौजूद हो, पोस्ट करें। अन्य Harbor उपयोगकर्ता इसे सेटिंग्स, Harbor रिले, {kbd} में पेस्ट कर सकते हैं।",
   "To the side": "किनारे पर",
-  Today: "आज",
   "Today's openers": "आज के शुरुआती मुकाबले",
   Together: "एक साथ",
-  Toggle: "टॉगल करें",
   "Toggle Anime4K": "Anime4K टॉगल करें",
   "Toggle Fullscreen": "फ़ुलस्क्रीन टॉगल करें",
   "Toggle HDR to SDR": "HDR से SDR रूपांतरण टॉगल करें",
@@ -2301,9 +2116,7 @@ const catalogSU: Record<string, string> = {
   "Token works, but no accounts came back. Check the token's permissions.":
     "टोकन काम कर रहा है, लेकिन कोई अकाउंट नहीं मिला। टोकन की अनुमतियाँ जाँचें।",
   "Tokyo Anime Award Festival": "टोक्यो एनीमे अवॉर्ड फ़ेस्टिवल",
-  Tomatometer: "टोमाटोमीटर",
   Tomorrow: "कल",
-  Tone: "टोन",
   "Tone-mapping curve": "टोन-मैपिंग कर्व",
   "Tonemap to SDR": "SDR में टोन-मैप करें",
   Tonight: "आज रात",
@@ -2320,9 +2133,7 @@ const catalogSU: Record<string, string> = {
   "Too new. Subtitles haven't been published yet.":
     "यह टाइटल बहुत नया है। सबटाइटल अभी प्रकाशित नहीं हुए हैं।",
   "Too short": "बहुत छोटा",
-  Tools: "टूल्स",
   Top: "शीर्ष",
-  "Top 10": "शीर्ष 10",
   "Top 10 Comedy": "शीर्ष 10 कॉमेडी",
   "Top 10 Drama": "शीर्ष 10 ड्रामा",
   "Top 10 Movies Today": "आज की शीर्ष 10 फ़िल्में",
@@ -2344,7 +2155,6 @@ const catalogSU: Record<string, string> = {
   "Top 100 Writer": "शीर्ष 100 लेखक",
   "Top 100 Writers": "शीर्ष 100 लेखक",
   "Top 100 on AniList": "AniList पर शीर्ष 100",
-  "Top 250": "शीर्ष 250",
   "Top Action": "शीर्ष एक्शन",
   "Top Adventure": "शीर्ष एडवेंचर",
   "Top Airing on MAL": "MAL पर प्रसारित हो रहे शीर्ष एनीमे",
@@ -2359,7 +2169,6 @@ const catalogSU: Record<string, string> = {
   "Top Movies": "शीर्ष फ़िल्में",
   "Top Movies on MAL": "MAL पर शीर्ष फ़िल्में",
   "Top Mystery": "शीर्ष मिस्ट्री",
-  "Top People": "शीर्ष हस्तियाँ",
   "Top Picks for You": "आपके लिए बेहतरीन चयन",
   "Top Rated": "सर्वाधिक रेटिंग वाले",
   "Top Rated Movies": "सर्वाधिक रेटिंग वाली फ़िल्में",
@@ -2377,11 +2186,8 @@ const catalogSU: Record<string, string> = {
   "Top dock": "ऊपरी डॉक",
   "Top genres": "शीर्ष जॉनर",
   "Top left": "ऊपर बाईं ओर",
-  "Top match": "सबसे अच्छा मिलान",
   "Top of card": "कार्ड के ऊपर",
   "Top of the screen": "स्क्रीन के ऊपर",
-  "Top on IMDb": "IMDb पर शीर्ष",
-  "Top on TMDB": "TMDB पर शीर्ष",
   "Top pick": "बेहतरीन चयन",
   "Top rated": "सर्वाधिक रेटिंग वाले",
   "Top rated abroad": "विदेश में सर्वाधिक रेटिंग वाले",
@@ -2407,13 +2213,11 @@ const catalogSU: Record<string, string> = {
   "Total Shots": "कुल शॉट्स",
   "Total Technical Fouls": "कुल तकनीकी फ़ाउल",
   "Total Turnovers": "कुल टर्नओवर",
-  "Total fees in fixed dollars": "स्थिर डॉलर में कुल शुल्क",
   Touchpad: "टचपैड",
   "Touchpad. Swipe to move, tap to select.": "टचपैड। इधर-उधर जाने के लिए स्वाइप करें और चुनने के लिए टैप करें।",
   Tournament: "टूर्नामेंट",
   Tournaments: "टूर्नामेंट",
   "Towering Roles": "दमदार भूमिकाएँ",
-  Track: "ट्रैक करें",
   "Track everything you watch, see your watchlist, and get personalized recommendations on Harbor's home page. Free at trakt.tv.":
     "आप जो कुछ देखते हैं उसे ट्रैक करें, अपनी वॉचलिस्ट देखें और Harbor के होम पेज पर अपने लिए सुझाव पाएँ। trakt.tv पर मुफ़्त।",
   "Track people": "लोगों को ट्रैक करें",
@@ -2429,12 +2233,10 @@ const catalogSU: Record<string, string> = {
   Tracks: "ट्रैक",
   "Tracks whose name contains one of these words are skipped.":
     "जिन ट्रैक के नाम में इनमें से कोई शब्द होता है, उन्हें छोड़ दिया जाता है।",
-  Trailer: "ट्रेलर",
   "Trailer card": "ट्रेलर कार्ड",
   "Trailer quality": "ट्रेलर क्वालिटी",
   Trailers: "ट्रेलर",
   Trakt: "Trakt",
-  "Trakt Comments": "Trakt टिप्पणियाँ",
   "Trakt account limit reached. Upgrade to Trakt VIP or trim your watchlist.":
     "Trakt अकाउंट की सीमा पूरी हो गई है। Trakt VIP में अपग्रेड करें या अपनी वॉचलिस्ट छोटी करें।",
   "Trakt anticipated": "Trakt पर बहुप्रतीक्षित",
@@ -2465,7 +2267,6 @@ const catalogSU: Record<string, string> = {
   "Translate chapter": "अध्याय का अनुवाद करें",
   "Translate descriptions": "विवरणों का अनुवाद करें",
   "Translate descriptions and synopsis to Arabic": "विवरण और सारांश का अरबी में अनुवाद करें",
-  "Translate it into another language": "इसका किसी दूसरी भाषा में अनुवाद करें",
   "Translate overviews": "सारांशों का अनुवाद करें",
   "Translate plot descriptions and taglines into the language above. Turn off to keep English overviews.":
     "कथानक के विवरणों और टैगलाइन का ऊपर चुनी गई भाषा में अनुवाद करें। अंग्रेज़ी सारांश बनाए रखने के लिए इसे बंद करें।",
@@ -2480,15 +2281,11 @@ const catalogSU: Record<string, string> = {
     "अध्याय खुलते ही अनुवाद होता है। अनुरोध विफल होने या जवाब बीच में कट जाने पर मूल पाठ रखा जाता है।",
   "Translation test failed": "अनुवाद परीक्षण विफल रहा",
   Transport: "परिवहन",
-  Trending: "ट्रेंडिंग",
   "Trending Anime": "ट्रेंडिंग एनीमे",
   "Trending Series": "ट्रेंडिंग सीरीज़",
   "Trending This Week": "इस हफ़्ते ट्रेंडिंग",
-  "Trending and Top on TMDB read live data, which needs your own TMDB key.":
-    "TMDB के ट्रेंडिंग और शीर्ष सेक्शन लाइव डेटा इस्तेमाल करते हैं, जिसके लिए आपकी अपनी TMDB कुंजी चाहिए।",
   "Trending in Russian": "रूसी में ट्रेंडिंग",
   "Trending movies": "ट्रेंडिंग फ़िल्में",
-  "Trending now": "अभी ट्रेंडिंग",
   "Trending on AniList": "AniList पर ट्रेंडिंग",
   "Trending on {site}": "{site} पर ट्रेंडिंग",
   "Trending on {source}": "{source} पर ट्रेंडिंग",
@@ -2521,8 +2318,6 @@ const catalogSU: Record<string, string> = {
   "TrueHD audio unsupported": "TrueHD ऑडियो समर्थित नहीं है",
   "Try a different category or clear your filters.": "कोई दूसरी कैटेगरी आज़माएँ या अपने फ़िल्टर साफ़ करें।",
   "Try a different source.": "कोई दूसरा स्रोत आज़माएँ।",
-  'Try a different spelling, a person\'s name, a year like "1972", or a genre like "Horror".':
-    'कोई दूसरी वर्तनी, किसी व्यक्ति का नाम, "1972" जैसा कोई वर्ष या "हॉरर" जैसी कोई शैली आज़माएँ।',
   "Try a different title or clear your filters.": "कोई दूसरा टाइटल आज़माएँ या अपने फ़िल्टर हटाएँ।",
   "Try a genre": "कोई जॉनर आज़माएँ",
   "Try again": "फिर कोशिश करें",
@@ -2537,7 +2332,6 @@ const catalogSU: Record<string, string> = {
   "Tuck clean, native-looking window buttons into the top corner, with hover labels. On macOS they become traffic-light dots. Blends into Harbor while feeling like your system's own title bar.":
     "होवर लेबल वाले साफ़-सुथरे, सिस्टम जैसे विंडो बटन ऊपरी कोने में रखें। macOS पर वे ट्रैफ़िक-लाइट डॉट बन जाते हैं। ये Harbor में घुल-मिल जाते हैं और आपके सिस्टम के अपने टाइटल बार जैसे लगते हैं।",
   Tue: "मंगल",
-  Tune: "अनुकूलित करें",
   "Tune anime": "ऐनिमे को अपने मुताबिक ढालें",
   "Tune picks": "पिक्स को बेहतर बनाएँ",
   "Tune the size and corner radius of every poster across Home, Discover, and your library. The preview updates live.":
@@ -2545,7 +2339,6 @@ const catalogSU: Record<string, string> = {
   "Tune your Top Picks": "अपने टॉप पिक्स को बेहतर बनाएँ",
   "Tune your picks": "अपने पिक्स को बेहतर बनाएँ",
   "Tune your recommendations": "अपने सुझावों को बेहतर बनाएँ",
-  Turkish: "तुर्की",
   "Turn Anime4K upscaling off.": "Anime4K अपस्केलिंग बंद करें।",
   "Turn Anime4K upscaling on (auto) or off. Only active when shaders are available.":
     "Anime4K अपस्केलिंग चालू (ऑटो) या बंद करें। यह केवल शेडर उपलब्ध होने पर सक्रिय होती है।",
@@ -2557,7 +2350,6 @@ const catalogSU: Record<string, string> = {
   "Turn it on in Player layout": "इसे प्लेयर लेआउट में चालू करें",
   "Turn off": "बंद करें",
   "Turn off Auto Sync before changing subtitle FPS.": "सबटाइटल FPS बदलने से पहले ऑटो सिंक बंद करें।",
-  "Turn off auto-sync": "ऑटो-सिंक बंद करें",
   "Turn off for a cleaner grid. Score chips are controlled separately below.":
     "साफ़-सुथरी ग्रिड के लिए इसे बंद करें। स्कोर चिप्स को नीचे अलग से नियंत्रित किया जाता है।",
   "Turn off mobile data so your phone uses Wi-Fi.":
@@ -2579,8 +2371,6 @@ const catalogSU: Record<string, string> = {
     "हर एपिसोड का सारांश उसकी स्टिल इमेज के नीचे दिखाने के लिए चालू करें।",
   "Turn on to show the Trakt comments section on movies, shows, and episodes.":
     "फ़िल्मों, शो और एपिसोड पर Trakt कमेंट सेक्शन दिखाने के लिए चालू करें।",
-  "Turn pages, zoom and switch modes while you read on the big screen.":
-    "बड़ी स्क्रीन पर पढ़ते समय पन्ने पलटें, ज़ूम करें और मोड बदलें।",
   "Turn this off to take Cinemeta out entirely and use only your own metadata addons, such as AIOMetadata or AIOStreams. Cinemeta can go stale and show already released episodes as TBA. Leave it on unless you have a metadata addon installed, or titles will have no details.":
     "Cinemeta को पूरी तरह हटाने और केवल अपने मेटाडेटा ऐडऑन, जैसे AIOMetadata या AIOStreams, इस्तेमाल करने के लिए इसे बंद करें। Cinemeta पुराना पड़ सकता है और पहले ही रिलीज़ हो चुके एपिसोड को TBA दिखा सकता है। जब तक कोई मेटाडेटा ऐडऑन इंस्टॉल न हो, इसे चालू रखें, वरना शीर्षकों की कोई जानकारी नहीं होगी।",
   "Turn this on to arm the four rules below.": "नीचे दिए गए चार नियम सक्रिय करने के लिए इसे चालू करें।",
@@ -2599,8 +2389,6 @@ const catalogSU: Record<string, string> = {
   "Two pages": "दो पेज",
   "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
     "दो तरीके हैं: Harbor आपके लिए डिप्लॉयमेंट संभाले, या आप wrangler से इसे ख़ुद करें।",
-  "Two-factor authentication code": "टू-फ़ैक्टर ऑथेंटिकेशन कोड",
-  Type: "प्रकार",
   "Type a key on this TV": "इस TV पर कोई कुंजी टाइप करें",
   "Type a name to find their photo.": "उनकी फ़ोटो खोजने के लिए नाम टाइप करें।",
   "Type a title to find its cover art.": "टाइटल टाइप करके उसकी कवर आर्ट खोजें।",
@@ -2608,7 +2396,6 @@ const catalogSU: Record<string, string> = {
   "Type into the focused field on the display": "डिस्प्ले पर फ़ोकस किए गए फ़ील्ड में टाइप करें",
   "Type on your keyboard or tap the digits above.":
     "अपने कीबोर्ड पर टाइप करें या ऊपर दिए गए अंकों पर टैप करें।",
-  "Type on your phone": "अपने फ़ोन पर टाइप करें",
   "Type the code showing on that Harbor.": "उस Harbor पर दिख रहा कोड टाइप करें।",
   "Type the same 4-digit PIN again.": "वही 4-अंकों का PIN फिर से टाइप करें।",
   "Type the same PIN one more time.": "वही PIN एक बार और टाइप करें।",
@@ -2627,7 +2414,6 @@ const catalogSU: Record<string, string> = {
   "UFC / MMA": "UFC / MMA",
   "UFOs & Disclosure": "UFO और खुलासे",
   "URL + EPG saved": "URL + EPG सेव हो गए",
-  "URL cannot be empty": "URL खाली नहीं हो सकता",
   "URL is saved and ready to share.": "URL सेव हो गया है और शेयर करने के लिए तैयार है।",
   "URL on r/Stremio or wherever your community lives. Other Harbor users paste it into Settings, Harbor Relay,":
     "URL को r/Stremio पर या जहाँ भी आपका समुदाय सक्रिय है, वहाँ शेयर करें। अन्य Harbor उपयोगकर्ता इसे सेटिंग्स, Harbor Relay में पेस्ट करते हैं,",
@@ -2636,19 +2422,15 @@ const catalogSU: Record<string, string> = {
   "URLs can carry debrid keys or tokens; reveal when you need to copy":
     "URLs में डीब्रिड की या टोकन हो सकते हैं; कॉपी करने की ज़रूरत होने पर दिखाएँ",
   Ukrainian: "यूक्रेनी",
-  "Unable to connect": "कनेक्ट नहीं हो सका",
-  "Unable to load series information": "सीरीज़ की जानकारी लोड नहीं हो सकी",
   Unavailable: "उपलब्ध नहीं",
   "Unavailable for embedded tracks": "एम्बेडेड ट्रैक के लिए उपलब्ध नहीं",
   "Unavailable, try another.": "उपलब्ध नहीं, कोई दूसरा आज़माएँ।",
   "Uncharted Worlds": "अनदेखी दुनियाएँ",
   Underline: "अंडरलाइन",
   Underway: "जारी है",
-  Undo: "पहले जैसा करें",
   "Undo (Ctrl/Cmd + Z)": "पूर्ववत करें (Ctrl/Cmd + Z)",
   "Undo All": "सभी बदलाव वापस लें",
   "Undo last anchor": "पिछला एंकर वापस लें",
-  "Unemployment is climbing": "बेरोज़गारी बढ़ रही है",
   "Unexpected file contents.": "फ़ाइल में अनपेक्षित सामग्री है।",
   "Unfavorite {channel}": "{channel} को पसंदीदा से हटाएँ",
   "Unhide {name}": "{name} को फिर दिखाएँ",
@@ -2657,7 +2439,6 @@ const catalogSU: Record<string, string> = {
   "United Kingdom": "यूनाइटेड किंगडम",
   "United States": "संयुक्त राज्य अमेरिका",
   Universes: "ब्रह्मांड",
-  Unknown: "अज्ञात",
   "Unknown author": "अज्ञात लेखक",
   "Unknown release": "अज्ञात रिलीज़",
   "Unknown title": "अज्ञात शीर्षक",
@@ -2666,16 +2447,13 @@ const catalogSU: Record<string, string> = {
   Unlimited: "असीमित",
   "Unlimited Durable Object storage at $0.20 per million reads.":
     "प्रति दस लाख रीड के लिए $0.20 में असीमित Durable Object स्टोरेज।",
-  Unlink: "लिंक हटाएँ",
   Unlisted: "सूचीबद्ध नहीं",
   "Unlock controls": "कंट्रोल अनलॉक करें",
   "Unlock player controls ({binding})": "प्लेयर कंट्रोल अनलॉक करें ({binding})",
-  Unmute: "आवाज़ चालू करें",
   "Unmute page-turn sound": "पन्ना पलटने की आवाज़ चालू करें",
   "Unmute this cell": "इस सेल को अनम्यूट करें",
   "Unmute trailer": "ट्रेलर की आवाज़ चालू करें",
   "Unmute · M": "आवाज़ चालू करें · M",
-  Unpin: "पिन हटाएँ",
   "Unpin category": "कैटेगरी का पिन हटाएँ",
   "Unpin channel": "चैनल का पिन हटाएँ",
   "Unpin from top": "ऊपर से पिन हटाएँ",
@@ -2690,22 +2468,17 @@ const catalogSU: Record<string, string> = {
   "Until {time} · {dur}": "{time} तक · {dur}",
   Untitled: "शीर्षकहीन",
   "Untitled addon": "शीर्षकहीन ऐडऑन",
-  "Untitled collection": "शीर्षकहीन कलेक्शन",
   "Untitled filter": "शीर्षकहीन फ़िल्टर",
   "Untitled list": "शीर्षकहीन सूची",
   "Untitled theme": "बेनाम थीम",
   Unverified: "असत्यापित",
-  Up: "ऊपर",
   "Up Next": "इसके बाद",
   "Up next": "इसके बाद",
   "Up next / episodes": "इसके बाद / एपिसोड",
   "Up next from {name}": "इसके बाद {name} से",
   "Up next in {s}s": "{s}s में अगला",
-  "Up {n} spots this week": "इस हफ़्ते {n} पायदान ऊपर",
-  "Up {n} spots this week#few": "इस हफ़्ते {n} पायदान ऊपर#few",
-  "Up {n} spots this week#one": "इस हफ़्ते {n} पायदान ऊपर#one",
-  "Up {n} this week": "इस हफ़्ते {n} पायदान ऊपर",
-  Upcoming: "आगामी",
+  "Up {n} spots this week#few": "इस हफ़्ते {n} पायदान ऊपर",
+  "Up {n} spots this week#one": "इस हफ़्ते {n} पायदान ऊपर",
   "Upcoming Anime": "आगामी ऐनिमे",
   "Upcoming Season": "आगामी सीज़न",
   "Upcoming episodes and movies from your Simkl plan-to-watch list":
@@ -2722,7 +2495,6 @@ const catalogSU: Record<string, string> = {
     "Nvidia RTX GPU पर SDR वीडियो को HDR में अपकन्वर्ट करता है (Nvidia ऐप में RTX Video HDR चालू करें; GPU डिकोड आवश्यक है)। प्रयोगात्मक। मौजूदा वीडियो के लिए SVP सक्रिय होने पर उपलब्ध नहीं।",
   Update: "अपडेट करें",
   "Update a theme": "थीम अपडेट करें",
-  "Update all": "सभी अपडेट करें",
   "Update available": "अपडेट उपलब्ध है",
   "Update in review": "अपडेट की समीक्षा जारी है",
   "Update now": "अभी अपडेट करें",
@@ -2730,14 +2502,12 @@ const catalogSU: Record<string, string> = {
   "Update photo": "फ़ोटो अपडेट करें",
   "Update plugin": "प्लगइन अपडेट करें",
   "Update queued.": "अपडेट कतार में है।",
-  "Update ready": "अपडेट तैयार है",
   "Update repository": "रिपॉज़िटरी अपडेट करें",
   "Update submitted": "अपडेट सबमिट किया गया",
   "Update the clock every second.": "घड़ी को हर सेकंड अपडेट करें।",
   "Update the look or take it down whenever you want.": "जब चाहें इसका लुक बदलें या इसे हटा दें।",
   "Update the pack or take it down whenever you want.": "जब चाहें पैक अपडेट करें या इसे हटा दें।",
   "Update {name}": "{name} अपडेट करें",
-  Updated: "अपडेट किया गया",
   "Updated {when}": "{when} अपडेट किया गया",
   Updates: "अपडेट",
   "Updates & backup": "अपडेट और बैकअप",
@@ -2761,7 +2531,6 @@ const catalogSU: Record<string, string> = {
   "Upload photo": "फ़ोटो अपलोड करें",
   "Upload your own image": "अपनी इमेज अपलोड करें",
   "Uploading worker, wiring durable object…": "वर्कर अपलोड हो रहा है, durable object जोड़ा जा रहा है…",
-  Uploads: "अपलोड",
   "Upscales SDR video with AI on an Nvidia RTX GPU (turn on RTX Video Super Resolution in the Nvidia app; needs GPU decode). Experimental. Unavailable while SVP is active for the current video.":
     "Nvidia RTX GPU पर AI से SDR वीडियो को अपस्केल करता है (Nvidia ऐप में RTX Video Super Resolution चालू करें; GPU डिकोड आवश्यक है)। प्रयोगात्मक। मौजूदा वीडियो के लिए SVP सक्रिय होने पर उपलब्ध नहीं।",
   Upscaling: "अपस्केलिंग",
@@ -2777,22 +2546,17 @@ const catalogSU: Record<string, string> = {
   "Use a better match": "बेहतर मिलान चुनें",
   "Use a custom meta addon you installed (e.g. a localized Cinemeta) for titles and descriptions instead of the built-in Cinemeta. Falls back to Cinemeta if yours has no data.":
     "शीर्षकों और विवरणों के लिए बिल्ट-इन Cinemeta के बजाय अपना इंस्टॉल किया हुआ कस्टम मेटा ऐडऑन (जैसे स्थानीयकृत Cinemeta) इस्तेमाल करें। आपके ऐडऑन में डेटा न होने पर Cinemeta इस्तेमाल होगा।",
-  "Use a different Stremio account": "किसी दूसरे Stremio अकाउंट का इस्तेमाल करें",
   "Use a different URL": "कोई दूसरा URL इस्तेमाल करें",
   "Use a different key": "कोई दूसरी की इस्तेमाल करें",
   "Use a game controller to browse Harbor and control playback. Tune the sticks and see the button map.":
     "Harbor ब्राउज़ करने और प्लेबैक नियंत्रित करने के लिए गेम कंट्रोलर इस्तेमाल करें। स्टिक की सेटिंग्स समायोजित करें और बटन मैप देखें।",
   "Use a game controller to browse Harbor and control playback. Works with Xbox, PlayStation, and most USB or Bluetooth gamepads.":
     "Harbor ब्राउज़ करने और प्लेबैक नियंत्रित करने के लिए गेम कंट्रोलर इस्तेमाल करें। Xbox, PlayStation और अधिकतर USB या Bluetooth गेमपैड के साथ काम करता है।",
-  "Use a gamepad or remote to move around Harbor":
-    "Harbor में नेविगेट करने के लिए गेमपैड या रिमोट इस्तेमाल करें",
   "Use a separate Stremio account": "अलग Stremio अकाउंट इस्तेमाल करें",
   "Use addon order": "ऐडऑन का क्रम इस्तेमाल करें",
   "Use an existing relay": "मौजूदा रिले इस्तेमाल करें",
   "Use arrows and Select/Space to move focus between player controls. Turn this off to keep arrows for seeking and Space for play/pause.":
     "प्लेयर कंट्रोल के बीच फ़ोकस ले जाने के लिए ऐरो की और Select/Space इस्तेमाल करें। ऐरो की को सीक करने और Space को प्ले/पॉज़ के लिए रखने हेतु इसे बंद करें।",
-  "Use color to distinguish severity, or keep every advisory monochrome.":
-    "गंभीरता के स्तर अलग दिखाने के लिए रंग इस्तेमाल करें, या हर चेतावनी को एक ही रंग में रखें।",
   "Use community corrections": "कम्युनिटी द्वारा किए गए सुधार इस्तेमाल करें",
   "Use debrid/addon sources and fall back to peer-to-peer":
     "डीब्रिड/ऐडऑन स्रोत इस्तेमाल करें और न मिलने पर पीयर-टू-पीयर स्रोत अपनाएँ",
@@ -2862,7 +2626,6 @@ const catalogSU: Record<string, string> = {
   "Using AIOStreams or another aggregator addon? Its own sorting and filtering happen inside the addon before Harbor ever sees the results, then Harbor applies the stream filter and result order above on top. If results look thinner than expected, keep one side permissive: either relax the addon's internal filters or set Harbor's stream filter to Balanced or Off.":
     "AIOStreams या कोई दूसरा एग्रीगेटर ऐडऑन इस्तेमाल कर रहे हैं? Harbor को नतीजे मिलने से पहले ही ऐडऑन के अंदर उनकी सॉर्टिंग और फ़िल्टरिंग हो जाती है। इसके बाद Harbor उन पर ऊपर दिया गया स्ट्रीम फ़िल्टर और नतीजों का क्रम लागू करता है। अगर नतीजे उम्मीद से कम दिखें, तो किसी एक तरफ़ फ़िल्टर में ढील रखें: या तो ऐडऑन के अंदरूनी फ़िल्टर हल्के करें या Harbor का स्ट्रीम फ़िल्टर बैलेंस्ड या बंद पर सेट करें।",
   "scam metadata": "फ़र्जी मेटाडेटा",
-  "search.placeholder": "फ़िल्में, शो और लोग खोजें…",
   "season packs": "सीज़न पैक",
   seeders: "सीडर्स",
   service: "सेवा",
@@ -2872,20 +2635,7 @@ const catalogSU: Record<string, string> = {
   "sketchy files": "संदिग्ध फ़ाइलें",
   skipped: "छोड़ा गया",
   "skipped {n} anime": "{n} ऐनिमे छोड़े गए",
-  "so pick one you'll keep.": "इसलिए वही चुनें जिसे आप रखना चाहेंगे।",
-  something: "कुछ",
   soon: "जल्द",
-  speed: "गति",
-  "sports.customize": "कस्टमाइज़ करें",
-  "sports.customize.all": "सभी",
-  "sports.customize.cancel": "रद्द करें",
-  "sports.customize.clearAll": "सभी साफ़ करें",
-  "sports.customize.deselectGroupAll": "सभी का चयन हटाएँ",
-  "sports.customize.save": "सेव करें",
-  "sports.customize.selectAll": "सभी चुनें",
-  "sports.customize.selectGroupAll": "सभी चुनें",
-  "sports.customize.selected": "{n} चुने गए",
-  "sports.customize.title": "लीग कस्टमाइज़ करें",
   star: "स्टार",
   stars: "स्टार्स",
   stats: "आँकड़े",
@@ -2913,19 +2663,14 @@ const catalogSU: Record<string, string> = {
   themes: "थीम",
   "they/them": "वे/उन्हें",
   "this channel": "यह चैनल",
-  "this season": "यह सीज़न",
   "this title": "यह शीर्षक",
   "tiny ({width}×{height}px)": "बहुत छोटी ({width}×{height}px)",
   "tiny stubs": "बहुत छोटे स्टब",
-  title: "शीर्षक",
-  titles: "शीर्षक",
-  to: "तक",
   "to bring in your library.": "अपनी लाइब्रेरी इंपोर्ट करने के लिए।",
   "to close": "बंद करने के लिए",
   "to refresh the bundled dataset.": "बंडल किए गए डेटासेट को रीफ़्रेश करने के लिए।",
   "to search now": "अभी खोजने के लिए",
   today: "आज",
-  tomorrow: "कल",
   "trailers/extras": "ट्रेलर/अतिरिक्त सामग्री",
   "tries each in order and uses the first with a value.":
     "हर एक को क्रम से आज़माता है और मान वाला पहला विकल्प इस्तेमाल करता है।",
@@ -2943,22 +2688,6 @@ const catalogSU: Record<string, string> = {
   "up to date": "अप टू डेट",
   "update available": "अपडेट उपलब्ध है",
   "update to v{version}": "v{version} में अपडेट करें",
-  "update.available": "अपडेट उपलब्ध है",
-  "update.download": "डाउनलोड करें",
-  "update.downloadComplete": "डाउनलोड पूरा हुआ",
-  "update.downloading": "अपडेट डाउनलोड हो रहा है",
-  "update.errorServer": "अपडेट सर्वर से कनेक्ट करने में गड़बड़ी हुई.",
-  "update.failed": "अपडेट विफल हुआ",
-  "update.fetching": "नवीनतम वर्ज़न प्राप्त किया जा रहा है",
-  "update.harborVersion": "Harbor {version}",
-  "update.installRestart": "इंस्टॉल करके रीस्टार्ट करें",
-  "update.installing": "अपडेट इंस्टॉल हो रहा है",
-  "update.keepUsing": "डाउनलोड के दौरान Harbor का इस्तेमाल जारी रखें",
-  "update.later": "बाद में",
-  "update.of": "{total} में से {downloaded}",
-  "update.ready": "अपडेट इंस्टॉल करने के लिए तैयार है",
-  "update.restartAuto": "Harbor अपने-आप रीस्टार्ट होगा.",
-  "update.tryAgain": "फिर कोशिश करें",
 };
 
 export default catalogSU;

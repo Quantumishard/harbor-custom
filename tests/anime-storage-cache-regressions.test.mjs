@@ -17,6 +17,13 @@ function harness() {
     removeItem: (key) => data.delete(key),
   };
   function load(file, mocks = {}) {
+    mocks = {
+      "./durable-store": {
+        durableRemoveItem: (key) => storage.removeItem(key),
+        readDurableItem: (key) => storage.getItem(key),
+      },
+      ...mocks,
+    };
     const source = readFileSync(new URL(`../src/lib/${file}.ts`, import.meta.url), "utf8");
     const output = ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -63,16 +70,25 @@ test("a large episode scan reads storage once and a fresh snapshot follows profi
   h.data.set("harbor.resume.private.v1.bob", '{"kitsu:12|s1e1":{"ms":120000,"t":200}}');
   h.data.set("harbor.manualwatched.v1.primary", '["kitsu:12|1|2"]');
   const cw = h.load("cw-profile");
-  const resume = h.load("resume", { "./cw-profile": cw, "./active-profile-id": h.profiles });
+  const resume = h.load("resume", {
+    "@/lib/storage-recovery": { setItemOrThrow: (key, value) => h.data.set(key, value) },
+    "./cw-profile": cw,
+    "./active-profile-id": h.profiles,
+  });
   const manual = h.load("manual-watched", {
     "./active-profile-id": h.profiles,
     "@/lib/render-cause": { noteNotify: () => {} },
     "@/lib/storage-recovery": { persistCritical: (key, value) => h.data.set(key, value) },
+    "@/lib/durable-store": {
+      durableSetItem: (key, value) => h.data.set(key, value),
+      syncDurableStore: () => {},
+    },
   });
   const progress = h.load("episode-progress", {
     "@/lib/manual-watched": manual,
     "@/lib/resume": resume,
     "@/lib/publicmetadb/watched-order": { pmdbUsesAbsoluteOrder: () => false },
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
   });
   const old = progress.createEpisodeProgressSnapshot();
   const before = h.reads();
@@ -110,6 +126,36 @@ test("a large episode scan reads storage once and a fresh snapshot follows profi
   assert.equal(read(2, progress.createEpisodeProgressSnapshot()).watched, false);
 });
 
+test("filtering a hero pool resolves the watched profile once per pass", () => {
+  const h = harness();
+  const flags = h.load("watched-flag", {
+    "./active-profile-id": h.profiles,
+    "./movie-watched": {},
+    "./storage-recovery": {},
+    react: {},
+  });
+  const { animeFilter } = h.load("anime-filter", {
+    "@/lib/watched-flag": flags,
+    "@/lib/anilist/browse": {},
+  });
+  const profile = (id) =>
+    h.data.set(
+      "harbor.profiles.v1",
+      JSON.stringify({ activeId: id, profiles: [{ id, isPrimary: true }] }),
+    );
+  profile("first");
+  h.data.set("harbor.watchedFlag.v1.first", JSON.stringify(["series:42"]));
+  const opts = { excludeOrigins: ["CN"], hideWatched: true, isWatched: (id) => id === "8" };
+  const keep = animeFilter(opts);
+  const before = h.reads();
+  for (let i = 0; i < 1500; i++) assert.equal(keep({ id: String(i) }), i !== 42 && i !== 8);
+  assert.equal(keep({ id: "10", country: "CN" }), false);
+  assert.equal(h.reads(), before);
+  profile("second");
+  assert.equal(animeFilter(opts)({ id: "42" }), true);
+  assert.equal(keep({ id: "42" }), false);
+});
+
 test("selected profiles stay independent while watched state follows Stremio sharing", () => {
   const h = harness();
   h.data.set(
@@ -122,11 +168,13 @@ test("selected profiles stay independent while watched state follows Stremio sha
       ],
     }),
   );
+  h.data.set("harbor.settings.shared", '{"cwPerProfile":true}');
   assert.equal(h.profiles.activeProfileId(), "alice");
   assert.equal(h.profiles.stremioProfileId(), "primary");
   assert.equal(h.profiles.primaryProfileId(), "primary");
   const resume = h.load("resume", {
-    "./cw-profile": { privateCwProfileId: () => "alice" },
+    "@/lib/storage-recovery": { setItemOrThrow: (key, value) => h.data.set(key, value) },
+    "./cw-profile": h.load("cw-profile"),
     "./active-profile-id": h.profiles,
   });
   resume.saveResumeMs(
@@ -158,6 +206,40 @@ test("selected profiles stay independent while watched state follows Stremio sha
   assert.equal(h.profiles.primaryProfileId(), "");
 });
 
+test("movie badge matching uses the subscribed profile snapshot throughout a poster batch", () => {
+  const h = harness();
+  const activate = (activeId) =>
+    h.data.set(
+      "harbor.profiles.v1",
+      JSON.stringify({ activeId, profiles: [{ id: "a", isPrimary: true }, { id: "b" }] }),
+    );
+  activate("a");
+  h.data.set(
+    "harbor.moviewatched.v1.a",
+    JSON.stringify(["tmdb:12", "movie:tt42", "series:7", "8"]),
+  );
+  h.data.set("harbor.moviewatched.v1.b", JSON.stringify(["tt13"]));
+  const movies = h.load("movie-watched", {
+    "./active-profile-id": h.profiles,
+    react: { useSyncExternalStore: (_, get) => get() },
+    "./storage-recovery": {},
+  });
+  const snapshot = movies.useMovieWatchedIds();
+  const reads = h.reads();
+  for (const id of ["movie:12", "12", "tmdb:tt42", "series:7", "tmdb:8", " 8 "]) {
+    assert.equal(movies.movieWatchedContains(snapshot, id), true);
+  }
+  for (let i = 0; i < 100; i++)
+    assert.equal(movies.movieWatchedContains(snapshot, "missing:" + i), false);
+  assert.equal(h.reads(), reads);
+  assert.equal(movies.isMovieWatchedLocal("missing", [undefined, null, "tmdb:tt42"]), true);
+  activate("b");
+  const next = movies.useMovieWatchedIds();
+  assert.equal(movies.movieWatchedContains(next, "12"), false);
+  assert.equal(movies.movieWatchedContains(next, "tt13"), true);
+  assert.equal(movies.movieWatchedContains(snapshot, "tt13"), false);
+});
+
 test("reading legacy movie watches before roster initialization defers migration", () => {
   const h = harness();
   h.data.set("harbor.moviewatched.v1", '["tt1"]');
@@ -180,7 +262,8 @@ test("reading legacy movie watches before roster initialization defers migration
 test("provider fallback remains cached and reacts to legacy settings and explicit overrides", () => {
   const h = harness();
   const resume = h.load("resume", {
-    "./cw-profile": { privateCwProfileId: () => null },
+    "@/lib/storage-recovery": { setItemOrThrow: (key, value) => h.data.set(key, value) },
+    "./cw-profile": h.load("cw-profile"),
     "./active-profile-id": h.profiles,
   });
   h.data.set("harbor.settings.shared", '{"theme":"dark"}');
@@ -209,7 +292,8 @@ test("resume and watched flags use the same provider when legacy settings disagr
   h.data.set("harbor.settings.shared", '{"accountProvider":"stremio"}');
   h.data.set("harbor.settings", '{"accountProvider":"nuvio"}');
   const resume = h.load("resume", {
-    "./cw-profile": { privateCwProfileId: () => null },
+    "@/lib/storage-recovery": { setItemOrThrow: (key, value) => h.data.set(key, value) },
+    "./cw-profile": h.load("cw-profile"),
     "./active-profile-id": h.profiles,
   });
   assert.equal(h.profiles.isNuvioProviderActive(), false);
@@ -265,6 +349,7 @@ test("Nuvio watched stores isolate accounts offline, retain both owners, and nev
   const manual = h.load("manual-watched", {
     "./active-profile-id": h.profiles,
     "@/lib/storage-recovery": { persistCritical },
+    "@/lib/durable-store": { durableSetItem: persistCritical, syncDurableStore: () => {} },
     "@/lib/render-cause": { noteNotify() {} },
   });
   const activate = (id, slot = 1) => {

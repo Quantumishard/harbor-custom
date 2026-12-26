@@ -54,8 +54,26 @@ export function idbCacheGet(key: string): Promise<IdbCacheEntry | null> {
   return run<IdbCacheEntry>("readonly", (store) => store.get(key));
 }
 
-export function idbCacheSet(key: string, entry: IdbCacheEntry): Promise<void> {
-  return run("readwrite", (store) => store.put(entry, key)).then(() => undefined);
+// Consume one record at a time rather than cloning a whole catalog into a
+// single getAll result on the UI thread.
+export async function idbCacheScan(
+  prefix: string,
+  visit: (key: string, entry: IdbCacheEntry) => void,
+): Promise<void> {
+  await run("readonly", (store) => {
+    const request = store.openCursor(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      visit(String(cursor.key), cursor.value);
+      cursor.continue();
+    };
+    return request;
+  });
+}
+
+export function idbCacheSet(key: string, entry: IdbCacheEntry): Promise<boolean> {
+  return run("readwrite", (store) => store.put(entry, key)).then((result) => result === key);
 }
 
 export function idbCacheDelete(key: string): Promise<void> {

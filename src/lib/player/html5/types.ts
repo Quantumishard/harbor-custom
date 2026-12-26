@@ -1,5 +1,6 @@
 import type { SubCue } from "@/lib/subtitles/parser";
 import type { SubtitleLoadMetadata } from "@/lib/subtitles/types";
+import type { CaptionWindow } from "./embedded-captions";
 
 export type SubTrack = {
   id: string;
@@ -8,6 +9,13 @@ export type SubTrack = {
   lang?: string;
   title?: string;
   external: boolean;
+  range?: CaptionWindow;
+  default?: boolean;
+  embeddedIndex?: number;
+  bitmap?: boolean;
+  codec?: string;
+  ass?: string;
+  alignment?: { offset: number; ratio: number; audioIndex?: number | null };
   cues: SubCue[] | null;
   loading: boolean;
   loadingPromise?: Promise<boolean>;

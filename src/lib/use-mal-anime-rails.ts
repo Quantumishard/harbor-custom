@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useMal } from "@/lib/mal/provider";
 import { fetchMalList } from "@/lib/mal/lists";
@@ -89,5 +89,5 @@ export function useMalAnimeRailsState(): MalRailsState & { retry: () => void } {
     };
   }, [isConnected, session?.userName, session?.accessToken, attempt]);
 
-  return { ...state, retry };
+  return useMemo(() => ({ ...state, retry }), [state, retry]);
 }

@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "निर्माता का पेज",
   "games.modHub.filesPending": "प्रोजेक्ट की फ़ाइलें लोड हो रही हैं…",
   "games.modHub.picked": "MTS की पसंद",
+  "common.refresh": "रिफ़्रेश करें",
 };

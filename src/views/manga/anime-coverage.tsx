@@ -15,19 +15,30 @@ function formatChapter(num: number): string {
   return translate("Chapter {n}", { n: Number.isInteger(num) ? num : num.toFixed(1) });
 }
 
-function lastChapterOf(text?: string): number | null {
-  const m = /chap[a-z.]*\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?/i.exec(text ?? "");
-  const num = m ? parseFloat(m[2] ?? m[1]) : NaN;
-  return Number.isFinite(num) ? num : null;
+// The text can list every season ("Vol 8, Chap 63 (S1) / Vol 21, Chap 181 Page 14 (S3)"), so the
+// furthest chapter wins. A page number means the anime stopped partway through that chapter.
+function animeEnding(text = ""): { chapter: number; partway: boolean } | null {
+  let ending: { chapter: number; partway: boolean } | null = null;
+  const pattern =
+    /chap[a-z.]*\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?(,?\s*(?:pages?|pg|p)\b\.?\s*\d+)?/gi;
+  for (const m of text.matchAll(pattern)) {
+    const chapter = parseFloat(m[2] ?? m[1]);
+    if (!ending || chapter > ending.chapter) ending = { chapter, partway: !!m[3] };
+  }
+  return ending;
 }
 
-function firstChapterAfter(chapters: MangaChapter[], after: number) {
+function resumeChapter(
+  chapters: MangaChapter[],
+  { chapter, partway }: { chapter: number; partway: boolean },
+) {
   let index = -1;
   let best = Infinity;
   for (let i = 0; i < chapters.length; i++) {
     const raw = chapters[i].chapter;
     const num = raw == null ? NaN : parseFloat(raw);
-    if (!Number.isFinite(num) || num <= after || num >= best) continue;
+    if (!Number.isFinite(num) || num >= best) continue;
+    if (partway ? num < chapter : num <= chapter) continue;
     best = num;
     index = i;
   }
@@ -38,15 +49,16 @@ export function coverageOf(info: MangaUpdatesInfo, chapters: MangaChapter[]): Co
   const start = info.animeStart?.trim() || undefined;
   const end = info.animeEnd?.trim() || undefined;
   if (!start && !end) return null;
-  const last = lastChapterOf(end);
-  if (last == null) return { start, end };
-  const next = firstChapterAfter(chapters, last);
+  const ending = animeEnding(end);
+  if (!ending) return { start, end };
+  const next = resumeChapter(chapters, ending);
+  const expected = ending.partway ? ending.chapter : Math.floor(ending.chapter) + 1;
   return {
     start,
     end,
-    endChapter: last,
+    endChapter: ending.chapter,
     jumpIndex: next?.index,
-    resumeLabel: formatChapter(next ? next.num : Math.floor(last) + 1),
+    resumeLabel: formatChapter(next ? next.num : expected),
   };
 }
 

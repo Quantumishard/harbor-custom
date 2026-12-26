@@ -1,7 +1,8 @@
 import { Check, ChevronLeft, ExternalLink, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import stremioLogo from "@/assets/stremio-wordmark.png";
 import { useAuth } from "@/lib/auth";
+import { stremioLoginError } from "@/lib/stremio";
 import { useT } from "@/lib/i18n";
 import { openUrl } from "@/lib/window";
 
@@ -28,6 +29,14 @@ export function StremioStep() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const goToForm = () => {
     setDirection("forward");
     setMode("form");
@@ -52,9 +61,9 @@ export function StremioStep() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await signIn(email, password, undefined, () => here.current);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Sign-in failed"));
+      setError(stremioLoginError(err, t));
     } finally {
       setBusy(false);
     }
@@ -175,7 +184,8 @@ export function StremioStep() {
         <p className="text-[15px] leading-relaxed text-ink-muted">
           {t(
             "Sign in to mirror your Continue Watching, watchlist, and any addons you've already curated. Optional; Harbor works fully signed-out.",
-          )}
+          )}{" "}
+          {t("sync.stremioNotice")}
         </p>
       </div>
       <div className="flex flex-col gap-2">

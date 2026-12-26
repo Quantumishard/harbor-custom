@@ -26,7 +26,12 @@ export function GraphPanel({
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    maxHeight: number;
+  } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,11 +61,14 @@ export function GraphPanel({
     const spaceBelow = window.innerHeight - anchor.bottom;
     const spaceAbove = anchor.top;
     const below = spaceBelow >= 240 || spaceBelow >= spaceAbove;
-    const height = Math.min(PANEL_MAX_HEIGHT, (below ? spaceBelow : spaceAbove) - GAP - 12);
-    const top = below ? anchor.bottom + GAP : anchor.top - GAP - height;
+    const maxHeight = Math.min(PANEL_MAX_HEIGHT, (below ? spaceBelow : spaceAbove) - GAP - 12);
+    // Above, it hangs from its lower edge: a short list stays next to its button.
+    const edge = below
+      ? { top: anchor.bottom + GAP }
+      : { bottom: window.innerHeight - anchor.top + GAP };
     const start = document.dir === "rtl" ? anchor.right - PANEL_WIDTH : anchor.left;
     const left = Math.max(12, Math.min(start, window.innerWidth - PANEL_WIDTH - 12));
-    setPos({ top, left });
+    setPos({ ...edge, left, maxHeight });
   }, [anchor]);
 
   if (!pos) return null;
@@ -70,7 +78,7 @@ export function GraphPanel({
       ref={ref}
       role="dialog"
       aria-label={title}
-      style={{ top: pos.top, left: pos.left, width: PANEL_WIDTH, maxHeight: PANEL_MAX_HEIGHT }}
+      style={{ ...pos, width: PANEL_WIDTH }}
       className="fixed z-[135] flex flex-col overflow-hidden rounded-2xl border border-edge bg-elevated/97 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)] animate-popover-in"
     >
       <header className="flex items-start gap-2.5 border-b border-edge-soft px-3.5 py-2.5">

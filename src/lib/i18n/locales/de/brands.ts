@@ -44,8 +44,6 @@ const brands: Record<string, string> = {
   "The longest-running shows on {name}": "Die am längsten laufenden Serien auf {name}",
   "Through the decades": "Durch die Jahrzehnte",
   Discover: "Entdecken",
-  Networks: "Sender",
-  Studio: "Studio",
   Network: "Sender",
   "Nothing matches those filters yet.": "Nichts passt bisher zu diesen Filtern.",
 };

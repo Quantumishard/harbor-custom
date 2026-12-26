@@ -1,3 +1,4 @@
+pub mod align;
 pub mod analysis_control;
 mod analysis_windows;
 pub mod cache_audio;
@@ -16,9 +17,17 @@ pub mod fingerprint;
 pub mod scorer;
 pub mod torrent_sync;
 pub(crate) mod url_guard;
+mod timing_align;
 mod vad;
+mod vad_silero;
 
-#[cfg(feature = "asr-whisper")]
+pub(crate) fn processor_speech(pcm: &[f32], start: f32) -> Result<Vec<(f32, f32)>, String> {
+    let len = pcm.len() as f32 / vad::SR as f32;
+    let config = vad::VadConfig::default();
+    Ok(vad::speech_report_pcm(pcm, start, len, &config, vad::Backend::Silero)?.intervals)
+}
+
+#[cfg(feature = "whisper-engine")]
 mod asr_whisper;
 
 use std::collections::HashMap;

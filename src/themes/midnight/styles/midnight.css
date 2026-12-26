@@ -2256,7 +2256,7 @@
   .harbor-bleed-stremio
   > div.absolute.bottom-0
   > div
-  > div[class*="mt-6"] {
+  > div.mt-6 {
   margin-top: 1.05rem;
 }
 
@@ -2405,14 +2405,14 @@
   .harbor-bleed-stremio
   > div.absolute.bottom-0
   > div
-  > div[class*="mt-6"]
+  > div.mt-6
   > div,
 [data-theme-layout="midnight"][data-midnight-detail="cinema"]
   main.harbor-detail-enter
   .harbor-bleed-stremio
   > div.absolute.bottom-0
   > div
-  > div[class*="mt-6"] {
+  > div.mt-6 {
   justify-content: center;
   margin-inline: auto;
 }
@@ -2436,6 +2436,7 @@
   img[class*="object-contain"] {
   inset-inline: 0;
   margin-inline: auto;
+  object-position: center;
   max-width: min(560px, 68vw);
   max-height: 6.4rem;
 }
@@ -2687,11 +2688,12 @@
   animation: midnight-detail-drift 32s ease-out both;
 }
 
+/* Episode lists can span dozens of viewports (e.g. Specials). Keep their container
+   opaque; the normal detail-entry fade is sufficient and does not depend on list length. */
 @supports (animation-timeline: view()) {
   [data-theme-layout="midnight"][data-midnight-detail]
     main.harbor-detail-enter
     [data-detail-section],
-  [data-theme-layout="midnight"][data-midnight-detail] main.harbor-detail-enter [data-episodes],
   [data-theme-layout="midnight"][data-midnight-detail]
     main.harbor-detail-enter
     > section

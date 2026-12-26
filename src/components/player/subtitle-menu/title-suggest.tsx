@@ -1,6 +1,7 @@
 import { Film, Loader2, Minus, Plus, Tv } from "lucide-react";
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { besideAnchor, type BesidePlace } from "@/lib/beside-anchor";
 import { useT } from "@/lib/i18n";
 import type { TitleCandidate } from "@/lib/subtitles/title-search";
 
@@ -16,13 +17,14 @@ export function TitleSuggestDropdown({
   onPick: (c: TitleCandidate) => void;
 }) {
   const t = useT();
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [rect, setRect] = useState<(BesidePlace & { left: number; width: number }) | null>(null);
 
   useLayoutEffect(() => {
     const el = anchorRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setRect({ top: r.bottom + 6, left: r.left, width: r.width });
+    const place = besideAnchor(r, { first: "below", enough: 300, gap: 6 });
+    setRect({ ...place, left: r.left, width: r.width });
   }, [anchorRef]);
 
   if (!loading && items.length === 0) return null;
@@ -31,10 +33,10 @@ export function TitleSuggestDropdown({
   return createPortal(
     <div
       data-title-suggest-dropdown=""
-      className="fixed z-[2000] overflow-hidden rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
-      style={{ top: rect.top, left: rect.left, width: rect.width }}
+      className="fixed z-[2000] flex flex-col overflow-hidden rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+      style={rect}
     >
-      <div className="max-h-[300px] overflow-y-auto p-1.5">
+      <div className="max-h-[300px] min-h-0 overflow-y-auto p-1.5">
         {loading && items.length === 0 ? (
           <div className="flex items-center gap-2 px-3 py-2.5 text-[12.5px] text-ink-muted">
             <Loader2 size={13} className="animate-spin" /> {t("Searching titles…")}

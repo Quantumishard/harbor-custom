@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "عرض على Harbor",
+  "View Episode on Harbor": "عرض الحلقة على Harbor",
+  "Answer three questions to turn off the adult content filter.":
+    "أجب عن ثلاثة أسئلة لإيقاف فلتر المحتوى للبالغين.",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "يخفي المحتوى المخصّص للبالغين ويمنع تشغيل الإضافات والمكوّنات الإضافية المخصّصة لهم. هذا الخيار مفعّل تلقائيًا.",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "لتثبيت هذه الإضافة، أوقف خيار «إخفاء المحتوى للبالغين» في الإعدادات.",
+  "Lock controls": "قفل عناصر التحكم",
+  "Change these in Settings.": "يمكنك تغيير ذلك من الإعدادات.",
+  "Hide shortcut in tooltip": "إخفاء الاختصار في التلميح",
+  "Show shortcut in tooltip": "إظهار الاختصار في التلميح",
+  "Show player shortcuts in tooltips": "إظهار اختصارات مشغل الفيديو في التلميحات",
+  "Display player shortcuts in tooltips throughout the player.":
+    "اعرض اختصارات مشغل الفيديو في التلميحات في جميع أنحاء مشغل الفيديو.",
   "Prefer IMDb IDs for anime": "تفضيل معرّفات IMDb للأنمي",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "استخدم معرّفات IMDb للبحث عن بث الأنمي عند توفر ربط موثّق. وإلا، استخدم معرّفات الأنمي المعتادة.",
@@ -86,7 +101,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "تصفح الصفحات",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "تصفّح قوائم الأنمي في Harbor وحدّث تقدّم الحلقات أثناء المشاهدة. سجّل الدخول إلى AniList للربط.",
-  "Browser details": "تفاصيل المتصفح",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "أنشئ فلترًا باسم، ثم طبّقه في منتقي المصادر لتقتصر قائمة البث على ما تريده.",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -430,7 +444,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "شغّل مقطعًا دعائيًا في المنطقة المميّزة بعد انتظار قصير.",
   "Play preview": "تشغيل المعاينة",
-  "Playback and navigation preferences stay as they are.": "تبقى تفضيلات التشغيل والتنقل كما هي.",
+  "settings.hotkeys.resetEffects":
+    "ستعود الاختصارات إلى إعداداتها الافتراضية، وستظهر الاختصارات المخفية مجددًا في تلميحات الأدوات المفعّلة.",
   "Playback buffering": "التخزين المؤقت للتشغيل",
   "Playback controls": "عناصر التحكم بالتشغيل",
   "Please check the details you entered and try again.":
@@ -495,6 +510,9 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "جارٍ حفظ {name}…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "ابحث في SUBDL عن ترجمات بلغات متعددة. يتطلب مفتاح API.",
+  "Wyzie API key": "مفتاح API لـWyzie",
+  "Paste your Wyzie API key": "أدخل مفتاح API الخاص بـWyzie",
+  "Wyzie returns nothing until a key is saved here.": "لن يعرض Wyzie نتائج حتى تحفظ مفتاحًا هنا.",
   "Search the Subsource community database. Requires an API key.":
     "ابحث في قاعدة بيانات مجتمع Subsource. يتطلب مفتاح API.",
   "Secondary copy sits here": "يظهر النص الثانوي هنا",
@@ -683,6 +701,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "تُقبل الأحجام غير المعروفة أيضًا. اتركه فارغًا أو أدخل 0 لقبول أي حجم.",
   "Unrecognized file.": "ملف غير معروف.",
+  "Translate missing text": "ترجمة النصوص الناقصة",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "عندما لا تتوفر ترجمة في TMDB، تُترجَم العناوين والأوصاف آليًا إلى اللغة أعلاه. يرسل Harbor هذا النص إلى مزوّد البحث بالذكاء الاصطناعي لديك، أو إلى ترجمة Google عند عدم وجود مفتاح.",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "يبقى النص غير المترجم باللغة الإنجليزية. اختر لغة، ثم اختر تطبيق وإعادة التحميل.",
   "Unwatched episodes": "الحلقات غير المشاهدة",
@@ -742,8 +763,8 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "انتهت صلاحية جلستك. سجّل الدخول مجددًا.",
   "Your sign-in, the services that track what you watch, and your relay.":
     "تسجيل دخولك وخدمات تتبّع مشاهداتك ومرحل الاتصال الخاص بك.",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "ستعود اختصاراتك المخصصة وعددها {n} إلى إعداداتها الافتراضية.",
+  "settings.hotkeys.resetCounts":
+    "الاختصارات المخصّصة ({bindings}) · تلميحات الاختصارات المخفية ({hints})",
   code: "الكود",
   "each poster": "كل ملصق",
   "on hover": "عند تمرير المؤشر",
@@ -810,6 +831,182 @@ const settingsRefinements: Record<string, string> = {
   "Poster cards": "بطاقات الملصقات",
   "Show a laurel tab on award-winning titles. Choose its position below.":
     "أظهر تبويب الغار في العناوين الحائزة على جوائز. اختر موضعه أدناه.",
+  "Previous season": "الموسم السابق",
+  "Next season": "الموسم التالي",
+  "Jump to the next unwatched episode": "الانتقال إلى الحلقة التالية غير المشاهدة",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "مرّر قائمة الحلقات إلى أول حلقة لم تشاهدها عند فتح مسلسل أو تغيير الموسم.",
+  "Loading releases…": "جارٍ تحميل الإصدارات…",
+  "Checking {done} of {total} titles": "جارٍ فحص {done} من {total} عنوانًا",
+  "Undo skip": "تراجع عن التخطّي",
+  "Hide Undo skip": "إخفاء «تراجع عن التخطّي»",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "العودة إلى حيث كنت قبل آخر تخطٍّ، ما دام زر «تراجع عن التخطّي» ظاهرًا.",
+  "Skip intro / credits": "تخطّي المقدمة / الشارة",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "تخطّي المقدمة أو الملخّص أو الشارة أو الإعلان الذي يُعرض الآن.",
+  "Auto-skip": "التخطّي التلقائي",
+  Recaps: "الملخّصات",
+  Credits: "الشارات",
+  "Injected ads": "الإعلانات المُدرجة",
+  "Scroll over the speed button to change speed": "مرّر العجلة فوق زر السرعة لتغيير السرعة",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "التمرير لأعلى يسرّع التشغيل والتمرير لأسفل يبطئه، بمقدار خطوة السرعة أعلاه.",
+  Resumed: "استُؤنف",
+  "Speed pop-up": "نافذة السرعة",
+  "Speed pop-up while watching": "نافذة السرعة المنبثقة أثناء المشاهدة",
+  "Speed pop-up position": "موضع نافذة السرعة",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "اعرض سرعة التشغيل عند تغييرها باختصار أو من قائمة السرعة.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "حدّث صفحة التحكم عن بُعد في Harbor لتحديث عناصر التحكم في القارئ.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "جهاز التحكم هذا غير مقترن. امسح رمز QR في إعدادات Harbor على حاسوبك مرة أخرى.",
+  "Pair {name} with this Harbor?": "هل تريد إقران {name} مع Harbor هذا؟",
+  "Type this code on that computer. Only pair computers you trust.":
+    "اكتب هذا الرمز على ذلك الحاسوب. لا تقرن إلا الحواسيب التي تثق بها.",
+  "Another computer": "حاسوب آخر",
+  "Paired computers": "الحواسيب المقترنة",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "اقترنت هذه الحواسيب مع Harbor هذا ويمكنها إرسال عناوين إليه عبر Play on.",
+  "No computer has paired with this Harbor yet.": "لم يقترن أي حاسوب مع Harbor هذا بعد.",
+  "Review theme script": "مراجعة البرنامج النصي للمظهر",
+  "{name} includes JavaScript.": "يتضمن {name} كود JavaScript.",
+  "Import with script off": "استيراد مع تعطيل البرنامج النصي",
+  "Import and run script": "استيراد وتشغيل البرنامج النصي",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "حظر Harbor هذا البرنامج النصي لأن المظهر يحتوي على كود غير آمن.",
+  "This theme's script is turned off": "البرنامج النصي لهذا المظهر متوقف",
+  "This theme's script is running": "البرنامج النصي لهذا المظهر يعمل",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "تحصل البرامج النصية للمظاهر على وصول كامل إلى Harbor وملفاتك. لا تشغّل إلا برنامجًا نصيًا من مظهر تثق به.",
+  "Run this theme's script": "تشغيل البرنامج النصي لهذا المظهر",
+  "Turn off script": "إيقاف البرنامج النصي",
+  "Previous channel (Live TV)": "القناة السابقة (البث المباشر)",
+  "Stop GIF recording": "إيقاف تسجيل GIF",
+  "Save the last {n} seconds": "حفظ آخر {n} ثانية",
+  "Clip length": "طول المقطع",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "عدد الثواني التي يحفظها «حفظ مقطع الفيديو»، بالعد إلى الوراء من موضعك الحالي.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "حفظ آخر ثوانٍ من الفيديو، بحسب «طول المقطع»، كمقطع مع الصوت، مع اختيار إظهار الترجمة أو إخفائها. يُحفظ في Pictures/Harbor.",
+  "Cycle subtitles backward": "تبديل الترجمات للخلف",
+  "Cycle through subtitle tracks in reverse order.": "التنقل بين مسارات الترجمة بترتيب عكسي.",
+  "Set loop start (A)": "تعيين بداية الحلقة (A)",
+  "Mark where the A-B loop starts.": "تحديد بداية حلقة A-B.",
+  "Set loop end (B)": "تعيين نهاية الحلقة (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "تحديد نهاية حلقة A-B؛ بعدها يتكرر التشغيل بين العلامتين.",
+  "Clear the A-B loop and play on normally.": "مسح حلقة A-B ومتابعة التشغيل بشكل عادي.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "انقر على أي اختصار لتغييره. اضغط Esc أثناء الالتقاط للإلغاء. مفتاح Shift يُحتسب، لذا يمكن أن يؤدي K وShift+K وظيفتين مختلفتين.",
+  "A-B loop": "حلقة A-B",
+  "Looping {a} – {b}": "تكرار {a} – {b}",
+  "Start set at {a}": "البداية عند {a}",
+  "Show stats": "إظهار الإحصاءات",
+  "Hide stats": "إخفاء الإحصاءات",
+  "Open search": "فتح البحث",
+  "Open or close the search overlay.": "فتح نافذة البحث أو إغلاقها.",
+  "Next room": "القسم التالي",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "الانتقال إلى القسم التالي في الشريط الجانبي. معطّل أثناء فتح المشغّل.",
+  "Previous room": "القسم السابق",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "الانتقال إلى القسم السابق في الشريط الجانبي. معطّل أثناء فتح المشغّل.",
+  "Go to room 1-9": "الانتقال إلى القسم 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "اضغط مع هذا المفتاح المساعد على 1-9 لفتح ذلك القسم في الشريط الجانبي. عند تغييره، اضغط أي رقم مع المفتاح المساعد الذي تريده، أو Delete لإيقافه. معطّل أثناء فتح المشغّل.",
+  "Toggle window fullscreen": "تبديل ملء الشاشة للنافذة",
+  "Make Harbor's window fill the screen, or restore it.":
+    "جعل نافذة Harbor تملأ الشاشة، أو إعادتها.",
+  "Toggle memory monitor": "تبديل مراقب الذاكرة",
+  "Show or hide the memory and cache monitor.":
+    "إظهار مراقب الذاكرة وذاكرة التخزين المؤقت أو إخفاؤه.",
+  "Show test error page": "عرض صفحة خطأ تجريبية",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "فتح صفحة الخطأ في Harbor مع خطأ تجريبي للتحقق من شكلها.",
+  "Jump through video 0-9": "التنقل في الفيديو 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "اضغط 0-9 للانتقال إلى ذلك العُشر من الفيديو (0 هو البداية و5 المنتصف). عند تغييره، اضغط أي رقم مع المفتاح المساعد الذي تريده.",
+  "Write a chat message": "كتابة رسالة دردشة",
+  "Open the watch-party chat box (in a Together room).":
+    "فتح مربع دردشة جلسة المشاهدة الجماعية (في غرفة Together).",
+  "Enter or exit fullscreen while reading.": "الدخول إلى ملء الشاشة أو الخروج منه أثناء القراءة.",
+  "Press {key}": "اضغط {key}",
+  "Press a modifier + digit…": "اضغط مفتاحًا مساعدًا + رقمًا…",
+  Developer: "المطوّر",
+  "Jump to {time}": "الانتقال إلى {time}",
+  "Start set": "تم تعيين البداية",
+  "End set": "تم تعيين النهاية",
+  "Checking GitHub for a newer build.": "يتحقّق من GitHub بحثًا عن إصدار أحدث.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "يتحقق Harbor من GitHub للبحث عن إصدارات جديدة ويثبتها في مكانها. لا يتم تثبيت أي شيء حتى تختار ذلك، ولن يزعجك إشعار التحديث المرفوض مرة أخرى.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "يعرض Harbor أحدث إصدار مجددًا عند فحصه التالي. تجاهل ذلك التحديث للبقاء على الإصدار الأقدم.",
+  "Disk cache": "ذاكرة التخزين المؤقت على القرص",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "خزّن البث مؤقتًا في مجلد على القرص بدلًا من الذاكرة. مفيد للحواسيب قليلة الذاكرة أو لملفات الريمكس الكبيرة. عند الإيقاف يبقى التخزين المؤقت في الذاكرة.",
+  "Cache streams on disk": "تخزين البث مؤقتًا على القرص",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "يكتب mpv الفيديو المخزّن مؤقتًا في مجلد التخزين المؤقت حتى حد الحجم. يُفرَّغ المجلد عند إغلاق Harbor ويُحذف عند إيقاف هذا الخيار. يسري عند إعادة بدء التشغيل.",
+  "Cache size limit": "حد حجم التخزين المؤقت",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "أقصى مساحة على القرص لتخزين فيديو واحد مؤقتًا، للأمام وللخلف.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "اختر محركًا فيه مساحة كافية. لا يكتب Harbor إلا داخل مجلده الفرعي الخاص.",
+  "Disk cache folder": "مجلد ذاكرة التخزين المؤقت على القرص",
+  "Local subtitles": "الترجمات المحلية",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "اختر مجلدًا لتحميل الترجمات المطابقة للأفلام والحلقات تلقائيًا.",
+  "Subtitle folder": "مجلد الترجمات",
+  "No folder selected": "لم يتم اختيار مجلد",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "لا يستطيع Harbor قراءة هذا المجلد، لذا لن تُحمَّل منه أي ترجمات. اختره مرة أخرى أو اختر مجلدًا آخر.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "لم يتمكن Harbor من العثور على ملف هذه الحلقة في هذا المصدر. اختر مصدرًا آخر.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "لم تتمكن خدمة الديبريد من تقديم الملف المحدد من هذا المصدر. اختر مصدرًا آخر.",
+  "Save the last": "حفظ آخر",
+  Shorter: "أقصر",
+  Longer: "أطول",
+  "Right-click or hold for more options": "انقر بزر الماوس الأيمن أو اضغط مطولًا لمزيد من الخيارات",
+  "Short seek": "قفزة قصيرة",
+  "Change seek steps": "تغيير خطوات القفز",
+  Started: "بدأ",
+  Screenshots: "لقطات الشاشة",
+  GIFs: "صور GIF",
+  "Video clips": "مقاطع الفيديو",
+  "Player captures": "لقطات المشغّل",
+  "Pictures/Harbor": "الصور/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "يحفظ الإطار الحالي (الفيديو فقط بدون ترجمة) بصيغة PNG في مجلد لقطات الشاشة.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "يبدأ أو يوقف تسجيل صورة GIF من الفيديو (بدون ترجمة). يحفظها في مجلد صور GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "يحفظ آخر ثوانٍ من الفيديو، حسب طول المقطع، كمقطع مع الصوت، مع الترجمة أو بدونها. يحفظه في مجلد مقاطع الفيديو.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "يبدأ تنزيل الفيديو الذي تشاهده، أو يلغي تنزيلًا جاريًا.",
+  "Open the list of devices to cast to.": "يفتح قائمة الأجهزة للبث إليها.",
+  "Cycle audio tracks backward": "التنقل بين المسارات الصوتية للخلف",
+  "Switch to the previous audio track.": "ينتقل إلى المسار الصوتي السابق.",
+  "Drop here": "أفلت هنا",
+  "Drop here to hide": "أفلت هنا للإخفاء",
+  "Click any control to edit it, or drag it to a new spot.":
+    "انقر على أي عنصر تحكم لتعديله، أو اسحبه إلى مكان جديد.",
+  "Show {label}, or drag it onto the player": "إظهار {label} أو سحبه إلى المشغّل",
+  "Open the layout editor over the video, without leaving playback.":
+    "يفتح محرر التخطيط فوق الفيديو دون مغادرة التشغيل.",
+  Example: "مثال",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "سجّل الدخول إلى حسابك على Harbor لربط Discord مرة واحدة لكل أجهزتك.",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "اسمح لـ Harbor في صفحة Discord التي فُتحت. إذا طُلب رمز، فأدخل هذا:",
+  "Discord didn't link. Try again.": "لم يتم ربط Discord. حاول مرة أخرى.",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "اربط Discord مرة واحدة ليعمل على كل جهاز مسجّل الدخول إلى حسابك على Harbor. يحتفظ خادم Harbor بالإذن مشفّرًا حتى تلغي الربط.",
+  "Open Discord": "فتح Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "امسح هذا بهاتفك، أو افتح العنوان وأدخل الرمز.",
 };
 
 export default settingsRefinements;

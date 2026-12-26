@@ -1,4 +1,22 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name}さんの接続が切れました。戻るのを待っています…",
+  "When someone drops": "誰かの接続が切れたとき",
+  "Keep playing": "再生を続ける",
+  "Always wait": "常に待つ",
+  "Everyone else carries on": "他の人はそのまま視聴を続けます",
+  "Pauses and waits in rooms of up to 3 people": "3人以下のルームでは一時停止して待ちます",
+  "Pauses and waits up to 2 minutes for them to rejoin": "一時停止して最大2分間、再参加を待ちます",
+  "Waiting for {names} to reconnect…": "{names}さんの再接続を待っています…",
+  "Rejoin watch party": "ウォッチパーティーに再参加",
+  Rejoin: "再参加",
+  "Update your relay to use this": "この機能を使うにはリレーを更新してください",
+  "Waiting for {names} to load…": "{names}さんの読み込みを待っています…",
+  "Start when everyone is ready": "全員の準備ができたら開始",
+  "Counts down, then plays for the room": "カウントダウン後にルーム全体で再生します",
+  "Starting in {n}… Cancel": "{n}秒後に開始…キャンセル",
+  "Starting together in {n}…": "{n}秒後に一緒に開始…",
+  "Waiting for {name} to load…": "{name}さんの読み込みを待っています…",
   "Waiting for {name}…": "{name} を待っています…",
   "Keeping the source you were watching.": "視聴していたソースを維持しています。",
   "Sound descriptions": "音の説明",
@@ -81,8 +99,6 @@ const coverage: Record<string, string> = {
   "Control who can see your friends, activity, and stats.":
     "友達、アクティビティ、統計の公開範囲を管理します。",
   "Could not upload image.": "画像をアップロードできませんでした。",
-  "Couldn't reach Letterboxd. Try refreshing.":
-    "Letterboxdに接続できませんでした。再読み込みしてください。",
   Country: "国",
   "Cover image": "カバー画像",
   Created: "作成日",
@@ -187,8 +203,6 @@ const coverage: Record<string, string> = {
   Muted: "ミュート中",
   "My collections": "マイコレクション",
   "Name this collection": "コレクション名を入力",
-  Network: "放送局",
-  Networks: "放送局",
   "New collection": "新しいコレクション",
   "New password": "新しいパスワード",
   "No downloadable episode files were found in this season package. Pick another package.":
@@ -242,7 +256,6 @@ const coverage: Record<string, string> = {
   "Prove you own a real Stremio account.":
     "実在するStremioアカウントの所有者であることを証明してください。",
   Pulse: "パルス",
-  Queue: "キュー",
   Queued: "キューに追加済み",
   "Queued {queued} of {total} episodes. Harbor could not match every episode in this package.":
     "全{total}話中{queued}話をキューに追加しました。Harborでは、このパッケージ内のすべてのエピソードを照合できませんでした。",
@@ -300,6 +313,7 @@ const coverage: Record<string, string> = {
     "Harbor全体で共有されたコレクションが、まもなくここに表示されます。",
   "Show 1 reply": "1件の返信を表示",
   "Show More info button": "「詳細情報」ボタンを表示",
+  "Show addon names": "アドオン名を表示",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "プロフィールにMinecraftカードを表示します。非表示にするには、ユーザー名を空欄にしてください。",
   "Show a Minecraft card with your username": "ユーザー名入りのMinecraftカードを表示",
@@ -327,7 +341,6 @@ const coverage: Record<string, string> = {
   Sports: "スポーツ",
   Spotlight: "スポットライト",
   "Square play button": "四角い再生ボタン",
-  Statistics: "統計",
   Stats: "統計",
   Status: "ステータス",
   Stay: "留まる",
@@ -379,12 +392,10 @@ const coverage: Record<string, string> = {
   Up: "上",
   Uploads: "アップロード",
   "Use a different Stremio account": "別のStremioアカウントを使用",
-  Verified: "認証済み",
   Verify: "認証する",
   "Verify ownership": "所有権を確認",
   "Verify with Stremio": "Stremioで認証",
   Verifying: "認証中",
-  "Verifying...": "認証中...",
   Videos: "動画",
   View: "表示",
   "View collection page": "コレクションページを表示",
@@ -408,7 +419,6 @@ const coverage: Record<string, string> = {
   "You can change your handle": "ハンドルネームは変更できます",
   "You will not be able to change it again for 14 days, and your old handle may be taken by someone else.":
     "今後14日間は再変更できず、以前のハンドルネームをほかの人に取得される可能性があります。",
-  "Your Letterboxd watchlist is empty.": "Letterboxdのウォッチリストは空です。",
   "Your avatar, banner, and how the whole profile is styled.":
     "アバター、バナー、プロフィール全体のスタイル。",
   "Your name and the details shown at the top of your profile.":
@@ -908,18 +918,34 @@ const coverage: Record<string, string> = {
   "NYT Books API key": "NYT Books APIキー",
   "Choose whether Harbor prefers direct and debrid sources, peer-to-peer torrents, or shows both.":
     "Harborが直接およびdebridソース、P2Pトレントのどちらを優先するか、または両方を表示するかを選択します。",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "HDR ソースを SDR に変換します。埋め込み再生と SDR ディスプレイで利用できます。",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "mpv のネイティブウィンドウと Wayland の自動カラーマネジメントを使用します（mpv 0.41 以降を推奨）。対応する GPU ドライバー、コンポジター、HDR が有効なディスプレイが必要です。X11 では SDR にフォールバックします。適用するには再生を再開してください。",
+  "Watched status": "視聴状況",
+  "Anime watched threshold": "アニメの視聴しきい値",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "この再生割合に達したらアニメのエピソードを視聴済みにし、トラッカーの進捗を同期します。",
+  "Movies and series watched threshold": "映画・シリーズの視聴しきい値",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "この再生割合に達したら映画・シリーズのエピソードを視聴済みにし、トラッカーの進捗を同期します。",
+  "Only I control playback": "再生を操作できるのは自分だけ",
+  "Guests can't play, pause or skip": "ゲストは再生・一時停止・スキップできません",
+  "{name} locked playback": "{name}さんが再生操作をロックしました",
+  "{name} unlocked playback": "{name}さんが再生操作のロックを解除しました",
+  "Only {name} can control playback": "再生を操作できるのは{name}さんだけです",
+  "{name} paused": "{name}さんが一時停止しました",
+  "{name} resumed": "{name}さんが再開しました",
+  "{name} skipped to {time}": "{name}さんが{time}へ移動しました",
+  "{name} skipped": "{name}さんがスキップしました",
+  React: "リアクションする",
+  Reactions: "リアクション",
+  " · loading": " · 読み込み中",
+  " · {n}s behind": " · {n}秒遅れ",
+  " · {n}s ahead": " · {n}秒先行",
+  "−{n}s": "−{n}秒",
+  "+{n}s": "+{n}秒",
 };
 
 export default coverage;

@@ -50,7 +50,6 @@ const controllers: Record<string, string> = {
   "Initial delay": "Начальная задержка",
   "How long you hold a direction before it starts repeating.":
     "Как долго нужно удерживать направление до начала повтора.",
-  "{n} ms": "{n} ms",
 };
 
 export default controllers;

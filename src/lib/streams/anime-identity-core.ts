@@ -54,12 +54,45 @@ export function animeCoordPairs(
  * a sibling cour of a franchise sharing one IMDb/TMDB id), return null so the
  * caller falls back instead of querying a wrong episode.
  */
+type AniZipEntries = Array<[string, NonNullable<AniZipMapping["episodes"]>[string]]>;
+
+// A multi-season entry (Reborn) counts in TVDB absolute order; AniZip keys drift around unmapped episodes.
+function numbersByAbsolute(entries: AniZipEntries): boolean {
+  const mapped = entries.filter(
+    ([key, m]) => /^\d+$/.test(key) && m.seasonNumber != null && m.seasonNumber >= 1,
+  );
+  if (new Set(mapped.map(([, m]) => m.seasonNumber)).size < 2) return false;
+  if (mapped.some(([, m]) => m.absoluteEpisodeNumber == null)) return false;
+  const first = mapped.reduce((a, b) => (Number(b[0]) < Number(a[0]) ? b : a));
+  return first[1].absoluteEpisodeNumber === Number(first[0]);
+}
+
+// An unmapped episode between two mapped same-season neighbours takes the number between theirs.
+function absoluteGap(entries: AniZipEntries, season: number, episode: number): number | null {
+  const at = (e: number) =>
+    entries.find(([, m]) => m.seasonNumber === season && m.episodeNumber === e)?.[1]
+      .absoluteEpisodeNumber;
+  const before = at(episode - 1);
+  return before != null && at(episode + 1) === before + 2 ? before + 1 : null;
+}
+
+/** The AniZip record for an entry episode number as findAnimeEntryNumber counts it. */
+export function aniZipEntryEpisode(
+  az: AniZipMapping | null | undefined,
+  number: number,
+): AniZipEntries[number][1] | undefined {
+  const entries = Object.entries(az?.episodes ?? {});
+  if (!numbersByAbsolute(entries)) return az?.episodes?.[String(number)];
+  return entries.find(([, m]) => m.absoluteEpisodeNumber === number)?.[1];
+}
+
 export function findAnimeEntryNumber(
   az: AniZipMapping | null | undefined,
   pairs: Array<[number, number]>,
 ): number | null {
   const entries = Object.entries(az?.episodes ?? {});
   if (entries.length === 0 || pairs.length === 0) return null;
+  const absolute = numbersByAbsolute(entries);
   for (const [season, episodeNumber] of pairs) {
     let coversSeason = false;
     for (const [key, m] of entries) {
@@ -67,11 +100,15 @@ export function findAnimeEntryNumber(
       coversSeason = true;
       if (m.episodeNumber === episodeNumber) {
         const fromKey = Number(key);
-        const n =
-          Number.isFinite(fromKey) && fromKey > 0 ? fromKey : (m.absoluteEpisodeNumber ?? NaN);
+        const n = absolute
+          ? (m.absoluteEpisodeNumber ?? NaN)
+          : Number.isFinite(fromKey) && fromKey > 0
+            ? fromKey
+            : (m.absoluteEpisodeNumber ?? NaN);
         return Number.isFinite(n) && n > 0 ? n : null;
       }
     }
+    if (coversSeason && absolute) return absoluteGap(entries, season, episodeNumber);
     // Known season + missing episode: never guess across entries or pairs.
     if (coversSeason) return null;
   }

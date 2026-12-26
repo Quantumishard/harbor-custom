@@ -16,7 +16,10 @@ import { getCachedPlaylist } from "@/lib/iptv/store";
 import type { StoredPlaylist } from "@/lib/iptv/playlists-store";
 import { arabicAwareMatch } from "@/lib/iptv/rtl";
 import { loadStoredSettings } from "@/lib/settings/load";
+import { shouldUseEnglishTitle } from "@/lib/providers/tmdb/tmdb-title-fallback";
+import { aiTranslateOverviews, aiTranslateTitles } from "@/lib/metadata-ai-translation";
 import { safeFetch } from "@/lib/safe-fetch";
+import { decodeEntities } from "@/lib/html-text";
 import { anilistAnimeSearch } from "@/lib/anilist/browse";
 import { settleSearchSource } from "./search-request-guard";
 import type { MangaSummary } from "@/lib/manga/model";
@@ -101,11 +104,14 @@ export type SearchResults = {
   addons: AddonHit[];
   intent: SearchIntent;
   tmdbUnavailable?: boolean;
+  /** Nobody has the first place yet, and a source that can give it has not answered. */
+  topMatchPending?: boolean;
+  tmdbFailed?: boolean;
 };
 
 export type SearchIntent =
-  | { kind: "year"; year: number; label: string }
-  | { kind: "genre"; genre: string; mediaType: "movie" | "tv"; label: string }
+  | { kind: "year"; year: number }
+  | { kind: "genre"; genre: string; mediaType: "movie" | "tv" }
   | null;
 
 export function searchLiveTvChannels(
@@ -220,7 +226,8 @@ async function kitsuAnimeSearch(
         year: at.startDate ? at.startDate.slice(0, 4) : null,
         poster: at.posterImage?.medium ?? at.posterImage?.large ?? null,
         background: at.coverImage?.large ?? null,
-        overview: at.synopsis ?? "",
+        // Plain text with a few HTML codes in it, so a "<" is a letter here and no tag.
+        overview: decodeEntities(at.synopsis ?? ""),
         score: at.averageRating ? Number(at.averageRating) / 10 : 0,
       };
     });
@@ -276,22 +283,30 @@ export async function searchAnime(
 export async function searchCinemeta(
   query: string,
   signal?: AbortSignal,
-): Promise<{ movies: Meta[]; series: Meta[] }> {
+  onUnanswered?: () => void,
+): Promise<{ movies: Meta[]; series: Meta[]; failed?: boolean }> {
   signal?.throwIfAborted();
-  if (addonOnlyMetadata()) return { movies: [], series: [] };
+  if (addonOnlyMetadata()) {
+    onUnanswered?.();
+    return { movies: [], series: [] };
+  }
   const q = query.trim();
   if (q.length < 2) return { movies: [], series: [] };
-  const fetchKind = async (type: "movie" | "series"): Promise<Meta[]> => {
+  const fetchKind = async (type: "movie" | "series"): Promise<Meta[] | null> => {
     const url = `https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(q)}.json`;
     const res = await safeFetch(url, { headers: { Accept: "application/json" }, signal }).catch(
       () => null,
     );
-    if (!res || !res.ok) return [];
-    const data = (await res.json().catch(() => null)) as { metas?: Meta[] } | null;
-    return (data?.metas ?? []).slice(0, 12);
+    const data = res?.ok
+      ? ((await res.json().catch(() => null)) as { metas?: Meta[] } | null)
+      : null;
+    if (Array.isArray(data?.metas)) return data.metas.slice(0, 12);
+    onUnanswered?.();
+    return null;
   };
   const [movies, series] = await Promise.all([fetchKind("movie"), fetchKind("series")]);
-  return { movies, series };
+  if (!movies && !series) return { movies: [], series: [], failed: true };
+  return { movies: movies ?? [], series: series ?? [] };
 }
 
 export async function searchAll(
@@ -385,6 +400,7 @@ export async function searchAll(
       addons: [],
       intent: detectIntent(trimmed),
       tmdbUnavailable: !topMatchOnly,
+      tmdbFailed: true,
     };
   }
   let enNameById: Map<number, string> | null = null;
@@ -409,6 +425,8 @@ export async function searchAll(
 
   const movies: Meta[] = [];
   const series: Meta[] = [];
+  const movieRaws: RawMovie[] = [];
+  const seriesRaws: RawSeries[] = [];
   const people: SearchPerson[] = [];
   type Watchable =
     | (RawMovie & { media_type: "movie"; popularity?: number })
@@ -419,6 +437,7 @@ export async function searchAll(
   for (const r of results) {
     if (r.media_type === "movie" && r.poster_path) {
       movies.push(movieMeta(r, enNameById?.get(r.id), metadataLanguage));
+      movieRaws.push(r);
       const pop = r.popularity ?? 0;
       if (pop > topPop) {
         topRaw = r;
@@ -426,6 +445,7 @@ export async function searchAll(
       }
     } else if (r.media_type === "tv" && r.poster_path) {
       series.push(seriesMeta(r, enNameById?.get(r.id), metadataLanguage));
+      seriesRaws.push(r);
       const pop = r.popularity ?? 0;
       if (pop > topPop) {
         topRaw = r;
@@ -458,22 +478,84 @@ export async function searchAll(
     await fuzzyPeopleFallback(key, trimmed, people, signal);
   }
 
+  // TMDB leaves untranslated titles and overviews in English; ask the AI model for them.
+  const englishFallbackFor = (raw: RawMovie | RawSeries, meta: Meta | undefined): boolean => {
+    if (!translateTitles || !meta) return false;
+    const localized = (raw as RawMovie).title ?? (raw as RawSeries).name ?? "";
+    const original = (raw as RawMovie).original_title ?? (raw as RawSeries).original_name ?? "";
+    return (
+      !!enNameById?.get(raw.id) &&
+      shouldUseEnglishTitle({
+        localized,
+        original,
+        originalLanguage: raw.original_language,
+        targetLanguage: metadataLanguage,
+        translateTitles: true,
+      })
+    );
+  };
+  const [movieTitles, seriesTitles, movieOverviews, seriesOverviews] = await Promise.all([
+    aiTranslateTitles(
+      movies.map((m, i) => ({
+        text: m.name,
+        englishFallback: englishFallbackFor(movieRaws[i]!, m),
+      })),
+      metadataLanguage,
+    ),
+    aiTranslateTitles(
+      series.map((m, i) => ({
+        text: m.name,
+        englishFallback: englishFallbackFor(seriesRaws[i]!, m),
+      })),
+      metadataLanguage,
+    ),
+    aiTranslateOverviews(
+      movies.map((m) => ({ text: m.description })),
+      metadataLanguage,
+    ),
+    aiTranslateOverviews(
+      series.map((m) => ({ text: m.description })),
+      metadataLanguage,
+    ),
+  ]);
+  const applyTranslation = (
+    metas: Meta[],
+    titles: Array<string | undefined>,
+    overviews: Array<string | undefined>,
+  ): void => {
+    metas.forEach((meta, i) => {
+      if (titles[i] && titles[i] !== meta.name) meta.name = titles[i]!;
+      if (overviews[i] && overviews[i] !== meta.description) meta.description = overviews[i];
+    });
+  };
+  applyTranslation(movies, movieTitles, movieOverviews);
+  applyTranslation(series, seriesTitles, seriesOverviews);
+
   people.sort((a, b) => b.popularity - a.popularity);
 
   let topMatch: SearchResults["topMatch"] = null;
   const winner: Watchable | null = topRaw;
   if (winner) {
     const isMovie = winner.media_type === "movie";
+    const winnerMeta = isMovie
+      ? movieMeta(winner as RawMovie, enNameById?.get(winner.id), metadataLanguage)
+      : seriesMeta(winner as RawSeries, enNameById?.get(winner.id), metadataLanguage);
+    const [winnerTitle, winnerOverview] = await Promise.all([
+      aiTranslateTitles(
+        [{ text: winnerMeta.name, englishFallback: englishFallbackFor(winner, winnerMeta) }],
+        metadataLanguage,
+      ).then((list) => list[0]),
+      aiTranslateOverviews([{ text: winner.overview }], metadataLanguage).then((list) => list[0]),
+    ]);
+    if (winnerTitle && winnerTitle !== winnerMeta.name) winnerMeta.name = winnerTitle;
     topMatch = {
       kind: isMovie ? "movie" : "series",
-      meta: isMovie
-        ? movieMeta(winner as RawMovie, enNameById?.get(winner.id), metadataLanguage)
-        : seriesMeta(winner as RawSeries, enNameById?.get(winner.id), metadataLanguage),
+      meta: winnerMeta,
       popularity: winner.popularity ?? 0,
       backdrop: winner.backdrop_path
         ? `https://image.tmdb.org/t/p/w1280${winner.backdrop_path}`
         : undefined,
-      overview: winner.overview,
+      overview: winnerOverview ?? winner.overview,
       voteAverage: winner.vote_average,
     };
   }
@@ -569,18 +651,18 @@ export function detectIntent(query: string): SearchIntent {
   const yearMatch = q.match(/^(19|20)\d{2}$/);
   if (yearMatch) {
     const year = parseInt(q, 10);
-    return { kind: "year", year, label: `Movies from ${year}` };
+    return { kind: "year", year };
   }
 
   const lower = q.toLowerCase();
   for (const [name] of Object.entries(MOVIE_GENRES)) {
     if (lower === name.toLowerCase() || lower === `${name.toLowerCase()} movies`) {
-      return { kind: "genre", genre: name, mediaType: "movie", label: `${name} movies` };
+      return { kind: "genre", genre: name, mediaType: "movie" };
     }
   }
   for (const [name] of Object.entries(TV_GENRES)) {
     if (lower === name.toLowerCase() || lower === `${name.toLowerCase()} shows`) {
-      return { kind: "genre", genre: name, mediaType: "tv", label: `${name} shows` };
+      return { kind: "genre", genre: name, mediaType: "tv" };
     }
   }
 

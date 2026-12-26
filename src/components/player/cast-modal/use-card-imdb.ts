@@ -1,48 +1,33 @@
 import { useEffect, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
-import { harborImdbTitle } from "@/lib/providers/harbor-imdb";
-import { tmdbImdbId } from "@/lib/providers/tmdb";
+import { harborImdbTitle, harborImdbTitleCached } from "@/lib/providers/harbor-imdb";
+import { tmdbImdbCached, tmdbImdbId } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 
-const ttCache = new Map<string, string | null>();
-const scoreCache = new Map<string, string | null>();
-
-function cachedScore(id: string): string | null | undefined {
-  const tt = id.startsWith("tt") ? id : ttCache.get(id);
-  if (tt === undefined) return undefined;
-  if (tt === null) return null;
-  return scoreCache.get(tt);
+/** The score where this session knows it; undefined while it has yet to be looked up. */
+function knownScore(id: string): string | null | undefined {
+  const tt = tmdbImdbCached(id);
+  const rating = tt ? harborImdbTitleCached(tt) : undefined;
+  return rating == null ? rating : rating.toFixed(1);
 }
 
-async function resolveTt(id: string, tmdbKey: string): Promise<string | null> {
-  if (id.startsWith("tt")) return id;
-  if (!id.startsWith("tmdb:")) return null;
-  if (ttCache.has(id)) return ttCache.get(id) ?? null;
+/** The score, null where the title has none; undefined where nobody could say. */
+export async function resolveImdbScore(
+  id: string,
+  tmdbKey: string,
+): Promise<number | null | undefined> {
   const tt = await tmdbImdbId(tmdbKey, id);
-  ttCache.set(id, tt);
-  return tt;
-}
-
-async function resolveScore(tt: string): Promise<string | null> {
-  if (scoreCache.has(tt)) return scoreCache.get(tt) ?? null;
-  const rating = await harborImdbTitle(tt);
-  const score = rating != null ? rating.toFixed(1) : null;
-  scoreCache.set(tt, score);
-  return score;
-}
-
-export async function resolveImdbScore(id: string, tmdbKey: string): Promise<number | null> {
-  const tt = await resolveTt(id, tmdbKey);
-  if (!tt) return null;
-  const score = await resolveScore(tt);
-  return score == null ? null : Number(score);
+  if (!tt) return undefined;
+  await harborImdbTitle(tt);
+  const rating = harborImdbTitleCached(tt);
+  return rating == null ? rating : Number(rating.toFixed(1));
 }
 
 export function useCardImdb(meta: Meta): { imdb: string | null } {
   const { settings } = useSettings();
-  const [imdb, setImdb] = useState<string | null>(() => cachedScore(meta.id) ?? null);
+  const [imdb, setImdb] = useState<string | null>(() => knownScore(meta.id) ?? null);
   useEffect(() => {
-    const known = cachedScore(meta.id);
+    const known = knownScore(meta.id);
     if (known !== undefined) {
       setImdb(known);
       return;
@@ -50,10 +35,10 @@ export function useCardImdb(meta: Meta): { imdb: string | null } {
     setImdb(null);
     let cancelled = false;
     (async () => {
-      const tt = await resolveTt(meta.id, settings.tmdbKey);
+      const tt = await tmdbImdbId(settings.tmdbKey, meta.id);
       if (cancelled || !tt) return;
-      const score = await resolveScore(tt);
-      if (!cancelled) setImdb(score);
+      const rating = await harborImdbTitle(tt);
+      if (!cancelled) setImdb(rating?.toFixed(1) ?? null);
     })();
     return () => {
       cancelled = true;

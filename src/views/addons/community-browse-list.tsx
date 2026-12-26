@@ -1,3 +1,4 @@
+import { isAdultCategory, isAdultText } from "@/lib/addons-store/adult-filter";
 import { ChevronRight, Loader2, Plus, Sparkles, Star, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddonLogo, resolveAddonLogo } from "@/components/addon-logo";
@@ -5,6 +6,7 @@ import { installAddon, manifestToConfigureUrl } from "@/lib/addon-store";
 import { rememberPendingAddon } from "@/lib/addons-store/pending-detail";
 import { openInstallerViewport } from "@/components/installer-viewport";
 import {
+  isAdultAddon,
   listAddons,
   risingEntryFor,
   useRising,
@@ -48,6 +50,7 @@ export function CommunityBrowseList({
     );
   return (
     <ApiSortedList
+      key={String(!!allowAdult)}
       mode={mode}
       category={category ?? null}
       search={search ?? null}
@@ -81,6 +84,7 @@ function ApiSortedList({
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [exhausted, setExhausted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
   const rising = useRising();
@@ -90,6 +94,7 @@ function ApiSortedList({
     setItems([]);
     setPage(1);
     setExhausted(false);
+    setFailed(false);
   }, [mode, category, search, allowAdult]);
 
   const loadMore = useCallback(async () => {
@@ -101,12 +106,12 @@ function ApiSortedList({
         limit: 50,
         sort_by: mode === "top" ? "stars" : "createdAt",
         order: "desc",
-        ...(allowAdult || category === "nsfw" ? {} : { nsfw: "exclude" as const }),
+        ...(allowAdult ? {} : { nsfw: "exclude" as const }),
         ...(category ? { category } : {}),
         ...(search ? { search } : {}),
       });
       const fresh = res.addons.filter((a) => {
-        if (seenRef.current.has(a.uuid)) return false;
+        if ((!allowAdult && isAdultAddon(a)) || seenRef.current.has(a.uuid)) return false;
         seenRef.current.add(a.uuid);
         return true;
       });
@@ -114,6 +119,7 @@ function ApiSortedList({
       if (!res.pagination.hasNextPage) setExhausted(true);
       else setPage((p) => p + 1);
     } catch {
+      setFailed(true);
       setExhausted(true);
     } finally {
       setLoading(false);
@@ -156,6 +162,11 @@ function ApiSortedList({
         );
       })}
       {items.length === 0 && loading && <SkeletonRows />}
+      {items.length === 0 && !loading && exhausted && !failed && (
+        <p className="py-10 text-center text-[13.5px] text-ink-muted">
+          {t("No addons match these filters right now.")}
+        </p>
+      )}
       <div ref={sentinelRef} className="h-px w-full" aria-hidden />
       {loading && items.length > 0 && (
         <div className="flex items-center justify-center py-4 text-ink-subtle">
@@ -191,10 +202,7 @@ function RisingList({
   const allMovers = useTopMovers(80);
   const q = search?.trim().toLowerCase() ?? "";
   const officialFiltered = official.filter((a) => {
-    if (!allowAdult && category !== "nsfw") {
-      const bh = (a.manifest as { behaviorHints?: { adult?: boolean } } | undefined)?.behaviorHints;
-      if (bh?.adult) return false;
-    }
+    if (!allowAdult && isAdultAddon(a)) return false;
     if (category && !a.categories.some((c) => c.slug === category)) return false;
     if (q) {
       const m = a.manifest as { name?: string; description?: string } | undefined;
@@ -223,6 +231,12 @@ function RisingList({
     );
   }
   const movers = allMovers.filter((m) => {
+    if (
+      !allowAdult &&
+      (m.community.categories.some((c) => isAdultCategory(c.slug) || isAdultCategory(c.name)) ||
+        isAdultText(m.community.manifestId, m.community.name))
+    )
+      return false;
     if (category && !m.community.categories.some((c) => c.slug === category)) return false;
     if (q) {
       const name = (m.community.name ?? "").toLowerCase();
@@ -313,7 +327,7 @@ function CommunityRow({
 
   const open = () => {
     if (m?.id) {
-      rememberPendingAddon(m.id, addon.manifestUrl, addon.manifest);
+      rememberPendingAddon(m.id, addon.manifestUrl, addon.manifest, isAdultAddon(addon));
       onOpen(m.id);
     } else openUrl(addon.url);
   };

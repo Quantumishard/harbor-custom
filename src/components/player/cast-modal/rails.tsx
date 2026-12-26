@@ -8,6 +8,7 @@ import { useTmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { useMetaWatched } from "@/lib/watched-flag";
 import { ImdbIcon } from "@/components/icons/imdb-icon";
 import { useT } from "@/lib/i18n";
+import { horizontalScrollState } from "@/lib/horizontal-scroll";
 import { useCardImdb } from "./use-card-imdb";
 import { useCardPoster } from "./use-card-poster";
 
@@ -46,8 +47,10 @@ function ScrollRail({ children }: { children: React.ReactNode }) {
   const update = () => {
     const el = ref.current;
     if (!el) return;
-    setCanLeft(el.scrollLeft > 4);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    const { rtl, position, max } = horizontalScrollState(el);
+    const fromLeft = rtl ? max - position : position;
+    setCanLeft(fromLeft > 4);
+    setCanRight(fromLeft < max - 4);
     const inner = el.clientWidth - RAIL_PAD;
     if (inner <= 0) return;
     const perView = Math.max(2, Math.floor((inner + RAIL_GAP) / (RAIL_MIN_CELL + RAIL_GAP)));
@@ -88,6 +91,7 @@ function RailArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => voi
   const t = useT();
   return (
     <NavArrow
+      physical
       dir={dir}
       onClick={onClick}
       label={dir === "left" ? t("Scroll left") : t("Scroll right")}
@@ -266,6 +270,7 @@ export function MusicRail({
   items: MusicSearchHit[];
   onOpen: (item: MusicSearchHit) => void;
 }) {
+  const t = useT();
   return (
     <ScrollRail>
       {items.map((item) => (
@@ -289,7 +294,7 @@ export function MusicRail({
           </div>
           <span className="line-clamp-1 text-[12.5px] font-medium text-white/90">{item.title}</span>
           <span className="text-[11px] text-white/40">
-            {item.kind === "album" ? "Album" : "Song"}
+            {item.kind === "album" ? t("Album") : t("Song")}
           </span>
         </button>
       ))}

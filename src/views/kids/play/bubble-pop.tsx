@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { PartyPopper } from "lucide-react";
 
@@ -23,6 +24,7 @@ function layoutBubbles(count: number, salt: number): Bubble[] {
 }
 
 export function BubblePop() {
+  const t = useT();
   const [levelIdx, setLevelIdx] = useState(0);
   const [salt, setSalt] = useState(1);
   const [nextUp, setNextUp] = useState(1);
@@ -54,7 +56,7 @@ export function BubblePop() {
   return (
     <div className="relative flex h-full flex-col items-center gap-4 px-6 pt-2">
       <p className="rounded-full bg-white/20 px-6 py-2 text-[17px] font-bold text-white">
-        Pop the bubbles in order! Find number {done ? "..." : nextUp}
+        {t("Pop the bubbles in order! Find number {n}", { n: done ? "..." : nextUp })}
       </p>
       <div className="relative w-full max-w-[720px] flex-1">
         {bubbles.map((b) => {
@@ -63,9 +65,10 @@ export function BubblePop() {
             <button
               key={`${salt}-${b.n}`}
               type="button"
+              data-tv-initial-focus={b.n === nextUp || undefined}
               onClick={() => pop(b.n)}
               disabled={popped}
-              aria-label={`Bubble ${b.n}`}
+              aria-label={t("Bubble {n}", { n: b.n })}
               className="absolute flex items-center justify-center rounded-full border-4 border-white/50 bg-white/15 font-display text-[30px] font-semibold text-white shadow-[inset_-6px_-8px_18px_rgba(255,255,255,0.18),0_10px_24px_-10px_rgba(0,20,40,0.5)] transition-[transform,opacity] duration-300"
               style={{
                 left: `${b.left}%`,
@@ -86,19 +89,24 @@ export function BubblePop() {
           );
         })}
         {done && (
-          <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0a2a3f]/60 animate-in fade-in duration-200">
+          <div
+            role="dialog"
+            aria-label={`You counted to ${count}!`}
+            className="fixed inset-0 z-30 flex items-center justify-center bg-[#0a2a3f]/60 animate-in fade-in duration-200"
+          >
             <div className="kids-card flex flex-col items-center gap-4 rounded-2xl border-4 border-[#ffd166] bg-white/95 px-12 py-10 text-center">
               <PartyPopper size={44} className="text-[#e08900]" strokeWidth={2} />
               <p className="font-display text-[30px] font-medium text-[#123a52]">
-                You counted to {count}!
+                {t("You counted to {n}!", { n: count })}
               </p>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
+                  autoFocus
                   onClick={() => startLevel(levelIdx)}
                   className="flex h-14 items-center rounded-full border-4 border-[#bcdcea] bg-white px-7 text-[17px] font-bold text-[#123a52] transition-transform duration-150 hover:scale-[1.04] active:scale-95"
                 >
-                  Again
+                  {t("Again")}
                 </button>
                 {levelIdx < LEVELS.length - 1 && (
                   <button
@@ -106,7 +114,7 @@ export function BubblePop() {
                     onClick={() => startLevel(levelIdx + 1)}
                     className="flex h-14 items-center rounded-full bg-[#ffd166] px-8 text-[18px] font-bold text-[#4a3200] transition-transform duration-150 hover:scale-[1.04] active:scale-95"
                   >
-                    Bigger numbers!
+                    {t("Bigger numbers!")}
                   </button>
                 )}
               </div>

@@ -1,21 +1,24 @@
 import { AudioMenuBody } from "@/components/player/audio-menu";
 import type { TrackInfo } from "@/lib/player/bridge";
+import type { ExternalAudioAction, ExternalAudioJob } from "@/lib/player/external-audio";
 
 export type AudioModalState = {
   tracks: TrackInfo[];
   selectedId: string | null;
   delaySec: number;
   engine: "html5" | "mpv";
+  externalJob?: ExternalAudioJob;
 };
 
 type Props = {
   state: AudioModalState;
   onSelect: (id: string) => void;
   onDelay: (sec: number) => void;
+  onExternal: (action: ExternalAudioAction) => void;
   onClose: () => void;
 };
 
-export function AudioModal({ state, onSelect, onDelay, onClose }: Props) {
+export function AudioModal({ state, onSelect, onDelay, onExternal, onClose }: Props) {
   return (
     <div
       className="fixed inset-0 flex items-end justify-end"
@@ -35,6 +38,8 @@ export function AudioModal({ state, onSelect, onDelay, onClose }: Props) {
           engine={state.engine}
           onSelect={onSelect}
           onDelay={onDelay}
+          externalJob={state.externalJob}
+          onExternal={onExternal}
           onClose={onClose}
         />
       </div>

@@ -14,8 +14,12 @@ export type ReaderPrefs = {
   autoNextChapter: boolean;
   navPos: ReaderNavPos;
   doubleGap: number;
+  smartSpreads: boolean;
+  singleCover: boolean;
   flipSound: boolean;
   focusMode: boolean;
+  cropBorders: boolean;
+  privateReading: boolean;
   hideChapterEndHint: boolean;
   enablePageDownload: boolean;
 };

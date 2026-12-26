@@ -1,6 +1,6 @@
 import lottie, { type AnimationItem } from "lottie-web";
 import { useEffect, useRef } from "react";
-import { observeWithin } from "@/lib/visibility";
+import { observeWithin, isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 type Props = {
@@ -59,7 +59,7 @@ export function LottiePlayer({ data, className, loop = true, autoplay = true, sp
         autoplay &&
         !reducedMotion &&
         inView &&
-        !document.hidden &&
+        isPageVisible() &&
         speed > 0
       ) {
         const stepMs = 1000 / ((anim.frameRate || 30) * speed);
@@ -75,11 +75,11 @@ export function LottiePlayer({ data, className, loop = true, autoplay = true, sp
       inView = e.isIntersecting;
       sync();
     });
-    document.addEventListener("visibilitychange", sync);
+    const stopPageVisible = onPageVisibleChange(sync);
     return () => {
       halt();
       stop();
-      document.removeEventListener("visibilitychange", sync);
+      stopPageVisible();
       anim.removeEventListener("DOMLoaded", onReady);
       anim.destroy();
       animRef.current = null;

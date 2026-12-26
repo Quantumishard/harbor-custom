@@ -28,22 +28,13 @@ export default {
     "Der Bankexport für diesen ROM-Hack ist noch nicht bereit: Die zusätzlichen Pokémon-Daten lassen sich noch nicht vollständig erhalten. Du kannst den Spielstand weiterhin ansehen und bearbeiten.",
   "games.pokemon.error.pokemon_save_running":
     "Schließe dieses Spiel in Harbor, bevor du deine Änderungen speicherst. Deine Vorschau bleibt erhalten.",
-  "games.pokemon.title": "Dein Pokémon-Abenteuer",
-  "games.pokemon.intro":
-    "Finde deine nächste Route. Stelle dein Team zusammen. Nimm deine Pokémon mit.",
   "games.pokemon.browse": "Dieses Pokémon-Spiel erkunden",
   "games.pokemon.walkthrough": "Komplettlösung",
-  "games.pokemon.walkthroughHint": "Schritt für Schritt ans Ziel",
   "games.pokemon.dex": "Pokédex",
-  "games.pokemon.dexHint": "Finde dein nächstes Teammitglied",
   "games.pokemon.encounters": "Fundorte",
-  "games.pokemon.encountersHint": "Hier findest du Pokémon",
   "games.pokemon.maps": "Karten",
   "games.pokemon.mapsHint": "Routen, Höhlen und Städte",
   "games.pokemon.videos": "Videos",
-  "games.pokemon.videosHint": "Sieh es dir im Spiel an",
-  "games.pokemon.bank": "Pokémon-Bank",
-  "games.pokemon.bankHint": "Dein Team über Spiele hinweg",
   "games.pokemon.levelRange": "Lv. {min}–{max}",
   "games.pokemon.level": "Lv. {level}",
   "games.pokemon.levelLabel": "Level",
@@ -91,8 +82,6 @@ export default {
     "Keine passenden Videos. Suche nach einer Route, einem Boss oder einem Pokémon.",
   "games.pokemon.sources":
     "Pokémon-Daten: PokeAPI · Komplettlösungen: Bulbapedia · Karten: Bulbagarden Archives · Videos: YouTube. Die Abdeckung variiert je nach Spiel.",
-  "games.pokemon.bankIntro":
-    "Öffne einen Spielstand, bearbeite dein Team und prüfe jede Änderung vor dem Speichern.",
   "games.pokemon.openSave": "Spielstand öffnen",
   "games.pokemon.importPokemon": "Pokémon-Datei importieren",
   "games.pokemon.engineMissing":

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { HomeRow } from "@/views/home/home-types";
 import { buildCinemetaRows, buildTmdbRows } from "@/views/home/home-rows";
@@ -10,6 +10,7 @@ import { MobileHero } from "./mobile-hero";
 import { MobileCwRow, useMobileCw } from "./mobile-cw-row";
 import { MobileRail, MobileRankRail } from "./mobile-rail";
 import { MobileDetail } from "./mobile-detail";
+import { useBpCwAdvance } from "@/views/big-picture/use-bp-cw";
 
 function dedupeMetas(metas: Meta[]): Meta[] {
   const seen = new Set<string>();
@@ -33,7 +34,19 @@ export function MobileHome() {
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [detailMeta, setDetailMeta] = useState<Meta | null>(null);
-  const cw = useMobileCw(14);
+  const [detailEpisode, setDetailEpisode] = useState<{ season: number; episode: number } | null>(
+    null,
+  );
+  const openDetail = useCallback(
+    (m: Meta, episode?: { season: number; episode: number } | null) => {
+      setDetailEpisode(episode ?? null);
+      setDetailMeta(m);
+    },
+    [],
+  );
+  const cwPool = useMobileCw(60, true);
+  // Mobile runs the desktop advancement pipeline: advance a wider pool, then cap the row so completed anchors cannot crowd out playable cards.
+  const cw = useBpCwAdvance(cwPool).slice(0, 14);
 
   useEffect(() => {
     let alive = true;
@@ -102,13 +115,13 @@ export function MobileHome() {
 
   return (
     <div className="flex flex-col gap-7 pt-3 motion-safe:[animation:harbor-step-in_420ms_var(--ease-out)_both]">
-      <MobileHero slides={shownHero} onOpenDetail={setDetailMeta} />
-      {cw.length > 0 && <MobileCwRow items={cw} onOpenDetail={setDetailMeta} />}
+      <MobileHero slides={shownHero} onOpenDetail={openDetail} />
+      {cw.length > 0 && <MobileCwRow items={cw} onOpenDetail={openDetail} />}
       {shownRows[0] && shownRows[0].metas.length >= 6 && (
         <MobileRankRail
           title={t("Top 10 Today")}
           metas={dedupeMetas(shownRows[0].metas)}
-          onOpenDetail={setDetailMeta}
+          onOpenDetail={openDetail}
         />
       )}
       {shownRows.slice(1).map((r) => (
@@ -116,11 +129,20 @@ export function MobileHome() {
           key={r.key}
           title={displayRowTitle(r, false, t)}
           metas={dedupeMetas(r.metas).slice(0, 18)}
-          onOpenDetail={setDetailMeta}
+          onOpenDetail={openDetail}
         />
       ))}
       <div className="h-4" />
-      {detailMeta && <MobileDetail meta={detailMeta} onClose={() => setDetailMeta(null)} />}
+      {detailMeta && (
+        <MobileDetail
+          meta={detailMeta}
+          initialEpisode={detailEpisode}
+          onClose={() => {
+            setDetailMeta(null);
+            setDetailEpisode(null);
+          }}
+        />
+      )}
     </div>
   );
 }

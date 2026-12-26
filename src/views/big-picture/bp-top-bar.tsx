@@ -1,3 +1,4 @@
+import { LayoutGrid } from "lucide-react";
 import { NavGlyph } from "@/components/icons/nav-glyph";
 import { AnimeIcon } from "@/components/icons/anime-icon";
 import { HomeIcon } from "@/components/icons/home-icon";
@@ -5,7 +6,15 @@ import { LibraryIcon } from "@/components/icons/library-icon";
 import { MoviesIcon } from "@/components/icons/movies-icon";
 import { SettingsIcon } from "@/components/icons/settings-icon";
 import { TvIcon } from "@/components/icons/tv-icon";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useGamepads } from "@/lib/gamepad/store";
 import { useParental, type HiddenTabs, type LockableTab } from "@/lib/parental";
 import { useSettings } from "@/lib/settings";
@@ -20,15 +29,16 @@ import { useBpT } from "./bp-i18n";
 import { HarborMark } from "@/components/icons/harbor-mark";
 import { useHarborLogo } from "@/lib/harbor-logo";
 import { goBigPictureTab, type BigPictureTabKind } from "@/lib/big-picture";
+import type { NavItemId } from "@/chrome/nav-items";
 
-function useClock(): string {
+const BpClock = memo(function BpClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 20000);
     return () => window.clearInterval(id);
   }, []);
   return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
+});
 
 type BpTab = {
   kind: BigPictureTabKind;
@@ -36,14 +46,43 @@ type BpTab = {
   icon: (active: boolean) => React.ReactNode;
   hiddenByAnime?: boolean;
   parentalKey?: LockableTab;
+  // The desktop nav item this tab mirrors: it is hidden here when hidden there,
+  // and it takes the same place in the desktop order.
+  navId?: NavItemId;
+  // Never hidden by the desktop navigation. Home is where Big Picture lands and
+  // Settings is the only way back out of a bad setup on a TV. Search has no
+  // desktop item, so it follows Library's position instead.
+  alwaysShown?: boolean;
 };
 
+// Default order matches the desktop navigation: Movies and Shows before Anime.
 const TABS: BpTab[] = [
-  { kind: "home", label: "Home", icon: (a) => <HomeIcon active={a} /> },
+  {
+    kind: "home",
+    label: "Home",
+    icon: (a) => <HomeIcon active={a} />,
+    navId: "home",
+    alwaysShown: true,
+  },
   {
     kind: "discover",
     label: "Discover",
     icon: () => <NavGlyph name="explore" className="h-[26px] w-[26px] p-[2px]" />,
+    navId: "discover",
+  },
+  {
+    kind: "movies",
+    label: "Movies",
+    icon: (a) => <MoviesIcon active={a} />,
+    parentalKey: "movies",
+    navId: "movies",
+  },
+  {
+    kind: "shows",
+    label: "Shows",
+    icon: (a) => <TvIcon active={a} />,
+    parentalKey: "shows",
+    navId: "shows",
   },
   {
     kind: "anime",
@@ -51,13 +90,7 @@ const TABS: BpTab[] = [
     icon: (a) => <AnimeIcon active={a} />,
     hiddenByAnime: true,
     parentalKey: "anime",
-  },
-  { kind: "shows", label: "Shows", icon: (a) => <TvIcon active={a} />, parentalKey: "shows" },
-  {
-    kind: "movies",
-    label: "Movies",
-    icon: (a) => <MoviesIcon active={a} />,
-    parentalKey: "movies",
+    navId: "anime",
   },
   // Deliberately not gated on hasLive. A TV-only viewer has never seen the
   // desktop app, so hiding the tab until a playlist exists hid the only route to
@@ -66,23 +99,27 @@ const TABS: BpTab[] = [
     kind: "live",
     label: "Live TV",
     icon: () => <NavGlyph name="livetv" className="h-[26px] w-[26px] p-[2px]" />,
+    navId: "live",
   },
   {
     kind: "sports",
     label: "Sports",
     icon: () => <NavGlyph name="sports" className="h-[26px] w-[26px] p-[2px]" />,
     parentalKey: "sports",
+    navId: "sports",
   },
   {
     kind: "search",
     label: "Search",
     icon: () => <NavGlyph name="search" className="h-[26px] w-[26px] p-[2px]" />,
+    alwaysShown: true,
   },
   {
     kind: "library",
     label: "Library",
     icon: (a) => <LibraryIcon active={a} />,
     parentalKey: "library",
+    navId: "library",
   },
   // Ungated for the same reason as Live TV: it needs a TMDB key, and hiding it
   // until there is one hid the only place that explains how to add one.
@@ -90,8 +127,14 @@ const TABS: BpTab[] = [
     kind: "collections",
     label: "Collections",
     icon: () => <NavGlyph name="collections" className="h-[26px] w-[26px] p-[2px]" />,
+    navId: "collections",
   },
-  { kind: "settings", label: "Settings", icon: (a) => <SettingsIcon active={a} /> },
+  {
+    kind: "settings",
+    label: "Settings",
+    icon: (a) => <SettingsIcon active={a} />,
+    alwaysShown: true,
+  },
 ];
 
 export type BpTabGate = {
@@ -99,6 +142,8 @@ export type BpTabGate = {
   sportsDeclined: boolean;
   locked: boolean;
   hiddenTabs: HiddenTabs;
+  navHidden: readonly string[];
+  navOrder: readonly string[];
 };
 
 // The tab strip and the shoulder cycle both read this, so a tab can never be
@@ -107,6 +152,8 @@ export function useBpTabGate(): BpTabGate {
   const { settings } = useSettings();
   const { locked, hiddenTabs } = useParental();
   const animeHidden = Boolean(settings.hideContent.anime);
+  const navHidden = settings.navCustomization.hidden;
+  const navOrder = settings.navCustomization.order;
   const consent = useSyncExternalStore(
     subscribeSportsConsent,
     getSportsConsentSnapshot,
@@ -114,18 +161,33 @@ export function useBpTabGate(): BpTabGate {
   );
   const sportsDeclined = consent.status === "declined";
   return useMemo(
-    () => ({ animeHidden, sportsDeclined, locked, hiddenTabs }),
-    [animeHidden, sportsDeclined, locked, hiddenTabs],
+    () => ({ animeHidden, sportsDeclined, locked, hiddenTabs, navHidden, navOrder }),
+    [animeHidden, sportsDeclined, locked, hiddenTabs, navHidden, navOrder],
   );
 }
 
+// Position of a tab in the desktop order. Search has no desktop item and sits
+// just before Library. A tab the saved order does not list keeps its default
+// place after the listed ones, so an old or partial order never loses a tab.
+function orderRank(tab: BpTab, order: readonly string[], fallback: number): number {
+  const at = order.indexOf(tab.kind === "search" ? "library" : (tab.navId ?? ""));
+  if (at < 0) return order.length + fallback;
+  return tab.kind === "search" ? at - 0.5 : at;
+}
+
 function visibleTabs(gate: BpTabGate): BpTab[] {
-  return TABS.filter((tab) => {
+  const shown = TABS.filter((tab) => {
     if (tab.hiddenByAnime && gate.animeHidden) return false;
     if (tab.kind === "sports" && gate.sportsDeclined) return false;
     if (gate.locked && tab.parentalKey && gate.hiddenTabs[tab.parentalKey]) return false;
+    if (tab.navId && !tab.alwaysShown && gate.navHidden.includes(tab.navId)) return false;
     return true;
   });
+  if (gate.navOrder.length === 0) return shown;
+  return shown
+    .map((tab, i) => ({ tab, rank: orderRank(tab, gate.navOrder, i) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((entry) => entry.tab);
 }
 
 export function bpTabKinds(gate: BpTabGate): BigPictureTabKind[] {
@@ -138,7 +200,7 @@ const ITEM_HEIGHT = "h-[clamp(44px,5vh,58px)]";
 // its icon and the strip fits with room to spare. Scrolling stays as the last
 // resort, with the padding pair giving the focus glow room overflow would clip.
 const TAB_TRACK =
-  "flex w-full min-w-0 items-center gap-[clamp(8px,0.9vw,16px)] overflow-x-auto py-[24px] -my-[24px] px-[8px] -mx-[8px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "flex w-full min-w-0 items-center gap-[clamp(8px,0.9vw,16px)] max-[1100px]:gap-1 overflow-x-auto py-[24px] -my-[24px] px-[8px] -mx-[8px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 // Harbor's nav icons are fixed 26px art with their own overflowing badges, so the
 // box matches that size rather than restyling anything inside them.
@@ -185,7 +247,7 @@ function BpTabHint({ hint }: { hint: BpHint }) {
   );
 }
 
-function BpTabButton({
+const BpTabButton = memo(function BpTabButton({
   tab,
   on,
   compact,
@@ -223,10 +285,14 @@ function BpTabButton({
       <span data-bp-tab-icon className={ICON_BOX}>
         {tab.icon(on)}
       </span>
-      {!compact && on && <span className="hidden min-[1400px]:inline">{title}</span>}
+      {!compact && on && (
+        <span data-bp-tab-label className="hidden min-[1400px]:inline">
+          {title}
+        </span>
+      )}
     </button>
   );
-}
+});
 
 function BpShoulderHint({ label }: { label: string }) {
   return (
@@ -239,9 +305,8 @@ function BpShoulderHint({ label }: { label: string }) {
   );
 }
 
-export function BpTopBar({ active }: { active: BigPictureTabKind }) {
+export function BpTopBar({ active, onMore }: { active: BigPictureTabKind; onMore: () => void }) {
   const t = useBpT();
-  const clock = useClock();
   const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
   const usingPad = useGamepads().length > 0;
   const gate = useBpTabGate();
@@ -256,7 +321,8 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
 
   const onHint = useCallback((el: HTMLElement | null, label: string) => {
     const nav = navRef.current;
-    if (!el || !nav || !label) {
+    const labelled = el?.querySelector<HTMLElement>("[data-bp-tab-label]")?.offsetWidth;
+    if (!el || !nav || !label || labelled) {
       setHint(null);
       return;
     }
@@ -275,22 +341,33 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
     const track = trackRef.current;
     if (!track) return;
     const reveal = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 0) return;
       const el = track.querySelector<HTMLElement>("[data-bp-tab-on='true']");
       if (!el) return;
       const t = track.getBoundingClientRect();
       const e = el.getBoundingClientRect();
       const isRtl = getComputedStyle(track).direction === "rtl";
-      const max = Math.max(0, track.scrollWidth - track.clientWidth);
       const left = track.scrollLeft + (e.left - t.left) - (t.width - e.width) / 2;
       const target = isRtl ? Math.max(-max, Math.min(0, left)) : Math.max(0, Math.min(max, left));
       track.scrollTo({ left: target, behavior: "auto" });
     };
-    reveal();
+    // The initial observation runs after layout. Reading the track here
+    // would synchronously lay out the incoming page during the tab click.
     const ro = new ResizeObserver(reveal);
     ro.observe(track);
     return () => ro.disconnect();
   }, [active, tabs.length]);
 
+  const buttons = strip.map((tab) => (
+    <BpTabButton
+      key={tab.kind}
+      tab={tab}
+      on={tab.kind === active}
+      title={t(tab.label)}
+      onHint={onHint}
+    />
+  ));
   return (
     <header
       data-bp-top-bar
@@ -302,7 +379,7 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
         style={{ background: "var(--bp-scrim-up)" }}
       />
 
-      <div className="pointer-events-none relative col-start-1 flex items-center gap-[clamp(7px,0.7vw,13px)] justify-self-start">
+      <div className="pointer-events-none relative col-start-1 me-[clamp(10px,1.25vw,24px)] flex items-center gap-[clamp(7px,0.7vw,13px)] justify-self-start">
         {customMark ? (
           <img
             src={customMark}
@@ -311,7 +388,10 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
             className="h-[clamp(28px,3.4vh,44px)] w-auto shrink-0 object-contain"
           />
         ) : (
-          <HarborMark className="h-[clamp(28px,3.4vh,44px)] w-[clamp(28px,3.4vh,44px)] shrink-0" />
+          <HarborMark
+            bootDock
+            className="h-[clamp(28px,3.4vh,44px)] w-[clamp(28px,3.4vh,44px)] shrink-0 text-[color:var(--theme-primary,currentColor)]"
+          />
         )}
         {customWordmark ? (
           <img
@@ -322,6 +402,7 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
           />
         ) : (
           <span
+            data-boot-dock="word"
             className="hidden whitespace-nowrap text-[clamp(24px,3vh,40px)] font-medium leading-none tracking-tight text-ink [&_*]:text-inherit min-[1500px]:inline"
             style={{ fontFamily: '"Fraunces", "Iowan Old Style", "Georgia", serif' }}
           >
@@ -344,15 +425,7 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
       >
         {usingPad && <BpShoulderHint label="L1" />}
         <div ref={trackRef} data-bp-scroll-x className={TAB_TRACK}>
-          {strip.map((tab) => (
-            <BpTabButton
-              key={tab.kind}
-              tab={tab}
-              on={tab.kind === active}
-              title={t(tab.label)}
-              onHint={onHint}
-            />
-          ))}
+          {buttons}
           {/* The profile joins Settings in the same track for the same reason
               Settings is here: column 3 sits outside [data-bp-row], so a
               focusable there dies on a boundary. It is not a tab because every
@@ -363,6 +436,22 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
               aria-hidden
               className="h-[clamp(20px,2.4vh,30px)] w-px shrink-0 bg-[var(--bp-edge-2)]"
             />
+            <button
+              type="button"
+              data-bp-focusable
+              data-bp-chip
+              onClick={onMore}
+              onMouseEnter={(e) => onHint(e.currentTarget, t("More"))}
+              onMouseLeave={() => onHint(null, "")}
+              onFocus={(e) => onHint(e.currentTarget, t("More"))}
+              onBlur={() => onHint(null, "")}
+              aria-label={t("More")}
+              className={`${TAB_BASE} aspect-square justify-center text-ink-subtle hover:text-ink`}
+            >
+              <span data-bp-tab-icon className={ICON_BOX}>
+                <LayoutGrid size={23} strokeWidth={2} />
+              </span>
+            </button>
             <BpProfileMenu onHint={onHint} />
             {cog && (
               <BpTabButton
@@ -385,7 +474,7 @@ export function BpTopBar({ active }: { active: BigPictureTabKind }) {
           data-bp-clock
           className="font-mono text-[clamp(14px,1.9vh,22px)] font-semibold tabular-nums leading-none text-ink"
         >
-          {clock}
+          <BpClock />
         </span>
       </div>
     </header>

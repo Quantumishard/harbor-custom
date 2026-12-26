@@ -6,7 +6,8 @@ import { useT } from "@/lib/i18n";
 import nuvioIcon from "@/assets/nuvio.png";
 import { NuvioAuthModal } from "@/components/nuvio-auth-modal";
 import { activateNuvioAccountProvider } from "@/lib/nuvio/nuvio-auth";
-import { fetchNuvioProfiles, signOutNuvio } from "@/lib/nuvio/nuvio-auth";
+import { signOutNuvio } from "@/lib/nuvio/nuvio-auth";
+import { pullNuvioProfiles } from "@/lib/nuvio/nuvio-profiles";
 import { loadNuvioState } from "@/lib/nuvio/nuvio-client";
 import type { NuvioAccountState } from "@/lib/nuvio/nuvio-types";
 
@@ -35,7 +36,7 @@ export function NuvioCard() {
 
   const onRefreshProfiles = async () => {
     setRefreshing(true);
-    await fetchNuvioProfiles();
+    await pullNuvioProfiles();
     setRefreshing(false);
   };
 

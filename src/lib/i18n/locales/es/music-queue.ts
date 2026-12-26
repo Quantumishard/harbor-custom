@@ -16,5 +16,24 @@ const musicQueue: Record<string, string> = {
   "music.queue.shuffleNote":
     "La reproducción aleatoria está activada; la próxima canción se elige al azar.",
   "music.row.upNext": "A continuación",
+  "music.snapshots.title": "Colas guardadas",
+  "music.snapshots.hint":
+    "Guarda la cola actual, la posición de reproducción y el orden de escucha sin modificar tus listas.",
+  "music.snapshots.current": "Cola actual",
+  "music.snapshots.trackCount": "{count} canciones",
+  "music.snapshots.name": "Nombre de la cola",
+  "music.snapshots.save": "Guardar cola actual",
+  "music.snapshots.restore": "Restaurar",
+  "music.snapshots.restoreConfirm":
+    "¿Reemplazar la cola de reproducción actual por esta sesión guardada?",
+  "music.snapshots.delete": "Eliminar cola guardada",
+  "music.snapshots.deleteConfirm": "¿Eliminar esta sesión guardada? Tus listas no cambiarán.",
+  "music.snapshots.empty": "Aún no hay colas guardadas.",
+  "music.snapshots.error": "No se pudo completar la acción. Inténtalo de nuevo.",
+  "music.autoplay.similar": "Reproducir canciones similares automáticamente",
+  "music.autoplay.recommended": "Recomendaciones a continuación",
+  "music.autoplay.recommendedHint": "Se reproducen automáticamente cuando termina esta cola.",
+  "music.autoplay.preparing": "Buscando canciones similares...",
+  "music.autoplay.unavailable": "No hay recomendaciones disponibles. Harbor volverá a intentarlo.",
 };
 export default musicQueue;

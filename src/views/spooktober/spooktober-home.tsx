@@ -7,6 +7,7 @@ import {
   takeSpooktoberPlaylistRequest,
   type SpooktoberPlaylistRequest,
 } from "@/lib/spooktober-navigation";
+import { useChristmasSection } from "@/views/christmas/christmas-home";
 import { SpooktoberInvitation } from "./spooktober-entry";
 import { SpooktoberLoadingScene } from "./spooktober-loading";
 import { useOnboarding } from "@/lib/onboarding";
@@ -36,6 +37,8 @@ export function SpooktoberHome({
   const [festivalOpened, setFestivalOpened] = useState(false);
   const [entryToken, setEntryToken] = useState(0);
   const [playlistRequest, setPlaylistRequest] = useState<SpooktoberPlaylistRequest | null>(null);
+  const christmas = useChristmasSection(active && screen === "home");
+  const homeShown = screen === "home" && !christmas.open;
   const close = useCallback(() => {
     setScreen("home");
     setPlaylistRequest(null);
@@ -101,16 +104,24 @@ export function SpooktoberHome({
     <div className="spooktober-home">
       <div
         className="spooktober-home-base"
-        inert={screen !== "home"}
-        style={{ visibility: screen === "home" ? "visible" : "hidden" }}
+        inert={!homeShown}
+        style={{ visibility: homeShown ? "visible" : "hidden" }}
       >
         <MemoHome
-          active={active && screen === "home"}
+          active={active && homeShown}
           onReady={onReady}
-          seasonalInvitation={seasonalInvitation}
-          seasonalInvitationPlacement={banner === "below-hero" ? "below-hero" : "small"}
+          seasonalInvitation={seasonalInvitation ?? christmas.invitation}
+          seasonalInvitationPlacement={
+            seasonalInvitation
+              ? banner === "below-hero"
+                ? "below-hero"
+                : "small"
+              : christmas.placement
+          }
+          seasonalRows={christmas.homeRows}
         />
       </div>
+      {christmas.surface}
       {festivalOpened && (
         <div
           className="spooktober-surface"

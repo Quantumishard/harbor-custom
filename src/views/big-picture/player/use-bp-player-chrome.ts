@@ -3,7 +3,6 @@ import type { BpChromePhase } from "./bp-player-context";
 
 const IDLE_UP_MS = 4600;
 const PEEK_MS = 1800;
-const ACTIVITY_THROTTLE_MS = 260;
 const FADE_MS = 320;
 
 function reducedMotion(): boolean {
@@ -22,36 +21,33 @@ export type BpPlayerChrome = {
 };
 
 /**
- * Owns when the 10-foot chrome is on screen. Deliberately independent of the
- * desktop player's own chrome timer: that one wakes on mouse movement and hides
- * on a keyboard pause, neither of which describes a remote in a living room.
+ * The 10-foot chrome has its own timer so a keyboard pause keeps the
+ * controls visible and a Magic Remote can switch between keys and pointer.
  */
-export function useBpPlayerChrome(params: { playing: boolean; pinned: boolean }): BpPlayerChrome {
-  const { playing, pinned } = params;
+export function useBpPlayerChrome(params: {
+  playing: boolean;
+  pinned: boolean;
+  retain?: boolean;
+}): BpPlayerChrome {
+  const { playing, pinned, retain = false } = params;
   const [phase, setPhase] = useState<BpChromePhase>("up");
   const [mounted, setMounted] = useState(true);
   const [held, setHeld] = useState(false);
-  const [activity, setActivity] = useState(0);
   const lastNote = useRef(0);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
-  // A held D-pad direction repeats every few frames. Restarting the countdown
-  // on each repeat would re-render the whole surface at controller repeat rate,
-  // so the refresh is throttled far below the window it is refreshing.
+  // Pointer motion and D-pad repeats only extend the deadline. They do
+  // not change the controls shown or need another React commit.
   const noteActivity = useCallback(() => {
-    const now = Date.now();
-    if (now - lastNote.current < ACTIVITY_THROTTLE_MS) return;
-    lastNote.current = now;
-    setActivity((n) => n + 1);
+    lastNote.current = performance.now();
   }, []);
 
   const wakeChrome = useCallback(() => {
     setMounted(true);
     setPhase("up");
-    lastNote.current = 0;
-    setActivity((n) => n + 1);
-  }, []);
+    noteActivity();
+  }, [noteActivity]);
 
   const peekChrome = useCallback(() => {
     setMounted(true);
@@ -61,30 +57,41 @@ export function useBpPlayerChrome(params: { playing: boolean; pinned: boolean })
 
   const hideChrome = useCallback(() => setPhase("down"), []);
 
-  // A paused film is a title card, so the chrome stays. Only a running picture
-  // earns the countdown, and a pinned panel or an open menu suspends it. The
-  // activity counter is what makes every keypress restart the wait: without it
-  // the chrome walks out from under someone who is still pressing buttons.
   useEffect(() => {
-    if (phase === "down") return;
-    if (phase === "peek") {
-      const id = window.setTimeout(() => setPhase("down"), PEEK_MS);
-      return () => window.clearTimeout(id);
-    }
-    if (!playing || pinned || held) return;
-    const id = window.setTimeout(() => setPhase("down"), IDLE_UP_MS);
-    return () => window.clearTimeout(id);
-  }, [phase, playing, pinned, held, activity]);
+    const pointer = () => {
+      if (phaseRef.current === "up") noteActivity();
+      else wakeChrome();
+    };
+    window.addEventListener("pointermove", pointer, true);
+    window.addEventListener("pointerdown", pointer, true);
+    return () => {
+      window.removeEventListener("pointermove", pointer, true);
+      window.removeEventListener("pointerdown", pointer, true);
+    };
+  }, [noteActivity, wakeChrome]);
 
   useEffect(() => {
-    if (phase !== "down") return;
+    if (phase === "down" || (phase === "up" && (!playing || pinned || held))) return;
+    const delay = phase === "peek" ? PEEK_MS : IDLE_UP_MS;
+    noteActivity();
+    function expire() {
+      const remaining = delay - (performance.now() - lastNote.current);
+      if (remaining > 0) id = window.setTimeout(expire, Math.ceil(remaining));
+      else setPhase("down");
+    }
+    let id = window.setTimeout(expire, delay);
+    return () => window.clearTimeout(id);
+  }, [phase, playing, pinned, held, noteActivity]);
+
+  useEffect(() => {
+    if (phase !== "down" || retain) return;
     if (reducedMotion()) {
       setMounted(false);
       return;
     }
     const id = window.setTimeout(() => setMounted(false), FADE_MS);
     return () => window.clearTimeout(id);
-  }, [phase]);
+  }, [phase, retain]);
 
   // Capture phase, and it never reads or consumes the key. The shell's spatial
   // listener calls stopPropagation, which would starve a bubble listener here

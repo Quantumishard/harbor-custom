@@ -251,7 +251,6 @@ export default {
     "일부 소스가 응답하지 않습니다. 사용 가능한 이벤트는 계속 표시됩니다.",
   "Some schedules are unavailable": "일부 일정을 사용할 수 없습니다",
   "Sports navigation": "스포츠 탐색",
-  Standings: "순위",
   "Start with what you love. You can explore everything else anytime.":
     "좋아하는 것부터 시작하세요. 나머지는 언제든 둘러볼 수 있습니다.",
   "Strong match": "높은 일치도",
@@ -307,7 +306,6 @@ export default {
   League: "리그",
   Lineups: "라인업",
   Match: "경기",
-  Points: "포인트",
   Pos: "순위",
   pts: "점",
   vs: "대",
@@ -522,11 +520,8 @@ export default {
   "Official fight card": "공식 대진표",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "이벤트 주최 측에서 공개한 일정입니다. 최신 대진과 중계 정보는 공식 대진표에서 확인하세요.",
-  "Team profile": "팀 프로필",
-  Overview: "개요",
   Roster: "선수 명단",
   Statistics: "통계",
-  Results: "경기 결과",
   Honors: "우승 및 수상",
   "Loading team details…": "팀 정보를 불러오는 중…",
   "Team details could not be loaded.": "팀 정보를 불러오지 못했습니다.",

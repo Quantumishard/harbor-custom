@@ -63,6 +63,7 @@ export function routeById(id: string): { provider: MangaProvider; orig: string }
 async function mergeLists(
   fn: (p: MangaProvider) => Promise<MangaSummary[]>,
   timeout = SOURCE_TIMEOUT,
+  groupBySource = false,
 ): Promise<MangaSummary[]> {
   const lists = await Promise.all(
     aggregateSubProviders().map((p) =>
@@ -73,6 +74,7 @@ async function mergeLists(
       ).catch(() => [] as MangaSummary[]),
     ),
   );
+  if (groupBySource) return lists.flat();
   const out: MangaSummary[] = [];
   const max = Math.max(0, ...lists.map((l) => l.length));
   for (let i = 0; i < max; i++) {
@@ -87,8 +89,7 @@ export async function streamAll(
   fn: (p: MangaProvider) => Promise<MangaSummary[]>,
   onChunk: (items: MangaSummary[]) => void,
 ): Promise<MangaSummary[]> {
-  const all: MangaSummary[] = [];
-  await Promise.all(
+  const lists = await Promise.all(
     aggregateSubProviders().map((p) =>
       withTimeout(
         fn(p).then((l) => l.map((m) => ({ ...m, id: prefixId(p.id, m.id) }))),
@@ -97,14 +98,12 @@ export async function streamAll(
       )
         .catch(() => [] as MangaSummary[])
         .then((list) => {
-          if (list.length) {
-            all.push(...list);
-            onChunk(list);
-          }
+          if (list.length) onChunk(list);
+          return list;
         }),
     ),
   );
-  return all;
+  return lists.flat();
 }
 
 export async function streamAggregateChapters(
@@ -161,7 +160,10 @@ function labelChapters(chs: MangaChapter[], p: MangaProvider): MangaChapter[] {
 }
 
 function normTitle(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 function pickSameTitle(hits: MangaSummary[], title: string): MangaSummary | null {
@@ -183,7 +185,8 @@ async function mergeSearchLists(query: string, opts?: SearchAllOpts): Promise<Ma
   const exact = new Promise<void>((resolve) => {
     releaseExact = resolve;
   });
-  let exactFound = false;
+  let best = providers.length;
+  let prefix = 0;
 
   const requests = providers.map((provider, index) =>
     withTimeout(
@@ -194,10 +197,9 @@ async function mergeSearchLists(query: string, opts?: SearchAllOpts): Promise<Ma
       Math.max(30_000, provider.requestTimeoutMs ?? 0),
     ).then((items) => {
       lists.set(index, items);
-      if (!opts?.exhaustive && !exactFound && pickSameTitle(items, query)) {
-        exactFound = true;
-        releaseExact();
-      }
+      if (!opts?.exhaustive && pickSameTitle(items, query)) best = Math.min(best, index);
+      while (lists.has(prefix)) prefix++;
+      if (best < prefix) releaseExact();
     }),
   );
 
@@ -247,7 +249,11 @@ export const aggregateProvider: MangaProvider = {
   popular: (offset, tagId) =>
     mergeLists((p) => withProviderTag(p, tagId, (tag) => p.popular(offset, tag))),
   search: (query, offset, tagId) =>
-    mergeLists((p) => withProviderTag(p, tagId, (tag) => p.search(query, offset, tag))),
+    mergeLists(
+      (p) => withProviderTag(p, tagId, (tag) => p.search(query, offset, tag)),
+      SOURCE_TIMEOUT,
+      true,
+    ),
   searchAll: mergeSearchLists,
   detail: async (id) => {
     const { source, orig } = parseId(id);

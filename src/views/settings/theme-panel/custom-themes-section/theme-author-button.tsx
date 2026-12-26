@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { requestOpenProfile } from "@/lib/social/open-profile";
 import { UserHoverCard } from "@/views/profile/user-hover-card";
 
@@ -10,11 +11,12 @@ export function ThemeAuthorButton({
   name: string;
   className?: string;
 }) {
+  const t = useT();
   return (
     <UserHoverCard handle={handle}>
       <button
         type="button"
-        aria-label={`Open ${name} profile`}
+        aria-label={t("Open {name} profile", { name })}
         onClick={(event) => {
           event.stopPropagation();
           requestOpenProfile(handle);

@@ -67,28 +67,24 @@ test("HDR display flip is keyed to the session's target monitor, not always main
   assert.match(mpvRs, /fn set_monitor_advanced_color\(\s*hmon:/);
 });
 
-test("subtitle surface follows the real embed state, including True HDR separate window", () => {
+test("subtitle surface follows the real embed state, including separate windows", () => {
   assert.match(usePlayerMedia, /const videoInHarborWebview/);
-  assert.match(usePlayerMedia, /settings\.playerHdrOpaqueWindow/);
   assert.match(usePlayerMedia, /const mpvNativeWindow/);
   // mpvNativeWindow must suppress Harbor's HTML overlay and mark mpv as rendering.
-  assert.match(
-    usePlayerMedia,
-    /const subNativeRender =\s*hdrNativeSurface \|\|[\s\S]*subAssNative \|\|[\s\S]*mpvNativeWindow/,
-  );
+  assert.match(usePlayerMedia, /const subNativeRender =\s*subAssNative \|\|[\s\S]*mpvNativeWindow/);
   assert.match(usePlayerMedia, /const suppressHtmlSubs = subNativeRender/);
 });
 
-test("embed toggle locks with an explanation when True HDR separate window is on", () => {
+test("embed toggle locks with an explanation when Linux HDR requires a separate window", () => {
   assert.match(engineSection, /lockReason/);
-  assert.match(engineSection, /settings\.playerHdrOpaqueWindow/);
+  assert.match(engineSection, /mpvWindowPolicy\(/);
   assert.match(engineSection, /cannot be embedded/);
 });
 
 test("cover-taskbar toggle and separate-window picker appear only for a separate window", () => {
   assert.match(engineSection, /Cover the taskbar/);
   assert.match(engineSection, /playerSeparateCoverTaskbar/);
-  assert.match(engineSection, /\(!settings\.playerMpvEmbed \|\| settings\.playerHdrOpaqueWindow\)/);
+  assert.match(engineSection, /!settings\.playerMpvEmbed/);
 });
 
 test("display settings default to auto with taskbar covered", () => {

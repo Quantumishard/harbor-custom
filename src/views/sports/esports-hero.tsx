@@ -3,7 +3,8 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react
 import { useT, useUiLanguage } from "@/lib/i18n";
 import { useDragScroll } from "@/lib/use-drag-scroll";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { useInViewport, usePageVisible } from "@/lib/visibility";
+import { usePageInSight } from "@/lib/page-in-sight";
+import { useInViewport } from "@/lib/visibility";
 import { ESPORTS_GAMES } from "@/lib/sports/esports-catalog";
 import type { EsportsMatch } from "@/lib/sports/esports-feeds";
 import type { EsportsStream } from "@/lib/sports/esports-streams";
@@ -30,7 +31,7 @@ export function EsportsHero({
   const { ref: picksRef, handlers: picksHandlers } = useDragScroll<HTMLDivElement>();
   const root = useRef<HTMLElement>(null);
   const visible = useInViewport(root);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [selected, setSelected] = useState("");
   const [paused, setPaused] = useState(false);
@@ -61,7 +62,7 @@ export function EsportsHero({
     if (
       !active ||
       !visible ||
-      !pageVisible ||
+      !pageInSight ||
       reduced ||
       paused ||
       hovered ||
@@ -71,7 +72,7 @@ export function EsportsHero({
       return;
     const timer = setTimeout(() => setSelected(slides[(index + 1) % slides.length].id), 7000);
     return () => clearTimeout(timer);
-  }, [active, visible, pageVisible, reduced, paused, hovered, focused, index, signature]);
+  }, [active, visible, pageInSight, reduced, paused, hovered, focused, index, signature]);
   return (
     <section
       ref={root}

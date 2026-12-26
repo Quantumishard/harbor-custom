@@ -2,17 +2,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   REMOTE_PROTO,
   remoteWsUrl,
+  WEB_PORT,
   type RemoteClientMessage,
   type RemoteCommand,
   type RemoteServerMessage,
   type RemoteSnapshot,
   idleSnapshot,
 } from "./protocol";
+import { readRemoteKey } from "./remote-auth";
 
+export type RefusedCommand = Pick<Extract<RemoteServerMessage, { t: "error" }>, "library">;
 export type RemoteClientStatus = "idle" | "connecting" | "connected" | "error";
 
 const RETRY_BASE_MS = 400;
 const RETRY_CAP_MS = 3000;
+const HEARTBEAT_MS = 5000;
+const STALE_MS = 15000;
 
 function defaultHost(): string {
   if (typeof location === "undefined") return "127.0.0.1";
@@ -25,12 +30,19 @@ function defaultHost(): string {
  * backgrounded. Strategy: drop the socket on hide, open a fresh one on show —
  * never wait on backoff or ping probes after resume.
  */
-export function useRemoteClient(initialHost?: string) {
+export function useRemoteClient(initialHost?: string, pairingKey?: string) {
   const [host, setHost] = useState(initialHost || defaultHost());
   const [status, setStatus] = useState<RemoteClientStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  /** The last command that the computer could not do, or not everywhere. A new one each time. */
+  const [refused, setRefused] = useState<RefusedCommand | null>(null);
+  const [unauthorized, setUnauthorized] = useState(false);
+  const [updateRequired, setUpdateRequired] = useState(false);
+  const keyRef = useRef<string | null | undefined>(pairingKey);
   const [snapshot, setSnapshot] = useState<RemoteSnapshot>(() => idleSnapshot());
   const wsRef = useRef<WebSocket | null>(null);
+  const readyRef = useRef(false);
+  const lastMessageRef = useRef(0);
   const hostRef = useRef(host);
   const retryRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,11 +64,39 @@ export function useRemoteClient(initialHost?: string) {
   const send = useCallback((msg: RemoteClientMessage) => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
-    ws.send(JSON.stringify(msg));
-    return true;
+    try {
+      ws.send(JSON.stringify(msg));
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
-  const sendCommand = useCallback((command: RemoteCommand) => send({ t: "cmd", command }), [send]);
+  const pending = useRef(new Map<string, (ok: boolean) => void>());
+  const sequence = useRef(0);
+  const sendCommand = useCallback(
+    (command: RemoteCommand, onResult?: (ok: boolean) => void) => {
+      if (!readyRef.current) return false;
+      if (!onResult) return send({ t: "cmd", command });
+      const id = String(++sequence.current);
+      if (!send({ t: "cmd", command, id })) return false;
+      const timer = setTimeout(() => pending.current.get(id)?.(false), 30000);
+      pending.current.set(id, (ok) => {
+        clearTimeout(timer);
+        pending.current.delete(id);
+        onResult(ok);
+      });
+      return true;
+    },
+    [send],
+  );
+
+  useEffect(() => {
+    const requests = pending.current;
+    return () => {
+      for (const finish of requests.values()) finish(false);
+    };
+  }, [status]);
 
   const disconnect = useCallback(() => {
     manualClose.current = true;
@@ -68,6 +108,7 @@ export function useRemoteClient(initialHost?: string) {
       ws.close();
     }
     wsRef.current = null;
+    readyRef.current = false;
     setStatus("idle");
   }, [clearRetryTimer]);
 
@@ -87,37 +128,63 @@ export function useRemoteClient(initialHost?: string) {
         wsRef.current = null;
       }
 
-      setStatus((s) => (s === "error" ? "error" : "connecting"));
+      readyRef.current = false;
+      lastMessageRef.current = Date.now();
+      setStatus("connecting");
       setError(null);
-      const ws = new WebSocket(remoteWsUrl(h));
+      setUpdateRequired(false);
+      if (keyRef.current === undefined) keyRef.current = readRemoteKey();
+      const ws = new WebSocket(remoteWsUrl(h, WEB_PORT, keyRef.current));
       wsRef.current = ws;
 
       ws.onopen = () => {
-        retryRef.current = 0;
-        setStatus("connected");
-        send({ t: "hello", client: "harbor-remote", proto: REMOTE_PROTO });
+        if (wsRef.current !== ws) return;
+        lastMessageRef.current = Date.now();
+        send({ t: "hello", client: "harbor-remote", proto: REMOTE_PROTO, mangaScope: 1 });
         // Do not castDiscover here — reconnect/refresh storms overlap native
         // DLNA discovery and have hard-crashed the host (heap corruption).
       };
 
       ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(String(ev.data)) as RemoteServerMessage;
-          if (msg.t === "snapshot") setSnapshot(msg.snapshot);
-          if (msg.t === "error") setError(msg.message);
+          lastMessageRef.current = Date.now();
+          if (msg.t === "ack") pending.current.get(msg.id)?.(msg.ok);
+          if (msg.t === "snapshot") {
+            setUnauthorized(false);
+            setSnapshot(msg.snapshot);
+            readyRef.current = true;
+            retryRef.current = 0;
+            setStatus("connected");
+            setError(null);
+          }
+          if (msg.t === "error") {
+            setError(msg.message);
+            if (msg.code === "remote-update-required") setUpdateRequired(true);
+            if (msg.code === "unauthorized") {
+              readyRef.current = false;
+              setUnauthorized(true);
+              setStatus("error");
+            }
+            if (!msg.code) setRefused({ library: msg.library });
+          }
         } catch {
           /* ignore */
         }
       };
 
       ws.onerror = () => {
-        if (ignoreClose.current.has(ws) || parkedRef.current) return;
+        if (wsRef.current !== ws || ignoreClose.current.has(ws) || parkedRef.current) return;
+        readyRef.current = false;
         setError("Could not reach Harbor remote WebSocket.");
         setStatus("error");
       };
 
       ws.onclose = () => {
-        if (wsRef.current === ws) wsRef.current = null;
+        if (wsRef.current !== ws) return;
+        wsRef.current = null;
+        readyRef.current = false;
         if (ignoreClose.current.has(ws) || manualClose.current || parkedRef.current) return;
 
         setStatus("error");
@@ -143,6 +210,8 @@ export function useRemoteClient(initialHost?: string) {
   const park = useCallback(() => {
     if (manualClose.current) return;
     parkedRef.current = true;
+    readyRef.current = false;
+    setStatus("connecting");
     clearRetryTimer();
     const ws = wsRef.current;
     if (!ws) return;
@@ -160,6 +229,7 @@ export function useRemoteClient(initialHost?: string) {
       unparkCoalesceRef.current = false;
       if (manualClose.current) return;
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
       parkedRef.current = false;
       clearRetryTimer();
@@ -184,6 +254,7 @@ export function useRemoteClient(initialHost?: string) {
         ws.close();
       }
       wsRef.current = null;
+      readyRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -203,6 +274,8 @@ export function useRemoteClient(initialHost?: string) {
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("freeze", onFreeze);
     document.addEventListener("resume", onResume);
+    window.addEventListener("offline", park);
+    window.addEventListener("online", unpark);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
@@ -210,14 +283,41 @@ export function useRemoteClient(initialHost?: string) {
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("freeze", onFreeze);
       document.removeEventListener("resume", onResume);
+      window.removeEventListener("offline", park);
+      window.removeEventListener("online", unpark);
     };
   }, [park, unpark]);
+
+  // Detect zombie sockets even when the OS never emits a close or offline event.
+  useEffect(() => {
+    const tick = () => {
+      if (
+        manualClose.current ||
+        parkedRef.current ||
+        document.visibilityState !== "visible" ||
+        navigator.onLine === false
+      )
+        return;
+      const ws = wsRef.current;
+      if (!ws) return;
+      if (Date.now() - lastMessageRef.current > STALE_MS) {
+        connectRef.current();
+      } else if (ws.readyState === WebSocket.OPEN) {
+        send({ t: "cmd", command: { action: "ping" } });
+      }
+    };
+    const id = window.setInterval(tick, HEARTBEAT_MS);
+    return () => window.clearInterval(id);
+  }, [send]);
 
   return {
     host,
     setHost,
     status,
     error,
+    refused,
+    unauthorized,
+    updateRequired,
     snapshot,
     connect,
     disconnect,

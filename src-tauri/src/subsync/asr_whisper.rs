@@ -1,4 +1,4 @@
-#![cfg(feature = "asr-whisper")]
+#![cfg(feature = "whisper-engine")]
 
 use super::asr::{AsrEngine, AsrSegment, AsrToken, ASR_SAMPLE_RATE};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};

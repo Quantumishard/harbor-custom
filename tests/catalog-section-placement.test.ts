@@ -11,12 +11,18 @@ function loadStore(saved: unknown = []) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {} as typeof Store;
-  new Function("exports", "require", "localStorage", output)(exports, () => ({}), {
+  const storage = {
     getItem: () => stored,
     setItem: (_key: string, value: string) => {
       stored = value;
     },
-  });
+  };
+  const durable = { durableSetItem: storage.setItem };
+  new Function("exports", "require", "localStorage", output)(
+    exports,
+    (name: string) => (name === "@/lib/durable-store" ? durable : {}),
+    storage,
+  );
   return { store: exports, saved: () => JSON.parse(stored) };
 }
 

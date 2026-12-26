@@ -221,6 +221,7 @@ export function GameShowcase({
           {([-1, 1] as const).map((direction) => (
             <NavArrow
               key={direction}
+              physical
               dir={direction < 0 ? "left" : "right"}
               size={32}
               label={t(direction < 0 ? "Previous" : "Next")}

@@ -5,6 +5,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
+import { HeroBackdrop } from "../src/components/hero-backdrop.tsx";
 import { tmdbBackdropAtSize } from "../src/lib/tmdb-backdrop-size.ts";
 import { toHiResBackdrop } from "../src/lib/use-stable-asset.ts";
 
@@ -27,19 +28,6 @@ function loadComponent(path: string, dependencies: Record<string, unknown>) {
   }, exports);
   return exports;
 }
-
-const hero = loadComponent("src/components/hero-backdrop.tsx", {
-  react: React,
-  "react/jsx-runtime": jsxRuntime,
-  "@/lib/tmdb-backdrop-size": { tmdbBackdropAtSize },
-  "@/lib/hero-art-quality": {
-    firstUsableHeroBackdrop: (list: string[]) => list[0],
-    isHighQualityHeroArt: () => true,
-    knownHeroArtQuality: () => undefined,
-    nextUsableHeroBackdrop: () => undefined,
-    rememberHeroArtQuality: () => undefined,
-  },
-}).HeroBackdrop;
 
 const settings = { heroFullQuality: true, streamBackdropBlur: true };
 const picker = loadComponent("src/views/play-picker/backdrop-layer.tsx", {
@@ -85,13 +73,23 @@ test("detail backdrop URL selection respects the full-quality setting", () => {
   assert.equal(toHiResBackdrop(undefined, true), undefined);
 });
 
-test("detail hero loads w300 placeholders and honors full-quality choice", () => {
+test("detail hero covers the wait for its chosen quality with smaller copies", () => {
   assert.deepEqual(
-    urls(renderToStaticMarkup(React.createElement(hero, { url: original, fullQuality: true }))),
-    ["https://image.tmdb.org/t/p/w300/backdrop.jpg", original],
+    urls(
+      renderToStaticMarkup(React.createElement(HeroBackdrop, { url: original, fullQuality: true })),
+    ),
+    [
+      "https://image.tmdb.org/t/p/w300/backdrop.jpg",
+      "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
+      original,
+    ],
   );
   assert.deepEqual(
-    urls(renderToStaticMarkup(React.createElement(hero, { url: original, fullQuality: false }))),
+    urls(
+      renderToStaticMarkup(
+        React.createElement(HeroBackdrop, { url: original, fullQuality: false }),
+      ),
+    ),
     [
       "https://image.tmdb.org/t/p/w300/backdrop.jpg",
       "https://image.tmdb.org/t/p/w1280/backdrop.jpg",

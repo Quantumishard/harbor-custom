@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/dialog";
 import { Play } from "@/components/icons/play-filled";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -636,7 +637,13 @@ export function GameEmulation({
                           name: fileName(folder.root),
                         })}
                         title={t("games.emulation.removeNote")}
-                        onClick={() => library.removeFolder(folder.id)}
+                        onClick={async () => {
+                          const label = t("games.emulation.removeFolder", {
+                            name: fileName(folder.root),
+                          });
+                          if (await confirmDialog(label + "\n\n" + t("games.emulation.removeNote")))
+                            library.removeFolder(folder.id);
+                        }}
                       >
                         <X size={16} />
                       </button>

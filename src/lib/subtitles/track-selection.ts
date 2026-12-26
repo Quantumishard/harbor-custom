@@ -39,6 +39,7 @@ function confidenceRank(track: SelectableSubtitleTrack, preferEmbedded: boolean)
 
 export function isAutoSelectableSubtitleTrack(track: SelectableSubtitleTrack): boolean {
   return (
+    track.autoSelectionEligible !== false &&
     (!track.external || (track.prepared === true && track.autoSelectionEligible === true)) &&
     track.timingStatus !== "different-cut" &&
     track.timingStatus !== "invalid" &&

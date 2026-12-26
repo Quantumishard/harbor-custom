@@ -56,6 +56,7 @@ export function ActiveView({
       </div>
       <Footer>
         <button
+          data-tv-initial-focus
           onClick={onReveal}
           className="flex h-10 items-center gap-2 rounded-lg bg-raised px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-raised/70"
         >

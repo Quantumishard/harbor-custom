@@ -102,7 +102,7 @@ export function recordTombstone(
       (t) => t && t.content_id && now - t.deleted_at < TOMBSTONE_TTL_MS && t.content_id !== cleanId,
     );
     filtered.push({ content_id: cleanId, content_type: cleanType, deleted_at: now });
-    localStorage.setItem(getTombstoneKey(slot, accountId), JSON.stringify(filtered));
+    setItemWithRecovery(getTombstoneKey(slot, accountId), JSON.stringify(filtered));
   } catch {}
 }
 
@@ -117,7 +117,7 @@ export function clearTombstone(slot: number, contentId: string, accountId?: stri
     if (filtered.length === 0) {
       localStorage.removeItem(getTombstoneKey(slot, accountId));
     } else {
-      localStorage.setItem(getTombstoneKey(slot, accountId), JSON.stringify(filtered));
+      setItemWithRecovery(getTombstoneKey(slot, accountId), JSON.stringify(filtered));
     }
   } catch {}
 }
@@ -259,7 +259,7 @@ export function writePendingUpserts(
     if (valid.length === 0) {
       localStorage.removeItem(getPendingUpsertKey(slot, accountId));
     } else {
-      localStorage.setItem(getPendingUpsertKey(slot, accountId), JSON.stringify(valid));
+      setItemWithRecovery(getPendingUpsertKey(slot, accountId), JSON.stringify(valid));
     }
   } catch {}
 }
@@ -287,7 +287,7 @@ export function writePendingDeletes(
     if (valid.length === 0) {
       localStorage.removeItem(getPendingDeleteKey(slot, accountId));
     } else {
-      localStorage.setItem(getPendingDeleteKey(slot, accountId), JSON.stringify(valid));
+      setItemWithRecovery(getPendingDeleteKey(slot, accountId), JSON.stringify(valid));
     }
   } catch {}
 }
@@ -707,7 +707,7 @@ export async function flushNuvioLibraryMutations(slot: number): Promise<boolean>
     }
   }
 
-  // 2. Process upserts: try sync_push_library_items RPC, sync_push_library RPC, then direct table upsert
+  // 2. Process upserts: try sync_push_library_items RPC, then direct table upsert
   if (!isCurrentAccount()) return false;
   const pendingUpserts = readPendingUpserts(slot, startingAccountId);
   const validUpserts = pendingUpserts.filter(
@@ -749,25 +749,7 @@ export async function flushNuvioLibraryMutations(slot: number): Promise<boolean>
         if (res.ok) upOk = true;
       } catch {}
 
-      // Try 2: sync_push_library RPC
-      if (!upOk) {
-        if (!isCurrentAccount()) return false;
-        try {
-          const res = await nuvioFetch("/rest/v1/rpc/sync_push_library", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              p_profile_id: slot,
-              p_items: sanitized,
-              p_origin_client_id: clientId,
-            }),
-          });
-          if (!isCurrentAccount()) return false;
-          if (res.ok) upOk = true;
-        } catch {}
-      }
-
-      // Try 3: Direct table upsert fallback
+      // Try 2: Direct table upsert fallback. (The older sync_push_library deletes what it is not given.)
       if (!upOk) {
         if (!isCurrentAccount()) return false;
         try {
@@ -809,10 +791,18 @@ export async function flushNuvioLibraryMutations(slot: number): Promise<boolean>
   return success;
 }
 
+/** Whether changes of this profile's library have not reached the account yet. */
+export const nuvioLibraryWaits = (slot: number): boolean =>
+  readPendingDeletes(slot).length > 0 || readPendingUpserts(slot).length > 0;
+
 /**
  * Schedules a background sync of pending mutations to Supabase (200ms debounce).
  */
 function scheduleMutationPush(slot: number): void {
+  // What does not get there at once is tried again (`startNuvioMutationRetry`).
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("harbor:nuvio-mutations-pending"));
+  }
   const existing = debounceTimers.get(slot);
   if (existing) clearTimeout(existing);
 

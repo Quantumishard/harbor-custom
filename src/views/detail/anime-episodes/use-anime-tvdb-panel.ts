@@ -126,8 +126,7 @@ function projectSeasonEpisode(
         // An AniList release date for the source entry must not override a
         // verified past TVDB date for the mapped native episode/special.
         airdate:
-          match.airdate && isUpcomingDate(match.airdate) &&
-          airdate && !isUpcomingDate(airdate)
+          match.airdate && isUpcomingDate(match.airdate) && airdate && !isUpcomingDate(airdate)
             ? airdate
             : (match.airdate ?? airdate ?? null),
         thumbnail: !unaired && img ? img : match.thumbnail,
@@ -227,7 +226,9 @@ export function useAnimeTvdbPanel(
   useEffect(() => {
     if (!enabled) {
       setSeriesId(null);
-      setResolved("none");
+      // Unanswered rather than "none", so the panel counts as on its way from
+      // the first render that enables it.
+      setResolved("pending");
       return;
     }
     setResolved("pending");

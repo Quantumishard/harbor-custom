@@ -1,73 +1,4 @@
 const social: Record<string, string> = {
-  "Share with {name}": "与 {name} 共享",
-  "Pick it from the home view to follow.": "在首页中选择即可关注。",
-  "Next and Previous follow this show": "“下一项”和“上一项”将按本剧顺序跳转",
-  "The TMDB community score.": "TMDB 社区评分。",
-  "Watch Together rooms are routed through Harbor's hosted relay.":
-    "“共同观看”房间通过 Harbor 托管的中继连接。",
-  "Living-room focus, floating glass chrome.": "专为客厅操控优化的悬浮玻璃质感界面。",
-  "Copied. Paste it to your friend.": "已复制，请粘贴给好友。",
-  "The Harbor relay is a Cloudflare Worker that hosts WebSocket rooms for Watch Together. Each user runs their own. There is no central Harbor server.":
-    "Harbor Relay 是一个 Cloudflare Worker，为“一起看”功能托管 WebSocket 房间。每位用户都运行自己的实例，不存在中央 Harbor 服务器。",
-  "The test calls {code} and confirms the worker is reachable and running a current version. A passing test means Watch Together rooms will connect.":
-    "测试会调用 {code}，确认 Worker 可访问且运行的是当前版本。测试通过表示“一起看”房间可以连接。",
-  "If the Watch Together popover shows an outdated-relay banner, redeploying with the steps above is the fix. The banner clears automatically the next time you connect once the relay reports the current version.":
-    "如果“一起看”弹出窗口显示中继版本过旧的横幅，请按上述步骤重新部署。中继报告当前版本后，横幅会在你下次连接时自动消失。",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique {code} subdomain acts as the access token. There is no login.":
-    "中继 URL 可以共享。任何拥有该 URL 的人都能加入托管在你中继上的“一起看”房间。唯一的 {code} 子域名相当于访问令牌，无需登录。",
-  "A typical Watch Together session uses a few hundred messages per hour. Solo and small-group use stays well under free tier limits.":
-    "一次典型的“一起看”会话每小时仅使用几百条消息。单人和小组使用量会远低于免费套餐限额。",
-  "Watch Together rooms drop after 6 hours": "“一起看”房间在 6 小时后断开",
-  "{code} with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
-    "使用 WebSocket 升级访问 {code}：打开一个“一起看”房间。状态保存在 Durable Object 中，仅在当前会话期间保留。",
-  "Set up a Cloudflare relay for Watch Together": "为一起看设置 Cloudflare 中继",
-  "Watch Together panel": "一起观看面板",
-  "Watch party join button": "一起看“加入”按钮",
-  "Add a Join button with your room link while you're in a watch party.":
-    "加入一起看房间后，添加带有房间链接的“加入”按钮。",
-  "Watch Together": "一起看",
-  "Redeploy to pick up the latest Watch Together fixes. The in-app banner clears once the new version is live.":
-    "请重新部署以获取最新的“一起看”修复。新版本上线后，应用内横幅会自动消失。",
-  "Running the latest Watch Together protocol.": "正在运行最新的“一起看”协议。",
-  "Connect Discord or Telegram and Harbor posts a message when something you follow is about to drop. Hit Test to send yourself a sample first.":
-    "连接 Discord 或 Telegram 后，你关注的内容即将上线时，Harbor 会发送消息。请先点击“测试”给自己发送一条示例消息。",
-  "and confirms the worker is reachable and running a current version. A passing test means Watch Together rooms will connect.":
-    "并确认 Worker 可访问且运行的是当前版本。测试通过即表示“一起看”房间可以连接。",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique":
-    "中继 URL 可以共享。任何获得该 URL 的人都能加入由您的中继托管的“一起看”房间。唯一的",
-  "with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
-    "通过 WebSocket 升级打开“一起看”房间。状态保存在 Durable Object 中，仅在活动会话期间保留。",
-  "Use community corrections": "使用社区修正",
-  "Leave blank to use Harbor's own community server. Enter a URL to point at your own server instead. Private mode below stops all contact either way.":
-    "留空则使用 Harbor 自有的社区服务器。也可输入 URL，改用你自己的服务器。无论选择哪种方式，下方的隐私模式都会阻止一切连接。",
-  "Never contact the community server in either direction. Nothing is looked up and nothing is contributed from this device.":
-    "绝不以任何方式连接社区服务器。此设备不会查询或贡献任何内容。",
-  "Downloaded from community": "从社区下载",
-  "Choose how Watch Together and the minimize, maximize, and close buttons look. Liquid glass replaces the clean transparent controls.":
-    "选择“一起看”以及最小化、最大化和关闭按钮的样式。“液态玻璃”会取代“简洁透明”控件。",
-  "Harbor's backend runs on ElfHosted. They run our servers at no cost to the community.":
-    "Harbor 的后端运行在 ElfHosted 上。他们免费为社区运行我们的服务器。",
-  "Keeping Harbor's backend online costs real money, and ElfHosted covers it so the community does not have to. Becoming a subscriber is the best way to keep that going, and it is not a donation. You get proper infrastructure for your own setup, and Harbor stays funded at the same time.":
-    "维持 Harbor 后端在线需要真金白银，而 ElfHosted 承担了这笔费用，社区无需付费。订阅 ElfHosted 是让这一切持续下去的最佳方式，而且这不是捐款。你自己的部署可以获得完善的基础设施，同时 Harbor 也能继续获得资金支持。",
-  "Harbor speaks Stremio's addon protocol, and the whole ecosystem of addons grows out of their work. Stremio is funded by its community, and supporters who chip in get early access to experimental features. If you have it to spare, send some their way too.":
-    "Harbor 使用 Stremio 的插件协议，整个插件生态都源自他们的工作。Stremio 由社区资助，提供支持的用户可以抢先体验实验性功能。如果你有余力，也请支持他们。",
-  "Add a review": "添加短评",
-  "Edit your review": "编辑你的短评",
-  "Write a review": "撰写短评",
-  "Edit review": "编辑短评",
-  "Share your thoughts (optional)": "分享你的看法（可选）",
-  "Save review": "保存短评",
-  "Invite member": "邀请成员",
-  "Create a group to watch and share together.": "创建群组，一起观看和分享。",
-  "Link and social": "链接与社交账号",
-  "Social links": "社交链接",
-  "Add friend": "添加好友",
-  "Sign in to leave a comment": "登录后即可发表评论",
-  "Leave a comment. No links.": "发表评论，请勿包含链接。",
-  "Unlike comment": "取消点赞评论",
-  "Like comment": "点赞评论",
-  "Delete comment": "删除评论",
-  "Add your social links": "添加社交链接",
   "In a watch party": "正在参加同看派对",
   Share: "分享",
   "Remove friend": "删除好友",
@@ -186,10 +117,10 @@ const social: Record<string, string> = {
     "stremio-addons.net 上有 {count} 条社区评分",
   "{count} community ratings on stremio-addons.net#few":
     "stremio-addons.net 上有 {count} 条社区评分",
-  "{n} titles need review — help us identify them.#one": "{n} 部作品需要审核，请帮助我们识别。#one",
-  "{n} titles need review — help us identify them.#few": "{n} 部作品需要审核，请帮助我们识别。#few",
-  "{n} titles together#one": "共 {n} 部作品#one",
-  "{n} titles together#few": "共 {n} 部作品#few",
+  "{n} titles need review — help us identify them.#one": "{n} 部作品需要审核，请帮助我们识别。",
+  "{n} titles need review — help us identify them.#few": "{n} 部作品需要审核，请帮助我们识别。",
+  "{n} titles together#one": "共 {n} 部作品",
+  "{n} titles together#few": "共 {n} 部作品",
   'Friend asks you to "co-sign" a loan. You agree to:': "朋友请你为贷款“共同担保”。这表示你同意：",
   "Pay if the friend defaults": "如果朋友违约则代为还款",
   "Receive interest from the friend": "从朋友那里收取利息",
@@ -201,6 +132,9 @@ const social: Record<string, string> = {
   "{staff} requested your diagnostics": "{staff} 请求获取你的诊断信息",
   "Harbor Staff": "Harbor 工作人员",
   "Share watch activity": "分享观看动态",
+  "Needs Share watch activity on and a public profile.": "需要开启“分享观看动态”并公开个人资料。",
+  "Save your profile to apply the Share watch activity change.":
+    "保存个人资料以应用“分享观看动态”的更改。",
   "Share live watching status": "分享实时观看状态",
   "Remove community photo": "移除社区头像",
   "Remove your community photo": "移除你的社区头像",

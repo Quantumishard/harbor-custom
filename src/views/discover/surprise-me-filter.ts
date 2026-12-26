@@ -2,7 +2,7 @@ import type { Meta } from "@/lib/cinemeta";
 import { shuffle } from "@/lib/feed/tags";
 import { isTitleWatched } from "@/lib/watched-title";
 
-const TILE_COUNT = 18;
+export const TILE_COUNT = 18;
 
 export type SurpriseWatchedSources = {
   watchedFlags: Set<string>;

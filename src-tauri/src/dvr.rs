@@ -62,6 +62,7 @@ impl DvrState {
     }
 }
 
+#[cfg(not(target_os = "android"))]
 pub(crate) fn locate_mpv() -> Option<PathBuf> {
     let candidates = if cfg!(windows) {
         vec![PathBuf::from("mpv.exe"), PathBuf::from("mpv")]
@@ -122,17 +123,53 @@ pub async fn dvr_start(
     state: State<'_, DvrState>,
     args: DvrStartArgs,
 ) -> Result<String, String> {
+    #[cfg(not(target_os = "android"))]
     let mpv_bin = locate_mpv().ok_or_else(|| "mpv binary not found on system".to_string())?;
+    #[cfg(not(target_os = "android"))]
     let out_dir = PathBuf::from(&args.output_dir);
+    #[cfg(target_os = "android")]
+    let out_dir = PathBuf::from(dvr_default_dir(app.clone()).await?);
     if !out_dir.exists() {
         std::fs::create_dir_all(&out_dir).map_err(|e| format!("create dir: {}", e))?;
     }
     let base = sanitize_filename(&args.filename);
     let output_path = out_dir.join(format!("{}.ts", base));
 
+    #[cfg(target_os = "android")]
+    let mut cmd = {
+        let url = reqwest::Url::parse(&args.url).map_err(|_| "Invalid recording URL")?;
+        if !matches!(url.scheme(), "http" | "https") {
+            return Err("Expected an HTTP stream".into());
+        }
+        let mut cmd = Command::new(crate::transcode::locate_ffmpeg().ok_or("Missing FFmpeg")?);
+        cmd.args([
+            "-loglevel",
+            "error",
+            "-n",
+            "-protocol_whitelist",
+            "http,https,tcp,tls,crypto",
+            "-rw_timeout",
+            "60000000",
+            "-i",
+            &args.url,
+            "-map",
+            "0:v:0?",
+            "-map",
+            "0:a?",
+            "-c",
+            "copy",
+            "-f",
+            "mpegts",
+        ])
+        .arg(&output_path);
+        cmd
+    };
+    #[cfg(not(target_os = "android"))]
     let mut cmd = Command::new(&mpv_bin);
+    #[cfg(not(target_os = "android"))]
     cmd.arg("--no-terminal")
         .arg("--quiet")
+        .arg("--media-controls=no")
         .arg("--idle=no")
         .arg("--force-window=no")
         .arg("--vo=null")
@@ -142,14 +179,17 @@ pub async fn dvr_start(
         .arg("--user-agent=VLC/3.0.20 LibVLC/3.0.20")
         .arg(format!("--stream-record={}", output_path.display()))
         .arg(&args.url);
-    cmd.stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
+    #[cfg(target_os = "android")]
+    cmd.stdin(std::process::Stdio::piped());
+    #[cfg(not(target_os = "android"))]
+    cmd.stdin(std::process::Stdio::null());
+    cmd.stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     cmd.kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
     crate::proc_guard::configure_command(&mut cmd);
-    let child = cmd.spawn().map_err(|e| format!("spawn mpv: {}", e))?;
+    let child = cmd.spawn().map_err(|e| format!("start recording: {}", e))?;
     crate::proc_guard::adopt(&child);
 
     let id = Uuid::new_v4().to_string();
@@ -237,7 +277,7 @@ pub async fn dvr_start(
                 let msg = if ok {
                     None
                 } else {
-                    Some("mpv exited unexpectedly".into())
+                    Some("Recording stopped unexpectedly".into())
                 };
                 let _ = finalize(&app_for_done, &state_arc_done, &id_for_done, msg).await;
                 return;
@@ -256,6 +296,13 @@ async fn finalize(
 ) -> Result<(), String> {
     let recording = { state.lock().await.remove(id) };
     if let Some(mut rec) = recording {
+        #[cfg(target_os = "android")]
+        if let Some(mut input) = rec.child.stdin.take() {
+            use tokio::io::AsyncWriteExt;
+            if input.write_all(b"q\n").await.is_ok() {
+                let _ = tokio::time::timeout(Duration::from_secs(2), rec.child.wait()).await;
+            }
+        }
         let _ = rec.child.kill().await;
         let bytes = tokio::fs::metadata(&rec.output_path)
             .await
@@ -359,6 +406,14 @@ pub async fn dvr_list(state: State<'_, DvrState>) -> Result<Vec<DvrSession>, Str
 #[tauri::command]
 pub async fn dvr_default_dir(app: AppHandle) -> Result<String, String> {
     use tauri::Manager;
+    #[cfg(target_os = "android")]
+    // Tauri returns Context.dataDir. FileProvider's files-path starts in Context.filesDir.
+    let base = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("files");
+    #[cfg(not(target_os = "android"))]
     let base = app
         .path()
         .video_dir()
@@ -376,7 +431,34 @@ pub async fn dvr_default_dir(app: AppHandle) -> Result<String, String> {
 pub async fn dvr_reveal(_app: AppHandle, path: String) -> Result<(), String> {
     let p = Path::new(&path);
     let parent = p.parent().unwrap_or(p);
+    #[cfg(not(target_os = "android"))]
     let target = parent.to_string_lossy().to_string();
+    #[cfg(target_os = "android")]
+    {
+        let _ = parent;
+        use tauri::Manager;
+        let dir = PathBuf::from(dvr_default_dir(_app.clone()).await?)
+            .canonicalize()
+            .map_err(|e| e.to_string())?;
+        let file = p.canonicalize().map_err(|e| e.to_string())?;
+        if !file.is_file()
+            || file.parent() != Some(dir.as_path())
+            || file.extension() != Some(std::ffi::OsStr::new("ts"))
+        {
+            return Err("Invalid recording".into());
+        }
+        #[cfg(feature = "phone")]
+        {
+            use crate::mobile::phone_player::{android_system, Player};
+            android_system(
+                _app.state::<Player>(),
+                serde_json::json!({"action":"recording","path":path}),
+            )
+            .await?;
+        }
+        #[cfg(not(feature = "phone"))]
+        return Err("Android player unavailable".into());
+    }
     #[cfg(windows)]
     {
         let _ = std::process::Command::new("explorer").arg(&target).spawn();
@@ -387,7 +469,9 @@ pub async fn dvr_reveal(_app: AppHandle, path: String) -> Result<(), String> {
     }
     #[cfg(target_os = "linux")]
     {
-        let _ = std::process::Command::new("xdg-open").arg(&target).spawn();
+        let mut command = std::process::Command::new("xdg-open");
+        crate::system_env::use_system_libraries(&mut command);
+        let _ = command.arg(&target).spawn();
     }
     Ok(())
 }

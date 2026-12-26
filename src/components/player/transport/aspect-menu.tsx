@@ -8,9 +8,11 @@ import {
   useTweaks,
 } from "@/views/settings/mpv-panel/dials";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "../menu-keys";
 import { useMenuSide } from "../menu-side";
 import { Tooltip } from "./tooltip";
-import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { withHotkey } from "./hotkey-label";
+import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
 
 export function AspectMenu({
   mode,
@@ -33,10 +35,7 @@ export function AspectMenu({
   }, [open, onOpenChange]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    return watchOutsideMouseDown(close);
+    return watchMenuDismiss(wrap, () => setOpen(false));
   }, [open]);
   const aspectActive = mode !== "fit";
   const pictureActive = PICTURE_KEYS.some((k) => tweaks[k] != null && tweaks[k] !== "");
@@ -44,7 +43,7 @@ export function AspectMenu({
   const current = CROP_PRESETS.find((m) => m.id === mode);
   return (
     <div ref={wrap} className="relative">
-      <Tooltip label={t("Picture")}>
+      <Tooltip label={withHotkey(t("Picture"), "playerCrop")}>
         <button
           onClick={() => {
             if (!open) measure();
@@ -75,7 +74,12 @@ export function AspectMenu({
         </button>
       </Tooltip>
       {open && (
-        <div className="fixed end-14 bottom-[150px] flex max-h-[calc(100vh-174px)] w-[360px] max-w-[calc(100vw-72px)] flex-col overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop">
+        <div
+          data-back-layer
+          data-tv-focus-scope
+          className="fixed end-14 bottom-[150px] flex max-h-[calc(100vh-174px)] w-[360px] max-w-[calc(100vw-72px)] flex-col overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <PlayerMenuKeys onClose={() => setOpen(false)} />
           <div className="p-3">
             <div className="flex items-center justify-between px-1 pb-2">
               <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">

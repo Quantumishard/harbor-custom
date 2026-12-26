@@ -5,6 +5,12 @@ export const IDMAP_KEY = "harbor.sync.idmap";
 export const SENT_KEY = "harbor.sync.sent";
 export const LAST_PULL_KEY = "harbor.sync.lastPullAt";
 export const PARKED_PREFIX = "harbor.sync.parked.";
+export const BASE_PREFIX = "harbor.sync.base.";
+/** Settings of the platforms this device is not. */
+export const REMOTE_PREFIX = "harbor.sync.remote.";
+
+/** Set when sync is switched off on this device. Outside the sync prefix, so a reset keeps it. */
+export const SYNC_OFF_KEY = "harbor.syncOff.v1";
 
 export const SYNC_KEY_PREFIX = "harbor.sync.";
 
@@ -25,6 +31,10 @@ export function removeKey(key: string): void {
   } catch {
     /* ignore */
   }
+}
+
+export function removeKeysWithPrefix(prefix: string): void {
+  for (const key of syncKeys()) if (key.startsWith(prefix)) removeKey(key);
 }
 
 export function syncKeys(): string[] {

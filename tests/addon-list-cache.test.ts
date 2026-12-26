@@ -215,7 +215,10 @@ test("a failed addon list read is not remembered", async () => {
   addons.invalidateUserAddons();
   const failing = mockStremioApi(500);
   try {
-    assert.deepEqual(await addons.cachedUserAddons("key"), []);
+    await assert.rejects(
+      addons.cachedUserAddons("key"),
+      "an empty list would say that there are none",
+    );
   } finally {
     failing.restore();
   }

@@ -12,6 +12,7 @@ import {
   emaVel,
   project,
   readingDir,
+  tapTurnDirection,
   type TurnDir,
 } from "./gesture-math";
 
@@ -70,6 +71,7 @@ export function useMangaGestures(input: MangaGestureInput) {
     lastTapAt: 0,
   });
   const axis = input.axis ?? "x";
+  const horizontalRtl = axis === "x" && input.rtl;
 
   const gutter = useMemo(() => {
     if (typeof window === "undefined") return EDGE_GUTTER;
@@ -146,14 +148,14 @@ export function useMangaGestures(input: MangaGestureInput) {
     const carrier = flick ? vel : t;
     if (progressiveOn()) {
       cancelStream();
-      const dir = readingDir(carrier || t || -1, input.rtl);
+      const dir = readingDir(carrier || t || -1, horizontalRtl);
       const ok = dir === "next" ? input.canNext : input.canPrev;
       input.onDragEnd?.((flick || passed) && carrier !== 0 && ok, dir);
       glideToZero();
       return;
     }
     if ((flick || passed) && carrier !== 0) {
-      const dir = readingDir(carrier, input.rtl);
+      const dir = readingDir(carrier, horizontalRtl);
       const ok = dir === "next" ? input.canNext : input.canPrev;
       if (ok) input.onTurn(dir);
     }
@@ -162,7 +164,7 @@ export function useMangaGestures(input: MangaGestureInput) {
 
   const handleTap = (fracX: number) => {
     if (input.tapZones) {
-      const zone = fracX < 1 / 3 ? "prev" : fracX > 2 / 3 ? "next" : null;
+      const zone = tapTurnDirection(fracX, input.rtl);
       if (zone == null) {
         input.onToggleChrome();
         return;
@@ -298,7 +300,7 @@ export function useMangaGestures(input: MangaGestureInput) {
     st.current.lastT = now;
 
     const d = axis === "y" ? dy : dx;
-    const dir = readingDir(d, input.rtl);
+    const dir = readingDir(d, horizontalRtl);
     const allowed = dir === "next" ? input.canNext : input.canPrev;
     const size = axis === "y" ? st.current.height : st.current.width;
     const travel = allowed ? d : d * RUBBER;
@@ -374,7 +376,7 @@ export function useMangaGestures(input: MangaGestureInput) {
     if (wasDrag) {
       if (progressiveOn()) {
         cancelStream();
-        input.onDragEnd?.(false, readingDir(st.current.tx || -1, input.rtl));
+        input.onDragEnd?.(false, readingDir(st.current.tx || -1, horizontalRtl));
       }
       glideToZero();
     } else setVisual((v) => ({ ...v, tx: 0, ty: 0, scale: 1, hintDir: null }));

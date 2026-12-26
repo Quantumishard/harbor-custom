@@ -16,6 +16,7 @@ export type ConsensusConfig = {
   providers?: { wyzie?: boolean; addons?: boolean; opensubtitles?: boolean };
   addons?: Addon[];
   preferredLangs?: string[];
+  wyzieApiKey?: string | null;
   netAllowed?: boolean;
   maxCandidates?: number;
   fetchTimeoutMs?: number;
@@ -316,6 +317,7 @@ async function gatherCandidates(ctx: PipelineContext, cfg: ConsensusConfig): Pro
       providers,
       addons: addons ?? [],
       preferredLangs: langs,
+      wyzieApiKey: cfg.wyzieApiKey || null,
     }),
     cfg.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
   );

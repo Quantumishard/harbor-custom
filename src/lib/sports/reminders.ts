@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { SportsGame } from "./espn-types";
 import type { SportsReminder } from "./reminder-state";
+import { durableSetItem } from "@/lib/durable-store";
 export type { SportsReminder } from "./reminder-state";
 const KEY = "harbor.sports.reminders.v1";
 const subscribers = new Set<() => void>();
@@ -44,7 +45,7 @@ export function saveSportsReminder(entry: SportsReminder | null, id = entry?.id)
   const next = read().filter((item) => item.id !== id);
   if (entry) next.push(entry);
   try {
-    localStorage.setItem(KEY, JSON.stringify(next.slice(-200)));
+    durableSetItem(KEY, JSON.stringify(next.slice(-200)));
     cache = next.slice(-200);
     emit();
     return true;

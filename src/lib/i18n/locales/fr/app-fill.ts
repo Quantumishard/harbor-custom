@@ -22,7 +22,6 @@ const appFill: Record<string, string> = {
   "Add to Home Screen": "Ajouter à l’écran d’accueil",
   "Add to list": "Ajouter à la liste",
   "Add to my list": "Ajouter à ma liste",
-  "Add to queue": "Ajouter à la file d’attente",
   "Add your Groq API key in Settings, AI search to use this model.":
     "Ajoutez votre clé API Groq dans Paramètres, Recherche par IA pour utiliser ce modèle.",
   "Add your OpenRouter API key in Settings, AI search to use this model.":
@@ -265,7 +264,6 @@ const appFill: Record<string, string> = {
   "Importing {done} of {total}": "Importation de {done} sur {total}",
   "In a watch party of {count}": "Dans une séance de visionnage à {count}",
   "In scene": "Dans la scène",
-  "In your queue": "Dans votre file d’attente",
   "in {time}": "dans {time}",
   "Install a Stremio addon and its catalogs show up here as poster rails, ready to browse.":
     "Installez une extension Stremio pour afficher ici ses catalogues sous forme de carrousels d’affiches prêts à parcourir.",
@@ -458,7 +456,6 @@ const appFill: Record<string, string> = {
   "Remove from history": "Supprimer de l’historique",
   "Remove from Home": "Retirer de l’accueil",
   "Remove from MyAnimeList": "Retirer de MyAnimeList",
-  "Remove from queue": "Retirer de la file d’attente",
   "Remove from showcase": "Retirer de la sélection",
   "Remove reminder": "Supprimer le rappel",
   "Remove this folder and its {n} items? Files on your disk are not deleted.":
@@ -705,7 +702,6 @@ const appFill: Record<string, string> = {
   "Your handle across Harbor, and your verified status.":
     "Votre identifiant dans Harbor et votre statut vérifié.",
   "Your MyAnimeList is empty": "Votre liste MyAnimeList est vide",
-  "Your queue": "Votre file d’attente",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
     "Votre file d’attente est vide. Ajoutez des films ou des séries pour les regarder à la suite ici.",
   "Your queue is full. Start whenever you're ready.":
@@ -741,7 +737,6 @@ const appFill: Record<string, string> = {
   "{time} left": "{time} restantes",
   "“Cached” just means your addon thinks that file is already saved on your debrid, ready to play instantly. That flag isn’t always right: sometimes the file isn’t actually there yet. When that happens the source won’t start, or it plays a short broken clip. It’s not a Harbor problem: pick another source, or give it a minute to finish caching and try again.":
     "« En cache » signifie simplement que votre extension pense que ce fichier est déjà enregistré sur votre service de débridage et peut être lu instantanément. Cette indication n’est pas toujours fiable : parfois, le fichier n’y est pas encore réellement. Dans ce cas, la source ne démarre pas ou ne lit qu’un court extrait défectueux. Ce n’est pas un problème lié à Harbor : choisissez une autre source, ou attendez une minute que la mise en cache se termine, puis réessayez.",
-  Dismiss: "Ignorer",
 };
 
 export default appFill;

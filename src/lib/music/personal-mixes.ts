@@ -11,6 +11,7 @@ import { artistCreditParts } from "./search-artists";
 import { mixArtistKey, type DailyMix } from "./daily-mixes";
 import { musicTrackIdentity } from "./track-identity";
 import type { MusicTrack } from "./types";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type PersonalMix = DailyMix & {
   kind: "artist" | "genre";
@@ -95,13 +96,19 @@ async function genreMixTracks(
   return filterGenreMixTracks(id, [...tracks, ...pages.flat()]);
 }
 const portraits = new Map<string, Promise<string>>();
+const noPortrait = recentFailures(100);
 export function mixArtistPortrait(name: string): Promise<string> {
   const key = genreSearchKey(name);
   let pending = portraits.get(key);
   if (!pending) {
+    if (noPortrait.has(key)) return Promise.resolve("");
     pending = resolveArtist(name)
       .then((result) => result.canonical?.artwork ?? "")
-      .catch(() => "");
+      .catch(() => {
+        portraits.delete(key);
+        noPortrait.add(key);
+        return "";
+      });
     portraits.set(key, pending);
     if (portraits.size > 100) portraits.delete(portraits.keys().next().value!);
   }

@@ -3,6 +3,10 @@ import { execSync } from "node:child_process";
 import { defineConfig, type ViteDevServer, type HttpProxy } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { olderBrowserStyles } from "./scripts/older-browser-styles.mjs";
+import { leanEnglish } from "./scripts/lean-english.mjs";
+import { sharedKeyframes } from "./scripts/shared-keyframes.mjs";
+import { packAwards } from "./scripts/webos-awards.mjs";
 import pkg from "./package.json" with { type: "json" };
 
 declare const process: { env: Record<string, string | undefined> };
@@ -49,13 +53,86 @@ function servePublicMediapipe() {
 }
 
 export default defineConfig(({ mode }) => {
-  const android = mode === "android" || process.env.HARBOR_TARGET === "android";
+  const webos = mode === "webos";
+  const tvExport = mode === "android-tv";
+  const phone = mode === "android-phone" || tvExport;
+  const tv = webos || tvExport;
+  const android = phone || mode === "android" || process.env.HARBOR_TARGET === "android";
   const devHost = process.env.TAURI_DEV_HOST;
   return {
+    ...(webos ? { base: "./" } : {}),
     staged: { "*": "vp check --fix" },
-    plugins: [react(), tailwindcss(), silenceMediapipeSourcemap(), servePublicMediapipe()],
+    plugins: [
+      react(),
+      sharedKeyframes(),
+      leanEnglish(),
+      tailwindcss(),
+      silenceMediapipeSourcemap(),
+      servePublicMediapipe(),
+      tv && {
+        name: "harbor-tv-category-icons",
+        enforce: "pre" as const,
+        async load(id: string) {
+          if (!/\/src\/assets\/category\/[a-z-]+\.svg$/.test(id)) return null;
+          // These SVGs wrap large embedded bitmaps. Package each at its
+          // intrinsic size so a TV can upload it without tainting the canvas.
+          const { Resvg } = await import("@resvg/resvg-js");
+          const png = new Resvg(readFileSync(id)).render().asPng();
+          return 'export default "data:image/png;base64,' + png.toString("base64") + '"';
+        },
+      },
+      {
+        name: "harbor-packed-awards",
+        enforce: "pre" as const,
+        transform(source: string, id: string) {
+          if (!id.endsWith("/src/data/awards.json")) return null;
+          return { code: JSON.stringify(packAwards(JSON.parse(source))), map: null };
+        },
+      },
+      webos && {
+        name: "harbor-webos",
+        // Vite handles imported assets via base. Literal paths to public artwork
+        // would otherwise resolve outside the installed package.
+        renderChunk(code: string) {
+          return code
+            .replace(
+              /(["'`])\/(?=(?:avatars|awards|christmas|explore-icons|kids|player-icons|reader-icons|remote-icons|services|spooktober|universe-logos)\/|[\w-]+\.(?:png|riv|svg|webp)["'`])/g,
+              "$1./",
+            )
+            .replace(/\.\/services\//g, "./provider-icons/");
+        },
+        transformIndexHtml: {
+          order: "pre",
+          handler: (html: string) =>
+            html
+              .replace("<html", "<html data-harbor-tv data-harbor-webos")
+              .replace('src="/src/main.tsx"', 'src="/src/main-webos.ts"'),
+        },
+      },
+      tv && olderBrowserStyles(webos ? "web" : "android"),
+      phone && {
+        name: "harbor-phone-entry",
+        transformIndexHtml: {
+          order: "pre",
+          handler: (html: string) =>
+            (tvExport
+              ? html
+                  .replace("<html", "<html data-harbor-tv data-harbor-tv-build")
+                  // Both TV builds lay out on a 1920 pixel canvas. Android would
+                  // otherwise pick 960 and scale WebGL rows up. It also zooms into a text
+                  // field it focuses, and a remote has no way to zoom back out.
+                  .replace("width=device-width, initial-scale=1.0", "width=1920, user-scalable=no")
+              : html
+            ).replace('src="/src/main.tsx"', 'src="/src/main-phone.ts"'),
+        },
+      },
+    ],
     clearScreen: false,
+    // Android and the browser preview can run concurrently from one checkout.
+    // Do not let either server invalidate the other's optimized dependency URLs.
+    ...(phone ? { cacheDir: "node_modules/.vite-android-phone" } : {}),
     define: {
+      "import.meta.env.HARBOR_TV": JSON.stringify(tv),
       __APP_VERSION__: JSON.stringify(pkg.version),
       __IS_BETA_BUILD__: JSON.stringify(process.env.HARBOR_CHANNEL !== "stable"),
       __BUILD_ID__: JSON.stringify(
@@ -79,11 +156,42 @@ export default defineConfig(({ mode }) => {
     // failure is a bare SyntaxError before React mounts, with no error surface
     // on a device you cannot open devtools on. Pin a floor the hardware meets.
     // This lowers syntax only; esbuild adds no API polyfills.
-    ...(android
+    ...(android || webos
       ? {
           build: {
+            ...(webos
+              ? { outDir: "dist-webos/app", modulePreload: false, cssCodeSplit: false }
+              : tvExport
+                ? { cssCodeSplit: false }
+                : {}),
             target: "chrome87",
-            rollupOptions: { input: { tv: "index-tv.html", main: "index.html" } },
+            // Sharing the standalone TV entry with the lazy Big Picture chunk
+            // can execute main-tv.tsx and mount a second React root on mode switch.
+            rollupOptions: {
+              ...(webos
+                ? {
+                    output: {
+                      format: "system" as const,
+                      // SystemJS otherwise discovers Yoga, its data view and the
+                      // observer shim in series after the first TV layout. Bundle
+                      // the main-thread engine while leaving worker code lazy.
+                      onlyExplicitManualChunks: true,
+                      manualChunks(id: string) {
+                        if (
+                          id.endsWith("/src/lib/scene/lightning-flexbox.ts") ||
+                          (/@plextv\/react-lightning(?:-plugin-flexbox)?\/dist\//.test(id) &&
+                            !id.includes("Worker"))
+                        )
+                          return "lightning-flexbox";
+                      },
+                    },
+                  }
+                : {}),
+              input:
+                phone || webos
+                  ? { main: "index.html" }
+                  : { tv: "index-tv.html", main: "index.html" },
+            },
           },
         }
       : {
@@ -94,10 +202,28 @@ export default defineConfig(({ mode }) => {
           },
         }),
     server: {
-      host: devHost || "127.0.0.1",
-      port: 1420,
+      host: phone ? "127.0.0.1" : devHost || "127.0.0.1",
+      port: phone ? 1426 : 1420,
       strictPort: true,
-      ...(devHost ? { hmr: { protocol: "ws", host: devHost, port: 1421 } } : {}),
+      ...(phone
+        ? {
+            warmup: {
+              clientFiles: [
+                "./src/main.tsx",
+                "./src/App.tsx",
+                "./src/index.css",
+                "./src/chrome/mobile-desktop-navigation.tsx",
+                "./src/chrome/mobile-desktop-navigation.css",
+                "./src/components/music/music-dock.tsx",
+              ],
+            },
+          }
+        : {}),
+      ...(phone
+        ? { hmr: { protocol: "ws", host: "127.0.0.1", clientPort: 1426 } }
+        : devHost
+          ? { hmr: { protocol: "ws", host: devHost, port: 1421 } }
+          : {}),
       watch: {
         ignored: [
           "**/src-tauri/**",
@@ -133,6 +259,8 @@ export default defineConfig(({ mode }) => {
           "graphql.anilist.co",
           "graphql.imdb.com",
           "api.graphql.imdb.com",
+          "de1.api.radio-browser.info",
+          "fi1.api.radio-browser.info",
           "openlibrary.org",
           "covers.openlibrary.org",
           "www.googleapis.com",
@@ -195,7 +323,17 @@ export default defineConfig(({ mode }) => {
       ),
     },
     resolve: {
-      alias: { "@": "/src" },
+      alias: [
+        { find: "@", replacement: "/src" },
+        ...(tv
+          ? [
+              {
+                find: /^@lightningjs\/renderer(?:\/(?:webgl|canvas)(?:\/shaders)?)?$/,
+                replacement: "/src/lib/lightning-engine.ts",
+              },
+            ]
+          : []),
+      ],
     },
     assetsInclude: ["**/*.onnx", "**/*.tflite"],
     optimizeDeps: {

@@ -16,10 +16,7 @@ async function resolveVote(
   const p = (async () => {
     const tmdbId = metaId.startsWith("tmdb:") ? metaId : await tmdbIdFromImdb(key, metaId, type);
     const match = tmdbId?.match(/^tmdb:(movie|tv):(\d+)$/);
-    if (!match) {
-      cache.set(metaId, null);
-      return null;
-    }
+    if (!match) return null;
     const [, kind, id] = match;
     const data = await get<{ vote_average?: number; vote_count?: number }>(key, `${kind}/${id}`);
     if (!data) return null;

@@ -11,6 +11,11 @@ const args = {
   imdbVerified: false,
   openingVid: "tt100:1:1",
 };
+const viewer = (privateProfile: string | null) => ({
+  privateCwProfileId: () => privateProfile,
+  cwProfileScope: () => ({ profileId: "p", sharedId: "p", private: privateProfile != null }),
+});
+
 function harness(local: any, patch: any = {}, privateProfile: string | null = null) {
   const writes: any[] = [];
   let reads = 0;
@@ -34,7 +39,7 @@ function harness(local: any, patch: any = {}, privateProfile: string | null = nu
       readResumeEntry: () => local,
       saveResumeBatch: (batch: any) => writes.push(...batch),
     },
-    "@/lib/cw-profile": { privateCwProfileId: () => privateProfile },
+    "@/lib/cw-profile": viewer(privateProfile),
     "@/lib/stremio": {
       libraryGetOne: async () => {
         reads++;
@@ -65,6 +70,15 @@ test("newer completion restarts while older completion cannot override a rewatch
   for (const localTime of [5000, 20000]) {
     const h = harness({ ms: 300000, t: localTime }, { state: { timeOffset: 1750000 } });
     assert.equal((await h.run()).finished, localTime < 10000);
+  }
+});
+test("80% watched is still unwatched, so it resumes; finished (85%+) restarts", async () => {
+  for (const [offset, finished] of [
+    [1440000, false],
+    [1620000, true],
+  ] as const) {
+    const h = harness({ ms: 300000, t: 5000 }, { state: { timeOffset: offset } });
+    assert.equal((await h.run()).finished, finished, `${offset / 18000}%`);
   }
 });
 test("a library metadata edit cannot outrank the actual watch timestamp", async () => {
@@ -100,7 +114,7 @@ test("slow cloud lookup stays shared across TTL expiry and remains fresh after c
     "resolveStartMs",
     {
       "@/lib/resume": { readResumeEntry: () => null, saveResumeBatch() {} },
-      "@/lib/cw-profile": { privateCwProfileId: () => null },
+      "@/lib/cw-profile": viewer(null),
       "@/lib/stremio": {
         libraryGetOne: () => {
           reads++;
@@ -149,7 +163,7 @@ test("local progress bounds the cloud wait without late writes changing playback
           writes++;
         },
       },
-      "@/lib/cw-profile": { privateCwProfileId: () => null },
+      "@/lib/cw-profile": viewer(null),
       "@/lib/stremio": { libraryGetOne: () => pending, episodeFromVideoId: () => null },
     },
     {

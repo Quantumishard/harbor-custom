@@ -335,11 +335,9 @@ const catalog06: Record<string, string> = {
   Nerve: "긴장감",
   Netflix: "Netflix",
   "Netflix Originals": "Netflix 오리지널",
-  Network: "네트워크",
   "Network discovery needs the desktop app.": "네트워크 검색에는 데스크톱 앱이 필요합니다.",
   "Network error": "네트워크 오류",
   "Network's best": "네트워크 인기작",
-  Networks: "네트워크",
   "Neural upscalers, sharpeners, and HDR tone-mapping ported for mpv. Each is hosted by its author, not bundled with Harbor. Download the ones you want; Harbor chains them in the right order and applies them in the player.":
     "mpv용으로 포팅된 뉴럴 업스케일러, 선명화 필터, HDR 톤 매핑입니다. 각 셰이더는 Harbor에 포함되지 않으며 제작자가 직접 호스팅합니다. 원하는 셰이더를 다운로드하면 Harbor가 올바른 순서로 연결하여 플레이어에 적용합니다.",
   Never: "안 함",
@@ -687,7 +685,7 @@ const catalog06: Record<string, string> = {
     "자막을 찾지 못했습니다. 위에서 다른 제목을 선택하거나 시즌과 에피소드를 조정하세요.",
   "No such captain": "존재하지 않는 선장",
   "No tabs selected": "선택한 탭 없음",
-  "No telemetry, no servers, no bundled keys.": "원격 측정도, 서버도, 기본 제공 키도 없습니다.",
+  "You choose your sources. No bundled keys.": "소스는 직접 선택합니다. 기본 제공 키는 없습니다.",
   "No themes match your filter.": "필터와 일치하는 테마가 없습니다.",
   "No themes match your search.": "검색과 일치하는 테마가 없습니다.",
   "No themes to share yet": "아직 공유할 테마가 없습니다",
@@ -755,7 +753,6 @@ const catalog06: Record<string, string> = {
   "Not on this source": "이 소스에 없음",
   "Not out yet": "아직 공개 전",
   "Not provided": "제공되지 않음",
-  "Not rated": "평가 없음",
   "Not right?": "맞지 않나요?",
   "Not running": "실행 중이 아님",
   "Not set": "설정되지 않음",
@@ -832,9 +829,9 @@ const catalog06: Record<string, string> = {
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.":
     "보낼 항목이 없습니다. 관심 목록의 {n}개 항목이 모두 애니메이션이라 Trakt에서 추적할 수 없습니다.",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#few":
-    "보낼 항목이 없습니다. 관심 목록의 {n}개 항목이 모두 애니메이션이며 Trakt에서 추적할 수 없습니다.#few",
+    "보낼 항목이 없습니다. 관심 목록의 {n}개 항목이 모두 애니메이션이며 Trakt에서 추적할 수 없습니다.",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#one":
-    "보낼 항목이 없습니다. 관심 목록의 {n}개 항목이 모두 애니메이션이며 Trakt에서 추적할 수 없습니다.#one",
+    "보낼 항목이 없습니다. 관심 목록의 {n}개 항목이 모두 애니메이션이며 Trakt에서 추적할 수 없습니다.",
   "Nothing to set up": "설정할 항목 없음",
   "Nothing to show for this person.": "이 인물에 대해 표시할 항목이 없습니다.",
   "Nothing to show here right now.": "지금은 표시할 항목이 없습니다.",
@@ -893,8 +890,8 @@ const catalog06: Record<string, string> = {
     "기본적으로 꺼져 있습니다. 방문자가 내가 시청한 콘텐츠를 볼 수 있게 합니다",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "기본적으로 꺼져 있습니다. 지금 시청 중인 콘텐츠나 시청 파티를 프로필에 표시합니다. 즉시 적용됩니다",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "기본적으로 꺼져 있습니다. 프로필을 방문하는 누구에게나 Letterboxd 이름, 목록, 영화 편수를 표시합니다. 연결 자체는 설정 → Letterboxd에서 관리하세요.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "기본적으로 꺼져 있습니다. 프로필에 Letterboxd 이름, 목록, 영화 편수를 표시합니다. 본인만 볼 수 있습니다. 연결 자체는 설정 → Letterboxd에서 관리하세요.",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
     "기본적으로 꺼져 있습니다. 방문자 누구나 볼 수 있도록 프로필에 Simkl 아바타, 이름 및 시청 통계를 표시합니다. 연결 자체는 설정의 Simkl에서 관리하세요.",
   "Off keeps your font, background, and canvas as a private preview.":
@@ -915,7 +912,6 @@ const catalog06: Record<string, string> = {
     "Cloudflare에서 {b1}을(를) 클릭한 다음 {b2}을(를) 찾아 {b3}을(를) 클릭합니다.",
   "On Edge": "벼랑 끝 긴장감",
   "On Hold": "보류 중",
-  "On Letterboxd": "Letterboxd 프로필",
   "On Shelf": "서재에 있음",
   "On Simkl": "Simkl에서 보기",
   "On Stremio-Addons": "Stremio-Addons에서 보기",

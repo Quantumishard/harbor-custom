@@ -4,6 +4,7 @@ import * as ort from "onnxruntime-web/webgpu";
 import ortWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import ortMjsUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import type { MangaQuality } from "./protocol";
+import { preserveBestTone } from "./tone-preservation";
 
 ort.env.wasm.wasmPaths = { wasm: ortWasmUrl, mjs: ortMjsUrl };
 // No cross-origin isolation in the Tauri webview, so threaded wasm would spawn
@@ -69,14 +70,21 @@ export async function ensureMangaSession(
 // page-sized inference stalls the desktop compositor for the whole run. The
 // heavy MangaJaNai model falls off a cliff above ~0.4 MP per dispatch, so it
 // uses smaller tiles and a wider overlap for its larger receptive field.
-const TILE: Record<MangaQuality, number> = { fast: 768, best: 512 };
-const OVERLAP: Record<MangaQuality, number> = { fast: 32, best: 64 };
+const TILE: Record<MangaQuality, number> = {
+  fast: 768,
+  best: 512,
+};
+const OVERLAP: Record<MangaQuality, number> = {
+  fast: 32,
+  best: 64,
+};
 const SCALE: Record<MangaQuality, number> = { fast: 2, best: 2 };
 
 async function runTile(
   current: ort.InferenceSession,
   image: ImageData,
   scale: number,
+  quality: MangaQuality,
 ): Promise<ImageData> {
   const width = image.width;
   const height = image.height;
@@ -105,7 +113,8 @@ async function runTile(
         rgba[i * 4 + 2] = values[outPlane * 2 + i] * 255;
         rgba[i * 4 + 3] = 255;
       }
-      return new ImageData(rgba, outWidth, outHeight);
+      if (quality === "best") preserveBestTone(pixels, rgba, width, height);
+      return new ImageData(rgba, outWidth, outHeight, { colorSpace: "srgb" });
     } finally {
       for (const value of Object.values(outputs)) value.dispose();
     }
@@ -114,7 +123,11 @@ async function runTile(
   }
 }
 
-export async function upscaleBitmap(bitmap: ImageBitmap, quality: MangaQuality): Promise<Blob> {
+export async function upscaleBitmap(
+  bitmap: ImageBitmap,
+  quality: MangaQuality,
+  cancelled = () => false,
+): Promise<Blob> {
   const current = session;
   if (!current) throw new Error("Manga upscaler is not loaded");
   const tile = TILE[quality];
@@ -124,11 +137,12 @@ export async function upscaleBitmap(bitmap: ImageBitmap, quality: MangaQuality):
   const width = bitmap.width;
   const height = bitmap.height;
   const target = new OffscreenCanvas(width * scale, height * scale);
-  const targetContext = target.getContext("2d");
+  const targetContext = target.getContext("2d", { colorSpace: "srgb" });
   if (!targetContext) throw new Error("Canvas is unavailable");
 
   for (let y = 0; y < height; y += tile) {
     for (let x = 0; x < width; x += tile) {
+      if (cancelled()) throw new Error("Manga preload cancelled");
       const left = Math.max(0, x - overlap);
       const top = Math.max(0, y - overlap);
       const right = Math.min(width, x + tile + overlap);
@@ -136,13 +150,17 @@ export async function upscaleBitmap(bitmap: ImageBitmap, quality: MangaQuality):
       const tileWidth = right - left;
       const tileHeight = bottom - top;
       // Both models finish with a pixel shuffle that needs an aligned size.
-      const padWidth = (scale - (tileWidth % scale)) % scale;
-      const padHeight = (scale - (tileHeight % scale)) % scale;
+      const alignment = scale;
+      const padWidth = (alignment - (tileWidth % alignment)) % alignment;
+      const padHeight = (alignment - (tileHeight % alignment)) % alignment;
       const paddedWidth = tileWidth + padWidth;
       const paddedHeight = tileHeight + padHeight;
 
       const source = new OffscreenCanvas(paddedWidth, paddedHeight);
-      const sourceContext = source.getContext("2d", { willReadFrequently: true });
+      const sourceContext = source.getContext("2d", {
+        willReadFrequently: true,
+        colorSpace: "srgb",
+      });
       if (!sourceContext) throw new Error("Canvas is unavailable");
       sourceContext.drawImage(
         bitmap,
@@ -185,6 +203,7 @@ export async function upscaleBitmap(bitmap: ImageBitmap, quality: MangaQuality):
         current,
         sourceContext.getImageData(0, 0, paddedWidth, paddedHeight),
         scale,
+        quality,
       );
 
       // Drop the overlap and place only the tile's own region in the result. The
@@ -205,5 +224,6 @@ export async function upscaleBitmap(bitmap: ImageBitmap, quality: MangaQuality):
     }
   }
 
+  if (cancelled()) throw new Error("Manga preload cancelled");
   return await target.convertToBlob({ type: "image/png" });
 }

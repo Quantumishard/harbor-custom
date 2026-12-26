@@ -9,6 +9,7 @@ import { mediaServerConnections } from "@/lib/media-server/connections";
 import { Anchored, Nested } from "./choice";
 import { PressPlayPreview } from "./press-play-preview";
 import { ResumeArt, ResumePromptArt, SeasonLockArt, StallSkipArt } from "./setting-art";
+import { WATCHED_THRESHOLD_OPTIONS } from "@/lib/watched-threshold";
 
 export function PlayModeChoice() {
   const { settings, update } = useSettings();
@@ -39,9 +40,13 @@ export function PlayModeChoice() {
   );
 }
 
-export function PlayModePanel() {
+export function PlayModePanel({ paired = false }: { paired?: boolean } = {}) {
   const { settings, update } = useSettings();
   const t = useT();
+  const thresholdOptions = [
+    { value: "", label: t("Default") },
+    ...WATCHED_THRESHOLD_OPTIONS.map((value) => ({ value: String(value), label: `${value}%` })),
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -85,7 +90,7 @@ export function PlayModePanel() {
             ]}
           />
         </SettingRow>
-        {settings.playbackSourcePreference === "home-server" && (
+        {!paired && settings.playbackSourcePreference === "home-server" && (
           <SettingRow
             wide
             label={t("Preferred home server")}
@@ -148,6 +153,35 @@ export function PlayModePanel() {
           value={settings.resumePrompt}
           onChange={(v) => update({ resumePrompt: v })}
         />
+      </SettingGroup>
+
+      <SettingGroup label={t("Watched status")}>
+        <SettingRow
+          label={t("Anime watched threshold")}
+          desc={t(
+            "Mark anime episodes watched and sync tracker progress after this much playback.",
+          )}
+        >
+          <Dropdown
+            className="w-40"
+            value={String(settings.animeWatchedThreshold ?? "")}
+            onChange={(value) => update({ animeWatchedThreshold: value ? Number(value) : null })}
+            options={thresholdOptions}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("Movies and series watched threshold")}
+          desc={t(
+            "Mark movies and series episodes watched and sync tracker progress after this much playback.",
+          )}
+        >
+          <Dropdown
+            className="w-40"
+            value={String(settings.nonAnimeWatchedThreshold ?? "")}
+            onChange={(value) => update({ nonAnimeWatchedThreshold: value ? Number(value) : null })}
+            options={thresholdOptions}
+          />
+        </SettingRow>
       </SettingGroup>
 
       <SettingGroup label={t("Streams")}>

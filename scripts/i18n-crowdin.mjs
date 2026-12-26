@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseCatalog } from "./check-i18n.mjs";
+import { isLanguageBarrel, parseCatalog } from "./check-i18n.mjs";
 
 const LOCALES_DIR = resolve("src/lib/i18n/locales");
 const OUT_DIR = resolve("i18n");
@@ -25,7 +25,7 @@ async function loadLanguage(lang) {
 
 async function languages() {
   const names = (await readdir(LOCALES_DIR, { withFileTypes: true }))
-    .filter((e) => e.isFile() && e.name.endsWith(".ts") && e.name !== "ui-fallback.ts")
+    .filter((e) => e.isFile() && isLanguageBarrel(e.name))
     .map((e) => e.name.slice(0, -3));
   return names.sort();
 }
@@ -93,7 +93,7 @@ async function importCatalogs() {
     if (!known.has(lang) || !existsSync(barrelPath)) {
       await writeFile(
         barrelPath,
-        `import uiFallback from "./ui-fallback";\nimport ${GENERATED} from "./${lang}/${GENERATED}";\n\nconst ${lang}: Record<string, string> = {\n  ...uiFallback,\n  ...${GENERATED},\n};\n\nexport default ${lang};\n`,
+        `import ${GENERATED} from "./${lang}/${GENERATED}";\n\nconst ${lang}: Record<string, string> = {\n  ...${GENERATED},\n};\n\nexport default ${lang};\n`,
       );
       added.push(lang);
       continue;
@@ -101,8 +101,8 @@ async function importCatalogs() {
     let barrel = await readFile(barrelPath, "utf8");
     if (!barrel.includes(`./${lang}/${GENERATED}"`)) {
       barrel = barrel.replace(
-        /^(import uiFallback from "\.\/ui-fallback";\n)/m,
-        `$1import ${GENERATED} from "./${lang}/${GENERATED}";\n`,
+        /^const /m,
+        `import ${GENERATED} from "./${lang}/${GENERATED}";\n\nconst `,
       );
       barrel = barrel.replace(
         /\n\};\n\nexport default/,

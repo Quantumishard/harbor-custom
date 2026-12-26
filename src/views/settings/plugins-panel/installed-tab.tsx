@@ -23,10 +23,11 @@ type Group = {
   plugins: PluginView[];
 };
 
-function groupByRepo(): Group[] {
+function groupByRepo(hideAdult: boolean): Group[] {
   const map = new Map<string, Group>();
   for (const adapter of pluginKinds()) {
     for (const p of adapter.plugins()) {
+      if (hideAdult && p.nsfw) continue;
       const key = `${adapter.kind}|${p.repoUrl}`;
       const g = map.get(key) ?? {
         key,
@@ -46,7 +47,7 @@ export function InstalledTab({ onAddRepository }: { onAddRepository: () => void 
   const t = useT();
   const { settings, update } = useSettings();
   usePluginKindsVersion();
-  const groups = groupByRepo();
+  const groups = groupByRepo(settings.hideContent.adult);
   const waitSeconds = Math.max(8, Math.min(120, settings.addonTimeoutSec ?? 30));
   const [refreshing, setRefreshing] = useState(false);
   // Only a plugin Harbor stood down has anything to gain from a run: one that answers comes back,

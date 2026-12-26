@@ -6,6 +6,8 @@ declare const __BUILD_ID__: string;
 declare const __BUILD_DATE__: string;
 
 interface ImportMetaEnv {
+  // True in the webOS and Android TV builds. Set by vite.config.ts.
+  readonly HARBOR_TV: boolean;
   readonly VITE_HARBOR_API_BASE?: string;
   readonly VITE_HARBOR_BUGS_BASE?: string;
   readonly VITE_HARBOR_SYNC_BASE?: string;

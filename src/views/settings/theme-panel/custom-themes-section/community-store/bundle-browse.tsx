@@ -9,6 +9,7 @@ import {
   Star,
   Upload,
 } from "../../../icons";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { useT } from "@/lib/i18n";
 import { type BundleKind, type StoreBundle } from "@/lib/bundle-store";
@@ -253,6 +254,7 @@ function FilterBar({
               ? "border-ink bg-ink text-canvas"
               : "border-edge-soft bg-elevated text-ink-muted hover:border-edge hover:text-ink"
           }`}
+          {...chosen(activeSort === s.id)}
         >
           {t(s.label)}
         </button>

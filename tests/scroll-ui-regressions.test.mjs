@@ -15,6 +15,8 @@ test("row card mounts and artwork share the scroll budget and queued work can be
     {},
     {
       isScrollActive: () => scrolling,
+      isWebOsTv: () => false,
+      isTvBuild: () => false,
       startTransition: (task) => task(),
       requestAnimationFrame: (task) => (frames.set(++id, task), id),
       cancelAnimationFrame: (frame) => frames.delete(frame),
@@ -49,79 +51,129 @@ test("row card mounts and artwork share the scroll budget and queued work can be
   assert.equal(frames.size, 0);
 });
 
-test("Back to Top checks a final scroll event inside its throttle window", () => {
-  const timers = new Map();
-  const frames = new Map();
-  const listeners = new Map();
-  let now = 0;
-  let nextId = 0;
-  let shown = false;
-  let cleanup;
-  const scroller = {
-    scrollTop: 0,
-    addEventListener: (event, handler) => listeners.set(event, handler),
-    removeEventListener: (event) => listeners.delete(event),
-  };
-  const { BackToTop } = loadModule(
-    readSource("src/components/back-to-top.tsx"),
-    {
-      react: {
-        useEffect: (effect) => {
-          cleanup = effect();
-        },
-        useState: (initial) => [
-          initial,
-          (value) => {
-            shown = value;
+for (const observer of [false, true])
+  test("Back to Top checks the final scroll " + (observer ? "after layout" : "in a frame"), () => {
+    const timers = new Map();
+    const frames = new Map();
+    const listeners = new Map();
+    let now = 0;
+    let nextId = 0;
+    let shown = false;
+    let cleanup;
+    let reads = 0;
+    let top = 0;
+    let position;
+    const scroller = {
+      get scrollTop() {
+        reads++;
+        return top;
+      },
+      set scrollTop(value) {
+        top = value;
+      },
+      addEventListener: (event, handler) => listeners.set(event, handler),
+      removeEventListener: (event) => listeners.delete(event),
+    };
+    const { BackToTop } = loadModule(
+      readSource("src/components/back-to-top.tsx"),
+      {
+        react: {
+          useEffect: (effect) => {
+            cleanup = effect();
           },
-        ],
+          useState: (initial) => [
+            initial,
+            (value) => {
+              shown = value;
+            },
+          ],
+        },
+        "react/jsx-runtime": { jsx: () => null },
+        "lucide-react": { ArrowUp: () => null },
+        "@/lib/i18n": { useT: () => (label) => label },
+        "@/lib/scroll-activity": { pagePosition: () => position },
       },
-      "react/jsx-runtime": { jsx: () => null },
-      "lucide-react": { ArrowUp: () => null },
-      "@/lib/i18n": { useT: () => (label) => label },
-    },
-    {
-      performance: { now: () => now },
-      window: {
-        setTimeout: (task) => (timers.set(++nextId, task), nextId),
-        clearTimeout: (id) => timers.delete(id),
+      {
+        ResizeObserver: observer
+          ? class {
+              constructor(fn) {
+                this.fn = fn;
+              }
+              observe() {
+                frames.set(this, this.fn);
+              }
+              disconnect() {
+                frames.delete(this);
+              }
+            }
+          : undefined,
+        performance: { now: () => now },
+        window: {
+          setTimeout: (task) => (timers.set(++nextId, task), nextId),
+          clearTimeout: (id) => timers.delete(id),
+        },
+        requestAnimationFrame: (task) => (frames.set(++nextId, task), nextId),
+        cancelAnimationFrame: (id) => frames.delete(id),
       },
-      requestAnimationFrame: (task) => (frames.set(++nextId, task), nextId),
-      cancelAnimationFrame: (id) => frames.delete(id),
-    },
-  );
-  const flush = (queue) => {
-    const pending = Array.from(queue.values());
-    queue.clear();
-    pending.forEach((run) => run());
-  };
-  BackToTop({ scrollRef: { current: scroller } });
-  now = 40;
-  scroller.scrollTop = 900;
-  listeners.get("scroll")();
-  assert.equal(shown, false);
-  now = 100;
-  flush(timers);
-  flush(frames);
-  assert.equal(shown, true);
+    );
+    const flush = (queue) => {
+      const pending = Array.from(queue.values());
+      queue.clear();
+      pending.forEach((run) => run());
+    };
+    BackToTop({ scrollRef: { current: scroller } });
+    if (observer) {
+      assert.equal(reads, 0);
+      flush(frames);
+    }
+    assert.equal(reads, 1);
+    now = 40;
+    scroller.scrollTop = 900;
+    listeners.get("scroll")();
+    assert.equal(shown, false);
+    now = 100;
+    flush(timers);
+    assert.equal(reads, 1);
+    flush(frames);
+    assert.equal(reads, 2);
+    assert.equal(shown, true);
 
-  now = 130;
-  scroller.scrollTop = 0;
-  listeners.get("scroll")();
-  now = 200;
-  flush(timers);
-  flush(frames);
-  assert.equal(shown, false);
+    now = 130;
+    scroller.scrollTop = 0;
+    listeners.get("scroll")();
+    now = 200;
+    flush(timers);
+    flush(frames);
+    assert.equal(shown, false);
 
-  now = 225;
-  listeners.get("scroll")();
-  cleanup();
-  assert.equal(timers.size + frames.size + listeners.size, 0);
-});
+    now = 225;
+    listeners.get("scroll")();
+    cleanup();
+    assert.equal(timers.size + frames.size + listeners.size, 0);
+
+    position = "initial";
+    reads = 0;
+    BackToTop({ scrollRef: { current: scroller } });
+    assert.equal(reads + frames.size, 0);
+    scroller.scrollTop = 900;
+    listeners.get("scroll")();
+    flush(frames);
+    assert.equal(reads, 1);
+    assert.equal(shown, true);
+    cleanup();
+
+    position = "moved";
+    shown = false;
+    BackToTop({ scrollRef: { current: scroller } });
+    flush(frames);
+    assert.equal(reads, 2);
+    assert.equal(shown, true);
+    cleanup();
+  });
 
 test("scroll memory saves the outgoing anchor before navigation parks the layer", () => {
   const source = readSource("src/lib/view.tsx");
-  const start = source.indexOf("function anchorOffsetIn(");
+  const start = source.indexOf("function entranceShift(");
   const end = source.indexOf("\n}", source.indexOf("export function useScrollMemory", start));
   assert.ok(start >= 0 && end > start);
   const listeners = new Map();
@@ -140,12 +192,13 @@ test("scroll memory saves the outgoing anchor before navigation parks the layer"
   let nextId = 0;
   const anchor = {
     dataset: { scrollAnchor: "row-3" },
+    getAnimations: () => [],
     getClientRects: () => [{}],
     getBoundingClientRect: () => ({ top: anchorTop - position, height: 300 }),
   };
   const scroller = {
     style: { overflowAnchor: "" },
-    firstElementChild: { nextElementSibling: {} },
+    firstElementChild: { matches: () => false, nextElementSibling: {} },
     get scrollTop() {
       reads++;
       return position;
@@ -169,7 +222,9 @@ test("scroll memory saves the outgoing anchor before navigation parks the layer"
     source.slice(start, end + 2),
     {},
     {
-      useView: () => ({
+      isWebOsTv: () => false,
+      isTvBuild: () => false,
+      useViewActions: () => ({
         rememberScroll: (key, snapshot) => snapshots.set(key, snapshot),
         recallScroll: (key) => snapshots.get(key),
         registerScrollSave: (save) => {
@@ -179,6 +234,8 @@ test("scroll memory saves the outgoing anchor before navigation parks the layer"
       }),
       useSettings: () => ({ settings: { smoothScroll: false } }),
       useSmoothWheel: () => {},
+      useRef: (current) => ({ current }),
+      useScenePort: () => {},
       useEffect: () => {},
       useLayoutEffect: (effect) => {
         cleanup = effect();
@@ -219,6 +276,29 @@ test("scroll memory saves the outgoing anchor before navigation parks the layer"
   assert.equal(timers.size, 0);
 
   parked = false;
+  useScrollMemory("another-page", ref);
+  for (const save of savers) save();
+  const readsBeforeCleanup = heightReads;
+  cleanup();
+  assert.equal(heightReads, readsBeforeCleanup, "navigation already saved the outgoing layout");
+
+  useScrollMemory("discarded-root", ref);
+  position = 600;
+  listeners.get("scroll")();
+  const beforeReset = heightReads;
+  for (const save of savers) save("discard");
+  cleanup();
+  assert.equal(heightReads, beforeReset, "a root switch must skip the outgoing layout");
+  assert.equal(snapshots.has("discarded-root"), false);
+  assert.equal(timers.size, 0);
+
+  useScrollMemory("still-active", ref);
+  for (const save of savers) save();
+  position = 450;
+  listeners.get("scroll")();
+  cleanup();
+  assert.equal(snapshots.get("still-active").fallback, 450);
+
   position = 0;
   useScrollMemory("discover", ref);
   assert.equal(position, 1200);

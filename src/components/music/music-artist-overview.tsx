@@ -120,7 +120,7 @@ export function MusicArtistStory({
             onClick={() => setGallery(true)}
             aria-label={t("music.artist.gallery", { name: profile.name })}
           >
-            <img src={image} alt={profile.name} loading="lazy" />
+            <img src={image} alt="" loading="lazy" />
             <span>{t("music.artist.about")}</span>
           </button>
         )}

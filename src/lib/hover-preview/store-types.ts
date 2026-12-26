@@ -11,6 +11,8 @@ export type HoverGates = {
 
 export type AnchorRect = { left: number; top: number; width: number; height: number };
 
+export type PreviewAnchor = Pick<HTMLElement, "isConnected" | "getBoundingClientRect">;
+
 export type PreviewPayload = {
   meta: Meta;
   data: PreviewData;
@@ -28,7 +30,7 @@ export type HoverPreviewSnapshot = {
 
 export type Pending = {
   meta: Meta;
-  el: HTMLElement;
+  el: PreviewAnchor;
   assembly: PreviewAssembly | null;
   intentTimer: number;
   dwellTimer: number;
@@ -37,7 +39,7 @@ export type Pending = {
 
 export type Morph = {
   meta: Meta;
-  el: HTMLElement;
+  el: PreviewAnchor;
   assembly: PreviewAssembly | null;
   settleTimer: number;
   deadlineTimer: number;

@@ -16,9 +16,16 @@ export const PROFILE_SECTIONS = [
   "settings",
   "theme",
   "playerlayout",
+  "prefs.shared",
+  "prefs.desktop",
+  "prefs.phone",
+  "prefs.tv",
+  "collections",
+  "mangalists",
+  "mangafav",
 ] as const;
 
-export const ACCOUNT_SECTIONS = ["profiles", "watchedby"] as const;
+export const ACCOUNT_SECTIONS = ["profiles", "watchedby", "devices"] as const;
 
 export type ProfileSectionKey = (typeof PROFILE_SECTIONS)[number];
 export type AccountSectionKey = (typeof ACCOUNT_SECTIONS)[number];
@@ -41,6 +48,8 @@ export type SyncDoc = {
 
 export type SyncStateResponse = {
   rev: number;
+  /** Nothing was written since the revision asked about, so `docs` is empty. */
+  unchanged: boolean;
   serverTime: string;
   docs: SyncDoc[];
 };
@@ -70,7 +79,10 @@ export type SectionAdapter = {
   read: (profileId: string) => unknown;
   /** Return false to say the value could not be applied, which withholds its rev so the next pull retries. */
   write: (profileId: string, value: unknown) => void | boolean;
-  merge?: (local: unknown, incoming: unknown) => unknown;
+  /** `base` is what this device and the account last agreed on, or null before the first pull. */
+  merge?: (local: unknown, incoming: unknown, base: unknown) => unknown;
+  /** Merging also replaces this device's values on the first pull, so keep a copy to restore. */
+  parkOnAdopt?: boolean;
 };
 
 export type SyncPhase =
@@ -95,6 +107,8 @@ export type SyncStatus = {
   lastPullAt: number;
   lastPushAt: number;
   lastError: SyncErrorKind;
+  /** Something is over the size the account accepts, so all or part of it stays here. */
+  tooLarge: boolean;
 };
 
 /**
@@ -130,6 +144,7 @@ export type LocalProfileLike = {
   hideContent: unknown;
   lockedTabs: unknown;
   settingsLinked?: boolean;
+  shareStremioWith?: string | null;
   createdAt: number;
   bootstrap?: boolean;
   /**

@@ -4,6 +4,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useSyncExternalStore } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayEpisode, PlayerStreamRef } from "@/lib/view";
+import { pickCompletedTorrentDownload } from "./completed-torrent-match";
 import { buildDefaultFilename, sanitizeName } from "./filename";
 import { startDownload, type DownloadHandle } from "./video-download";
 import { isWindowsDesktop } from "@/lib/platform";
@@ -246,26 +247,13 @@ export async function completedTorrentDownloadFor(
   fileIdx?: number,
   hint?: { season?: number | null; episode?: number | null },
 ): Promise<DownloadItem | null> {
-  const key = infoHash.trim().toLowerCase();
-  const candidates = [...items.values()]
-    .filter((item) => {
-      if (item.status !== "done") return false;
-      const ref = downloadTorrentRef(item);
-      return ref?.infoHash === key && (fileIdx == null || ref.fileIdx === fileIdx);
-    })
-    .sort((a, b) => b.startedAt - a.startedAt);
-  const episodeMatch =
-    hint?.season != null && hint.episode != null
-      ? candidates.find((item) => item.season === hint.season && item.episode === hint.episode)
-      : null;
-  const match =
-    fileIdx != null
-      ? (candidates[0] ?? null)
-      : hint?.season != null && hint.episode != null
-        ? (episodeMatch ?? null)
-        : candidates.length === 1
-          ? candidates[0]
-          : null;
+  const match = pickCompletedTorrentDownload(
+    items.values(),
+    downloadTorrentRef,
+    infoHash,
+    fileIdx,
+    hint,
+  );
   if (!match) return null;
   return (await exists(match.path).catch(() => false)) ? match : null;
 }

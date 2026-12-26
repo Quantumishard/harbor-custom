@@ -127,6 +127,8 @@ function currentEpisode(i: LibraryItem): { season: number; episode: number } | n
 const RESURFACE_TTL = 6 * 3600 * 1000;
 /** A negative answer can become positive when the next episode appears; retry it soon. */
 const RESURFACE_NEGATIVE_TTL = 3 * 60 * 1000;
+/** Neither neighbour means the episode list did not come, not that the show has ended. */
+const RESURFACE_UNANSWERED_TTL = 60 * 1000;
 const RECENT_MS = 45 * 864e5;
 
 export type ResurfaceOptions = {
@@ -254,11 +256,13 @@ export async function resurfaceCandidates(
         // A negative answer is the common case while a show is caught up; do not
         // hide a newly available episode behind the six-hour positive TTL.
         const cacheTtl =
-          nx == null
-            ? RESURFACE_NEGATIVE_TTL
-            : Number.isFinite(airTime) && airTime > now
-              ? Math.max(1000, Math.min(RESURFACE_TTL, airTime - now + 1000))
-              : RESURFACE_TTL;
+          !adj.prev && !adj.next
+            ? RESURFACE_UNANSWERED_TTL
+            : nx == null
+              ? RESURFACE_NEGATIVE_TTL
+              : Number.isFinite(airTime) && airTime > now
+                ? Math.max(1000, Math.min(RESURFACE_TTL, airTime - now + 1000))
+                : RESURFACE_TTL;
         cache.set(key, { next: nx, t: now - (RESURFACE_TTL - cacheTtl) });
       } catch {
         // A failed lookup must remain retryable on the next refresh.

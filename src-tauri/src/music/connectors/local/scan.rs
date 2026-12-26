@@ -40,7 +40,7 @@ fn index(app: &AppHandle, root: &Path) -> Result<u32, String> {
     std::fs::create_dir_all(&covers).map_err(|error| error.to_string())?;
 
     let known = store::indexed(database)?;
-    let files = collect(root);
+    let Found { files, unread } = collect(root, MAX_FILES);
     let total = files.len();
     emit(
         app,
@@ -87,7 +87,7 @@ fn index(app: &AppHandle, root: &Path) -> Result<u32, String> {
         store::write(database, &pending)?;
     }
 
-    let removed = store::prune(database, &seen)?;
+    let removed = store::prune(database, &seen, &unread)?;
     let tracks = store::track_count(database)?;
     emit(
         app,
@@ -126,21 +126,32 @@ fn index_changed_batch(
     Ok(())
 }
 
-fn collect(root: &Path) -> Vec<LocalFile> {
+struct Found {
+    files: Vec<LocalFile>,
+    /// Files and folders that could not be looked at, which says nothing about what they hold.
+    unread: Vec<PathBuf>,
+}
+
+fn collect(root: &Path, limit: usize) -> Found {
     let mut files = Vec::new();
-    for entry in WalkDir::new(root)
-        .max_depth(MAX_DEPTH)
-        .follow_links(false)
-        .into_iter()
-        .filter_map(Result::ok)
-    {
-        if files.len() >= MAX_FILES {
-            break;
-        }
+    let mut unread = Vec::new();
+    for entry in WalkDir::new(root).max_depth(MAX_DEPTH).follow_links(false) {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                unread.push(error.path().unwrap_or(root).to_path_buf());
+                continue;
+            }
+        };
         if !entry.file_type().is_file() || !tags::is_audio(entry.path()) {
             continue;
         }
+        if files.len() >= limit {
+            unread.push(root.to_path_buf());
+            break;
+        }
         let Ok(metadata) = entry.metadata() else {
+            unread.push(entry.path().to_path_buf());
             continue;
         };
         files.push(LocalFile {
@@ -149,7 +160,7 @@ fn collect(root: &Path) -> Vec<LocalFile> {
             mtime: modified_seconds(&metadata),
         });
     }
-    files
+    Found { files, unread }
 }
 
 fn modified_seconds(metadata: &Metadata) -> i64 {
@@ -189,7 +200,8 @@ mod tests {
         write_file(&root.join("Muse/notes.txt"), b"text");
         write_file(&root.join("Nina/Sinnerman.MP3"), b"mp3");
 
-        let mut found = collect(&root)
+        let mut found = collect(&root, MAX_FILES)
+            .files
             .into_iter()
             .map(|file| file.path.replace('\\', "/"))
             .collect::<Vec<_>>();
@@ -206,15 +218,32 @@ mod tests {
         let track = root.join("one.flac");
         write_file(&track, b"twelve bytes");
 
-        let first = collect(&root);
+        let first = collect(&root, MAX_FILES).files;
         assert_eq!(first.len(), 1);
         assert_eq!(first[0].size, 12);
         assert!(first[0].mtime > 0);
 
         write_file(&track, b"a much longer body than before");
-        let second = collect(&root);
+        let second = collect(&root, MAX_FILES).files;
         assert_eq!(second[0].size, 30);
         assert_eq!(first[0].path, second[0].path);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn collect_names_what_it_could_not_look_at() {
+        let root = temporary_root("unread");
+        write_file(&root.join("one.flac"), b"flac");
+        write_file(&root.join("two.flac"), b"flac");
+        assert!(collect(&root, 2).unread.is_empty());
+
+        let full = collect(&root, 1);
+        assert_eq!((full.files.len(), full.unread), (1, vec![root.clone()]));
+
+        let gone = root.join("a share that went away");
+        let missing = collect(&gone, MAX_FILES);
+        assert!(missing.files.is_empty());
+        assert_eq!(missing.unread, [gone]);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

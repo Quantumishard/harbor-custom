@@ -123,12 +123,12 @@ export function BpUpNext({
   useLayoutEffect(() => ensureBpPlayerSurfaceTokens(), []);
 
   useEffect(() => {
-    if (!onCancel || !visible) return;
+    if (!onCancel || !visible || shell?.panel) return;
     return pushBpBack(() => {
       onCancel();
       return true;
     });
-  }, [onCancel, visible]);
+  }, [onCancel, visible, shell?.panel]);
 
   const seconds = Math.max(0, Math.ceil(remainingSec));
   const progress = leadSec > 0 ? Math.min(1, Math.max(0, 1 - seconds / leadSec)) : 0;
@@ -165,8 +165,8 @@ export function BpUpNext({
       >
         <div className="flex items-start gap-[clamp(13px,1.3vw,26px)] p-[clamp(14px,1.7vh,26px)]">
           <div
-            style={{ width: bpBoxCss(STILL_BOX) }}
-            className="relative aspect-[16/9] shrink-0 overflow-hidden rounded-[var(--bp-r-md)] bg-[var(--bp-panel)]"
+            style={{ width: bpBoxCss(STILL_BOX), aspectRatio: "16 / 9" }}
+            className="relative shrink-0 overflow-hidden rounded-[var(--bp-r-md)] bg-[var(--bp-panel)]"
           >
             {showStill ? (
               <img

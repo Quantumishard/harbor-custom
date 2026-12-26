@@ -25,6 +25,10 @@ test("detail Media exposes and persists poster, logo and backdrop choices throug
   });
   const updates: unknown[] = [];
   const dependencies: Record<string, any> = {
+    "@/lib/screensaver/backdrop-toggle": { toggleScreensaverBackdrop: () => ({}) },
+    "@/components/dropdown": { Dropdown: () => null },
+    "@/lib/chosen": { chosen: () => ({}) },
+    "@/components/paced-image": { PacedImage: "img" },
     react: React,
     "react/jsx-runtime": jsx,
     "react-dom": portals,
@@ -35,7 +39,10 @@ test("detail Media exposes and persists poster, logo and backdrop choices throug
     "@/lib/title-logo": logo,
     "@/lib/title-backdrop": backdrop,
     "@/lib/settings": {
-      useSettings: () => ({ settings: { theme: {} }, update: (v: unknown) => updates.push(v) }),
+      useSettings: () => ({
+        settings: { theme: {}, screensaverMedia: [] },
+        update: (v: unknown) => updates.push(v),
+      }),
     },
     "@/components/icons/play-filled": { Play: () => null },
     "@/components/hover-tooltip": { HoverTooltip: ({ children }: any) => children },
@@ -85,7 +92,13 @@ test("detail Media exposes and persists poster, logo and backdrop choices throug
     React.act(() =>
       root.render(
         <context.ContextMenuProvider>
-          <MediaGallery detail={value} title="Fixture" metaId={id} />
+          <MediaGallery
+            trailerCandidates={[]}
+            onPlayTrailer={() => {}}
+            detail={value}
+            title="Fixture"
+            metaId={id}
+          />
         </context.ContextMenuProvider>,
       ),
     );

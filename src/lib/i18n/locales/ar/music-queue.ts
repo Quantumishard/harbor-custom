@@ -15,5 +15,23 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "إزالة {title} من قائمة الانتظار",
   "music.queue.shuffleNote": "التشغيل العشوائي مفعّل، لذا يتم اختيار المقطع التالي عشوائيًا.",
   "music.row.upNext": "التالي",
+  "music.snapshots.title": "قوائم الانتظار المحفوظة",
+  "music.snapshots.hint":
+    "احفظ قائمة الانتظار الحالية وموضع التشغيل وترتيب الاستماع دون تغيير قوائم التشغيل.",
+  "music.snapshots.current": "قائمة الانتظار الحالية",
+  "music.snapshots.trackCount": "{count} مقطعًا",
+  "music.snapshots.name": "اسم قائمة الانتظار",
+  "music.snapshots.save": "حفظ قائمة الانتظار الحالية",
+  "music.snapshots.restore": "استعادة",
+  "music.snapshots.restoreConfirm": "هل تريد استبدال قائمة التشغيل الحالية بهذه الجلسة المحفوظة؟",
+  "music.snapshots.delete": "حذف قائمة الانتظار المحفوظة",
+  "music.snapshots.deleteConfirm": "هل تريد حذف هذه الجلسة المحفوظة؟ لن تتغير قوائم التشغيل.",
+  "music.snapshots.empty": "لا توجد قوائم انتظار محفوظة بعد.",
+  "music.snapshots.error": "تعذر إكمال إجراء قائمة الانتظار. يرجى المحاولة مجددًا.",
+  "music.autoplay.similar": "تشغيل الأغاني المشابهة تلقائيًا",
+  "music.autoplay.recommended": "التوصيات التالية",
+  "music.autoplay.recommendedHint": "يتم تشغيلها تلقائيًا بعد انتهاء قائمة الانتظار هذه.",
+  "music.autoplay.preparing": "جارٍ البحث عن أغانٍ مشابهة...",
+  "music.autoplay.unavailable": "لا توجد توصيات جاهزة. سيحاول Harbor مجددًا.",
 };
 export default musicQueue;

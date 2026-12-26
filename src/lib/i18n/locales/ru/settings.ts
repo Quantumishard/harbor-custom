@@ -72,7 +72,6 @@ const settings: Record<string, string> = {
   "Create folders for movies and shows": "Создавать папки для фильмов и сериалов",
   "Delete {name}": "Удалить {name}",
   "My filter": "Мой фильтр",
-  Codec: "Кодек",
   "HDR only": "Только HDR",
   "Keep Dolby Vision, HDR10, HLG. Drop SDR.": "Оставить Dolby Vision, HDR10, HLG. Убрать SDR.",
   "Only streams already in your debrid library.":
@@ -106,40 +105,32 @@ const settings: Record<string, string> = {
     "После серий текущего сериала «Далее» переходит к вашей очереди. Если выключено, «Далее»/«Предыдущее» работают только внутри текущего сериала.",
   "After you pick a source, show a subtitle picker so you can set the exact track and language before the video starts. Off by default, Harbor keeps picking one for you automatically.":
     "После выбора источника показывать выбор субтитров, чтобы задать точную дорожку и язык до начала видео. По умолчанию выключено, Harbor подбирает их автоматически.",
-  Aired: "По эфиру",
   "All badges back to default": "Все значки возвращены к стандартным",
   "All custom rules removed": "Все пользовательские правила удалены",
   "Any badges.json link works: a raw gist, Pastebin, or repo file. Broken JSON gets auto-repaired.":
     "Подойдёт любая ссылка на badges.json: raw-gist, Pastebin или файл в репозитории. Повреждённый JSON исправляется автоматически.",
   "App icon": "Значок приложения",
   "App logo": "Логотип приложения",
-  Applied: "Применено",
-  Apply: "Применить",
   "Apply now": "Применить сейчас",
   "Art remap": "Замена изображений",
   "As aired": "В порядке эфира",
-  Audience: "Зрители",
   "Augments AI picks with current web results before asking the model. Powered by":
     "Дополняет подборку ИИ актуальными результатами из веба перед запросом к модели. Работает на",
   "Award Icons": "Значки премий",
   "Award tab on cards": "Вкладка премий на карточках",
   "Award tab position": "Положение вкладки премий",
-  Backdrop: "Фон",
   "Badge art": "Изображение значка",
   "Badge art back to default": "Изображение значка возвращено к стандартному",
   "Badge remaps": "Замены значков",
   "Badge updated": "Значок обновлён",
   "Below ratings": "Под оценками",
   "Top of card": "Вверху карточки",
-  Bottom: "Внизу",
   "Build a named quality preference once and set it active. The picker prefers streams that match it, including the instant pick, and falls back to the next best source when nothing matches. Each filter ANDs its dimensions and ignores any you leave blank.":
     "Создайте именованный набор предпочтений по качеству и сделайте его активным. Выбор источника будет отдавать предпочтение подходящим потокам, включая мгновенный выбор, и переходить к следующему лучшему источнику, если совпадений нет. Каждый фильтр объединяет свои параметры по «И» и игнорирует незаполненные.",
   "Build a pack in any of these, export the JSON, host it as a gist, and paste the raw link below.":
     "Соберите набор в любом из них, экспортируйте JSON, разместите его как gist и вставьте прямую ссылку ниже.",
   "Card size": "Размер карточек",
-  Cards: "Карточки",
   "Choose subtitles before playback": "Выбирать субтитры до воспроизведения",
-  Cinematic: "Кинематографичный",
   "Control bar": "Панель управления",
   "Copy filename": "Копировать имя файла",
   "Corners keep it clear of subtitles along the bottom.":
@@ -185,7 +176,6 @@ const settings: Record<string, string> = {
   "Free tier": "Бесплатный тариф",
   "Give each score a home: on poster cards, on the detail page, or both. Flip the switch in each column.":
     "Определите место каждой оценки: на карточках постеров, на странице деталей или и там, и там. Переключите тумблер в нужном столбце.",
-  Glass: "Стекло",
   "Groq API key (gsk-...)": "API-ключ Groq (gsk-...)",
   "Group Refresh on the left beside Back instead of the far right of the header.":
     "Разместить «Обновить» слева рядом с «Назад», а не у правого края шапки.",
@@ -205,7 +195,6 @@ const settings: Record<string, string> = {
   "Image URL (optional)": "URL изображения (необязательно)",
   "Image too large. Keep badge files under 250 KB.":
     "Изображение слишком большое. Файлы значков должны быть меньше 250 KB.",
-  Import: "Импорт",
   "Import a .zip pack": "Импортировать пакет .zip",
   "Import a file instead": "Или импортировать файл",
   "Import any pack": "Импортировать любой пакет",
@@ -214,19 +203,15 @@ const settings: Record<string, string> = {
   "Jina API key (optional)": "API-ключ Jina (необязательно)",
   "Keep downloading after you leave": "Продолжать загрузку после выхода",
   "Live web (Jina Reader)": "Веб в реальном времени (Jina Reader)",
-  Logo: "Логотип",
   "Logo & app icon": "Логотип и значок приложения",
-  MB: "MB",
   "Make Harbor yours: swap the sidebar logo and the window/taskbar icon.":
     "Сделайте Harbor своим: замените логотип на боковой панели и значок окна и панели задач.",
   "Make your own": "Создать свой",
   "Max scores per card": "Макс. оценок на карточке",
   "Minimum file size": "Минимальный размер файла",
-  Modern: "Современный",
   "Move Refresh next to Back": "Переместить «Обновить» рядом с «Назад»",
   "Move focus with the keyboard, like a TV remote.":
     "Перемещение фокуса с клавиатуры, как пультом от телевизора.",
-  NEW: "НОВОЕ",
   "Name (e.g. REMUX)": "Название (например, REMUX)",
   "Native to Harbor. No RPDB or ratings addon needed.":
     "Встроено в Harbor. RPDB или дополнение с рейтингами не требуется.",
@@ -252,28 +237,21 @@ const settings: Record<string, string> = {
   "Play trailers in the hero": "Воспроизводить трейлеры в баннере",
   "Player style": "Стиль плеера",
   "Player volume sounds": "Звуки громкости плеера",
-  Poster: "Постер",
-  Provider: "Провайдер",
   "Queue drives Next/Previous": "Очередь задаёт «Далее»/«Предыдущее»",
   "Re-apply to the window and taskbar now": "Применить к окну и панели задач сейчас",
   "Refresh button": "Кнопка обновления",
-  Reinstall: "Переустановить",
-  Remap: "Переназначить",
   "Remove remap": "Убрать переназначение",
   "Removes the Anime tab and every anime title from all rows everywhere: Home, Discover, Top 10, and catalogs. Western animation like Pixar is kept, and you can still find anime by searching.":
     "Убирает вкладку «Аниме» и все аниме из всех подборок: Главная, Обзор, Топ-10 и каталоги. Западная анимация, например Pixar, остаётся, а аниме по-прежнему можно найти поиском.",
   "Removes the Manga tab from the sidebar.": "Убирает вкладку «Манга» с боковой панели.",
   "Repair anime library": "Починить библиотеку аниме",
-  Replace: "Заменить",
   "Reset all": "Сбросить всё",
   "Reset all art": "Сбросить все изображения",
   "Reset everything": "Полный сброс",
   "Restore previous settings": "Восстановить прежние настройки",
-  Retro: "Ретро",
   "Ribbon corner": "Угол ленты",
   "Rich season and order panel": "Расширенная панель сезонов и порядка",
   "Rotten Tomatoes": "Rotten Tomatoes",
-  Ruleset: "Набор правил",
   "Scale TV score badges": "Масштабировать значки оценок на ТВ-карточках",
   "Shrink the score stack when several ratings are enabled.":
     "Уменьшать значки оценок при включении нескольких источников рейтинга.",
@@ -300,7 +278,6 @@ const settings: Record<string, string> = {
   "Sound effects volume": "Громкость звуковых эффектов",
   "Square mark in the sidebar. Transparent PNG or SVG works best.":
     "Квадратный знак на боковой панели. Лучше всего подходит PNG или SVG с прозрачностью.",
-  Structured: "Структурированный",
   "Subtle audio feedback as you navigate and click. Off by default; pick a style to turn it on.":
     "Тихий звуковой отклик при навигации и нажатиях. По умолчанию выключено; выберите стиль, чтобы включить.",
   "Sync indicator": "Индикатор синхронизации",
@@ -349,7 +326,6 @@ const settings: Record<string, string> = {
     "Опишите обычными словами, что вы ищете, и модель это найдёт. Нужен свой API-ключ.",
   "Updating separated settings per profile, which may have reset your theme and keys. Harbor still has your old setup saved. Bring it back on this profile, then reload.":
     "Обновление разделило настройки по профилям, поэтому тема и ключи могли сброситься. Harbor сохранил прежнюю конфигурацию. Восстановите её в этом профиле и перезагрузите.",
-  Upload: "Загрузить",
   "Upload image": "Загрузить изображение",
   "Upload multiple images": "Загрузить несколько изображений",
   "Use arrows and Select/Space to move focus between player controls. Turn this off to keep arrows for seeking and Space for play/pause.":
@@ -369,7 +345,6 @@ const settings: Record<string, string> = {
   "While you watch": "Во время просмотра",
   "Wide logo shown beside the mark when the sidebar is expanded.":
     "Широкий логотип рядом со знаком, когда боковая панель развёрнута.",
-  Wordmark: "Текстовый логотип",
   "Your own badges, matched against the stream's name with a pattern. Great for release groups, providers, or anything the built-in badges don't cover. Imported packs land here too.":
     "Ваши собственные значки, которые сопоставляются с названием потока по шаблону. Подходит для релиз-групп, провайдеров и всего, что не покрывают встроенные значки. Импортированные пакеты тоже попадают сюда.",
   "by {name}": "автор: {name}",
@@ -377,7 +352,6 @@ const settings: Record<string, string> = {
   "for higher rate limits; leave blank for the free anonymous tier.":
     "для более высоких лимитов; оставьте пустым для бесплатного анонимного доступа.",
   "jina_...": "jina_...",
-  skipped: "пропущено",
   "{a} badges remapped, {b} rules added": "Переназначено значков: {a}, добавлено правил: {b}",
   "{n} Harbor icons": "Значков Harbor: {n}",
   "{n} badges customized": "Изменено значков: {n}",
@@ -396,10 +370,8 @@ const settings: Record<string, string> = {
   "Display language": "Язык интерфейса",
   "Interface language": "Язык интерфейса",
   "Metadata language": "Язык метаданных",
-  Region: "Регион",
   "Region & language": "Регион и язык",
   "English (default)": "English (по умолчанию)",
-  "Apply {language}": "Применить {language}",
   "Switch Harbor to {language}?": "Переключить Harbor на {language}?",
   "Just change region": "Изменить только регион",
   "Translate titles": "Переводить названия",
@@ -433,7 +405,6 @@ const settings: Record<string, string> = {
     "RPDB уже наносит оценки на постер. Переключите, чтобы переопределить.",
   "MyAnimeList scores for anime titles. RPDB doesn't cover anime, so this stays optional.":
     "Оценки MyAnimeList для аниме. RPDB не охватывает аниме, поэтому опция остаётся необязательной.",
-  "v3 API key": "API-ключ v3",
   "8-character key": "ключ из 8 символов",
   "personal key": "личный ключ",
   "subscriber API key": "API-ключ подписчика",
@@ -462,7 +433,6 @@ const settings: Record<string, string> = {
   "Blur thumbnails": "Размывать миниатюры",
   "Blur titles": "Размывать названия",
   "Blur descriptions": "Размывать описания",
-  Spoilers: "Спойлеры",
   "Hides spoiler-prone episode details in episode lists until you have watched them.":
     "Скрывает в списках серий детали со спойлерами, пока вы не посмотрите серию.",
   "Blur episode artwork, titles, and descriptions for episodes you have not watched yet, on both shows and anime. Hover an episode to peek.":
@@ -514,9 +484,7 @@ const settings: Record<string, string> = {
   "Contribute on GitHub": "Внести вклад на GitHub",
   Settings: "Настройки",
   "Stremio account": "Аккаунт Stremio",
-  Custom: "Свой",
   "Search settings": "Поиск по настройкам",
-  Account: "Аккаунт",
   "Your Stremio sign-in. Library, watch progress, and addons sync from here.":
     "Ваш вход в Stremio. Отсюда синхронизируются библиотека, прогресс просмотра и дополнения.",
   "Library & metadata": "Библиотека и метаданные",
@@ -524,28 +492,22 @@ const settings: Record<string, string> = {
     "Необязательные ключи, которые открывают ряды TMDB, оценки прямо на постерах, фан-арт и данные о сериях из TVDB.",
   "Connect your Trakt account to scrobble playback, sync your watchlist, and pull personalized recommendations.":
     "Подключите аккаунт Trakt, чтобы отмечать просмотр, синхронизировать список к просмотру и получать персональные рекомендации.",
-  AniList: "AniList",
   "Connect your AniList account to show your anime lists as rails on the Anime page.":
     "Подключите аккаунт AniList, чтобы показывать свои списки аниме рядами на странице «Аниме».",
-  Simkl: "Simkl",
   "Connect your Simkl account to mark what you finish as watched and sync your plan-to-watch list across apps.":
     "Подключите аккаунт Simkl, чтобы отмечать досмотренное как просмотренное и синхронизировать список «буду смотреть» между приложениями.",
-  "Harbor Relay": "Harbor Relay",
   "A Cloudflare Worker on your own account that hosts your Watch Together rooms.":
     "Cloudflare Worker в вашем аккаунте, на котором работают комнаты «Смотреть вместе».",
   "Streaming sources": "Источники потоков",
   "How Harbor finds and resolves playable streams. Debrid keys and addon installs live here.":
     "Как Harbor находит и открывает воспроизводимые потоки. Здесь же ключи debrid-сервисов и установка дополнений.",
-  Languages: "Языки",
   "Which audio and subtitle languages rank first in stream lists.":
     "Какие языки звука и субтитров идут первыми в списках потоков.",
-  Hotkeys: "Горячие клавиши",
   "Every shortcut Harbor responds to. Click a binding to rebind it.":
     "Все сочетания клавиш, на которые реагирует Harbor. Нажмите на сочетание, чтобы переназначить его.",
   "Theme & appearance": "Тема и оформление",
   "Color presets, custom backgrounds, and the font pair Harbor renders in.":
     "Цветовые пресеты, свои фоны и пара шрифтов, которыми отрисовывается Harbor.",
-  Webhooks: "Вебхуки",
   "Push upcoming releases to Discord or Telegram. Pick which calendars feed the notifications.":
     "Отправляйте ближайшие релизы в Discord или Telegram. Выберите, из каких календарей брать уведомления.",
   "Report a bug": "Сообщить об ошибке",
@@ -564,12 +526,10 @@ const settings: Record<string, string> = {
   "OMDb · Rotten Tomatoes scores": "OMDb · оценки Rotten Tomatoes",
   "RPDB · scores baked into posters": "RPDB · оценки прямо на постерах",
   "MDBList · Letterboxd and Trakt scores": "MDBList · оценки Letterboxd и Trakt",
-  "Custom poster service": "Свой сервис постеров",
   "Cleaner grid for when your poster service already prints the title onto the artwork.":
     "Более чистая сетка, если ваш сервис постеров уже печатает название прямо на обложке.",
   "Fanart.tv · logos and backdrops": "Fanart.tv · логотипы и фоны",
   "TheTVDB · episode data": "TheTVDB · данные о сериях",
-  Advanced: "Расширенные настройки",
   "1 frame stored. Wiping rebuilds them next time you watch.":
     "Сохранён 1 кадр. После очистки кадры создадутся заново при следующем просмотре.",
   "{count} frames stored. Wiping rebuilds them next time you watch.":
@@ -578,11 +538,6 @@ const settings: Record<string, string> = {
     "Диагностика, ручные переопределения и то, что большинству никогда не понадобится.",
   "Watch Together rooms are routed through Harbor's hosted relay.":
     "Комнаты «Смотреть вместе» работают через ретранслятор Harbor.",
-  Streaming: "Стриминг",
-  Playback: "Воспроизведение",
-  Appearance: "Оформление",
-  Notifications: "Уведомления",
-  Help: "Помощь",
   "When you back out of a title, Harbor saves a frame so the Continue Watching card looks like the spot you left.":
     "Когда вы выходите из просмотра, Harbor сохраняет кадр, чтобы карточка «Продолжить просмотр» показывала место остановки.",
   "Used for streaming availability and the Now Playing release window.":
@@ -590,30 +545,25 @@ const settings: Record<string, string> = {
   "MyAnimeList scores for anime titles.": "Оценки MyAnimeList для аниме.",
   "Hero carousel, Top 10, Trending, In Theaters, per-service rails.":
     "Главная карусель, Топ-10, «В тренде», «В кинотеатрах», ряды по сервисам.",
-  Updates: "Обновления",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor проверяет новые версии на harborcommunity.site и устанавливает их на месте.",
   "Backup & restore": "Резервная копия и восстановление",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup.":
     "Экспортируйте все настройки Harbor в один файл, чтобы восстановить их на новом компьютере или сохранить как резервную копию.",
-  Privacy: "Конфиденциальность",
   "System tray": "Системный трей",
   "Stremio install links": "Ссылки установки Stremio",
   "Harbor catches stremio:// install links so the configure-and-install flow stays inside the app.":
     "Harbor перехватывает ссылки stremio://, чтобы настройка и установка проходили внутри приложения.",
-  "Discord Rich Presence": "Discord Rich Presence",
   "Let your Discord friends see what you are watching, with the show poster and a live progress bar.":
     "Друзья в Discord увидят, что вы смотрите: постер и шкалу прогресса в реальном времени.",
   "API budget": "Лимит API",
   "Daily call counter for OMDb rating lookups. Reset if it stops returning fresh scores.":
     "Счётчик суточных запросов рейтингов OMDb. Сбросьте, если оценки перестали обновляться.",
-  Onboarding: "Знакомство с приложением",
   "Replay the walkthrough or unhide every dismissed tip in the app.":
     "Пройти обучение заново или вернуть все скрытые подсказки.",
   "Stremio library repair": "Восстановление библиотеки Stremio",
   "Scans your Stremio library and rewrites any item whose shape doesn't match Stremio's exact schema.":
     "Проверяет библиотеку Stremio и переписывает записи, которые не соответствуют её схеме.",
-  About: "О программе",
   "Build identity. Useful when filing a bug report.":
     "Данные сборки. Пригодятся при отправке отчёта об ошибке.",
   "Reveal the show or movie artwork.": "Показывать обложку сериала или фильма.",
@@ -633,23 +583,18 @@ const settings: Record<string, string> = {
     "Популярные названия по сервисам. Отключите те, на которые нет подписки.",
   "Stream safety filter": "Фильтр безопасности потоков",
   "Result order": "Порядок результатов",
-  "Condensed shows a top pick, quality tiles, and a drawer. Stremio is a flat list grouped by addon, no scoring.":
-    "«Компактно» показывает лучший вариант, плитки качества и панель. «Stremio» – плоский список по дополнениям, без оценок.",
   "Stream format chips": "Метки формата потока",
   "The little 4K · HDR · codec · audio chips that ride along each stream in the play picker.":
     "Небольшие метки 4K · HDR · кодек · звук рядом с каждым потоком в окне выбора.",
   "Synced addons": "Синхронизированные дополнения",
   "How aggressively Harbor rejects shady or mismatched streams before showing them in the picker.":
     "Насколько строго Harbor отсеивает подозрительные и несовпадающие потоки перед показом в окне выбора.",
-  Strict: "Строгий",
   "Default. Rejects size outliers, suspicious extensions, year/episode mismatches, season packs (for episode requests), trailers, and likely cams.":
     "По умолчанию. Отсеивает аномальные размеры, подозрительные расширения, несовпадения года и серии, сезонные раздачи (при запросе серии), трейлеры и вероятные экранки.",
-  Balanced: "Сбалансированный",
   "Keeps the malware/year/episode-mismatch checks but allows season packs and oversized files. Same as hitting Search wider in the picker.":
     "Сохраняет проверки на вредоносное ПО, год и серию, но допускает сезонные раздачи и слишком большие файлы. То же, что «Искать шире» в окне выбора.",
   "No filtering. Every stream every addon returns shows up, including obvious junk. You'll be on your own.":
     "Без фильтрации. Показываются все потоки от всех дополнений, включая явный мусор. Разбираться придётся самостоятельно.",
-  Condensed: "Компактно",
   "Default. Top pick at the top, quality tiles, and an All-Sources drawer. Harbor scores and ranks results.":
     "По умолчанию. Лучший вариант сверху, плитки качества и панель «Все источники». Harbor оценивает и ранжирует результаты.",
   "Flat list of sources grouped by addon, with a filter dropdown. No re-ranking. Closest match to the Stremio app's stream picker.":
@@ -669,32 +614,26 @@ const settings: Record<string, string> = {
     "Быстрее и тише P2P, если у вас уже есть Usenet. Настройте на странице дополнения и вставьте полученный URL манифеста.",
   "Searches and streams directly off Easynews. No debrid needed. Just your Easynews login.":
     "Ищет и транслирует напрямую с Easynews. Debrid не нужен, только ваш вход в Easynews.",
-  Expired: "Истёк",
   "Harbor pulls your addon collection from Stremio. Manage individual addons in Streaming sources.":
     "Harbor загружает коллекцию дополнений из Stremio. Отдельные дополнения настраиваются в разделе «Источники потоков».",
   "A specific summary lands faster than a long paragraph. Steps to reproduce help most of all.":
     "Короткое конкретное описание полезнее длинного абзаца. Больше всего помогают шаги воспроизведения.",
-  Summary: "Краткое описание",
   "Steps to reproduce": "Шаги воспроизведения",
   "What broke?": "Что сломалось?",
   "What actually happened": "Что произошло на самом деле",
   "What you expected": "Что ожидалось",
-  Severity: "Серьёзность",
   "Screenshots and recordings": "Скриншоты и записи",
   "Credit (optional)": "Упоминание (необязательно)",
   "Bug reporters get listed in the release notes when their report leads to a shipped fix. Leave blank to stay anonymous.":
     "Авторов отчётов упоминают в примечаниях к выпуску, если по отчёту вышло исправление. Оставьте пустым, чтобы остаться анонимным.",
-  Theme: "Тема",
   "Theme Library": "Библиотека тем",
   "Your themes": "Ваши темы",
   "Ships with Harbor. Always available.": "Входит в состав Harbor. Доступна всегда.",
   "Themes you imported or built.": "Темы, которые вы импортировали или создали.",
   "Build a new theme": "Создать тему",
   "Copy theme": "Копировать тему",
-  Copy: "Копировать",
   "Apply custom theme": "Применить свою тему",
   "Background image": "Фоновое изображение",
-  Ambience: "Атмосфера",
   "The quick brown fox jumps over the lazy dog":
     "Съешь же ещё этих мягких французских булок да выпей чаю",
   "Default. Humanist serif, warm sans.": "По умолчанию. Гуманистическая антиква и тёплый гротеск.",
@@ -705,7 +644,6 @@ const settings: Record<string, string> = {
   "Stremio's typeface. Geometric humanist sans.":
     "Шрифт Stremio. Геометрический гуманистический гротеск.",
   "Whatever your OS uses.": "Как в вашей системе.",
-  Typography: "Типографика",
   Colors: "Цвета",
   "Color tokens": "Цветовые токены",
   "Theme cheat sheet": "Шпаргалка по темам",
@@ -762,7 +700,6 @@ const settings: Record<string, string> = {
   "{name} imported to your library": "{name} импортирована в вашу библиотеку",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Letters ignore Shift (so K and Shift+K trigger the same action).":
     "Нажмите на сочетание, чтобы переназначить его. Esc во время записи отменяет. Буквы игнорируют Shift (K и Shift+K вызывают одно действие).",
-  Global: "Глобальные",
   "Anywhere in Harbor.": "В любом месте Harbor.",
   NAVIGATION: "НАВИГАЦИЯ",
   PLAYBACK: "ВОСПРОИЗВЕДЕНИЕ",
@@ -770,17 +707,12 @@ const settings: Record<string, string> = {
   TRACKS: "ДОРОЖКИ",
   SPEED: "СКОРОСТЬ",
   PANELS: "ПАНЕЛИ",
-  Conflict: "Конфликт",
   "Press a key…": "Нажмите клавишу…",
   "Focus search": "Перейти к поиску",
   "Jump to the top-bar search from anywhere.": "Переход к поиску в верхней панели из любого места.",
   "Open Harbor's settings outside playback.":
     "Открывайте настройки Harbor вне режима воспроизведения.",
-  "Your face in Watch Together rooms, sessions, and chat. Sits on top of your Stremio account.":
-    "Ваше лицо в комнатах Watch Together, сессиях и чате. Поверх вашего аккаунта Stremio.",
-  "Use my AniList avatar as my Harbor avatar": "Использовать аватар AniList как аватар Harbor",
   "Use my Trakt avatar as my Harbor avatar": "Использовать аватар Trakt как аватар Harbor",
-  "Use my Simkl avatar as my Harbor avatar": "Использовать аватар Simkl как аватар Harbor",
   "Not signed in": "Вход не выполнен",
   "addon synced": "дополнение синхронизировано",
   "addons synced": "дополнений синхронизировано",
@@ -790,7 +722,6 @@ const settings: Record<string, string> = {
   "Re-authenticate": "Войти заново",
   "Sign in to sync your library, watch progress, and addons.":
     "Войдите, чтобы синхронизировать библиотеку, прогресс просмотра и дополнения.",
-  "Deploy your relay": "Развернуть свой релей",
   "Spins up a tiny server on Cloudflare's free Workers tier. Stays online forever (or until you stop it). Friends connect by URL.":
     "Поднимает небольшой сервер на бесплатном тарифе Cloudflare Workers. Работает постоянно (пока вы его не остановите). Друзья подключаются по URL.",
   "Click the button below. It opens Cloudflare's token page in your browser. Sign in (free, takes 30 seconds if you don't have an account).":
@@ -799,12 +730,9 @@ const settings: Record<string, string> = {
   "Open Cloudflare token page": "Открыть страницу токенов Cloudflare",
   "I have my token": "У меня есть токен",
   "40-character token": "Токен из 40 символов",
-  "Which account should the relay live in?": "В каком аккаунте разместить релей?",
   "Uploading worker, wiring durable object…": "Загрузка Worker, подключение Durable Object…",
   "Takes about 10 seconds.": "Занимает около 10 секунд.",
-  "Relay is live": "Релей запущен",
   "URL is saved and ready to share.": "URL сохранён и готов к отправке.",
-  "Your relay URL": "Ваш URL релея",
   "Copied. Paste it to your friend.": "Скопировано. Отправьте другу.",
   "Send this to anyone you want to watch with. They paste it in their Settings → Harbor Relay. After that, share a 6-character room code from the people icon up top.":
     "Отправьте это тем, с кем хотите смотреть вместе. Они вставят его в Настройки → Harbor Relay. После этого поделитесь кодом комнаты из 6 символов через значок с людьми сверху.",
@@ -823,14 +751,11 @@ const settings: Record<string, string> = {
   "About Trakt": "О Trakt",
   "Harbor will scrobble your playback to Trakt and sync your watchlist.":
     "Harbor будет отправлять просмотры в Trakt и синхронизировать список к просмотру.",
-  Authorized: "Авторизовано",
-  "Open profile": "Открыть профиль",
   "Wear your Trakt profile picture across Harbor instead of the default.":
     "Использовать фото профиля Trakt в Harbor вместо стандартного.",
   "Disconnect from Trakt": "Отключить Trakt",
   "Disconnect Trakt? Scrobbles and syncs will stop until you reconnect.":
     "Отключить Trakt? Отправка просмотров и синхронизация прекратятся до повторного подключения.",
-  Disconnect: "Отключить",
   "Blur comments by default": "Размывать комментарии по умолчанию",
   "Comments on episode/show pages are blurred until you reveal them, even if they are not tagged as spoilers.":
     "Комментарии на страницах серий и сериалов размыты, пока вы их не откроете, даже если они не помечены как спойлеры.",
@@ -839,31 +764,7 @@ const settings: Record<string, string> = {
   "Show AniList comments": "Показывать комментарии AniList",
   "Show forum threads and comments from AniList on anime detail pages.":
     "Показывать темы форума и комментарии из AniList на страницах аниме.",
-  today: "сегодня",
-  "Connect your Simkl account": "Подключите аккаунт Simkl",
-  "Connect Simkl": "Подключить Simkl",
-  "About Simkl": "О Simkl",
-  "Harbor will mark what you finish as watched on Simkl and sync your plan-to-watch list.":
-    "Harbor будет отмечать просмотренное в Simkl и синхронизировать список к просмотру.",
-  "Authorized on this device": "Авторизовано на этом устройстве",
-  "Wear your Simkl profile picture across Harbor instead of the default.":
-    "Использовать фото профиля Simkl в Harbor вместо стандартного.",
-  "Disconnect from Simkl": "Отключить Simkl",
-  "Disconnect Simkl? Syncing will stop until you reconnect.":
-    "Отключить Simkl? Синхронизация прекратится до повторного подключения.",
-  "Connect your AniList account": "Подключите аккаунт AniList",
-  "Connect AniList": "Подключить AniList",
-  "About AniList": "Об AniList",
-  "Harbor shows your AniList lists on the Anime page and keeps your progress in sync.":
-    "Harbor показывает ваши списки AniList на странице Аниме и синхронизирует прогресс.",
-  "Sync watch progress": "Синхронизировать прогресс просмотра",
-  "Finishing an anime episode updates your AniList progress. Forward only: it never lowers a count you already have.":
-    "Завершение серии аниме обновляет прогресс в AniList. Только вперёд: счётчик никогда не уменьшается.",
-  "Show your AniList profile picture as your Harbor avatar.":
-    "Показывать фото профиля AniList как аватар в Harbor.",
-  "Disconnect from AniList": "Отключить AniList",
   "Discord webhook URL": "URL вебхука Discord",
-  Sources: "Источники",
   "Pick which calendars feed your webhook. Items are deduped across sources before sending.":
     "Выберите, какие календари попадают в вебхук. Дубли между источниками удаляются перед отправкой.",
   "Filter by media type after the sources merge. Leave them all on to send everything.":
@@ -871,11 +772,9 @@ const settings: Record<string, string> = {
   "Episodes and movies from shows you've saved on Stremio.":
     "Серии и фильмы из сериалов, сохранённых в Stremio.",
   "Sign in to Stremio first.": "Сначала войдите в Stremio.",
-  "All upcoming": "Все предстоящие",
   "Everything releasing in the current month from TMDB.":
     "Всё, что выходит в текущем месяце, по данным TMDB.",
   "Add a TMDB key in Library settings.": "Добавьте ключ TMDB в настройках Библиотеки.",
-  "My Trakt": "Мой Trakt",
   "Upcoming episodes and movies from your Trakt watchlist.":
     "Предстоящие серии и фильмы из вашего списка к просмотру Trakt.",
   "Connect Trakt first.": "Сначала подключите Trakt.",
@@ -896,7 +795,6 @@ const settings: Record<string, string> = {
   "Open the Discord server where you want notifications to land.":
     "Откройте сервер Discord, куда должны приходить уведомления.",
   "Edit Channel": "Изменить канал",
-  Integrations: "Интеграции",
   "New Webhook": "Новый вебхук",
   "Copy Webhook URL": "Копировать URL вебхука",
   "Paste the URL into the box above and send a test.": "Вставьте URL в поле выше и отправьте тест.",
@@ -913,28 +811,22 @@ const settings: Record<string, string> = {
   "Open userinfobot": "Открыть userinfobot",
   "Chat ID": "ID чата",
   "Send test": "Отправить тест",
-  "Open Settings": "Открыть настройки",
   "Open Library settings": "Открыть настройки Библиотеки",
   "add one in settings": "добавьте его в настройках",
   "Using AIOStreams or another aggregator addon? Its own sorting and filtering happen inside the addon before Harbor ever sees the results, then Harbor applies the stream filter and result order above on top. If results look thinner than expected, keep one side permissive: either relax the addon's internal filters or set Harbor's stream filter to Balanced or Off.":
     "Используете AIOStreams или другое дополнение-агрегатор? Его сортировка и фильтры работают внутри дополнения ещё до того, как Harbor увидит результаты, а затем Harbor применяет сверху фильтр потоков и порядок результатов, заданные выше. Если результатов меньше, чем ожидалось, оставьте одну сторону мягкой: ослабьте внутренние фильтры дополнения или переключите фильтр потоков Harbor на «Сбалансированный» или «Выкл.».",
   "Easynews+": "Easynews+",
-  "{n} services need attention": "{n} сервисов требуют внимания",
-  "Health for {n} services below": "Состояние {n} сервисов ниже",
   "{n}d left": "осталось {n} дн.",
   "Save a TMDB key in Library & metadata to turn on streaming catalogs.":
     "Сохраните ключ TMDB в разделе «Библиотека и метаданные», чтобы включить каталоги стримингов.",
   "Sign in to Stremio first. Your installed addons sync from there.":
     "Сначала войдите в Stremio. Установленные дополнения синхронизируются оттуда.",
-  Manage: "Управление",
   "Last synced {n}s ago.": "Синхронизировано {n} с назад.",
-  "Show {n} more addons": "Показать ещё {n} дополнений",
   "All addons ({n})": "Все дополнения ({n})",
   "Who's watching?": "Кто смотрит?",
   "Pick a profile to continue.": "Выберите профиль, чтобы продолжить.",
   "Add profile": "Добавить профиль",
   "Profile not found.": "Профиль не найден.",
-  Back: "Назад",
   "Harbor identity": "Аккаунт Harbor",
   "Edit {name}": "Изменить {name}",
   "New profile": "Новый профиль",
@@ -951,8 +843,6 @@ const settings: Record<string, string> = {
     "После сохранения войдите из боковой панели. Библиотека и дополнения останутся отдельными.",
   "Delete profile": "Удалить профиль",
   "Delete this profile?": "Удалить этот профиль?",
-  Confirm: "Подтвердить",
-  "Save changes": "Сохранить изменения",
   "Create profile": "Создать профиль",
   "Only the primary profile can edit other profiles.":
     "Только основной профиль может изменять другие профили.",
@@ -960,22 +850,16 @@ const settings: Record<string, string> = {
   "PIN on": "PIN включён",
   "PIN off": "PIN выключен",
   "no tab locks": "без блокировки вкладок",
-  "{n} tab locked": "{n} вкладка заблокирована",
-  "{n} tabs locked": "{n} вкладок заблокировано",
   "Profile security": "Безопасность профиля",
   "PIN & sidebar locks": "PIN и блокировки боковой панели",
   "Pick a PIN and which sidebar tabs require it.":
     "Задайте PIN и вкладки боковой панели, которые он защищает.",
-  PIN: "PIN",
   "4-digit PIN is set.": "4-значный PIN установлен.",
   "No PIN set.": "PIN не установлен.",
   "Set PIN": "Задать PIN",
-  Change: "Изменить",
   "Sidebar access": "Доступ к боковой панели",
   "No locks. All sidebar tabs open without a PIN.":
     "Блокировок нет. Все вкладки боковой панели открываются без PIN.",
-  "{n} tab requires this profile's PIN.": "{n} вкладка требует PIN этого профиля.",
-  "{n} tabs require this profile's PIN.": "{n} вкладок требуют PIN этого профиля.",
   "Lock sidebar tabs": "Заблокировать вкладки боковой панели",
   "Locks only activate once a PIN is set.": "Блокировки работают только после установки PIN.",
   "Play button behavior": "Поведение кнопки воспроизведения",
@@ -997,19 +881,13 @@ const settings: Record<string, string> = {
   "Scale every poster and card across Home, Discover, and your library. Bump it up on a 4K or large display where the defaults feel small, or shrink it for a denser grid.":
     "Масштаб всех постеров и карточек на Главной, в Обзоре и в библиотеке. Увеличьте на 4K или большом экране, если по умолчанию мелко, или уменьшите для более плотной сетки.",
   Compact: "Компактный",
-  Default: "По умолчанию",
-  Large: "Крупный",
   Huge: "Огромный",
-  Accessibility: "Доступность",
   "Make everything bigger and easier to read: sidebar, menus, popups, every page. The whole interface scales live as you drag, so you can see the change right here. Great on 4K and ultrawide monitors, or whenever the text feels small.":
     "Увеличивает всё и делает текст читаемее: боковую панель, меню, всплывающие окна, все страницы. Интерфейс масштабируется прямо во время перетаскивания, так что результат виден сразу. Пригодится на 4K и сверхшироких мониторах или когда текст кажется мелким.",
   "Interface scale": "Масштаб интерфейса",
   "Trailer quality": "Качество трейлера",
   "How sharp the trailer is when you hit the preview button. Auto picks from your connection speed. 1080p and Best merge separate video and audio with the bundled ffmpeg, so they take a beat longer to start.":
     "Насколько чёткий трейлер при нажатии кнопки предпросмотра. «Авто» выбирает по скорости соединения. 1080p и «Максимальное» объединяют раздельные видео и аудио встроенным ffmpeg, поэтому запускаются чуть дольше.",
-  Auto: "Авто",
-  Best: "Максимальное",
-  Audio: "Звук",
   "Shape the sound without touching your system EQ. Applies on the mpv engine; the HTML5 engine plays audio untouched.":
     "Настройка звука без вмешательства в системный эквалайзер. Работает в движке mpv; в движке HTML5 звук воспроизводится без изменений.",
   "Normalize loudness": "Нормализация громкости",
@@ -1018,7 +896,6 @@ const settings: Record<string, string> = {
     "Насколько можно превысить 100 процентов на полосе громкости. При высоких значениях звук может стать очень громким.",
   "Evens out quiet dialogue and loud action scenes with a dynamic normalizer.":
     "Выравнивает тихие диалоги и громкие экшн-сцены динамическим нормализатором.",
-  Flat: "Ровный",
   "Bass boost": "Усиление басов",
   "Vocal clarity": "Чёткость голоса",
   "Less bass": "Меньше басов",
@@ -1039,30 +916,20 @@ const settings: Record<string, string> = {
   "Next episode prompt": "Подсказка о следующей серии",
   "When the Up Next pill appears before an episode ends. Auto scales to the episode length, so short episodes stop prompting so early. Off hides it.":
     "Когда плашка «Далее» появляется перед концом серии. «Авто» подстраивается под длину серии, чтобы короткие серии не предлагали переход слишком рано. «Выкл.» скрывает её.",
-  Off: "Выкл.",
-  "30s": "30s",
-  "45s": "45s",
   "1 min": "1 мин",
   "1.5 min": "1,5 мин",
   "2 min": "2 мин",
   Downloads: "Загрузки",
   "Where Harbor saves videos when you hit Download in the player. Pick any folder, including one on a different drive.":
     "Куда Harbor сохраняет видео при нажатии «Скачать» в плеере. Можно выбрать любую папку, в том числе на другом диске.",
-  HTML5: "HTML5",
   mpv: "mpv",
   "Anime4K upscaling": "Апскейлинг Anime4K",
-  Flat_Style: "Flat_Style",
-  Background: "Фон",
   "{name} will be removed from Harbor. Anything you've set to use it will fall back to Inter.":
     "{name} будет удалён из Harbor. Везде, где он выбран, вернётся Inter.",
   "Player & quality": "Плеер и качество",
   "Pick the playback engine and which quality chips show up on cards.":
     "Выбор движка воспроизведения и меток качества на карточках.",
-  Starting: "Запускается",
   "Not running": "Не запущен",
-  Copied: "Скопировано",
-  Stop: "Остановить",
-  Restart: "Перезапустить",
   "Start server": "Запустить сервер",
   "Your streaming server address": "Адрес вашего потокового сервера",
   "Harbor runs a small streaming server right on this computer. This is where it lives. To stream from this machine on another device, copy the Wi-Fi address and paste it into Remote streaming server in Harbor over there.":
@@ -1075,34 +942,14 @@ const settings: Record<string, string> = {
   "From any browser on your Wi-Fi": "Из любого браузера в вашей сети Wi-Fi",
   "Couldn't start on port {WEB_PORT}. Another app may be using it; toggle off and on to retry.":
     "Не удалось запустить на порту {WEB_PORT}. Возможно, его занимает другое приложение; выключите и включите снова, чтобы повторить.",
-  Connected: "Подключено",
-  "Custom CSS": "Свой CSS",
-  "Live-injected into the document. Use it to retheme buttons, change spacing, recolor anything.":
-    "Внедряется в документ на лету. Подойдёт, чтобы изменить оформление кнопок, отступы или цвета.",
-  "Custom JS": "Свой JS",
-  "Runs in the app's WebView. You're modding your own client. No sandbox, no safety net. Errors land in the console.":
-    "Выполняется в WebView приложения. Вы модифицируете свой клиент. Ни песочницы, ни страховки. Ошибки уходят в консоль.",
-  "Custom HTML overlay": "Свой HTML-слой",
-  "Injected into a fixed-position layer above the app (pointer-events disabled by default). Wrap in a div with pointer-events:auto to make it interactive.":
-    "Внедряется в фиксированный слой поверх приложения (pointer-events по умолчанию отключены). Оберните код в div с pointer-events:auto, чтобы сделать его интерактивным.",
-  "Custom code": "Свой код",
-  "Power-user knob. Inject your own CSS, JS, and HTML into Harbor. Lives in your local settings; nothing leaves your machine.":
-    "Настройка для продвинутых. Внедряйте свои CSS, JS и HTML в Harbor. Хранится в локальных настройках; ничего не покидает ваш компьютер.",
-  "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
-    "Вы модифицируете свой клиент. Свой JS получает полный доступ к вашей сессии Harbor. Вставляйте только тот код, который написали сами или которому полностью доверяете.",
   "{n} chars": "{n} симв.",
   "Player layout": "Раскладка плеера",
   "Pick a theme, then rearrange every button in the player chrome. Hide what you never use, promote what you do.":
     "Выберите тему, затем переставьте любые кнопки в панели плеера. Скройте ненужные, вынесите вперёд нужные.",
-  "Click any control in the live preview to move, hide, or reorder it.":
-    "Нажмите на любой элемент в живом предпросмотре, чтобы переместить, скрыть или изменить его порядок.",
-  Profile: "Профиль",
-  visible: "видимых",
   hidden: "скрытых",
   "on the {themeName} theme.": "в теме {themeName}.",
   "Edit player layout": "Изменить раскладку плеера",
   "Harbor's native player chrome.": "Стандартная панель плеера Harbor.",
-  Stremio: "Stremio",
   "Familiar Stremio button order.": "Привычный порядок кнопок как в Stremio.",
   "Confirm full reset": "Подтвердите полный сброс",
   "Reset all to default": "Сбросить всё по умолчанию",
@@ -1133,106 +980,46 @@ const settings: Record<string, string> = {
   "Volume control": "Регулятор громкости",
   "How the volume widget behaves on click and hover.":
     "Как ведёт себя регулятор громкости при нажатии и наведении.",
-  Slider: "Ползунок",
   "Hover the speaker to reveal a horizontal slider.":
     "Наведите на значок динамика, чтобы показать горизонтальный ползунок.",
-  Stepper: "Ступенчатый",
   "Click to cycle 100 / 75 / 50 / 25 / 0.": "Нажатие переключает 100 / 75 / 50 / 25 / 0.",
   "Icon only": "Только значок",
   "Click toggles mute. Wheel scrolls volume.": "Нажатие отключает звук. Колесо меняет громкость.",
-  "Back to relay": "Назад к релею",
-  Documentation: "Документация",
-  "Self-host": "Свой хостинг",
-  "Run your own Harbor Relay": "Запустите свой Harbor Relay",
-  "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
-    "Два пути: Harbor разворачивает всё за вас или вы делаете это сами через wrangler.",
-  Overview: "Описание",
-  "The Harbor relay is a Cloudflare Worker that hosts WebSocket rooms for Watch Together. Each user runs their own. There is no central Harbor server.":
-    "Релей Harbor работает как Cloudflare Worker и содержит WebSocket-комнаты для совместного просмотра. Каждый пользователь запускает свой. Центрального сервера Harbor нет.",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
     "Исходник: {code}. Около 200 строк JavaScript, без зависимостей. Прочитайте его перед развёртыванием, если хотите знать, что запускается.",
-  Requirements: "Требования",
-  "A free Cloudflare account.": "Бесплатный аккаунт Cloudflare.",
-  "About two minutes for the auto-deploy path.":
-    "Около двух минут для автоматического развёртывания.",
   "For the manual path: {code} 20+ and {code} CLI.":
     "Для ручного способа: {code} 20+ и {code} CLI.",
-  "Auto-deploy from Harbor": "Автоматическое развёртывание из Harbor",
   "Easiest path. Harbor uploads the worker, creates the Durable Object namespace, and stores the resulting URL.":
     "Самый простой способ. Harbor загружает воркер, создаёт пространство имён Durable Object и сохраняет полученный URL.",
-  "Open Settings, then Harbor Relay.": "Откройте «Настройки», затем Harbor Relay.",
   "Click {kbd}.": "Нажмите {kbd}.",
   "Generate a Cloudflare API token with {code1} and {code2} permissions at {code3}. Paste it into Harbor.":
     "Создайте API-токен Cloudflare с правами {code1} и {code2} на {code3}. Вставьте его в Harbor.",
-  "Pick the Cloudflare account to deploy under.": "Выберите аккаунт Cloudflare для развёртывания.",
-  "Wait for the upload to finish. The relay URL gets written to {code} in Harbor settings.":
-    "Дождитесь окончания загрузки. URL релея записывается в {code} в настройках Harbor.",
-  "Manual deploy with wrangler": "Ручное развёртывание через wrangler",
-  "For users who want to deploy themselves or already have a wrangler workflow.":
-    "Для тех, кто хочет развернуть всё сам или уже работает с wrangler.",
-  "Install wrangler and authenticate:": "Установите wrangler и войдите:",
   "Save the worker source. Copy {code1} from the Harbor repo into a new directory as {code2}.":
     "Сохраните исходник воркера. Скопируйте {code1} из репозитория Harbor в новую папку под именем {code2}.",
   "Save this {code} next to it:": "Сохраните рядом этот {code}:",
-  "Deploy:": "Разверните:",
   "Note the URL Cloudflare returns. It looks like {code}.":
     "Запомните URL, который вернёт Cloudflare. Он выглядит так: {code}.",
   "In Harbor: Settings, Harbor Relay, then {kbd}. Paste the URL with {code1} as the scheme instead of {code2}.":
     "В Harbor: «Настройки», Harbor Relay, затем {kbd}. Вставьте URL со схемой {code1} вместо {code2}.",
-  "Verify it works": "Проверьте, что всё работает",
   "Settings, Harbor Relay, then {kbd}.": "«Настройки», Harbor Relay, затем {kbd}.",
   "The test calls {code} and confirms the worker is reachable and running a current version. A passing test means Watch Together rooms will connect.":
     "Тест вызывает {code} и проверяет, что воркер доступен и работает на актуальной версии. Успешный тест означает, что комнаты совместного просмотра подключатся.",
-  "If the Watch Together popover shows an outdated-relay banner, redeploying with the steps above is the fix. The banner clears automatically the next time you connect once the relay reports the current version.":
-    "Если во всплывающем окне совместного просмотра появляется баннер об устаревшем релее, поможет повторное развёртывание по шагам выше. Баннер исчезнет сам при следующем подключении, когда релей сообщит об актуальной версии.",
-  "Sharing your relay": "Как поделиться релеем",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique {code} subdomain acts as the access token. There is no login.":
-    "URL релея можно передавать другим. Любой, у кого есть этот URL, сможет входить в комнаты совместного просмотра на вашем релее. Уникальный поддомен {code} служит токеном доступа. Входа в аккаунт нет.",
-  "To run a public relay, post the {code} URL on r/Stremio or wherever your community lives. Other Harbor users paste it into Settings, Harbor Relay, {kbd}.":
-    "Чтобы сделать релей публичным, опубликуйте URL {code} на r/Stremio или там, где живёт ваше сообщество. Другие пользователи Harbor вставят его в «Настройки», Harbor Relay, {kbd}.",
-  Costs: "Стоимость",
-  "Cloudflare Workers free tier:": "Бесплатный тариф Cloudflare Workers:",
-  "100,000 requests per day.": "100 000 запросов в день.",
-  "10ms CPU time per request.": "10ms процессорного времени на запрос.",
-  "Unlimited Durable Object storage at $0.20 per million reads.":
-    "Безлимитное хранилище Durable Object по $0,20 за миллион чтений.",
   "A typical Watch Together session uses a few hundred messages per hour. Solo and small-group use stays well under free tier limits.":
     "Обычный сеанс совместного просмотра расходует несколько сотен сообщений в час. Одиночный просмотр и небольшие группы остаются далеко в пределах бесплатного тарифа.",
   "If you exceed free tier, the Workers Paid plan is $5 per month and bumps the request allowance to 10 million per day.":
     "Если бесплатного тарифа не хватит, платный план Workers стоит $5 в месяц и поднимает лимит до 10 миллионов запросов в день.",
-  Troubleshooting: "Устранение неполадок",
-  Symptom: "Симптом",
-  Cause: "Причина",
-  Fix: "Решение",
-  "Health check returns 5xx": "Проверка состояния возвращает 5xx",
-  "Worker crashed or hit memory limits": "Воркер упал или исчерпал лимит памяти",
-  "Check logs in Cloudflare dashboard, then redeploy":
-    "Проверьте логи в панели Cloudflare, затем разверните заново",
-  "Connection refused / DNS does not resolve": "Соединение отклонено / DNS не разрешается",
-  "Worker deleted or URL wrong": "Воркер удалён или неверный URL",
-  "Re-run deploy or paste the correct URL":
-    "Запустите развёртывание заново или вставьте правильный URL",
-  "Watch Together rooms drop after 6 hours":
-    "Комнаты совместного просмотра закрываются через 6 часов",
-  "Durable Object idle eviction": "Выгрузка неактивного Durable Object",
-  "Expected. Rooms recreate on next join.":
-    "Так и должно быть. Комната создаётся заново при следующем входе.",
-  "What the worker does": "Что делает worker",
   "{code}: returns JSON with the worker version. Used by the test button.":
     "{code}: возвращает JSON с версией worker. Используется кнопкой проверки.",
   "{code} with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
     "{code} с переходом на WebSocket: открывает комнату совместного просмотра. Состояние хранится в Durable Object и не сохраняется после завершения сеанса.",
   "Saving…": "Сохранение…",
-  Download: "Скачать",
   "Plain text (.txt)": "Обычный текст (.txt)",
   "JSON (.json)": "JSON (.json)",
   "PDF (print)": "PDF (печать)",
-  Relay: "Ретранслятор",
   "On Cloudflare, click {b1}, then find {b2} and click {b3}.":
     "В Cloudflare нажмите {b1}, затем найдите {b2} и нажмите {b3}.",
   "Create Token": "Создать токен",
   "Create Custom Token": "Создать пользовательский токен",
-  "Get started": "Начать",
   "Cloudflare token form filled with name 'Harbor Relay' and one permission row set to Account / Workers Scripts / Edit":
     "Форма токена Cloudflare с именем «Harbor Relay» и одной строкой разрешений: Account / Workers Scripts / Edit",
   "Token name can be anything. The permission row must be exactly {b1} + {b2} + {b3}.":
@@ -1242,31 +1029,20 @@ const settings: Record<string, string> = {
   "Leave everything below it alone. Scroll down, click {b1}, then {b2}. Copy the long string it shows you (you only see it once) and bring it back here.":
     "Остальное ниже не трогайте. Прокрутите вниз, нажмите {b1}, затем {b2}. Скопируйте длинную строку (она показывается только один раз) и вернитесь сюда.",
   "Continue to summary": "Перейти к сводке",
-  Continue: "Продолжить",
-  "Copy URL": "Копировать URL",
   "Something went wrong.": "Что-то пошло не так.",
   "Your account hasn't picked its free {code} address yet. Cloudflare only asks the first time. Quick to set up.":
     "Для вашего аккаунта ещё не выбран бесплатный адрес {code}. Cloudflare спрашивает об этом только один раз. Настраивается быстро.",
   "Click {b1} in the top right. Pick the {b2} template (it's the default, should already be selected).":
     "Нажмите {b1} в правом верхнем углу. Выберите шаблон {b2} (он стоит по умолчанию и уже должен быть выбран).",
-  Create: "Создать",
   "Hello World": "Hello World",
   "Cloudflare asks you to pick a name (this becomes {code}). Type any name (your first name works). Then click {b1}.":
     "Cloudflare попросит указать имя (оно станет {code}). Введите любое имя, подойдёт даже ваше собственное. Затем нажмите {b1}.",
-  Deploy: "Развернуть",
   "Come back here and hit {b1}. The Hello World can stay where it is. It's free and harmless.":
     "Вернитесь сюда и нажмите {b1}. Hello World можно оставить как есть: это бесплатно и безвредно.",
-  Close: "Закрыть",
-  "Try again": "Повторить",
   "Reset all ({count})": "Сбросить все ({count})",
-  Player: "Плеер",
   "Inside the playback view.": "Внутри окна воспроизведения.",
   Other: "Прочее",
-  Navigation: "Навигация",
   Seeking: "Перемотка",
-  Volume: "Громкость",
-  Tracks: "Дорожки",
-  Speed: "Скорость",
   Panels: "Панели",
   "Close player": "Закрыть плеер",
   "Exit playback and return to the previous view.":
@@ -1287,16 +1063,13 @@ const settings: Record<string, string> = {
   "Zoom in": "Увеличить",
   "Step zoom in to crop baked-in black bars (Zoom mode).":
     "Пошагово увеличить, чтобы обрезать вшитые чёрные полосы (режим «Увеличение»).",
-  Screenshot: "Скриншот",
   "Save the current frame (video only, no subtitles) as a PNG to Pictures/Harbor.":
     "Сохранить текущий кадр (только видео, без субтитров) в PNG в Pictures/Harbor.",
   "Record GIF": "Записать GIF",
   "Start or stop recording a GIF of the video (no subtitles). Saves to Pictures/Harbor.":
     "Начать или остановить запись GIF из видео (без субтитров). Сохраняется в Pictures/Harbor.",
-  "Seek back": "Перемотка назад",
   "Jump back by the Back seek step set under Behavior.":
     "Перемотать назад на шаг, заданный в разделе «Поведение».",
-  "Seek forward": "Перемотка вперёд",
   "Jump forward by the Forward seek step set under Behavior.":
     "Перемотать вперёд на шаг, заданный в разделе «Поведение».",
   "Seek back 30s": "Перемотка назад на 30s",
@@ -1351,13 +1124,9 @@ const settings: Record<string, string> = {
   "Sleep at end of episode": "Сон в конце серии",
   "Toggle a sleep timer that pauses when this episode ends.":
     "Включить таймер сна: пауза после окончания серии.",
-  Low: "Низкий",
   "cosmetic, minor": "косметика, мелочи",
-  Normal: "Обычный",
   annoying: "раздражает",
-  High: "Высокий",
   "feature broken": "функция не работает",
-  Critical: "Критический",
   "app unusable": "приложением нельзя пользоваться",
   "Drop a clip of the bug if you can. A 5-second screen recording usually says more than five paragraphs.":
     "Приложите видео с багом, если можете. Пятисекундная запись экрана обычно говорит больше, чем пять абзацев.",
@@ -1389,13 +1158,7 @@ const settings: Record<string, string> = {
     "Тестовое сообщение Harbor (Discord). Если вы это читаете, webhook настроен.",
   "Harbor test message (Telegram). If you can read this, your webhook is wired up.":
     "Тестовое сообщение Harbor (Telegram). Если вы это читаете, webhook настроен.",
-  Failed: "Ошибка",
-  Types: "Типы",
-  Movies: "Фильмы",
-  TV: "Сериалы",
-  Anime: "Аниме",
   "Right-click a text channel, pick": "Нажмите правой кнопкой на текстовый канал и выберите",
-  Click: "Нажмите",
   "on the left, then": "слева, затем",
   "name it Harbor, hit": "назовите его Harbor и нажмите",
   "Telegram sends through a bot you create. You need two things: a":
@@ -1403,7 +1166,6 @@ const settings: Record<string, string> = {
   "and your": "и ваш",
   "Both go in the boxes above. Harbor builds the URL for you.":
     "Оба вставьте в поля выше. Harbor сам соберёт URL.",
-  Tap: "Нажмите",
   "below. In Telegram, send him": "ниже. В Telegram отправьте ему",
   "Pick any name. Pick a username ending in":
     "Выберите любое имя. Придумайте имя пользователя, оканчивающееся на",
@@ -1414,7 +1176,6 @@ const settings: Record<string, string> = {
   "below. Send it": "ниже. Отправьте ему",
   "It replies with your numeric ID. Copy that number. Paste it into the":
     "Он пришлёт ваш числовой ID. Скопируйте это число и вставьте в поле",
-  Hit: "Нажмите",
   "You should get a message from your new bot.": "Вам должно прийти сообщение от нового бота.",
   "A new movie comes out": "Выходит новый фильм",
   "A new series comes out": "Выходит новый сериал",
@@ -1429,25 +1190,18 @@ const settings: Record<string, string> = {
   "Any new movie": "Любой новый фильм",
   "Any new series": "Любой новый сериал",
   "Any new anime": "Любое новое аниме",
-  "Any of your {n} tracked people": "Любой из {n} отслеживаемых людей",
   "Tracked people": "Отслеживаемые люди",
   "Any genre": "Любой жанр",
-  Series: "Сериалы",
   "Any streamer": "Любой стриминговый сервис",
-  "Any country": "Любая страна",
-  "Trakt anticipated": "Ожидаемое на Trakt",
   "Your Trakt watchlist": "Ваш список к просмотру на Trakt",
-  "Live TV": "Прямой эфир",
   favorites: "избранное",
   "all channels": "все каналы",
   "{n} min lead": "{n} мин заранее",
-  Automations: "Автоматизации",
   "no channel": "без канала",
   "Edit rule": "Изменить правило",
   Name: "Название",
   WHEN: "КОГДА",
   "Media type": "Тип контента",
-  Genres: "Жанры",
   Streamers: "Стриминговые сервисы",
   Countries: "Страны",
   "Only my favorited channels": "Только избранные каналы",
@@ -1459,17 +1213,8 @@ const settings: Record<string, string> = {
   "People (empty = all tracked)": "Люди (пусто = все отслеживаемые)",
   "THEN notify on": "ТО уведомлять через",
   "Save rule": "Сохранить правило",
-  "My library": "Моя библиотека",
-  Anticipated: "Ожидаемое",
-  "Custom calendar": "Свой календарь",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor проверяет harborcommunity.site на наличие новых версий и устанавливает их на месте. Ничего не устанавливается без вашего согласия, а отклонённое обновление больше не напоминает о себе.",
-  "Library, watch progress, and addon collection sync from this account.":
-    "Библиотека, прогресс просмотра и набор Дополнений синхронизируются с этим аккаунтом.",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup. Everything is included except your Stremio sign-in.":
     "Экспортируйте всю настройку Harbor в один файл, чтобы восстановить её на новом компьютере или хранить как резервную копию. Включено всё, кроме входа в Stremio.",
-  "Harbor sends no telemetry. This also drops outbound ad, analytics, and tracker requests that addons or metadata providers try to make, before they leave your machine.":
-    "Harbor не отправляет телеметрию. Также блокируются исходящие рекламные, аналитические и трекерные запросы Дополнений и провайдеров метаданных ещё до выхода с вашего устройства.",
   "Keep Harbor a click away. Close it to the system tray instead of quitting, and control it from the tray menu. These also mirror into the tray menu live.":
     "Harbor всегда под рукой: при закрытии сворачивается в системный трей вместо выхода, а управлять им можно из меню трея. Эти пункты сразу отражаются в меню трея.",
   "Your color": "Ваш цвет",
@@ -1497,7 +1242,6 @@ const settings: Record<string, string> = {
   "Custom MPV code": "Свой код MPV",
   "Anime4K shaders": "Шейдеры Anime4K",
   "Server address": "Адрес сервера",
-  Connection: "Подключение",
   "Downloading to": "Загрузка в",
   "Downloads folder": "Папка загрузок",
   "Speed test": "Тест скорости",
@@ -1514,25 +1258,7 @@ const settings: Record<string, string> = {
   "Top bar": "Верхняя панель",
   "Bottom bar": "Нижняя панель",
   Inspector: "Инспектор",
-  Options: "Параметры",
-  Controls: "Элементы управления",
   "Reset layout": "Сбросить макет",
-  "Deploy relay": "Развернуть релей",
-  "Relay URL": "URL релея",
-  "Test relay": "Тест релея",
-  "Relay status": "Состояние релея",
-  "Relay docs": "Документация релея",
-  "Your relay": "Ваш релей",
-  "Relay panel": "Панель релея",
-  "Set up a Cloudflare relay for Watch Together":
-    "Настроить релей Cloudflare для Совместного просмотра",
-  "Copy relay URL": "Копировать URL релея",
-  "Relay is up to date": "Релей обновлён",
-  "Relay needs update": "Релей требует обновления",
-  "Relay not reachable": "Релей недоступен",
-  "Checking…": "Проверка…",
-  "Check relay": "Проверить релей",
-  "Relay test passed": "Тест релея пройден",
   "Scans your Stremio library and rewrites any item whose shape doesn't match Stremio's exact schema. Safe to run anytime; only items that need fixing get touched.":
     "Проверяет библиотеку Stremio и перезаписывает элементы, структура которых не соответствует точной схеме Stremio. Запускать можно в любой момент: изменяются только элементы, требующие исправления.",
   "Translate series and movie posters to Arabic if available on TMDB":
@@ -1546,23 +1272,12 @@ const settings: Record<string, string> = {
   "Preparing…": "Подготовка…",
   "Sending…": "Отправка…",
   "Submit bug report": "Отправить отчёт об ошибке",
-  "Move to previous slot": "Переместить в предыдущий слот",
-  "Move to next slot": "Переместить в следующий слот",
-  "Move up": "Переместить вверх",
-  "Move down": "Переместить вниз",
-  "Preview state": "Состояние предпросмотра",
-  "Show this control": "Показать этот элемент",
-  "Hide this control": "Скрыть этот элемент",
   "Slot is getting crowded ({n}/{limit}). May overflow on narrow screens.":
     "Слот переполняется ({n}/{limit}). На узких экранах может не поместиться.",
-  "Series tab": "Вкладка сериалов",
   "Watch Together panel": "Панель Совместного просмотра",
-  "Show this panel": "Показать эту панель",
-  "Hide this panel": "Скрыть эту панель",
   "No matches": "Нет совпадений",
   "Sign in": "Войти",
   "Sign out": "Выйти",
-  "Reset to default": "Сбросить по умолчанию",
   "Manual picker": "Ручной выбор",
   "Hitting Play jumps straight into playback with the best stream Harbor finds.":
     "Нажатие «Воспроизвести» сразу запускает лучший поток, найденный Harbor.",
@@ -1570,10 +1285,6 @@ const settings: Record<string, string> = {
     "Нажатие «Воспроизвести» открывает список источников, чтобы вы сами выбрали качество, debrid и звук.",
   "Remember last stream": "Запоминать последний поток",
   "Auto-skip stalled streams": "Автопропуск зависших потоков",
-  "If a stream hasn't started playing within 10 seconds (a dead source or an addon that's down), automatically try the next available stream. Off by default.":
-    "Если поток не начал воспроизводиться за 10 секунд (мёртвый источник или недоступное Дополнение), автоматически пробовать следующий доступный поток. По умолчанию выключено.",
-  "When you resume something you were watching, replay the exact stream you last used (same addon and source) instead of opening the picker again. Turn off to always choose fresh.":
-    "При продолжении просмотра запускать тот же поток, что и в прошлый раз (то же Дополнение и источник), не открывая выбор заново. Отключите, чтобы каждый раз выбирать заново.",
   "mpv on the desktop app, HTML5 in the browser. The right engine without thinking about it.":
     "mpv в десктопном приложении, HTML5 в браузере. Нужный движок без лишних раздумий.",
   "Native webview playback. Smooth and integrated, but limited codec coverage.":
@@ -1592,6 +1303,7 @@ const settings: Record<string, string> = {
   "HDR display mode": "Режим отображения HDR",
   "Keeps Harbor embedded but lifts the HDR video onto its own opaque plane with the controls floating above, so Windows shows true HDR without the brightness slider dimming it. Needs HDR-to-SDR tonemapping off.":
     "Оставляет Harbor встроенным, но выносит HDR-видео на отдельный непрозрачный слой, а элементы управления остаются поверх, поэтому Windows показывает настоящий HDR без приглушения ползунком яркости. Требуется отключить тонмаппинг HDR в SDR.",
+  "Legacy compatibility option": "Устаревшая опция совместимости",
   "Line-free video mode": "Режим видео без полосы",
   "Forces a compatibility present mode that removes a thin bright line some monitors show at the screen edge. Side effects: 4K playback can drop to a slideshow and HDR content looks dimmer (this mode bypasses the HDR display path). Leave OFF unless you see that line. Restart playback to apply.":
     "Включает совместимый режим вывода кадров, убирающий тонкую светлую полосу, которую некоторые мониторы показывают у края экрана. Побочные эффекты: воспроизведение 4K может превратиться в слайд-шоу, а HDR выглядит тусклее (режим обходит путь вывода HDR). Оставьте ВЫКЛ, если полосы нет. Перезапустите воспроизведение для применения.",
@@ -1602,8 +1314,6 @@ const settings: Record<string, string> = {
   "When you have no debrid set up, or a torrent isn't cached, stream it straight from the bundled engine on localhost:11470. This connects to peers over your own connection, the same way Stremio's built-in streaming does.":
     "Если debrid не настроен или торрент не закэширован, поток идёт напрямую со встроенного движка на localhost:11470. Подключение к пирам идёт через ваше соединение, как и во встроенном стриминге Stremio.",
   "Use Harbor's built-in engine (beta)": "Использовать встроенный движок Harbor (бета)",
-  "Stream torrents through Harbor's own Rust peer-to-peer engine instead of the bundled Stremio Server. Falls back automatically if it can't connect. Status and a self-test live in the Local engine card below.":
-    "Стримить торренты через собственный peer-to-peer движок Harbor на Rust вместо встроенного Stremio Server. При сбое подключения автоматически используется запасной вариант. Состояние и самопроверка – в карточке «Локальный движок» ниже.",
   "Always re-encode when casting (recommended)":
     "Всегда перекодировать при трансляции (рекомендуется)",
   "On by default. Pipes every cast through ffmpeg as H.264 + AAC + MPEG-TS so Samsung, LG, Sony, and other DLNA TVs accept the stream regardless of source codec. Turn off only if you have a beefy receiver that handles raw HEVC/DTS and want max quality. Requires ffmpeg in PATH.":
@@ -1615,44 +1325,15 @@ const settings: Record<string, string> = {
   "Custom location": "Своё расположение",
   "System default": "Как в системе",
   "Detecting...": "Определение...",
-  "Choose folder": "Выбрать папку",
-  "Drop shadow": "Тень",
-  "Soft halo around the text. Cleanest on most content.":
-    "Мягкий ореол вокруг текста. Аккуратнее всего для большинства видео.",
-  "Hard stroke around each letter. High contrast.":
-    "Чёткий контур вокруг каждой буквы. Высокий контраст.",
-  "Black bar": "Чёрная плашка",
-  "Rounded background panel behind the text. Most readable.":
-    "Скруглённая подложка за текстом. Самый читаемый вариант.",
-  "Keep original": "Как в оригинале",
-  "Styled (ASS) subs keep their own fonts, colors, and effects. Truest to the release.":
-    "Стилизованные субтитры (ASS) сохраняют свои шрифты, цвета и эффекты. Максимально близко к релизу.",
-  "Resize only": "Только размер",
-  "Keep the original look but apply your size and position.":
-    "Сохранить исходный вид, но применить ваш размер и положение.",
-  "Use my style": "Мой стиль",
   "Force your font, size, and color onto styled subs. Use this for Arabic or any subs showing boxes. Can affect karaoke and signs.":
     "Принудительно применять ваш шрифт, размер и цвет к стилизованным субтитрам. Подходит для арабского и субтитров, где вместо букв квадраты. Может нарушить караоке и надписи.",
-  "Styled (ASS) subtitles": "Стилизованные субтитры (ASS)",
   "Seeing empty boxes instead of letters? Choose Arabic under Font and switch to Use my style.":
     "Вместо букв пустые квадраты? Выберите арабский в разделе «Шрифт» и переключитесь на «Мой стиль».",
-  "Background opacity": "Непрозрачность фона",
-  "Outline thickness": "Толщина контура",
   "Bold text": "Жирный текст",
   "Render subtitles in a heavier weight. Turn off to use your font's normal weight.":
     "Выводить субтитры более жирным начертанием. Отключите, чтобы использовать обычное начертание шрифта.",
-  "Show subtitles in Picture-in-Picture": "Показывать субтитры в режиме «картинка в картинке»",
-  "Hide subtitles when the player shrinks into the floating PiP window.":
-    "Скрывать субтитры, когда плеер сворачивается в плавающее окно PiP.",
-  "Distance from bottom": "Отступ снизу",
-  "Text color": "Цвет текста",
-  "Outline color": "Цвет контура",
-  "Box color": "Цвет плашки",
   "Reset to defaults": "Сбросить настройки",
   "{n} custom": "своих: {n}",
-  "Remove {name}": "Удалить {name}",
-  "Upload font": "Загрузить шрифт",
-  "Delete this font?": "Удалить этот шрифт?",
   "will be removed from Harbor. Anything you've set to use it will fall back to Inter.":
     "будет удалён из Harbor. Везде, где он был выбран, вернётся Inter.",
   "Show thumbnail preview on hover": "Показывать миниатюру при наведении",
@@ -1708,7 +1389,6 @@ const settings: Record<string, string> = {
     "Если сервер недоступен, воспроизведение прервётся, а не переключится на локальное. Полезно, когда VPN работает на сервере, а торрент-трафик не должен уходить с этого компьютера.",
   "Probes the server's settings endpoint from this device.":
     "Проверяет адрес настроек сервера с этого устройства.",
-  "Run test": "Запустить проверку",
   "Server reachable": "Сервер доступен",
   "Test failed": "Проверка не пройдена",
   "The server answered with status {status}. Is that a streaming server?":
@@ -1726,16 +1406,11 @@ const settings: Record<string, string> = {
     "Потоки выше {cap} Mbps опускаются в списке, даже если закэшированы.",
   "Home layout": "Макет главной",
   "How the Home page assembles its rails.": "Как главная страница собирает свои ряды.",
-  "Harbor curated": "Подборка Harbor",
   "Hero carousel, Top 10, Trending, In Theaters, per-service rails. Addon catalogs append underneath, deduped.":
     "Карусель-герой, Топ-10, В тренде, В кино, ряды по сервисам. Каталоги дополнений добавляются ниже, без повторов.",
-  "Classic Stremio": "Классический Stremio",
   "Continue Watching, then your installed addons. Every catalog renders as its own row, install order, no dedup, no hero.":
     "Продолжить просмотр, затем установленные дополнения. Каждый каталог отдельным рядом, в порядке установки, без удаления повторов и без героя.",
   "Show every addon row": "Показывать все ряды дополнений",
-  "Watchlist shows only saved titles": "В списке к просмотру только сохранённые названия",
-  "Advance Continue Watching to the next episode":
-    "Переводить «Продолжить просмотр» к следующей серии",
   "Keep frames for": "Хранить кадры",
   "1 week": "1 неделя",
   "30 days": "30 дней",
@@ -1743,25 +1418,18 @@ const settings: Record<string, string> = {
   "6 months": "6 месяцев",
   "1 year": "1 год",
   "Clear all saved frames": "Удалить все сохранённые кадры",
-  "{n} frame stored. Wiping rebuilds them next time you watch.":
-    "Сохранён {n} кадр. После очистки он создастся заново при просмотре.",
   "{n} frames stored. Wiping rebuilds them next time you watch.":
     "Сохранено кадров: {n}. После очистки они создадутся заново при просмотре.",
   "No frames stored yet. They'll appear here as you watch things.":
     "Кадров пока нет. Они появятся здесь по мере просмотра.",
   "Confirm clear": "Подтвердить очистку",
-  "Clear all": "Очистить всё",
   "How to get this": "Как это получить",
   "Card overlays": "Наложения на карточках",
-  "Fresh tomato for 60%+, splat for under.":
-    "Свежий помидор при 60% и выше, раздавленный при меньшем.",
   "RPDB key above, https://btttr.cc, or a {imdbId} template":
     "Ключ RPDB выше, https://btttr.cc или шаблон с {imdbId}",
   "Hide titles under posters": "Скрывать названия под постерами",
   "Cleaner grid when your poster service already prints the title on the artwork.":
     "Сетка чище, если сервис постеров уже печатает название на обложке.",
-  "Add a TMDB key above to unlock this.": "Добавьте ключ TMDB выше, чтобы включить это.",
-  "Add an OMDb key above to unlock this.": "Добавьте ключ OMDb выше, чтобы включить это.",
   "Hover preview": "Предпросмотр при наведении",
   "Rest the cursor on a poster to peek at the rating, runtime, and story without opening it.":
     "Наведите курсор на постер, чтобы увидеть рейтинг, длительность и описание, не открывая его.",
@@ -1775,41 +1443,14 @@ const settings: Record<string, string> = {
   "Show series name first in the player": "Показывать в плеере сначала название сериала",
   "Lead with the show name instead of the episode title at the top of the player.":
     "Вверху плеера показывать название сериала вместо названия серии.",
-  "Block ads & trackers": "Блокировать рекламу и трекеры",
-  "{n} tracker request blocked this session. Harbor itself sends zero telemetry.":
-    "За сессию заблокирован {n} запрос трекеров. Сам Harbor не отправляет телеметрию.",
   "{n} tracker requests blocked this session. Harbor itself sends zero telemetry.":
     "За сессию заблокировано запросов трекеров: {n}. Сам Harbor не отправляет телеметрию.",
-  "Watching for ad, analytics, and tracking requests. Harbor itself sends zero telemetry.":
-    "Отслеживаются рекламные, аналитические и трекинговые запросы. Сам Harbor не отправляет телеметрию.",
   "Ad, analytics, and tracking requests pass through untouched.":
     "Рекламные, аналитические и трекинговые запросы проходят без ограничений.",
-  "Close to the system tray": "Закрывать в системный трей",
-  "Closing the window tucks Harbor into the tray instead of quitting, so it reopens instantly. Right-click the tray icon for quick controls, or pick Quit to exit fully.":
-    "При закрытии окна Harbor сворачивается в трей, а не завершается, и открывается мгновенно. Правый клик по значку в трее откроет быстрые команды, «Выход» закроет приложение полностью.",
-  "Always on top": "Поверх других окон",
-  "Keep the Harbor window above other windows.": "Держать окно Harbor поверх остальных окон.",
-  "Pause when minimized": "Пауза при сворачивании",
-  "Stop playback when you minimize Harbor or send it to the tray.":
-    "Останавливать воспроизведение при сворачивании Harbor или уходе в трей.",
-  "Pause when unfocused": "Пауза при потере фокуса",
-  "Stop playback whenever another window takes focus.":
-    "Останавливать воспроизведение, когда фокус переходит к другому окну.",
-  "Export everything": "Экспортировать всё",
-  "Saves your whole Harbor setup to one file: theme, home layout, settings, addons, profiles, watchlist, player layouts, watch progress, and more. Your Stremio sign-in is left out on purpose.":
-    "Сохраняет всю конфигурацию Harbor в один файл: тема, макет главной, настройки, дополнения, профили, список к просмотру, раскладки плеера, прогресс просмотра и другое. Вход в Stremio намеренно не включается.",
-  "Restore from a backup": "Восстановить из резервной копии",
-  "Loads a backup file and replaces your current setup with it. Perfect for a new computer. Your Stremio sign-in on this device stays as is.":
-    "Загружает файл резервной копии и заменяет ею текущую конфигурацию. Удобно при переезде на новый компьютер. Вход в Stremio на этом устройстве останется прежним.",
   "Could not build the backup file.": "Не удалось создать файл резервной копии.",
   "Could not read that file.": "Не удалось прочитать этот файл.",
-  "an unknown date": "дата неизвестна",
-  "Restore this backup?": "Восстановить эту резервную копию?",
-  "This replaces your current Harbor setup (theme, home layout, settings, addons, profiles, and more) with the {n} saved entries in this file. Your Stremio sign-in stays as is. Harbor reloads when it finishes.":
-    "Текущая конфигурация Harbor (тема, макет главной, настройки, дополнения, профили и другое) будет заменена данными из этого файла (записей: {n}). Вход в Stremio останется прежним. По завершении Harbor перезагрузится.",
-  "Saved {when} from Harbor {app}.": "Сохранено: {when}. Harbor {app}.",
-  "Restoring...": "Восстановление...",
-  "Restore and reload": "Восстановить и перезагрузить",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "Ваши входы в Harbor, Nuvio, трекеры, музыкальные сервисы и медиасерверы, а также ключи API и debrid.",
   "Xtream credentials were left out of this backup.":
     "Учётные данные Xtream не были включены в эту резервную копию.",
   "Get beta updates": "Получать бета-обновления",
@@ -1822,8 +1463,6 @@ const settings: Record<string, string> = {
     "Обратите внимание: если Stremio тоже установлен, Windows может спросить, каким приложением открыть ссылку stremio:// в первый раз. Выберите Harbor, чтобы выбор запомнился.",
   "stremio:// links now open in the Stremio app. Harbor will only install when you trigger it from inside Harbor.":
     "Ссылки stremio:// теперь открываются в приложении Stremio. Harbor устанавливает только то, что запущено изнутри Harbor.",
-  "Checking harborcommunity.site for a newer build.":
-    "Проверка harborcommunity.site на наличие новой сборки.",
   "Downloading {pct}%": "Загрузка {pct}%",
   "Downloaded. Ready to install and restart.": "Загружено. Готово к установке и перезапуску.",
   "Installing. Harbor will restart.": "Установка. Harbor перезапустится.",
@@ -1840,8 +1479,8 @@ const settings: Record<string, string> = {
   "Show what you are listening to": "Показывать, что вы слушаете",
   "Share the track, artist and album art while music plays, with a Listen in Harbor button.":
     "Показывает трек, исполнителя и обложку альбома во время прослушивания, вместе с кнопкой «Listen in Harbor».",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "Показывать в профиле Discord, что вы смотрите, с постером и живым индикатором прогресса. Требуется запущенное приложение Discord.",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "Показывать в профиле Discord, что вы смотрите, с постером и живым индикатором прогресса. Нужно открытое приложение Discord на этом компьютере или привязанный аккаунт Discord.",
   "Hide the title": "Скрывать название",
   "Show 'Watching something' with no show name or poster.":
     "Показывать «Смотрит что-то» без названия и постера.",
@@ -1854,7 +1493,6 @@ const settings: Record<string, string> = {
   "Show poster": "Показывать постер",
   "Reveal the show or movie artwork. Off keeps the title but hides the poster.":
     "Показывать обложку сериала или фильма. Если выключено, название остаётся, а постер скрыт.",
-  "Show elapsed time": "Показывать прошедшее время",
   "Display the live progress bar showing how far into the title you are.":
     "Показывать индикатор прогресса с текущей позицией просмотра.",
   "Watch party join button": "Кнопка присоединения к просмотру",
@@ -1881,16 +1519,13 @@ const settings: Record<string, string> = {
   "Repair library": "Восстановить библиотеку",
   "Sign in to Stremio first. The repair scans only the active profile's library.":
     "Сначала войдите в Stremio. Восстановление сканирует только библиотеку активного профиля.",
-  "Failed: {error}": "Ошибка: {error}",
   "Library is empty. Nothing to repair.": "Библиотека пуста. Восстанавливать нечего.",
   "{repaired} fixed, {clean} already clean": "{repaired} исправлено, {clean} уже в порядке",
   ", {n} unrepairable": ", {n} не удалось исправить",
   "Rewrites every library item to match Stremio's exact schema. Run once if your Stremio app started crashing after Harbor synced playback.":
     "Перезаписывает все элементы библиотеки по точной схеме Stremio. Запустите один раз, если приложение Stremio стало падать после синхронизации воспроизведения из Harbor.",
-  "Fetching {n} items…": "Загрузка {n} элементов…",
   "Fetching library index…": "Загрузка индекса библиотеки…",
   "{n} items need repair.": "Элементов для восстановления: {n}.",
-  "Checking {n} items…": "Проверка {n} элементов…",
   "Pushing {pushed} of {total}…": "Отправка {pushed} из {total}…",
   "Done.": "Готово.",
   "Working…": "Выполняется…",
@@ -1906,7 +1541,6 @@ const settings: Record<string, string> = {
   "Source code": "Исходный код",
   "Your relay is live": "Ваш ретранслятор работает",
   "Connected to relay": "Подключено к ретранслятору",
-  "Watch Together": "Совместный просмотр",
   "Synchronizes playback state between participants in the same room.":
     "Синхронизирует воспроизведение между участниками одной комнаты.",
   "Test connection": "Проверить подключение",
@@ -1932,9 +1566,7 @@ const settings: Record<string, string> = {
   "Stopping…": "Остановка…",
   "Stop relay": "Остановить ретранслятор",
   "Forget URL": "Забыть URL",
-  "Use a different URL": "Использовать другой URL",
   "Deploy mine instead": "Развернуть свой",
-  "Deploy a relay": "Развернуть ретранслятор",
   "Deploy a relay (desktop only)": "Развернуть ретранслятор (только на компьютере)",
   "Relay deployment requires the Cloudflare API, which is unavailable to browser clients. Use the desktop build to deploy a Worker, then enter the resulting URL below.":
     "Для развёртывания ретранслятора нужен API Cloudflare, недоступный из браузера. Разверните Worker в настольном приложении, затем введите полученный URL ниже.",
@@ -2045,11 +1677,7 @@ const settings: Record<string, string> = {
     "Мягче и темнее, удобнее для ночного просмотра.",
   "Crisp (anime & cartoons)": "Чётко (аниме и мультфильмы)",
   "Sharper lines and a little more pop.": "Более чёткие линии и чуть больше выразительности.",
-  Brightness: "Яркость",
-  Contrast: "Контраст",
-  Saturation: "Насыщенность",
   "Gamma (midtones)": "Гамма (полутона)",
-  Sharpen: "Резкость",
   "Reset picture": "Сбросить изображение",
   "Color & HDR": "Цвет и HDR",
   "How Harbor squeezes HDR movies onto a normal screen. Auto is right for almost everyone; the curves below just change the look (punchy vs soft). Only matters on HDR sources.":
@@ -2117,8 +1745,6 @@ const settings: Record<string, string> = {
   "Aspect ratio": "Соотношение сторон",
   "Default picture shape on the mpv engine. Fit keeps the source as-is with any black bars; the rest stretch or crop to fill, handy for old 4:3 shows on a widescreen TV.":
     "Форма кадра по умолчанию в движке mpv. «Вписать» оставляет источник как есть, вместе с чёрными полосами; остальные растягивают или обрезают до заполнения, что удобно для старых сериалов 4:3 на широкоэкранном ТВ.",
-  Fit: "Вписать",
-  Fill: "Заполнить",
   "16:9": "16:9",
   "4:3": "4:3",
   "21:9": "21:9",
@@ -2140,11 +1766,8 @@ const settings: Record<string, string> = {
   "20+ and": "20+ и",
   "CLI.": "CLI.",
   "Generate a Cloudflare API token with": "Создайте токен Cloudflare API с правами",
-  and: "и",
   "permissions at": "на",
   "Paste it into Harbor.": "Вставьте его в Harbor.",
-  "Wait for the upload to finish. The relay URL gets written to":
-    "Дождитесь окончания выгрузки. URL релея записывается в",
   "in Harbor settings.": "в настройках Harbor.",
   "Save the worker source. Copy": "Сохраните исходник воркера. Скопируйте",
   "from the Harbor repo into a new directory as": "из репозитория Harbor в новый каталог как",
@@ -2159,11 +1782,8 @@ const settings: Record<string, string> = {
   "The test calls": "Тест вызывает",
   "and confirms the worker is reachable and running a current version. A passing test means Watch Together rooms will connect.":
     "и проверяет, что воркер доступен и работает на актуальной версии. Успешный тест означает, что комнаты совместного просмотра будут подключаться.",
-  "A relay URL is shareable. Anyone with the URL can join Watch Together rooms hosted on your relay. The unique":
-    "URL релея можно передавать другим. Любой, у кого есть этот URL, сможет войти в комнаты совместного просмотра на вашем релее. Уникальный",
   "subdomain acts as the access token. There is no login.":
     "поддомен работает как токен доступа. Входа в аккаунт нет.",
-  "To run a public relay, post the": "Чтобы сделать релей публичным, опубликуйте",
   "URL on r/Stremio or wherever your community lives. Other Harbor users paste it into Settings, Harbor Relay,":
     "URL на r/Stremio или там, где живёт ваше сообщество. Другие пользователи Harbor вставляют его в Настройки, Harbor Relay,",
   "returns JSON with the worker version. Used by the test button.":
@@ -2190,47 +1810,20 @@ const settings: Record<string, string> = {
   "This section relies on TMDB discovery features.": "Этот раздел использует функции обзора TMDB.",
   "Please add your TMDB API key in the Library & Metadata settings to view this folder.":
     "Добавьте ключ TMDB API в настройках «Библиотека и метаданные», чтобы открыть эту папку.",
-  OK: "ОК",
   "Loading...": "Загрузка...",
-  "Enable Letterboxd integration": "Включить интеграцию с Letterboxd",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "Показывает ваши каталоги Letterboxd на главной и панель Letterboxd на страницах фильмов.",
-  Mode: "Режим",
-  Public: "Публичный",
-  Full: "Полный",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "Публичный режим использует только имя пользователя: список к просмотру, понравившиеся фильмы, популярное и Топ-250. Пароль не нужен.",
   "Letterboxd username": "Имя пользователя Letterboxd",
-  "Letterboxd password": "Пароль Letterboxd",
-  "Your Letterboxd password": "Ваш пароль Letterboxd",
-  "Two-factor authentication code": "Код двухфакторной аутентификации",
-  "Connect / Verify": "Подключить / Проверить",
-  "Verify & connect": "Проверить и подключить",
-  "Connected — {n} catalogs available": "Подключено – доступно каталогов: {n}",
-  "Full mode — diary, friends & ratings enabled":
-    "Полный режим – дневник, друзья и оценки включены",
-  "Catalogs to show": "Какие каталоги показывать",
   "Custom lists": "Свои списки",
   "Remove list": "Удалить список",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
-  "Show my rating on movie posters": "Показывать мою оценку на постерах фильмов",
   "Overlays your Letterboxd rating on catalog posters (when available).":
     "Накладывает вашу оценку Letterboxd на постеры в каталогах (если она есть).",
   "Blur reviews by default": "Размывать рецензии по умолчанию",
   "Reviews on film pages are blurred until you reveal them.":
     "Рецензии на страницах фильмов размыты, пока вы их не откроете.",
-  "Hidden catalogs": "Скрытые каталоги",
-  Watchlist: "Список к просмотру",
-  Diary: "Дневник",
-  "Liked Films": "Понравившиеся фильмы",
-  Friends: "Друзья",
-  "Recommended for You": "Рекомендации для вас",
-  "Popular This Week": "Популярное за неделю",
-  "Top 250": "Топ-250",
-  "Could not resolve that Letterboxd list URL.":
-    "Не удалось распознать этот URL списка Letterboxd.",
   "Choose an avatar": "Выберите аватар",
-  "{n} avatars across film, TV, and anime.": "{n} аватаров из фильмов, сериалов и аниме.",
   "Rights and usage": "Права и использование",
   "Fan-made avatars for personal use. Harbor claims no rights to these characters; they belong to their creators and studios, shown here under fair use. Every one is optimized down to a tiny WebP.":
     "Фанатские аватары для личного использования. Harbor не претендует на права на этих персонажей; они принадлежат своим авторам и студиям и показаны здесь на условиях добросовестного использования. Каждый оптимизирован до крошечного WebP.",
@@ -2240,23 +1833,17 @@ const settings: Record<string, string> = {
   "More avatars coming soon": "Скоро появятся новые аватары",
   "Scroll left": "Прокрутить влево",
   "Scroll right": "Прокрутить вправо",
-  Preview: "Предпросмотр",
   "Hover to peek": "Наведите, чтобы посмотреть",
-  Merged: "Объединено",
   "Every row": "Все ряды",
-  Trending: "В тренде",
-  Popular: "Популярное",
   "Trending · Cinemeta": "В тренде · Cinemeta",
   "Popular · AIO": "Популярное · AIO",
   "On: addon rails that duplicate the built-ins show too, instead of folding into one.":
     "Включено: ряды дополнений, дублирующие встроенные, показываются отдельно, а не сливаются в один.",
-  auto: "авто",
   "On: only titles you bookmarked. Off: also keeps the ones Stremio added when you hit play.":
     "Включено: только названия, добавленные вами в закладки. Выключено: остаются и те, что Stremio добавил при запуске.",
   "Adds a Playlists tab to the nav for your M3U and Xtream libraries.":
     "Добавляет вкладку «Плейлисты» в меню для ваших библиотек M3U и Xtream.",
   "Home · Continue Watching": "Главная · Продолжить просмотр",
-  anime: "аниме",
   "Anime tab": "Вкладка «Аниме»",
   "Anime leaves Home Continue Watching and stays in the Anime tab's own row.":
     "Аниме уходит из «Продолжить просмотр» на Главной и остаётся в собственном ряду вкладки «Аниме».",
@@ -2269,7 +1856,6 @@ const settings: Record<string, string> = {
   "No filter. Home shows every language.": "Без фильтра. Главная показывает все языки.",
   "language. Home filters to it.": "язык. Главная фильтрует по нему.",
   "languages. Home filters to these.": "языков. Главная фильтрует по ним.",
-  Tamil: "Тамильский",
   "Each episode shows its IMDb rating, right on the still.":
     "У каждой серии показывается рейтинг IMDb прямо на кадре.",
   "Turn on to show each episode's synopsis under the still.":
@@ -2277,12 +1863,10 @@ const settings: Record<string, string> = {
   "Loads full-resolution artwork instead of the lighter, softer version.":
     "Загружает изображения в полном разрешении вместо облегчённой, менее чёткой версии.",
   "Lighter (w300)": "Тоньше (w300)",
-  Original: "Оригинал",
   "Saved frame": "Сохранённый кадр",
   "AI search": "ИИ-поиск",
   "Type what you want in plain language and let a model find it. Bring your own OpenRouter key.":
     "Опишите нужное обычными словами, и модель это найдёт. Нужен свой ключ OpenRouter.",
-  Model: "Модель",
   "Choose a model": "Выберите модель",
   "What gets through": "Что проходит",
   "No filtering": "Без фильтрации",
@@ -2294,7 +1878,6 @@ const settings: Record<string, string> = {
   "Suspicious file": "Подозрительный файл",
   "Top pick": "Лучший выбор",
   "All sources": "Все источники",
-  Play: "Смотреть",
   "When a flagged ad plays, a Skip button slides in so you jump straight past it.":
     "Когда начинается помеченная реклама, появляется кнопка «Пропустить», чтобы сразу перейти дальше.",
   "Picks up right where you left off": "Продолжает ровно с того места, где вы остановились",

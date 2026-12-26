@@ -5,6 +5,7 @@ import { EDITORIAL_SCENES } from "./genre-editorial";
 import { loadEditorialRecordings } from "./genre-editorial-loader";
 import { isPlaylistScene, loadGenrePlaylistPage } from "./genre-playlist-pool";
 import type { MusicDiscoveryGenre } from "./genre-catalog";
+import { recentFailures } from "@/lib/recent-failures";
 export type { MusicDiscoveryGenre } from "./genre-catalog";
 
 export type MusicDiscoveryChart = {
@@ -283,11 +284,13 @@ export type MusicGenreArtist = {
 };
 
 const fanIndexes = new Map<number, Promise<Record<string, number>>>();
+const noFanIndex = recentFailures();
 
 /** Deezer's chart artist endpoint ignores the genre filter, so it is only good as a fan lookup. */
 function genreFanIndex(genreId: number): Promise<Record<string, number>> {
   let held = fanIndexes.get(genreId);
   if (held) return held;
+  if (noFanIndex.has(String(genreId))) return Promise.resolve({});
   held = entries(`chart/${genreId}/artists?limit=100`)
     .then((rows) => {
       const out: Record<string, number> = {};
@@ -300,7 +303,11 @@ function genreFanIndex(genreId: number): Promise<Record<string, number>> {
       }
       return out;
     })
-    .catch(() => ({}));
+    .catch(() => {
+      fanIndexes.delete(genreId);
+      noFanIndex.add(String(genreId));
+      return {};
+    });
   fanIndexes.set(genreId, held);
   return held;
 }

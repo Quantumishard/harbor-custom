@@ -1,11 +1,4 @@
-/**
- * Wire contract for the TV setup hand-off.
- *
- * Rides the existing remote WebSocket without touching it. The Rust server
- * emits inbound text frames as `remote://cmd` to the host only, and fans
- * outbound frames to every connected client, so upstream is private and
- * downstream is public. Nothing here that travels downstream is a secret.
- */
+/** Wire contract inside the encrypted TV setup mailbox. */
 
 export const HANDOFF_MSG = "harborSetup";
 export const HANDOFF_PROTO = 1;
@@ -19,17 +12,56 @@ export const HANDOFF_STALL_MS = 45_000;
 /** Wrong-token attempts before the offer is burned and reminted. */
 export const HANDOFF_MAX_FAILED_CLAIMS = 8;
 
-/** Query parameter the phone page reads the code from. */
-export const HANDOFF_PARAM = "setup";
+export type HandoffStepId = "harbor" | "stremio" | "tmdb";
 
-export type HandoffStepId = "tmdb" | "stremio" | "harbor";
+export const HANDOFF_STEPS: readonly HandoffStepId[] = ["harbor", "stremio", "tmdb"];
 
-export const HANDOFF_STEPS: readonly HandoffStepId[] = ["tmdb", "stremio", "harbor"];
+// Only these public names can appear in the encrypted summary.
+export const SETUP_KEY_NAMES = {
+  omdbKey: "OMDb",
+  rpdbKey: "RPDB",
+  fanartKey: "Fanart.tv",
+  tvdbKey: "TVDB",
+  tvdbPin: "TVDB",
+  rdKey: "Real-Debrid",
+  tbKey: "TorBox",
+  adKey: "AllDebrid",
+  pmKey: "Premiumize",
+  dlKey: "Debrid-Link",
+  seekrApiKey: "Seekr",
+  mdblistKey: "MDBList",
+  auddKey: "AudD",
+  auddApiKey: "AudD",
+  songIdAiKey: "Gemini",
+  aiSearchKey: "OpenRouter",
+  aiGroqKey: "Groq",
+  jinaKey: "Jina Reader",
+  keenableKey: "Keenable",
+  opensubtitlesApiKey: "OpenSubtitles",
+  wyzieApiKey: "Wyzie",
+  theIntroDbKey: "The Intro DB",
+  jimakuToken: "Jimaku",
+  subdlApiKey: "SubDL",
+  subsourceApiKey: "SubSource",
+  nytKey: "New York Times",
+  sportsApiKey: "Sports",
+} as const;
 
-/**
- * Phone to TV only. These carry credentials and must never appear in an
- * outbound frame.
- */
+const SETUP_SERVICES = [
+  "Trakt",
+  "AniList",
+  "MyAnimeList",
+  "Simkl",
+  ...new Set(Object.values(SETUP_KEY_NAMES)),
+] as const;
+type SetupService = (typeof SETUP_SERVICES)[number];
+export type HandoffProgress = {
+  done: HandoffStepId[];
+  bringing: boolean;
+  services: SetupService[];
+};
+
+/** Credential payloads only travel inside a frame encrypted for the TV. */
 export type HandoffPayload =
   | { step: "tmdb"; key: string }
   | { step: "stremio"; authKey: string; label?: string | null }
@@ -37,15 +69,13 @@ export type HandoffPayload =
 
 export type HandoffOfferState = "open" | "claimed" | "complete" | "expired";
 
-/**
- * TV to phone. Broadcast to every connected client, so it carries an opaque
- * correlation id rather than the token. The token exists only on the TV
- * screen, in the QR, and in the URL the phone opened.
- */
+/** TV to phone. Correlate offers without echoing the token. */
 export type HandoffOffer = {
   offerId: string;
   state: HandoffOfferState;
   expiresAt: number;
+  bringing?: boolean;
+  services?: SetupService[];
   pending: HandoffStepId[];
   done: HandoffStepId[];
 };
@@ -74,12 +104,15 @@ export type HandoffServerMessage = {
   proto: number;
   offer: HandoffOffer | null;
   ack?: HandoffAck;
+  /** The bound phone’s claim nonce. Older clients ignore offers without an ack. */
+  updateFor?: string;
 };
 
 export type HandoffClientCommand =
   | { kind: "hello" }
   | { kind: "claim"; token: string }
   | { kind: "deliver"; token: string; payload: HandoffPayload }
+  | { kind: "finish"; token: string }
   | { kind: "abandon"; token: string };
 
 export type HandoffClientMessage = {
@@ -111,7 +144,7 @@ function str(v: unknown, re: RegExp): string | null {
   return typeof v === "string" && re.test(v) ? v : null;
 }
 
-/** Hostile input from the LAN. Every field is shape-checked and length-capped. */
+/** Untrusted input. Every field is shape-checked and length-capped. */
 export function parseHandoffPayload(v: unknown): HandoffPayload | null {
   if (!isRecord(v)) return null;
   if (v.step === "tmdb") {
@@ -139,6 +172,7 @@ function parseCommand(v: unknown): HandoffClientCommand | null {
   const token = str(v.token, TOKEN_RE);
   if (!token) return null;
   if (v.kind === "claim") return { kind: "claim", token };
+  if (v.kind === "finish") return { kind: "finish", token };
   if (v.kind === "abandon") return { kind: "abandon", token };
   if (v.kind === "deliver") {
     const payload = parseHandoffPayload(v.payload);
@@ -191,6 +225,8 @@ function parseOffer(v: unknown): HandoffOffer | null {
     expiresAt: v.expiresAt,
     pending: parseStepList(v.pending),
     done: parseStepList(v.done),
+    bringing: v.bringing === true,
+    services: SETUP_SERVICES.filter((s) => Array.isArray(v.services) && v.services.includes(s)),
   };
 }
 
@@ -205,6 +241,8 @@ export function parseHandoffServerMessage(raw: string): HandoffServerMessage | n
   if (typeof parsed.proto !== "number") return null;
   const offer = parsed.offer == null ? null : parseOffer(parsed.offer);
   const msg: HandoffServerMessage = { t: HANDOFF_MSG, proto: parsed.proto, offer };
+  const updateFor = str(parsed.updateFor, NONCE_RE);
+  if (updateFor) msg.updateFor = updateFor;
   if (isRecord(parsed.ack)) {
     const nonce = str(parsed.ack.nonce, NONCE_RE);
     if (nonce && typeof parsed.ack.ok === "boolean") {

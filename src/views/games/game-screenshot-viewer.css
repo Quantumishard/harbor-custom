@@ -76,10 +76,6 @@
 .games-screenshot-next {
   inset-inline-end: 12px;
 }
-[dir="rtl"] .games-screenshot-previous svg,
-[dir="rtl"] .games-screenshot-next svg {
-  transform: scaleX(-1);
-}
 .games-screenshot-viewer > footer {
   display: grid;
   place-items: center;

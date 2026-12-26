@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { browseFetcher, catalogTypeLabelKey, type BrowseCatalog } from "@/lib/catalog-browse";
 import { useSessionState } from "@/lib/session-state";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import { useView } from "@/lib/view";
 
 type Option = { value: string; label: string; sub?: string; logo?: string };
@@ -46,14 +47,9 @@ function PillSelect({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  useListDismiss(open, () => setOpen(false), ref);
   useEffect(() => {
-    if (!open) return;
-    setQ("");
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    if (open) setQ("");
   }, [open]);
   const filtered =
     searchable && q

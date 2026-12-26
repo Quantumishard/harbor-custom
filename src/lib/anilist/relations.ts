@@ -1,4 +1,5 @@
 import { anilistRequest } from "./client";
+import { htmlToText } from "@/lib/html-text";
 import { kitsuToAnilist } from "@/lib/providers/anime-mapping";
 
 const RELATIONS_QUERY = `query ($id: Int) {
@@ -125,7 +126,7 @@ function toNode(n: RawNode): AnilistFranchiseNode {
     format: n.format ?? undefined,
     poster: n.coverImage?.large ?? undefined,
     banner: n.bannerImage ?? undefined,
-    description: (n.description ?? "").replace(/<[^>]+>/g, "").trim() || undefined,
+    description: htmlToText(n.description ?? "") || undefined,
     episodes: n.episodes ?? undefined,
     year: n.seasonYear ?? n.startDate?.year ?? undefined,
     startDate: fmtDate(n.startDate),

@@ -348,7 +348,6 @@ const wired: Record<string, string> = {
   "Direct torrent play needs the Harbor desktop app.":
     "يتطلب تشغيل التورنت مباشرةً تطبيق Harbor لسطح المكتب.",
   "Disc Source": "مصدر القرص",
-  Discard: "تجاهل",
   "Dispatched on window. Listen from your theme JS to react to Harbor's lifecycle.":
     "يُرسل على window. استمع إليه من JS الخاص بقالبك للتفاعل مع دورة حياة Harbor.",
   "Display the artist and album under the title on the card.":
@@ -1021,7 +1020,6 @@ const wired: Record<string, string> = {
   "Report sent": "تم إرسال البلاغ",
   "Report this pack": "أبلِغ عن هذه الحزمة",
   Reported: "تم الإبلاغ",
-  Repositories: "المستودعات",
   "Repository update failed.": "فشل تحديث المستودع.",
   "Reserved for your next book": "محجوز لكتابك التالي",
   "Reset icon": "أعِد تعيين الأيقونة",
@@ -1129,6 +1127,10 @@ const wired: Record<string, string> = {
   "Share a theme": "مشاركة سمة",
   "Share an icon pack": "مشاركة حزمة أيقونات",
   "Share diagnostics": "مشاركة بيانات التشخيص",
+  "Needs Share watch activity on and a public profile.":
+    "يتطلب تشغيل «مشاركة نشاط المشاهدة» وملفًا شخصيًا عامًا.",
+  "Save your profile to apply the Share watch activity change.":
+    "احفظ ملفك الشخصي لتطبيق تغيير «مشاركة نشاط المشاهدة».",
   "Share live watching status": "مشاركة حالة المشاهدة المباشرة",
   "Share watch activity": "مشاركة نشاط المشاهدة",
   "Share what you think. [b]bold[/b], [img]https://...[/img], and links welcome.":
@@ -1400,7 +1402,6 @@ const wired: Record<string, string> = {
   "View identifiers": "عرض المعرّفات",
   "View {title}": "عرض {title}",
   "View {type}": "عرض {type}",
-  Viewport: "إطار العرض",
   Voice: "الصوت",
   "Voice languages": "لغات الصوت",
   "Voice search": "البحث الصوتي",
@@ -1434,11 +1435,9 @@ const wired: Record<string, string> = {
   "Where the navigation lives. Pick one to see it live.":
     "موضع شريط التنقل. اختر موضعًا لمعاينته مباشرة.",
   Wide: "عريض",
-  Win: "فوز",
   "Window events": "أحداث النافذة",
   "Windows only.": "Windows فقط.",
   Winners: "الفائزون",
-  Wins: "مرات الفوز",
   Won: "فاز",
   "Works without a key at low volume; add a key for higher quotas.":
     "يعمل دون مفتاح عند الاستخدام المحدود؛ أضف مفتاحًا للحصول على حصص أكبر.",

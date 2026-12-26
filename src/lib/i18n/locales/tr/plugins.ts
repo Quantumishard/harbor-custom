@@ -30,7 +30,6 @@ const plugins: Record<string, string> = {
   "Add a repository": "Depo ekle",
   "Movies and series": "Filmler ve diziler",
   Script: "Betik",
-  Verified: "Doğrulandı",
   "v{version} available": "v{version} mevcut",
   "Paused after {n} failures. Turn it back on to try again.":
     "{n} hatadan sonra duraklatıldı. Yeniden denemek için tekrar açın.",

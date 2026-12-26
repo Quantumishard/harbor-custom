@@ -5,13 +5,21 @@ import type { Meta } from "@/lib/cinemeta";
 import { useSettings } from "@/lib/settings";
 import { useKnobAnim } from "@/lib/knob-anim";
 import { useTogether } from "@/lib/together/provider";
+import { parseInviteParams, emitTogetherInvite } from "@/lib/together/invite";
 import { useSelfIdentity } from "@/lib/together/use-self-identity";
 import { useView } from "@/lib/view";
 import { useT } from "@/lib/i18n";
 import { Tooltip } from "@/views/detail/tooltip";
 import { Avatar } from "./together-modal/avatar";
 import { ChatPanel } from "./together-modal/chat-panel";
-import { GuestPickToggle } from "./together-modal/guest-pick-toggle";
+import { ChatHistoryToggle } from "./together-modal/chat-history-toggle";
+import { RELAY_SYNC_STATUS_VERSION } from "@/lib/together/protocol";
+import {
+  AutoStartToggle,
+  DropPolicySelect,
+  GuestPickToggle,
+  HostOnlyToggle,
+} from "./together-modal/guest-pick-toggle";
 import { InvitePanel } from "./together-modal/invite-panel";
 import { ReturnToVideo } from "./together-modal/return-to-video";
 import { ListenTogetherCta } from "./together-modal/listen-together-cta";
@@ -103,17 +111,13 @@ export function TogetherPopover({
             ? value
             : `https://x${value.startsWith("?") ? value : `?${value}`}`,
         );
-        const relay = url.searchParams.get("harbor-relay");
-        const room = url.searchParams.get("harbor-room");
-        if (relay && room) {
-          if (settings.togetherRelayUrl !== relay) {
-            update({ togetherRelayUrl: relay });
-          }
-          setJoinCode(room.toUpperCase());
-          setTimeout(() => joinSession(room), 200);
-          return;
+        const invite = parseInviteParams(url.searchParams);
+        if (invite) {
+          setJoinCode(invite.roomCode);
+          emitTogetherInvite(invite);
         }
       } catch {}
+      return;
     }
     joinSession(value);
   };
@@ -130,7 +134,9 @@ export function TogetherPopover({
   };
 
   const commitName = () => {
-    if (draftName.trim() && draftName.trim() !== displayName) setDisplayName(draftName);
+    const name = draftName.trim();
+    if (!name || name === displayName) return;
+    setDisplayName(name);
   };
 
   const goToSettings = () => {
@@ -236,8 +242,48 @@ export function TogetherPopover({
           <InvitePanel
             relayUrl={settings.togetherRelayUrl}
             room={snapshot.room}
+            mediaTitle={snapshot.syncState?.mediaTitle ?? undefined}
             onClose={() => setView("default")}
           />
+        )}
+        {view === "default" && listen.relayReady && !listen.watchingBlocks && (
+          <ListenTogetherCta
+            room={listen.room}
+            listeners={listen.listeners}
+            nowPlaying={listen.nowPlaying}
+            artwork={listen.nowPlaying?.artwork ?? null}
+            busy={listen.busy}
+            onStart={listen.start}
+            onLeave={listen.leave}
+            isHost={listen.isHost}
+            allowGuestQueue={listen.allowGuestQueue}
+            onGuestQueueChange={listen.setGuestQueueAllowed}
+          />
+        )}
+        {view === "default" && listen.isHost && listen.suggestions.length > 0 && (
+          <section className="space-y-2 rounded-lg bg-canvas/50 p-3">
+            <h3 className="text-sm font-semibold">{t("Song suggestions")}</h3>
+            <ul className="max-h-48 space-y-2 overflow-auto">
+              {listen.suggestions.map((s) => (
+                <li key={s.id} className="flex items-center gap-2 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">
+                      {s.track.title} · {s.track.artist}
+                    </div>
+                    <div className="truncate text-ink-muted">
+                      {t("Suggested by {name}", { name: s.name })}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => listen.reviewSuggestion(s.id, true)}>
+                    {t("Add to queue")}
+                  </button>
+                  <button type="button" onClick={() => listen.reviewSuggestion(s.id, false)}>
+                    {t("Dismiss")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {view === "default" && !enabled && (
           <div className="flex flex-col gap-3 rounded-lg bg-canvas/50 p-3.5">
@@ -332,18 +378,6 @@ export function TogetherPopover({
               <p className="px-1 text-[10.5px] text-ink-subtle">{t("or paste an invite link")}</p>
             </div>
 
-            {listen.relayReady && !listen.watchingBlocks && (
-              <ListenTogetherCta
-                room={listen.room}
-                listeners={listen.listeners}
-                nowPlaying={listen.nowPlaying}
-                artwork={listen.nowPlaying?.artwork ?? null}
-                busy={listen.busy}
-                onStart={listen.start}
-                onOpen={() => setView("default")}
-              />
-            )}
-
             {errored && snapshot.lastError && (
               <div className="flex flex-col gap-2 rounded-lg bg-danger/15 px-3 py-2.5">
                 <p className="text-[12px] leading-snug text-danger">{snapshot.lastError}</p>
@@ -361,18 +395,6 @@ export function TogetherPopover({
         {view === "default" && enabled && inSession && (
           <>
             {canReturn && roomMedia && <ReturnToVideo media={roomMedia} onReturn={returnToVideo} />}
-
-            {listen.relayReady && !listen.watchingBlocks && (
-              <ListenTogetherCta
-                room={listen.room}
-                listeners={listen.listeners}
-                nowPlaying={listen.nowPlaying}
-                artwork={listen.nowPlaying?.artwork ?? null}
-                busy={listen.busy}
-                onStart={listen.start}
-                onOpen={() => setView("default")}
-              />
-            )}
 
             <div className="flex items-center justify-between rounded-lg bg-canvas/50 px-3.5 py-2.5">
               <div className="flex flex-col">
@@ -428,11 +450,21 @@ export function TogetherPopover({
             />
 
             {snapshot.hostClientId === clientId && <GuestPickToggle />}
+            {snapshot.hostClientId === clientId && <AutoStartToggle />}
+            {snapshot.hostClientId === clientId && <HostOnlyToggle />}
+            {snapshot.hostClientId === clientId && (
+              <DropPolicySelect
+                supported={(snapshot.relayVersion ?? 0) >= RELAY_SYNC_STATUS_VERSION}
+              />
+            )}
+
+            <ChatHistoryToggle />
 
             <button
+              role="switch"
+              aria-checked={settings.togetherShareCursors}
               onClick={() => update({ togetherShareCursors: !settings.togetherShareCursors })}
               className="flex h-10 items-center justify-between gap-2 rounded-lg bg-white/[0.06] px-3 text-[12.5px] text-ink-muted transition-colors hover:bg-white/[0.10] hover:text-ink"
-              aria-pressed={settings.togetherShareCursors}
             >
               <span className="flex items-center gap-2">
                 <MousePointer2 size={13} strokeWidth={1.9} />
@@ -445,7 +477,7 @@ export function TogetherPopover({
                 }`}
               >
                 <span
-                  className={`block h-4 w-4 rounded-full bg-white shadow-sm ${
+                  className={`block h-4 w-4 rounded-full ${settings.togetherShareCursors ? "bg-on-accent" : "bg-white"} shadow-sm ${
                     settings.togetherShareCursors
                       ? "translate-x-4 rtl:-translate-x-4"
                       : "translate-x-0"

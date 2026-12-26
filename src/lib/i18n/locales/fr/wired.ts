@@ -1128,7 +1128,6 @@ const wired: Record<string, string> = {
   "Report sent": "Signalement envoyé",
   "Report this pack": "Signaler ce pack",
   Reported: "Signalé",
-  Repositories: "Dépôts",
   "Repository update failed.": "Échec de la mise à jour du dépôt.",
   "Reserved for your next book": "Réservé à votre prochain livre",
   "Reset icon": "Réinitialiser l’icône",
@@ -1244,6 +1243,10 @@ const wired: Record<string, string> = {
   "Share a theme": "Partager un thème",
   "Share an icon pack": "Partager un pack d’icônes",
   "Share diagnostics": "Partager les diagnostics",
+  "Needs Share watch activity on and a public profile.":
+    "Nécessite « Partager votre activité de visionnage » activé et un profil public.",
+  "Save your profile to apply the Share watch activity change.":
+    "Enregistrez votre profil pour appliquer le changement de « Partager votre activité de visionnage ».",
   "Share live watching status": "Partager en direct ce que vous regardez",
   "Share watch activity": "Partager votre activité de visionnage",
   "Share what you think. [b]bold[/b], [img]https://...[/img], and links welcome.":
@@ -1547,7 +1550,6 @@ const wired: Record<string, string> = {
   "View identifiers": "Afficher les identifiants",
   "View {title}": "Voir {title}",
   "View {type}": "Afficher {type}",
-  Viewport: "Zone d’affichage",
   Voice: "Voix",
   "Voice languages": "Langues des voix",
   "Voice search": "Recherche vocale",
@@ -1585,12 +1587,10 @@ const wired: Record<string, string> = {
   "Where the navigation lives. Pick one to see it live.":
     "Emplacement de la navigation. Choisissez-en un pour voir le résultat en direct.",
   Wide: "Large",
-  Win: "Victoire",
   "Window events": "Événements de la fenêtre",
   "window.harbor API": "API window.harbor",
   "Windows only.": "Sous Windows uniquement.",
   Winners: "Gagnants",
-  Wins: "Victoires",
   Won: "Récompensé",
   "Works without a key at low volume; add a key for higher quotas.":
     "Fonctionne sans clé pour un faible volume d’utilisation ; ajoutez une clé pour obtenir des quotas plus élevés.",

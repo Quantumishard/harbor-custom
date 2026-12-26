@@ -41,6 +41,22 @@ export async function loadFontData(id: string): Promise<string | null> {
   }
 }
 
+/** Every uploaded font by its id, for a backup. */
+export async function loadAllFontData(): Promise<Record<string, string>> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const fonts: Record<string, string> = {};
+    const req = db.transaction(STORE, "readonly").objectStore(STORE).openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return resolve(fonts);
+      if (typeof cursor.value === "string") fonts[String(cursor.key)] = cursor.value;
+      cursor.continue();
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
 export async function deleteFontData(id: string): Promise<void> {
   try {
     const db = await openDb();

@@ -81,6 +81,7 @@ export function BpCrewRow({ detail }: { detail: TmdbDetail }) {
     >
       <h2 className={BP_DETAIL_HEADING}>{t("Crew")}</h2>
       <div
+        data-bp-linear
         data-bp-scroll-x
         className="flex items-stretch gap-[clamp(8px,0.7vw,16px)] overflow-x-auto px-[var(--bp-gutter)] pt-[clamp(14px,1.8vh,26px)] pb-[42px] -mb-[28px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >

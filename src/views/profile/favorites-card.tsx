@@ -50,14 +50,14 @@ export function FavoritesCard({
 }: {
   kind: FavKind;
   items?: FavoriteMedia[];
-  handle?: string;
+  handle: string;
   isOwner?: boolean;
   hideTitle?: boolean;
   onManage?: () => void;
 }) {
   const t = useT();
   const cfg = CONFIG[kind];
-  const hookHandle = isOwner && items === undefined && handle ? handle : "";
+  const hookHandle = isOwner && items === undefined ? handle : "";
   const live = useFavorites(hookHandle);
   const hookList = readHookKind(live, kind, hookHandle !== "");
   const shown = dedupe(items ?? hookList ?? []).slice(0, MAX_SHOWN);
@@ -94,7 +94,7 @@ export function FavoritesCard({
       )}
 
       {count > 0 ? (
-        <FavoritesRow kind={kind} items={shown} />
+        <FavoritesRow handle={handle} kind={kind} items={shown} />
       ) : (
         <button
           type="button"

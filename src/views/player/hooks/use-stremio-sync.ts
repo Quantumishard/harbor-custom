@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
-import { cloudWriteId, libraryGetOne, libraryGetOneStrict, type LibraryItem } from "@/lib/stremio";
+import { cloudWriteId, libraryGetOne, type LibraryItem } from "@/lib/stremio";
 import { isNuvioProviderActive } from "@/lib/nuvio/nuvio-client";
-import { cloudLibraryPut, flushWriteQueue, queuedWatched } from "@/lib/stremio-write-queue";
+import type { Play } from "@/lib/stremio-play-record";
+import { flushTitle, flushWriteQueue, notePlay } from "@/lib/stremio-write-queue";
 import { withItemLock } from "@/lib/stremio-item-lock";
-import { freshestWatched } from "@/lib/stremio-watched-sync";
+import { noteUnsent } from "@/lib/stremio-unsent-marks";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { getPlaybackPosition, subscribePlaybackClock } from "@/lib/player/playback-clock";
 import { useProfiles } from "@/lib/profiles";
@@ -11,14 +12,15 @@ import { recordWatchedBy } from "@/lib/watched-by";
 import { recordAnimePlayId } from "@/lib/anime-cw-ids";
 import type { PlayerSrc } from "@/lib/view";
 import { resumeLibraryGetOne } from "@/lib/player/resume-start";
+import { useJustCame } from "@/lib/player/just-came";
 import { playerLoadIdentity } from "@/lib/player/load-identity";
+import { isAnimePlayback, watchedThresholdForId } from "@/lib/watched-threshold";
 
 const ANIME_SCHEME = /^(kitsu|mal|anilist|anidb):/;
 
 const TICK_MS = 30000;
 const BASE_REFRESH_MS = 30000;
 const MIN_POSITION_SEC = 6;
-const CREDITS_RATIO = 0.9;
 
 export function isFinaleEpisode(
   videos: { season?: number | null; episode?: number | null }[] | null | undefined,
@@ -60,16 +62,33 @@ export function useStremioSync(params: {
     castActiveRef,
   } = params;
   const isNuvio = isNuvioProviderActive();
-  const authKey = isNuvio ? null : rawAuthKey;
   const canonicalId = src.suppressCloudSync
     ? null
     : cloudWriteId(src.meta.id, resolvedImdbId, resolvedImdbVerified);
   const watcherProfileId = useProfiles().activeProfile?.id ?? null;
+  const sourceIdentity = playerLoadIdentity(
+    src,
+    src.url,
+    src.episode?.season,
+    src.episode?.episode,
+  );
+  // Where this PC counts it as watched, which is before the account does.
+  const watchedRatio =
+    watchedThresholdForId(canonicalId ?? src.meta.id, isAnimePlayback(src), 85) / 100;
+  const justCame = useJustCame(sourceIdentity, watcherProfileId, snap.durationSec * watchedRatio);
+  const authKey = isNuvio || justCame ? null : rawAuthKey;
   useEffect(() => {
-    if (!resolutionSettled) return;
+    if (!resolutionSettled || justCame) return;
     const watchedId = src.suppressCloudSync ? null : (canonicalId ?? src.meta.id);
     if (watchedId) recordWatchedBy(watchedId, watcherProfileId);
-  }, [resolutionSettled, canonicalId, src.meta.id, src.suppressCloudSync, watcherProfileId]);
+  }, [
+    resolutionSettled,
+    justCame,
+    canonicalId,
+    src.meta.id,
+    src.suppressCloudSync,
+    watcherProfileId,
+  ]);
   useEffect(() => {
     if (
       ANIME_SCHEME.test(src.meta.id) &&
@@ -82,7 +101,6 @@ export function useStremioSync(params: {
   const sessionStartRef = useRef<number>(Date.now());
   const lastSyncedRef = useRef(0);
   const baseItemRef = useRef<LibraryItem | null>(null);
-  const fetchedRef = useRef<string | null>(null);
   const lastWrittenMtimesRef = useRef<Set<string>>(new Set());
   const sessionCidRef = useRef<string | null>(null);
   const wroteOnceRef = useRef(false);
@@ -92,16 +110,10 @@ export function useStremioSync(params: {
 
   const ourVideoId = videoIdFor(src, canonicalId);
   // Preserve the outgoing playback's data through effect cleanup. latestRef
-  // already describes the incoming episode by the time that cleanup runs.
-  const sourceIdentity = playerLoadIdentity(
-    src,
-    src.url,
-    src.episode?.season,
-    src.episode?.episode,
-  );
+  // already describes the incoming episode, or person, by the time that cleanup runs.
   const progress = useMemo(
-    () => ({ latest: null as typeof latestRef.current | null, position: 0 }),
-    [sourceIdentity],
+    () => ({ latest: null as typeof latestRef.current | null, position: 0, savedAt: 0 }),
+    [sourceIdentity, authKey],
   );
   const progressRef = useRef(progress);
   progressRef.current = progress;
@@ -116,7 +128,7 @@ export function useStremioSync(params: {
       const alreadyResumed =
         seeded?.video_id === vid && (seeded?.timeOffset ?? 0) > MIN_POSITION_SEC * 1000;
       if (ak && cid && base && !alreadyResumed) {
-        void writeLibraryItem(ak, s, sn, base, cid, 0.001, false, vid).then((mt) => {
+        void writeLibraryItem(ak, s, sn, cid, 0.001, false, vid).then((mt) => {
           if (mt) lastWrittenMtimesRef.current.add(mt);
         });
       }
@@ -133,8 +145,8 @@ export function useStremioSync(params: {
       if (!ak || !cid || !vid) return;
       const pos = progress.position;
       if (pos < MIN_POSITION_SEC) return;
-      const base = baseItemRef.current?._id === cid ? baseItemRef.current : null;
-      void writeLibraryItem(ak, s, sn, base, cid, pos, false, vid).then((mt) => {
+      progress.savedAt = Date.now();
+      void writeLibraryItem(ak, s, sn, cid, pos, false, vid).then((mt) => {
         if (mt) lastWrittenMtimesRef.current.add(mt);
       });
     };
@@ -144,8 +156,11 @@ export function useStremioSync(params: {
   useEffect(() => {
     sessionStartRef.current = Date.now();
     lastSyncedRef.current = 0;
-    loadResetSeenRef.current = false;
   }, [progress]);
+
+  useEffect(() => {
+    loadResetSeenRef.current = false;
+  }, [sourceIdentity]);
 
   useEffect(() => {
     if (loadResetSeenRef.current) return;
@@ -157,7 +172,9 @@ export function useStremioSync(params: {
   useEffect(() => {
     if (!loadResetSeenRef.current || snap.status === "loading" || snap.status === "idle") return;
     if (snap.durationSec > 0) progress.latest = latestRef.current;
-    if (snap.positionSec >= MIN_POSITION_SEC) progress.position = snap.positionSec;
+    // The clock below is newer than a snapshot that is only drawn again.
+    if (progress.position === 0 && snap.positionSec >= MIN_POSITION_SEC)
+      progress.position = snap.positionSec;
   });
 
   useEffect(() => {
@@ -177,28 +194,20 @@ export function useStremioSync(params: {
   );
 
   useEffect(() => {
-    if (!authKey) return;
-    if (!canonicalId) return;
-    if (fetchedRef.current === canonicalId) return;
-    fetchedRef.current = canonicalId;
+    baseItemRef.current = null;
+    if (!authKey || !canonicalId) return;
     let cancelled = false;
-    void resumeLibraryGetOne(authKey, canonicalId).then((item) => {
-      if (cancelled) return;
-      baseItemRef.current = item;
-    });
+    const take = (item: LibraryItem | null) => {
+      if (item && !cancelled) baseItemRef.current = item;
+    };
+    void resumeLibraryGetOne(authKey, canonicalId).then(take);
+    const id = window.setInterval(() => {
+      void libraryGetOne(authKey, canonicalId).then(take);
+    }, BASE_REFRESH_MS);
     return () => {
       cancelled = true;
+      window.clearInterval(id);
     };
-  }, [authKey, canonicalId]);
-
-  useEffect(() => {
-    if (!authKey || !canonicalId) return;
-    const id = window.setInterval(() => {
-      void libraryGetOne(authKey, canonicalId).then((item) => {
-        if (item && item._id === latestRef.current.canonicalId) baseItemRef.current = item;
-      });
-    }, BASE_REFRESH_MS);
-    return () => window.clearInterval(id);
   }, [authKey, canonicalId]);
 
   const writeWithFreshBase = async (isTerminal: boolean, withGet: boolean) => {
@@ -217,9 +226,11 @@ export function useStremioSync(params: {
     const pos = getPlaybackPosition() || current.position;
     if (pos < MIN_POSITION_SEC || sn.durationSec <= 0) return;
     const vid = videoIdFor(s, cid);
+    const at = Date.now();
     const fresh =
       withGet || !wroteOnceRef.current ? await libraryGetOne(ak, cid).catch(() => null) : null;
-    if (current !== progressRef.current) return;
+    // A later place was saved while the account was asked.
+    if (current !== progressRef.current || at < current.savedAt) return;
     if (fresh) baseItemRef.current = fresh;
     const base = fresh ?? (baseItemRef.current?._id === cid ? baseItemRef.current : null);
     const remoteMs = (base?.state?.timeOffset ?? 0) as number;
@@ -240,7 +251,8 @@ export function useStremioSync(params: {
       return;
     }
     lastSyncedRef.current = ourMs;
-    const wroteMtime = await writeLibraryItem(ak, s, sn, base, cid, pos, isTerminal);
+    current.savedAt = at;
+    const wroteMtime = await writeLibraryItem(ak, s, sn, cid, pos, isTerminal);
     if (wroteMtime && current === progressRef.current) {
       lastWrittenMtimesRef.current.add(wroteMtime);
       sessionCidRef.current = cid;
@@ -263,8 +275,8 @@ export function useStremioSync(params: {
     if (!cid) return Promise.resolve();
     const pos = getPlaybackPosition() || current.position;
     if (pos < MIN_POSITION_SEC || sn.durationSec <= 0) return Promise.resolve();
-    const base = baseItemRef.current?._id === cid ? baseItemRef.current : null;
-    return writeLibraryItem(ak, s, sn, base, cid, pos, true).then((mt) => {
+    current.savedAt = Date.now();
+    return writeLibraryItem(ak, s, sn, cid, pos, true).then((mt) => {
       if (mt) lastWrittenMtimesRef.current.add(mt);
     });
   };
@@ -341,207 +353,65 @@ export function videoIdFor(s: PlayerSrc, cid: string | null): string | null {
   return `${cid}:${s.episode.season}:${s.episode.episode}`;
 }
 
-type StremioBehaviorHints = {
-  defaultVideoId: string | null;
-  featuredVideoId: string | null;
-  hasScheduledVideos: boolean;
-  [extra: string]: unknown;
-};
-
-type StremioLibraryItemState = {
-  lastWatched: string | null;
-  timeWatched: number;
-  timeOffset: number;
-  overallTimeWatched: number;
-  timesWatched: number;
-  flaggedWatched: number;
-  duration: number;
-  video_id: string | null;
-  watched: string | null;
-  lastVidReleased: string | null;
-  noNotif: boolean;
-};
-
-type StremioLibraryItem = {
-  _id: string;
-  name: string;
-  type: string;
-  poster: string | null;
-  posterShape: "square" | "landscape" | "poster";
-  removed: boolean;
-  temp: boolean;
-  _ctime: string | null;
-  _mtime: string;
-  state: StremioLibraryItemState;
-  behaviorHints: StremioBehaviorHints;
-};
-
-function pickPosterShape(value: unknown): "square" | "landscape" | "poster" {
-  if (value === "square" || value === "landscape" || value === "poster") return value;
-  return "poster";
+/** What this play means for the account's record of the title, null when nothing. */
+function playOf(
+  src: PlayerSrc,
+  snap: PlayerSnapshot,
+  canonicalId: string,
+  positionSec: number,
+  isTerminal: boolean,
+  vidOverride?: string,
+): Play | null {
+  if (snap.durationSec > 0 && snap.durationSec < STUB_MAX_SEC) return null;
+  const isEpisode = !!src.episode;
+  const isSeries = src.meta.type === "series" || isEpisode;
+  const derivedVid = vidOverride ?? videoIdFor(src, canonicalId);
+  if (isEpisode && !derivedVid) return null;
+  const failed = snap.status === "error";
+  const watchedFrom = watchedThresholdForId(canonicalId, isAnimePlayback(src), 90) / 100;
+  const durationMs = Math.max(0, Math.floor(snap.durationSec * 1000));
+  const isOver =
+    !failed && durationMs > 0 && positionSec / Math.max(1, snap.durationSec) >= watchedFrom;
+  let isFinale = false;
+  if (isTerminal && isOver && src.episode) {
+    const metaIsTt = src.meta.id.startsWith("tt");
+    isFinale = isFinaleEpisode(src.meta.videos, {
+      season: metaIsTt ? (src.episode.imdbSeason ?? src.episode.season) : src.episode.season,
+      episode: metaIsTt ? (src.episode.imdbEpisode ?? src.episode.episode) : src.episode.episode,
+    });
+  }
+  return {
+    id: canonicalId,
+    name: (src.meta.name ?? "").trim(),
+    poster: src.meta.poster || null,
+    isAnime: ANIME_SCHEME.test(canonicalId) || src.meta.type === "anime",
+    isSeries,
+    isEpisode,
+    videoId: derivedVid ?? canonicalId,
+    at: new Date().toISOString(),
+    positionMs: Math.max(0, Math.floor(positionSec * 1000)),
+    durationMs,
+    failed,
+    isOver,
+    isFinale,
+  };
 }
 
+/** Resolves when the account has it, with the time of its record, and null when it waits. */
 async function writeLibraryItem(
   authKey: string,
   src: PlayerSrc,
   snap: PlayerSnapshot,
-  base: LibraryItem | null,
   canonicalId: string,
   positionSec: number,
   isTerminal: boolean,
   vidOverride?: string,
 ): Promise<string | null> {
-  if (snap.durationSec > 0 && snap.durationSec < STUB_MAX_SEC) return null;
-  if (!base) {
-    try {
-      base = await libraryGetOneStrict(authKey, canonicalId);
-    } catch {
-      return null;
-    }
-  }
-  const baseName = typeof base?.name === "string" ? base.name.trim() : "";
-  const metaName = (src.meta.name ?? "").trim();
-  const isAnimeWrite = /^(kitsu|mal|anilist|anidb):/.test(canonicalId) || src.meta.type === "anime";
-  const name = isAnimeWrite ? baseName || metaName : metaName || baseName;
-  if (!name) return null;
-
-  const now = new Date().toISOString();
-  const baseRecord = base as unknown as Record<string, unknown> | null;
-  const baseState = (baseRecord?.state ?? {}) as Record<string, unknown>;
-  const offsetMs = Math.max(0, Math.floor(positionSec * 1000));
-  const durationMs = Math.max(0, Math.floor(snap.durationSec * 1000));
-  const watchedRatio = positionSec / Math.max(1, snap.durationSec);
-  const isSeries = src.meta.type === "series" || !!src.episode;
-  const derivedVid = vidOverride ?? videoIdFor(src, canonicalId);
-  if (isSeries && src.episode && !derivedVid) return null;
-  const videoId = derivedVid ?? canonicalId;
-  const prevVideoId = typeof baseState.video_id === "string" ? baseState.video_id : null;
-  const videoChanged = prevVideoId !== null && prevVideoId !== videoId;
-  const prevTimesWatched = typeof baseState.timesWatched === "number" ? baseState.timesWatched : 0;
-  const prevTimeWatched = typeof baseState.timeWatched === "number" ? baseState.timeWatched : 0;
-  const prevOverall =
-    typeof baseState.overallTimeWatched === "number" ? baseState.overallTimeWatched : 0;
-  const prevWatched =
-    typeof baseState.watched === "string" && baseState.watched.length > 0
-      ? baseState.watched
-      : null;
-  const prevLastVidReleased =
-    typeof baseState.lastVidReleased === "string" ? baseState.lastVidReleased : null;
-  const prevFlagged = typeof baseState.flaggedWatched === "number" ? baseState.flaggedWatched : 0;
-  const priorDuration = typeof baseState.duration === "number" ? baseState.duration : 0;
-  const durationShrunk =
-    !src.episode && priorDuration > 0 && durationMs > 0 && durationMs < priorDuration * 0.7;
-  const playedReal = snap.status !== "error" && !durationShrunk;
-  const nowFlagged = durationMs > 0 && watchedRatio > CREDITS_RATIO && playedReal;
-  const meaningfulResume =
-    playedReal && durationMs > 0 && offsetMs >= 45000 && watchedRatio < CREDITS_RATIO;
-  const effPrevFlagged = videoChanged || meaningfulResume ? 0 : prevFlagged;
-  let finaleDone = false;
-  if (isTerminal && nowFlagged && isSeries && src.episode) {
-    const metaIsTt = src.meta.id.startsWith("tt");
-    finaleDone = isFinaleEpisode(src.meta.videos, {
-      season: metaIsTt ? (src.episode.imdbSeason ?? src.episode.season) : src.episode.season,
-      episode: metaIsTt ? (src.episode.imdbEpisode ?? src.episode.episode) : src.episode.episode,
-    });
-  }
-
-  const state: StremioLibraryItemState = {
-    lastWatched: now,
-    timeWatched: offsetMs,
-    timeOffset: finaleDone ? 0 : offsetMs,
-    overallTimeWatched: prevOverall + (videoChanged ? prevTimeWatched : 0),
-    timesWatched: nowFlagged && effPrevFlagged === 0 ? prevTimesWatched + 1 : prevTimesWatched,
-    flaggedWatched: nowFlagged ? 1 : effPrevFlagged,
-    duration: durationMs,
-    video_id: videoId,
-    watched: prevWatched,
-    lastVidReleased: prevLastVidReleased,
-    noNotif: baseState.noNotif === true,
-  };
-
-  const baseBehaviorHints =
-    (baseRecord?.behaviorHints as StremioBehaviorHints | null | undefined) ?? null;
-  const behaviorHints: StremioBehaviorHints = {
-    defaultVideoId: baseBehaviorHints?.defaultVideoId ?? null,
-    featuredVideoId: baseBehaviorHints?.featuredVideoId ?? null,
-    hasScheduledVideos: baseBehaviorHints?.hasScheduledVideos ?? false,
-  };
-
-  const baseCtime = typeof baseRecord?._ctime === "string" ? (baseRecord._ctime as string) : null;
-  const ctime = baseCtime ?? now;
-
-  const metaPoster =
-    typeof src.meta.poster === "string" && src.meta.poster.length > 0 ? src.meta.poster : null;
-  const basePoster =
-    typeof base?.poster === "string" && base.poster.length > 0 ? base.poster : null;
-  const baseType = base?.type === "series" || base?.type === "movie" ? base.type : null;
-
-  return withItemLock(canonicalId, async () => {
-    // Progress saves must not undo a bookmark removal made during playback. If the server cannot
-    // be read, keep the snapshot we have: the write must still reach cloudLibraryPut so the queue
-    // can replay it, and the queue re-reads the live item when it flushes.
-    let membership: LibraryItem | null = base;
-    try {
-      membership = await libraryGetOneStrict(authKey, canonicalId);
-    } catch {
-      /* keep the membership from the session */
-    }
-    let removed = membership ? membership.removed === true : true;
-    let temp = membership ? membership.temp === true : true;
-    if (temp && state.timesWatched === 0) removed = true;
-    if (removed) temp = true;
-    if (isSeries && !isAnimeWrite) {
-      const baseMtimeRaw = (baseRecord as { _mtime?: unknown } | null)?._mtime;
-      const baseMtime =
-        typeof baseMtimeRaw === "number"
-          ? baseMtimeRaw
-          : Date.parse(String(baseMtimeRaw ?? "")) || 0;
-      let bestWatched = prevWatched;
-      let bestMtime = Number.isFinite(baseMtime) ? baseMtime : 0;
-      const cached = freshestWatched(canonicalId);
-      if (cached && cached.watched != null && cached.mtime >= bestMtime) {
-        bestWatched = cached.watched;
-        bestMtime = cached.mtime;
-      }
-      const queued = queuedWatched(canonicalId, authKey);
-      if (queued && queued.watched != null && queued.mtime >= bestMtime) {
-        bestWatched = queued.watched;
-        bestMtime = queued.mtime;
-      }
-      {
-        const strictGet = libraryGetOneStrict(authKey, canonicalId).catch(() => null);
-        const fresh = isTerminal
-          ? await Promise.race([
-              strictGet,
-              new Promise<null>((r) => setTimeout(() => r(null), 400)),
-            ])
-          : await strictGet;
-        const fw = fresh?.state?.watched;
-        if (typeof fw === "string" && fw.length > 0) {
-          const fmRaw = (fresh as { _mtime?: unknown } | null)?._mtime;
-          const fm = typeof fmRaw === "number" ? fmRaw : Date.parse(String(fmRaw ?? "")) || 0;
-          if (Number.isFinite(fm) && fm >= bestMtime) {
-            bestWatched = fw;
-            bestMtime = fm;
-          }
-        }
-      }
-      state.watched = bestWatched;
-    }
-    const item: StremioLibraryItem = {
-      _id: canonicalId,
-      name,
-      type: src.episode ? "series" : (baseType ?? (isSeries ? "series" : "movie")),
-      poster: metaPoster ?? basePoster,
-      posterShape: pickPosterShape(baseRecord?.posterShape),
-      removed,
-      temp,
-      _ctime: ctime,
-      _mtime: now,
-      state,
-      behaviorHints,
-    };
-    const ok = await cloudLibraryPut(authKey, item as unknown as LibraryItem);
-    return ok ? now : null;
-  });
+  const play = playOf(src, snap, canonicalId, positionSec, isTerminal, vidOverride);
+  if (!play) return null;
+  notePlay(authKey, play);
+  if (await withItemLock(canonicalId, () => flushTitle(authKey, canonicalId, true))) return play.at;
+  // That a film was watched is sent on its own as well: its place gives way to a newer one.
+  if (play.isOver && !play.isSeries) noteUnsent(authKey, src.meta, canonicalId, true);
+  return null;
 }

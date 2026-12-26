@@ -1,4 +1,8 @@
 export default {
+  "player.noAudioDetected":
+    "Звук не обнаружен. Возможно, видео без звука или формат аудио не поддерживается.",
+  "player.mayNotPlay":
+    "Этот поток может не воспроизводиться на данном устройстве. Попробуйте другой поток.",
   "floatingPlayer.playbackSettings": "Настройки воспроизведения",
   "floatingPlayer.restoreVideo": "Вернуться в Harbor",
   "floatingPlayer.closeVideo": "Остановить и закрыть",

@@ -7,7 +7,7 @@ import test from "node:test";
  * proactiveStorageCleanup() is what has to make the store writable again, so it has to fire
  * on a store that actually rejects writes — not only on one whose prunable half is large.
  */
-function installQuotaStorage(seed: Array<[string, string]>) {
+function installQuotaStorage(seed: Array<[string, string]>, headroom = 0) {
   const store = new Map<string, string>();
   const used = () => [...store].reduce((n, [k, v]) => n + k.length + v.length, 0);
   // Seeded right up to the limit, so the store starts out rejecting every write.
@@ -27,12 +27,49 @@ function installQuotaStorage(seed: Array<[string, string]>) {
     },
   };
   for (const [k, v] of seed) store.set(k, v);
-  budget = used();
+  budget = used() + headroom;
   (globalThis as { localStorage?: unknown }).localStorage = stub;
   return store;
 }
 
 const filler = (n: number) => "x".repeat(n);
+
+test("a roomy boot keeps a 300K expensive cache but pressure spends it", async () => {
+  const key = "harbor.simkl.cache.v2.p1";
+  const value = filler(300_000);
+  let store = installQuotaStorage([[key, value]], 2_000_000);
+  const { proactiveStorageCleanup } = await import("../src/lib/storage-recovery.ts?expensive-boot");
+  proactiveStorageCleanup();
+  assert.equal(store.get(key), value);
+  store = installQuotaStorage([[key, value]]);
+  proactiveStorageCleanup();
+  assert.equal(store.has(key), false);
+});
+
+test("a writable boot keeps oversized pressure-only mirrors", async () => {
+  const key = "harbor.nuvio.watched_items.acc.slot.1";
+  const value = filler(270_000);
+  const store = installQuotaStorage([[key, value]], 40_000);
+  const { proactiveStorageCleanup } =
+    await import("../src/lib/storage-recovery.ts?writable-mirror");
+  proactiveStorageCleanup();
+  assert.equal(store.get(key), value);
+});
+
+test("a pressured boot stops once the probe fits", async () => {
+  const store = installQuotaStorage([
+    ["harbor.omdb.v1", filler(50_000)],
+    ["harbor.mal.hero.v1", filler(20_000)],
+    ["harbor.manga.cache.v2.book", filler(10_000)],
+  ]);
+  const { proactiveStorageCleanup } =
+    await import("../src/lib/storage-recovery.ts?pressured-probe");
+  proactiveStorageCleanup();
+  assert.equal(store.has("harbor.omdb.v1"), false);
+  assert.equal(store.get("harbor.mal.hero.v1"), filler(20_000));
+  assert.equal(store.get("harbor.manga.cache.v2.book"), filler(10_000));
+  localStorage.setItem("harbor.test.probe", filler(32 * 1024));
+});
 
 test("a localStorage that rejects every write is pruned back into a writable state", async () => {
   // Full, but the prunable share stays under PROACTIVE_TOTAL_THRESHOLD, which is exactly the

@@ -50,7 +50,12 @@ test("open settings follows Global priority and effective binding rules", () => 
   const altP = keyboardEvent("p", { altKey: true });
 
   assert.equal(findHotkeyMatch(ctrlS, {}, "Global"), "globalSettingsOpen");
-  assert.equal(findHotkeyMatch(ctrlShiftS, {}, "Global"), "globalSettingsOpen");
+  // Shift is part of a letter binding, so Ctrl+Shift+S stays free for its own action.
+  assert.equal(findHotkeyMatch(ctrlShiftS, {}, "Global"), null);
+  assert.equal(
+    findHotkeyMatch(ctrlShiftS, { globalSettingsOpen: "ctrl+shift+s" }, "Global"),
+    "globalSettingsOpen",
+  );
   assert.equal(findHotkeyMatch(metaS, {}, "Global"), null);
   assert.equal(
     findHotkeyMatch(ctrlS, { globalSearchFocus: "ctrl+s" }, "Global"),
@@ -160,15 +165,14 @@ test("typing, composition and AltGr letters do not trigger layout fallbacks", ()
 });
 
 test("layout fallbacks cover shifted digits, punctuation keys and AltGr characters", () => {
-  const azertyOne = keyboardEvent("1", { code: "Digit1", ctrlKey: true, shiftKey: true });
-  assert.equal(findHotkeyMatch(azertyOne, {}, "Player"), "playerAnime4kOn");
   const azertyZero = keyboardEvent("0", { code: "Digit0", ctrlKey: true, shiftKey: true });
-  assert.equal(findHotkeyMatch(azertyZero, {}, "Player"), "playerAnime4kOff");
   assert.equal(findHotkeyMatch(azertyZero, {}, "Global"), "globalUiScaleReset");
+  // No player default takes Ctrl+0, so resetting the interface scale also works during playback.
+  assert.equal(findHotkeyMatch(azertyZero, {}, "Player"), null);
 
   const arabicZero = keyboardEvent("٠", { code: "Digit0", ctrlKey: true });
   assert.equal(findHotkeyMatch(arabicZero, {}, "Global"), "globalUiScaleReset");
-  assert.equal(findHotkeyMatch(arabicZero, {}, "Player"), "playerAnime4kOff");
+  assert.equal(findHotkeyMatch(arabicZero, {}, "Player"), null);
 
   assert.equal(
     findHotkeyMatch(keyboardEvent("ü", { code: "BracketLeft" }), {}, "Player"),
@@ -214,7 +218,11 @@ test("recording keeps literal keys and playback keeps exact binding collisions",
   assert.equal(eventToBinding(keyboardEvent("ы", { code: "KeyS", ctrlKey: true })), "ctrl+ы");
   assert.equal(eventToBinding(keyboardEvent("/", { code: "Digit7", shiftKey: true })), "shift+/");
 
-  const match = createHotkeyMatcher(keyboardEvent("c"), {}, "Player");
+  const match = createHotkeyMatcher(
+    keyboardEvent("c"),
+    { playerSubtitleCycleAlt: "c", playerClipRecord: "c" },
+    "Player",
+  );
   assert.equal(match("playerSubtitleCycleAlt"), true);
   assert.equal(match("playerClipRecord"), true);
   assert.equal(match("mangaMatch"), false);
@@ -373,7 +381,7 @@ test("Shell consumes save before playback guards and navigates only outside play
     effect.indexOf("shouldHandleGlobalKeyboardEvent(e)"),
     effect.indexOf('"globalSettingsOpen"'),
     effect.indexOf("e.preventDefault();"),
-    effect.indexOf("player ||"),
+    effect.indexOf("playsInHarbor(player)"),
     effect.indexOf("document.querySelector('[data-harbor-multiview-active=\"true\"]')"),
     effect.indexOf("e.stopPropagation();"),
     effect.indexOf("if (e.repeat) return;"),

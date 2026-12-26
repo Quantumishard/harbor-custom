@@ -8,7 +8,6 @@ import test from "node:test";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const animeDetect = read("../src/lib/anime-detect.ts");
 const episodeWatched = read("../src/lib/stremio-episode-watched.ts");
-const detail = read("../src/views/detail.tsx");
 
 test("anime detection keys on the PRIMARY country, not any country in the list", () => {
   assert.match(animeDetect, /function primaryCountry\(/);
@@ -40,16 +39,8 @@ test("watched-to-Stremio sync gates on the id SCHEME, never fuzzy anime detectio
     !/isDetectedAnime/.test(episodeWatched),
     "stremio-episode-watched must not gate on isDetectedAnime",
   );
-  assert.match(episodeWatched, /if \(ANIME_ID\.test\(id\) \|\| meta\.type === "anime"\) return;/);
-});
-
-test("detail-page watched reconciliation is unblocked for tt cartoons", () => {
   assert.match(
-    detail,
-    /if \(!authKey \|\| !isSeries \|\| idAnime \|\| meta\.type === "anime"\) return;/,
-  );
-  assert.ok(
-    !/!isSeries \|\| isAnime \|\| isDetectedAnime\(meta\.id\)/.test(detail),
-    "reconciliation must no longer gate on isAnime/isDetectedAnime",
+    episodeWatched,
+    /if \(ANIME_ID\.test\(id\) \|\| meta\.type === "anime"\) return true;/,
   );
 });

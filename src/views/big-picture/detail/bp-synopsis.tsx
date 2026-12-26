@@ -37,8 +37,9 @@ export function useBpSynopsis(text: string): BpSynopsisState {
     const measure = () => {
       if (el.scrollHeight - el.clientHeight > 2) setCanExpand(true);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
+    // The observer delivers an initial size after layout. Reading here also
+    // forces Chromium to lay out the entire incoming page during navigation.
+    if (typeof ResizeObserver === "undefined") return measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();

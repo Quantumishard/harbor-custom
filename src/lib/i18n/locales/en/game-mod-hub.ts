@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "Creator’s page",
   "games.modHub.filesPending": "Loading project files…",
   "games.modHub.picked": "MTS pick",
+  "common.refresh": "Refresh",
 };

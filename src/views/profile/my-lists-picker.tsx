@@ -26,6 +26,7 @@ import {
   type FeaturedList,
   type PickableList,
 } from "@/lib/social/featured-lists";
+import { linkSavedLists } from "@/lib/social/featured-links";
 
 function normName(value: string): string {
   return value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -385,7 +386,8 @@ export function MyListsPicker({ onClose }: { onClose?: () => void }) {
     setError(null);
     try {
       const picked = selected.map((name) => byName.get(name)).filter((l): l is PickableList => !!l);
-      await saveFeaturedLists(buildFeaturedPayload(picked, served), true);
+      const saved = await saveFeaturedLists(buildFeaturedPayload(picked, served), true);
+      linkSavedLists(saved, picked);
       onClose?.();
     } catch {
       setError(t("Could not save. Try again."));

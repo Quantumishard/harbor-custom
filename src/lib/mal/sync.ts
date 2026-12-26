@@ -1,7 +1,9 @@
 import { activeProfileId } from "@/lib/active-profile-id";
+import { createTrackerWriteQueue } from "@/lib/tracker-write-queue";
 import { malRequest, MalApiError } from "./client";
 import { resolveMalMediaId } from "./mutations";
 import { isAuthenticated, getSession } from "./session";
+import { malSessionOwner, sameMalSession } from "./session-owner";
 
 export type SyncError = "update-not-confirmed" | "unreachable";
 
@@ -137,23 +139,32 @@ type SaveResponse = {
   status: string;
 };
 
-const inflight = new Set<string>();
+const queueWrite = createTrackerWriteQueue();
 const watchingMarked = new Set<string>();
 // A rewatch we just finished keeps its finale emitting progress events; without
 // this the next tick would read completed and start the rewatch all over again.
 const rewatchCompleted = new Map<string, number>();
 
 export function resetForProfile(): void {
-  inflight.clear();
   watchingMarked.clear();
   rewatchCompleted.clear();
 }
 
-export async function markMalWatching(harborId: string, title: string): Promise<void> {
+export function markMalWatching(harborId: string, title: string): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(malSessionOwner(session), `${profile}|watching|${harborId}`, async () => {
+    if (activeProfileId() === profile && sameMalSession(session, getSession()))
+      await markMalWatchingNow(harborId, title);
+  });
+}
+
+async function markMalWatchingNow(harborId: string, title: string): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
   const session = getSession();
-  const owned = () => activeProfileId() === profile && getSession() === session;
+  const owned = () => activeProfileId() === profile && sameMalSession(session, getSession());
   if (watchingMarked.has(harborId)) return;
   watchingMarked.add(harborId);
   try {
@@ -181,17 +192,80 @@ export async function markMalWatching(harborId: string, title: string): Promise<
   }
 }
 
-export async function syncMalProgress(
+/** Lowers progress to `target` after an unmark; completed and re-watching entries stay as the user set them. */
+export function rewindMalProgress(harborId: string, target: number): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(malSessionOwner(session), null, async () => {
+    if (activeProfileId() === profile && sameMalSession(session, getSession()))
+      await rewindMalProgressNow(harborId, target);
+  });
+}
+
+async function rewindMalProgressNow(harborId: string, target: number): Promise<void> {
+  if (!isAuthenticated() || !Number.isInteger(target) || target < 0) return;
+  const profile = activeProfileId();
+  const session = getSession();
+  const owned = () => activeProfileId() === profile && sameMalSession(session, getSession());
+  try {
+    const malId = await resolveMalMediaId(harborId);
+    if (!owned() || malId == null) return;
+    const cur = await malRequest<EntryResponse>(
+      `/anime/${malId}?fields=num_episodes,my_list_status`,
+    );
+    const listStatus = cur?.my_list_status;
+    if (!owned() || !listStatus) return;
+    if (listStatus.status === "completed" || listStatus.is_rewatching) return;
+    if (listStatus.num_episodes_watched <= target) return;
+    await malRequest<SaveResponse>(`/anime/${malId}/my_list_status`, {
+      method: "PATCH",
+      body: new URLSearchParams({ num_watched_episodes: String(target) }),
+    });
+    if (!owned()) return;
+    // Sent ticks above the new count would otherwise skip re-watching those episodes.
+    const sent = loadSent();
+    for (const key of Object.keys(sent)) {
+      if (key.startsWith(`${harborId}|`) && (sentProgress(sent, key)?.p ?? 0) > target)
+        delete sent[key];
+    }
+    saveSent(sent);
+  } catch {
+    return;
+  }
+}
+
+export function syncMalProgress(
   harborId: string,
   episode: number | undefined,
   title: string,
   season?: number,
   countRewatches = true,
 ): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(
+    malSessionOwner(session),
+    `${profile}|progress|${harborId}|${season ?? ""}|${episode ?? 1}|${countRewatches}`,
+    async () => {
+      if (activeProfileId() === profile && sameMalSession(session, getSession()))
+        await syncMalProgressNow(harborId, episode, title, season, countRewatches);
+    },
+  );
+}
+
+async function syncMalProgressNow(
+  harborId: string,
+  episode: number | undefined,
+  title: string,
+  season: number | undefined,
+  countRewatches: boolean,
+): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
   const session = getSession();
-  const owned = () => activeProfileId() === profile && getSession() === session;
+  const owned = () => activeProfileId() === profile && sameMalSession(session, getSession());
   const ep = episode ?? 1;
   if (!Number.isInteger(ep) || ep < 1) return;
 
@@ -223,12 +297,6 @@ export async function syncMalProgress(
   ) {
     return;
   }
-
-  const flightKey = `${profile}|${harborId}|${ep}`;
-  if (inflight.has(flightKey)) {
-    return;
-  }
-  inflight.add(flightKey);
 
   try {
     const malId = await resolveMalMediaId(harborId);
@@ -279,6 +347,7 @@ export async function syncMalProgress(
             num_times_rewatched: String(timesRewatched),
           }),
         });
+        if (!owned()) return;
         if (saved?.num_episodes_watched === total) {
           rememberRewatchDone(ep);
           emit({ kind: "ok", title, episode: total, rewatch: true });
@@ -301,6 +370,7 @@ export async function syncMalProgress(
           is_rewatching: "true",
         }),
       });
+      if (!owned()) return;
       if (saved?.num_episodes_watched === target) {
         emit({ kind: "ok", title, episode: target, rewatch: true });
       } else {
@@ -355,7 +425,5 @@ export async function syncMalProgress(
     if (!owned()) return;
     if (e instanceof MalApiError && e.status === 401) return;
     emit({ kind: "error", title, error: "unreachable" });
-  } finally {
-    inflight.delete(flightKey);
   }
 }

@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Poster } from "@/components/poster";
+import { Tooltip } from "@/views/detail/tooltip";
 import type { MangaSummary } from "@/lib/manga/api";
 import {
   mangaFavoriteFailureMessage,
@@ -15,11 +16,13 @@ export function MangaCard({
   manga,
   onOpen,
   resolveOpen,
+  cardWidth,
   missing = false,
 }: {
   manga: MangaSummary & { sourceId?: string };
   onOpen: (id: string) => void;
   resolveOpen?: (manga: MangaSummary & { sourceId?: string }) => void;
+  cardWidth?: number;
   missing?: boolean;
 }) {
   const t = useT();
@@ -40,6 +43,8 @@ export function MangaCard({
           seed={manga.id}
           ratio="portrait"
           preferDirect
+          paceArtwork
+          cardWidth={cardWidth}
           className="harbor-card-ring rounded-xl shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] transition-[box-shadow] duration-300 group-hover:shadow-[0_24px_48px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
         />
         <span
@@ -75,10 +80,12 @@ export function MangaCard({
           <CollectionBadges title={manga.title} size={28} side="top" awardsOnly />
         </div>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <p className="line-clamp-2 min-h-9 text-[13px] font-medium leading-snug text-ink">
-          {manga.title}
-        </p>
+      <div className="flex w-full min-w-0 flex-col gap-0.5">
+        <Tooltip label={manga.title}>
+          <span className="line-clamp-2 min-h-9 w-full min-w-0 text-[13px] font-medium leading-snug text-ink">
+            {manga.title}
+          </span>
+        </Tooltip>
         {manga.year != null && <p className="text-[12px] text-ink-subtle">{manga.year}</p>}
         {missing && (
           <p className="text-[11.5px] leading-snug text-ink-subtle">

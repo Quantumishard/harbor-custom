@@ -45,6 +45,43 @@ export function groupByLang(tracks: TrackInfo[]): Group[] {
   return [...map.values()];
 }
 
+export type SourceGroup = { source: string; tracks: TrackInfo[] };
+
+/** Sections keep the list's own order, so the source with the best match comes first. */
+export function groupBySource(
+  tracks: TrackInfo[],
+  sourceOf: (track: TrackInfo) => string,
+): SourceGroup[] {
+  const groups = new Map<string, SourceGroup>();
+  for (const track of tracks) {
+    const source = sourceOf(track);
+    const key = source.toLowerCase();
+    const group = groups.get(key);
+    if (group) group.tracks.push(track);
+    else groups.set(key, { source, tracks: [track] });
+  }
+  return [...groups.values()];
+}
+
+const BY_SOURCE_KEY = "harbor.subtitles.bySource";
+
+export function readBySource(): boolean {
+  try {
+    return localStorage.getItem(BY_SOURCE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeBySource(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(BY_SOURCE_KEY, "1");
+    else localStorage.removeItem(BY_SOURCE_KEY);
+  } catch {
+    // The choice still applies until the menu closes.
+  }
+}
+
 export function variantTitle(t: TrackInfo): string {
   return subtitleTrackTitle(t);
 }

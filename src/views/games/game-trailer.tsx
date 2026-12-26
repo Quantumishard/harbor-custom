@@ -2,7 +2,10 @@ import { Play } from "@/components/icons/play-filled";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Maximize, Minimize, Pause, RotateCcw, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { effectiveBinding, eventToBinding } from "@/lib/hotkeys";
+import { useSettings } from "@/lib/settings";
 import "./game-detail-media.css";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 const VOLUME_KEY = "harbor.games.trailer-volume.v1";
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -63,6 +66,7 @@ export function GameTrailer({
   onPlaybackChange?: (playing: boolean) => void;
 }) {
   const t = useT(),
+    { settings } = useSettings(),
     root = useRef<HTMLDivElement>(null),
     video = useRef<HTMLVideoElement>(null),
     volumeArea = useRef<HTMLDivElement>(null);
@@ -134,7 +138,7 @@ export function GameTrailer({
       if (wasPastTop && !away) setManualPlay(false);
       wasPastTop = away;
       setPastTop(away);
-      const show = inView && !document.hidden;
+      const show = inView && isPageVisible();
       setVisible(show);
       if (show) setSeen(true);
     };
@@ -151,11 +155,11 @@ export function GameTrailer({
     update();
     const scrollTarget = scroller ?? document;
     scrollTarget.addEventListener("scroll", update, { passive: true });
-    document.addEventListener("visibilitychange", update);
+    const stopPageVisible = onPageVisibleChange(update);
     return () => {
       observer.disconnect();
       scrollTarget.removeEventListener("scroll", update);
-      document.removeEventListener("visibilitychange", update);
+      stopPageVisible();
     };
   }, []);
   useEffect(() => {
@@ -348,7 +352,10 @@ export function GameTrailer({
       onFocusCapture={reveal}
       onKeyDown={(event) => {
         if ((event.target as HTMLElement).matches("input,button")) return;
-        if (event.key === " " || event.key.toLowerCase() === "k") {
+        if (
+          eventToBinding(event.nativeEvent) ===
+          effectiveBinding("playerPlayPause", settings.hotkeys ?? {})
+        ) {
           event.preventDefault();
           event.stopPropagation();
           togglePlayback();

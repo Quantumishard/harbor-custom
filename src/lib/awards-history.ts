@@ -29,10 +29,20 @@ type RawData = Record<string, Record<string, { name: string; entries: RawEntry[]
 // parses the same bytes through JSON.parse. Measured on a Fire TV Stick 4K Max
 // it was the single largest thing in the Big Picture boot graph. So the file is
 // no longer wired in here; whoever boots the app decides how it arrives.
-// Desktop keeps the old timing exactly via awards-history-eager, which main.tsx
-// imports before it mounts. Television calls ensureBundledAwards after the
-// first paint and re-renders through subscribeBundledAwards when it lands.
+// Desktop still has the table before its root mounts: awards-history-eager
+// requests it as a chunk of its own and main.tsx waits for it with the other
+// boot reads. Television calls ensureBundledAwards after the first paint and
+// re-renders through subscribeBundledAwards when it lands.
+type AwardTotals = { wins: number; first: number; last: number };
+type PackedAwards = {
+  table: Record<string, Record<string, { name: string; rows: string[]; totals?: AwardTotals }>>;
+  categories: [AwardType, string][];
+  titles: Record<string, string>;
+  people: Record<string, string>;
+};
+
 let data: RawData = {};
+let packed: PackedAwards | undefined;
 let version = 0;
 const listeners = new Set<() => void>();
 let requested = false;
@@ -48,7 +58,17 @@ let requested = false;
  * presses a key on home. Desktop passes false and keeps the old lazy timing.
  */
 export function setBundledAwards(raw: unknown, warm = false): void {
-  data = (raw ?? {}) as RawData;
+  // webOS shares the eager desktop entry and can later mount Big Picture.
+  // Both imports resolve to the same immutable table.
+  if (raw === (packed ?? data)) {
+    if (warm && !titleIndex) titleIndex = buildTitleIndex();
+    return;
+  }
+  packed =
+    raw && typeof raw === "object" && "table" in raw && "categories" in raw
+      ? (raw as PackedAwards)
+      : undefined;
+  data = packed ? {} : ((raw ?? {}) as RawData);
   titleIndex = null;
   personIndex = null;
   if (warm) titleIndex = buildTitleIndex();
@@ -75,33 +95,71 @@ export function ensureBundledAwards(): void {
     });
 }
 
+function unpackEntry(row: string): RawEntry {
+  const [year, title, recipients, won, imdb] = JSON.parse(row);
+  return { year, title, recipients, won, imdb: imdb ?? undefined };
+}
+
+function winningTitle(entry: RawEntry) {
+  return entry.won === false ? "" : (entry.title ?? entry.recipients[0] ?? "");
+}
+
+export function categoryTotals(entries: RawEntry[]): AwardTotals {
+  let wins = 0,
+    first = 0,
+    last = 0;
+  for (const entry of entries) {
+    if (!winningTitle(entry)) continue;
+    if (!wins || entry.year < first) first = entry.year;
+    if (!wins || entry.year > last) last = entry.year;
+    wins++;
+  }
+  return { wins, first, last };
+}
+
+// The Discover shelf only needs counts and dates. Keep the packed winner
+// and nominee rows untouched until a viewer opens an award.
+export function readAwardTotals(type: AwardType, categories: AwardCategory[]): AwardTotals {
+  let wins = 0,
+    first = 0,
+    last = 0;
+  for (const { key } of categories) {
+    const column = packed?.table[type]?.[key];
+    const totals =
+      column?.totals ??
+      categoryTotals(column?.rows.map(unpackEntry) ?? data[type]?.[key]?.entries ?? []);
+    if (!totals.wins) continue;
+    if (!wins || totals.first < first) first = totals.first;
+    if (!wins || totals.last > last) last = totals.last;
+    wins += totals.wins;
+  }
+  return { wins, first, last };
+}
+
 export function readAwardHistory(
   awardType: AwardType,
   categories: AwardCategory[],
 ): CategoryHistory[] {
-  const bucket = data[awardType] ?? {};
+  const bucket = data[awardType];
   return categories
     .map((cat) => {
-      const raw = bucket[cat.key];
-      if (!raw) return null;
+      const rows =
+        packed?.table[awardType]?.[cat.key]?.rows.map(unpackEntry) ?? bucket?.[cat.key]?.entries;
+      if (!rows) return null;
       const nomineesByYear = new Map<number, Array<{ title: string; imdb?: string }>>();
-      for (const e of raw.entries) {
+      for (const e of rows) {
         if (e.won !== false || !e.title) continue;
         const list = nomineesByYear.get(e.year) ?? [];
         list.push({ title: e.title, imdb: e.imdb });
         nomineesByYear.set(e.year, list);
       }
-      const entries: CategoryWinner[] = raw.entries
-        .filter((e) => e.won !== false)
-        .filter((e) => e.title || e.recipients.length > 0)
-        .map((e) => ({
-          year: e.year,
-          workTitle: e.title ?? e.recipients[0] ?? "",
-          recipients: e.recipients,
-          imdb: e.imdb,
-          nominees: nomineesByYear.get(e.year),
-        }))
-        .filter((e) => e.workTitle.length > 0);
+      const entries: CategoryWinner[] = rows.filter(winningTitle).map((e) => ({
+        year: e.year,
+        workTitle: winningTitle(e),
+        recipients: e.recipients,
+        imdb: e.imdb,
+        nominees: nomineesByYear.get(e.year),
+      }));
       return { category: cat, entries };
     })
     .filter((g): g is CategoryHistory => g !== null && g.entries.length > 0);
@@ -128,7 +186,7 @@ const BUNDLED_AWARD_NAME: Partial<Record<AwardType, string>> = {
   bifa: "British Independent Film Award",
 };
 
-function normTitle(s: string): string {
+export function awardKey(s: string): string {
   return s
     .normalize("NFKD")
     .replace(/\p{Diacritic}/gu, "")
@@ -137,28 +195,58 @@ function normTitle(s: string): string {
     .trim();
 }
 
+function awardEntry(type: AwardType, category: string, e: RawEntry, person?: string): AwardEntry {
+  const entry: AwardEntry = {
+    type,
+    awardName: `${BUNDLED_AWARD_NAME[type] ?? "Award"}: ${category}`,
+    category,
+    year: e.year,
+    result: e.won === false ? "nominated" : "won",
+    workTitle: e.title ?? undefined,
+    workImdb: e.imdb,
+    recipients: e.recipients.length > 0 ? e.recipients : undefined,
+  };
+  if (person !== undefined) {
+    entry.recipient = person;
+    entry.recipients = [person];
+  }
+  return entry;
+}
+
+// webOS ships row numbers so opening one card doesn't have to normalize
+// every title or allocate credits for unrelated people.
+function lookup(index: Map<string, AwardEntry[]>, key: string, kind: "titles" | "people") {
+  const cached = index.get(key);
+  if (cached) return cached;
+  if (!packed || !Object.hasOwn(packed[kind], key)) return [];
+  const rows = packed[kind][key].split(",").map(Number);
+  const hits: AwardEntry[] = [];
+  const personal = kind === "people";
+  for (let i = 0; i < rows.length; i += personal ? 3 : 2) {
+    const [type, id] = packed.categories[rows[i]];
+    const cat = packed.table[type][id];
+    const entry = unpackEntry(cat.rows[rows[i + 1]]);
+    hits.push(
+      awardEntry(type, cat.name, entry, personal ? entry.recipients[rows[i + 2]] : undefined),
+    );
+  }
+  index.set(key, hits);
+  return hits;
+}
+
 let titleIndex: Map<string, AwardEntry[]> | null = null;
 
 function buildTitleIndex(): Map<string, AwardEntry[]> {
   const idx = new Map<string, AwardEntry[]>();
+  if (packed) return idx;
   for (const [type, cats] of Object.entries(data)) {
     const at = type as AwardType;
-    const prefix = BUNDLED_AWARD_NAME[at] ?? "Award";
     for (const cat of Object.values(cats)) {
       for (const e of cat.entries) {
         if (!e.title) continue;
-        const key = normTitle(e.title);
+        const key = awardKey(e.title);
         const list = idx.get(key) ?? [];
-        list.push({
-          type: at,
-          awardName: `${prefix}: ${cat.name}`,
-          category: cat.name,
-          year: e.year,
-          result: e.won === false ? "nominated" : "won",
-          workTitle: e.title,
-          workImdb: e.imdb,
-          recipients: e.recipients.length > 0 ? e.recipients : undefined,
-        });
+        list.push(awardEntry(at, cat.name, e));
         idx.set(key, list);
       }
     }
@@ -169,7 +257,7 @@ function buildTitleIndex(): Map<string, AwardEntry[]> {
 export function bundledAwardsForTitle(title: string | undefined, year?: number): AwardEntry[] {
   if (!title) return [];
   if (!titleIndex) titleIndex = buildTitleIndex();
-  const hits = titleIndex.get(normTitle(title)) ?? [];
+  const hits = lookup(titleIndex, awardKey(title), "titles");
   if (year == null) return hits;
   return hits.filter((e) => typeof e.year !== "number" || Math.abs(e.year - year) <= 1);
 }
@@ -191,26 +279,16 @@ let personIndex: Map<string, AwardEntry[]> | null = null;
 
 function buildPersonIndex(): Map<string, AwardEntry[]> {
   const idx = new Map<string, AwardEntry[]>();
+  if (packed) return idx;
   for (const [type, cats] of Object.entries(data)) {
     const at = type as AwardType;
-    const prefix = BUNDLED_AWARD_NAME[at] ?? "Award";
     for (const cat of Object.values(cats)) {
       for (const e of cat.entries) {
         for (const r of e.recipients) {
-          const key = normTitle(r);
+          const key = awardKey(r);
           if (!key) continue;
           const list = idx.get(key) ?? [];
-          list.push({
-            type: at,
-            awardName: `${prefix}: ${cat.name}`,
-            category: cat.name,
-            year: e.year,
-            result: e.won === false ? "nominated" : "won",
-            workTitle: e.title ?? undefined,
-            workImdb: e.imdb,
-            recipient: r,
-            recipients: [r],
-          });
+          list.push(awardEntry(at, cat.name, e, r));
           idx.set(key, list);
         }
       }
@@ -222,7 +300,7 @@ function buildPersonIndex(): Map<string, AwardEntry[]> {
 export function bundledAwardsForPerson(name: string | undefined): AwardEntry[] {
   if (!name) return [];
   if (!personIndex) personIndex = buildPersonIndex();
-  return personIndex.get(normTitle(name)) ?? [];
+  return lookup(personIndex, awardKey(name), "people");
 }
 
 const CATEGORY_STOPWORDS = new Set([
@@ -269,7 +347,7 @@ export function dedupePersonAwards(entries: AwardEntry[]): AwardEntry[] {
   const best = new Map<string, AwardEntry>();
   const order: string[] = [];
   for (const e of entries) {
-    const work = normTitle(e.workTitle ?? e.recipient ?? "");
+    const work = awardKey(e.workTitle ?? e.recipient ?? "");
     const key = `${e.type}|${work}|${normCategoryKey(e.category ?? "")}|${e.year ?? ""}`;
     const prev = best.get(key);
     if (!prev) {
@@ -298,7 +376,7 @@ export function mergeBundledPersonAwards(
   const liveList = live ?? [];
   const bundled = bundledAwardsForPerson(name);
   const k3 = (e: AwardEntry) =>
-    `${e.type}|${normTitle(e.workTitle ?? e.recipient ?? "")}|${normCategoryKey(e.category ?? "")}`;
+    `${e.type}|${awardKey(e.workTitle ?? e.recipient ?? "")}|${normCategoryKey(e.category ?? "")}`;
   const liveImdb = new Map<string, string>();
   for (const e of liveList) {
     const k = k3(e);

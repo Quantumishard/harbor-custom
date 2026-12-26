@@ -1,4 +1,4 @@
-import lottie, { type AnimationItem } from "lottie-web";
+import { useLottie } from "@/lib/use-lottie";
 import { useCallback, useEffect, useRef, useState } from "react";
 import whiteBoat from "@/assets/lottie/addons-boat-white.json";
 import darkBoat from "@/assets/lottie/addons-boat-dark.json";
@@ -93,6 +93,7 @@ function Boat({ size, keyed, logos }: { size: Size; keyed: boolean; logos?: stri
   logosRef.current = effective;
   const cycleRef = useRef(0);
   const [dark] = useState(darkBackground);
+  const lottie = useLottie();
 
   const paint = useCallback(() => {
     const root = ref.current;
@@ -116,8 +117,8 @@ function Boat({ size, keyed, logos }: { size: Size; keyed: boolean; logos?: stri
   }, []);
 
   useEffect(() => {
-    if (!ref.current) return;
-    const anim: AnimationItem = lottie.loadAnimation({
+    if (!ref.current || !lottie) return;
+    const anim = lottie.loadAnimation({
       container: ref.current,
       renderer: "svg",
       loop: true,
@@ -139,7 +140,7 @@ function Boat({ size, keyed, logos }: { size: Size; keyed: boolean; logos?: stri
       anim.removeEventListener("loopComplete", onLoop);
       anim.destroy();
     };
-  }, [dark, paint, cargo]);
+  }, [dark, paint, cargo, lottie]);
 
   useEffect(() => {
     paint();

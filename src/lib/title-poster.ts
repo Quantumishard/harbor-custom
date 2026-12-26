@@ -7,7 +7,11 @@ type Store = Record<string, string>;
 function read(): Store {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Store) : {};
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, value]) => typeof value === "string" && value.length > 0),
+    );
   } catch {
     return {};
   }
@@ -20,12 +24,15 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-function persist() {
+function commit(next: Store): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    /* ignore */
+    return false;
   }
+  cache = next;
+  emit();
+  return true;
 }
 
 function subscribe(callback: () => void): () => void {
@@ -36,29 +43,23 @@ function subscribe(callback: () => void): () => void {
 }
 
 export function getTitlePoster(metaId: string): string | undefined {
-  return cache[metaId];
+  return Object.hasOwn(cache, metaId) ? cache[metaId] : undefined;
 }
 
-export function setTitlePoster(metaId: string, url: string): void {
-  if (cache[metaId] === url) return;
-  cache = { ...cache, [metaId]: url };
-  persist();
-  emit();
+export function setTitlePoster(metaId: string, url: string): boolean {
+  return cache[metaId] === url || commit({ ...cache, [metaId]: url });
 }
-
-export function clearTitlePoster(metaId: string): void {
-  if (!(metaId in cache)) return;
+export function clearTitlePoster(metaId: string): boolean {
+  if (!Object.hasOwn(cache, metaId)) return true;
   const next = { ...cache };
   delete next[metaId];
-  cache = next;
-  persist();
-  emit();
+  return commit(next);
 }
 
 export function useTitlePoster(metaId: string | undefined): string | undefined {
   return useSyncExternalStore(
     subscribe,
-    () => (metaId ? cache[metaId] : undefined),
+    () => (metaId ? getTitlePoster(metaId) : undefined),
     () => undefined,
   );
 }

@@ -1,3 +1,4 @@
+import { installWindowsMedia } from "./windows-media.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
@@ -50,6 +51,7 @@ if (process.platform !== "win32" && !process.env.HARBOR_LIBMPV_FORCE) {
   process.exit(0);
 }
 
+await installWindowsMedia("libmpv", join(dest, "harbor-processor-mpv.dll"));
 const marker = join(dest, "SHA256-MANIFEST.json");
 if (existsSync(marker)) {
   try {

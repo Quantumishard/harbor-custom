@@ -89,8 +89,8 @@ const personalization: Record<string, string> = {
   "Off (use CPU)": "Kapalı (CPU'yu kullan)",
   "Off by default, so your controller only drives Harbor while it is the focused window. Leave it off if you play games with the same controller.":
     "Varsayılan olarak kapalıdır; böylece kumandanız Harbor'ı yalnızca odaktaki pencere olduğunda kontrol eder. Aynı kumandayla oyun oynuyorsanız kapalı bırakın.",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "Varsayılan olarak kapalıdır. Profilinizi ziyaret eden herkese Letterboxd adınızı, listelerinizi ve film sayılarınızı gösterir. Bağlantıyı Ayarlar'daki Letterboxd bölümünden yönetebilirsiniz.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "Varsayılan olarak kapalıdır. Profilinizde Letterboxd adınızı, listelerinizi ve film sayılarınızı gösterir. Bunları yalnızca siz görebilirsiniz. Bağlantıyı Ayarlar'daki Letterboxd bölümünden yönetebilirsiniz.",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
     "Varsayılan olarak kapalıdır. Profilinizi ziyaret eden herkese Simkl avatarınızı, adınızı ve izleme istatistiklerinizi gösterir. Bağlantıyı Ayarlar'daki Simkl bölümünden yönetebilirsiniz.",
   "Off keeps your font, background, and canvas as a private preview.":
@@ -99,7 +99,6 @@ const personalization: Record<string, string> = {
     "Eski dizüstü bilgisayarlar · düşük donanım · pil · takılma yaşayan her sistem",
   "On Cloudflare, click {b1}, then find {b2} and click {b3}.":
     "Cloudflare'de {b1} seçeneğine tıklayın, ardından {b2} seçeneğini bulup {b3} seçeneğine tıklayın.",
-  "On Letterboxd": "Letterboxd'da",
   "On Simkl": "Simkl'de",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "Kullandığınız beta sürümü sorun mu çıkarıyor? Aşağıdan önceki bir derlemeyi seçip yükleyicisini mevcut kurulumunuzun üzerine çalıştırın. Kütüphaneniz, ayarlarınız ve indirmeleriniz olduğu gibi kalır.",
@@ -304,7 +303,6 @@ const personalization: Record<string, string> = {
   Playback: "Oynatma",
   "Playback pauses when the timer runs out. Works for movies too: one movie counts as one episode.":
     "Süre dolduğunda oynatma duraklatılır. Filmlerde de çalışır: Bir film, bir bölüm sayılır.",
-  Player: "Oynatıcı",
   "Player & quality": "Oynatıcı ve kalite",
   "Player engine": "Oynatıcı motoru",
   "Player freezes after the second episode autoplays":
@@ -323,7 +321,6 @@ const personalization: Record<string, string> = {
   "Point Harbor at your self-hosted library to browse and install sources":
     "Kaynaklara göz atmak ve yüklemek için Harbor'ı kendi barındırdığınız kütüphaneye bağlayın",
   Popular: "Popüler",
-  "Popular This Week": "Bu Haftanın Popülerleri",
   "Popular · AIO": "Popüler · AIO",
   Poster: "Poster",
   "Poster dock magnification": "Poster şeridi büyütme efekti",
@@ -427,8 +424,6 @@ const personalization: Record<string, string> = {
   "Recalling the season": "Sezon gözden geçiriliyor",
   "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.":
     "En yeni düzeltmeleri kararlı sürüme ulaşmadan önce içeren erken derlemeleri alın. Beta sürümlerde bazı pürüzler olabilir. Bir sonraki güncellemede kararlı sürüme dönmek için bunu kapatın.",
-  "Recent activity": "Son etkinlikler",
-  "Recommended for You": "Size Önerilenler",
   "Record GIF": "GIF kaydet",
   Recovery: "Kurtarma",
   "Redeploy instructions": "Yeniden dağıtım talimatları",
@@ -484,7 +479,6 @@ const personalization: Record<string, string> = {
   "Remove from MyAnimeList": "MyAnimeList'ten kaldır",
   "Remove from history": "Geçmişten kaldır",
   "Remove from list": "Listeden kaldır",
-  "Remove from queue": "Kuyruktan kaldır",
   "Remove from showcase": "Vitrinden kaldır",
   "Remove list": "Listeyi kaldır",
   "Remove pack": "Paketi kaldır",
@@ -744,7 +738,6 @@ const personalization: Record<string, string> = {
   "Set as your showcase": "Vitrininiz olarak ayarlayın",
   "Set reminder": "Hatırlatıcı ayarla",
   "Set status": "Durum ayarla",
-  "Set up Live TV": "Canlı TV'yi kur",
   "Set up a Cloudflare relay for Watch Together": "Birlikte İzle için Cloudflare aktarıcısı kurun",
   "Set up a source": "Kaynak ayarla",
   "Set. If the subtitles drift later on, play ahead and Sync from here again at a later line to fix the drift.":
@@ -827,7 +820,6 @@ const personalization: Record<string, string> = {
   "Show image": "Görseli göster",
   "Show logo": "Dizi logosu",
   "Show me 3 others": "3 tane daha göster",
-  "Show my rating on movie posters": "Film afişlerinde puanımı göster",
   "Show on Discord": "Discord'da göster",
   "Show what you are listening to": "Ne dinlediğinizi göster",
   "Share the track, artist and album art while music plays, with a Listen in Harbor button.":
@@ -940,7 +932,6 @@ const personalization: Record<string, string> = {
   "Source:": "Kaynak:",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
     "Kaynak: {code}. Bağımlılığı olmayan yaklaşık 200 satır JavaScript. Nelerin çalışacağını öğrenmek istiyorsanız dağıtmadan önce okuyun.",
-  Sources: "Kaynaklar",
   "Sources Harbor flagged as broken. Clear to give them another chance.":
     "Harbor'ın bozuk olarak işaretlediği kaynaklar. Bir şans daha vermek için temizleyin.",
   "Sources cached in the background for the streams you are watching":
@@ -1309,7 +1300,6 @@ const personalization: Record<string, string> = {
   "Tone-mapping curve": "Ton eşleme eğrisi",
   "Too new. Subtitles haven't been published yet.": "Çok yeni. Altyazıları henüz yayımlanmadı.",
   "Top 10 ribbon": "İlk 10 şeridi",
-  "Top 250": "İlk 250",
   "Top bar": "Üst çubuk",
   "Top dock": "Üst dock",
   "Top genres": "En çok izlenen türler",
@@ -1383,7 +1373,6 @@ const personalization: Record<string, string> = {
   "Two columns": "İki sütun",
   "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
     "İki yol vardır: Dağıtımı sizin için Harbor yapar veya wrangler ile kendiniz yaparsınız.",
-  "Two-factor authentication code": "İki faktörlü kimlik doğrulama kodu",
   "Type a key on this TV": "Bu TV'de bir anahtar girin",
   "Type a name to find their photo.": "Fotoğrafını bulmak için bir sanatçı adı yazın.",
   "Type a title to find its cover art.": "Kapak görselini bulmak için bir oyun adı yazın.",
@@ -1469,7 +1458,6 @@ const personalization: Record<string, string> = {
   VOLUME: "SES DÜZEYİ",
   "Variable timing corrected": "Değişken zamanlama düzeltildi",
   "Verified status": "Doğrulanma durumu",
-  "Verify & connect": "Doğrula ve bağlan",
   "Verify it works": "Çalıştığını doğrulayın",
   "View all": "Tümünü görüntüle",
   "View community award packs": "Topluluk ödül paketlerini görüntüle",
@@ -1541,8 +1529,6 @@ const personalization: Record<string, string> = {
   "When a new season premieres": "Yeni bir sezon başladığında",
   "When a release ships multiple audio tracks, Harbor selects the first match from this list.":
     "Bir sürüm birden fazla ses parçasıyla geldiğinde Harbor bu listedeki ilk eşleşmeyi seçer.",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "Altyazı erken veya geç geldiğinde Harbor konuşmayı ölçer ve zamanlamayı kendiliğinden düzeltir. Varsayılan olarak kapalıdır.",
   "When an episode ends, automatically start the next one. Off lets the episode finish and stop.":
     "Bir bölüm bittiğinde sonrakini otomatik olarak başlatır. Kapalı olduğunda bölüm biter ve oynatma durur.",
   "When off, a P2P transfer stops the moment you close or switch the stream, so nothing keeps downloading in the background. Turn on to let it keep going after you leave; manage or pause those from the Downloads tab.":
@@ -1585,8 +1571,6 @@ const personalization: Record<string, string> = {
   "Which audio and subtitle languages rank first in stream lists.":
     "Yayın listelerinde hangi ses ve altyazı dillerinin ilk sıralarda yer alacağı.",
   "Which order": "Sıralama",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Beta güncellemeleri açıkken Harbor, bir sonraki denetiminde en yeni derlemeyi yeniden sunar. Önceki bir sürümde kalmak için yukarıdan beta güncellemelerini kapatın.",
   "While you watch": "İzlerken",
   "Who can join": "Kimler katılabilir?",
   "Who keeps the lights on, what Harbor is built on, and where to put money if you want to.":
@@ -1616,6 +1600,8 @@ const personalization: Record<string, string> = {
   "X-Ray reads the cast and their photos from TMDB. Without a TMDB key there is no cast to match against. Add your free key under Library & metadata.":
     "X-Ray, oyuncu kadrosunu ve fotoğraflarını TMDB'den alır. TMDB anahtarı olmadan eşleştirilecek bir oyuncu kadrosu olmaz. Ücretsiz anahtarınızı Kitaplık ve meta veriler bölümünden ekleyin.",
   "X-Ray unavailable": "X-Ray kullanılamıyor",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "Harbor, Nuvio, takip servisleri, müzik ve medya sunucusu girişlerin ile API ve debrid anahtarların.",
   "Xtream credentials were left out of this backup.":
     "Xtream kimlik bilgileri bu yedeğe dahil edilmedi.",
   "You already have a group with this name.": "Bu adda bir grubunuz zaten var.",
@@ -1645,7 +1631,6 @@ const personalization: Record<string, string> = {
   "You've sailed these waters dry.": "Bu sularda keşfedecek bir şey kalmadı.",
   "Your Harbor account is separate from your Stremio sign in. Create one free or sign in from Settings.":
     "Harbor hesabınız Stremio hesabınızdan ayrıdır. Ücretsiz bir hesap oluşturun veya Ayarlar'dan oturum açın.",
-  "Your Letterboxd password": "Letterboxd parolanız",
   "Your MyAnimeList is empty": "MyAnimeList'iniz boş",
   "Your Stremio library": "Stremio kütüphaneniz",
   "Your Stremio sign-in. Library, watch progress, and addons sync from here.":
@@ -1672,7 +1657,6 @@ const personalization: Record<string, string> = {
   "Your own badges, matched against the stream's name with a pattern. Great for release groups, providers, or anything the built-in badges don't cover. Imported packs land here too.":
     "Yayın adıyla bir desene göre eşleştirilen özel rozetleriniz. Sürüm grupları, sağlayıcılar veya yerleşik rozetlerin kapsamadığı her şey için idealdir. İçe aktarılan paketler de buraya eklenir.",
   "Your own private {name}, bundled with Debridge": "Debridge ile birlikte size özel {name}",
-  "Your queue": "Oynatma sıranız",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
     "Kuyruğunuz boş. Film veya dizi eklediğinizde burada arka arkaya oynatılır.",
   "Your queue is full. Start whenever you're ready.":
@@ -1742,7 +1726,6 @@ const personalization: Record<string, string> = {
   "jina_...": "jina_...",
   "language. Home filters to it.": "dil. Ana sayfa buna göre filtrelenir.",
   "languages. Home filters to these.": "dil. Ana sayfa bunlara göre filtrelenir.",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
   "mdblist api key": "MDBList API anahtarı",
   mpv: "mpv",
   "mpv on the desktop app, HTML5 in the browser. The right engine without thinking about it.":

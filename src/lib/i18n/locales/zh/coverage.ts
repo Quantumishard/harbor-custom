@@ -1,4 +1,21 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…": "{name} 断开了连接，正在等待其返回…",
+  "When someone drops": "有人掉线时",
+  "Keep playing": "继续播放",
+  "Always wait": "始终等待",
+  "Everyone else carries on": "其他人继续观看",
+  "Pauses and waits in rooms of up to 3 people": "在不超过 3 人的房间中暂停等待",
+  "Pauses and waits up to 2 minutes for them to rejoin": "暂停并最多等待 2 分钟让对方重新加入",
+  "Waiting for {names} to reconnect…": "正在等待 {names} 重新连接…",
+  "Rejoin watch party": "重新加入一起看",
+  Rejoin: "重新加入",
+  "Update your relay to use this": "更新你的中继以使用此功能",
+  "Waiting for {names} to load…": "正在等待 {names} 加载…",
+  "Start when everyone is ready": "所有人准备好后开始",
+  "Counts down, then plays for the room": "倒计时后为整个房间播放",
+  "Starting in {n}… Cancel": "{n} 秒后开始…取消",
+  "Starting together in {n}…": "{n} 秒后一起开始…",
+  "Waiting for {name} to load…": "正在等待 {name} 加载…",
   "Waiting for {name}…": "正在等待 {name}…",
   "Keeping the source you were watching.": "保留你正在观看的来源。",
   "Sound descriptions": "声音描述",
@@ -599,8 +616,6 @@ const coverage: Record<string, string> = {
   "780px (large)": "780px（大）",
   "780px (small)": "780px（小）",
   "A local folder": "本地文件夹",
-  'Add titles with the search above, or hit "Add to list" on any movie or show\'s page.':
-    "使用上方搜索添加影片，或在任意电影或剧集页面点击“添加到列表”。",
   "Advanced: build a plugin": "高级：开发插件",
   "Also Known As": "又名",
   "Back in Harbor: Manga > Set up a source > Your server, and paste your server address (for example {localUrl}, or your LAN IP if it runs on another machine, e.g. {lanUrl}).":
@@ -631,12 +646,8 @@ const coverage: Record<string, string> = {
   "Sharing diagnostics": "共享诊断信息",
   "That font is {size} MB. Max is 4 MB.": "该字体大小为 {size} MB，上限为 4 MB。",
   "This is how you get hundreds of community sources.": "这样即可获取数百个社区来源。",
-  'Try a different spelling, a person\'s name, a year like "1972", or a genre like "Horror".':
-    "请尝试其他拼写、人名、类似“1972”的年份或“Horror”这样的类型。",
   'Unsupported font type ".{extension}". Use TTF, OTF, WOFF, or WOFF2.':
     "不支持字体类型“.{extension}”。请使用 TTF、OTF、WOFF 或 WOFF2。",
-  '{deviceLabel} can\'t play this stream ({reasons}). Click "Pick another" first to load alternatives, then try casting again.':
-    "{deviceLabel} 无法播放此视频流（{reasons}）。请先点击“选择其他来源”加载备选来源，然后再尝试投屏。",
   "#1 this week": "本周第 1 名",
   "An unexpected runtime error occurred.": "发生意外运行时错误。",
   "Code: {code}": "代码：{code}",
@@ -878,18 +889,35 @@ const coverage: Record<string, string> = {
   "Increase the subtitle text size.": "增大字幕文字大小。",
   "Audio: {name}": "音频：{name}",
   "Subtitle size: {size}": "字幕大小：{size}",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "将 HDR 源转换为 SDR。适用于嵌入式播放和 SDR 显示器。",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "使用 mpv 原生窗口和 Wayland 自动色彩管理（建议使用 mpv 0.41 或更新版本）。需要兼容的 GPU 驱动程序、合成器以及已启用 HDR 的显示器。X11 下会回退到 SDR。重新开始播放以应用更改。",
+  "Watched status": "观看状态",
+  "Anime watched threshold": "动漫观看阈值",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "播放达到此比例后，将动漫剧集标记为已看并同步追踪器进度。",
+  "Movies and series watched threshold": "电影和剧集观看阈值",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "播放达到此比例后，将电影和剧集标记为已看并同步追踪器进度。",
+  "Only I control playback": "仅由我控制播放",
+  "Guests can't play, pause or skip": "访客无法播放、暂停或跳转",
+  "{name} locked playback": "{name} 锁定了播放控制",
+  "{name} unlocked playback": "{name} 解除了播放控制锁定",
+  "Only {name} can control playback": "只有 {name} 可以控制播放",
+  "{name} paused": "{name} 暂停了播放",
+  "{name} resumed": "{name} 继续了播放",
+  "{name} skipped to {time}": "{name} 跳转到了 {time}",
+  "{name} skipped": "{name} 跳过了一段",
+  React: "回应",
+  Reactions: "表情回应",
+  " · loading": " · 加载中",
+  " · {n}s behind": " · 落后 {n} 秒",
+  " · {n}s ahead": " · 领先 {n} 秒",
+  "−{n}s": "−{n}秒",
+  "+{n}s": "+{n}秒",
+  "This item is no longer available.": "该项目已不可用。",
 };
 
 export default coverage;

@@ -17,6 +17,7 @@ import type { CodeLang } from "@/components/code-editor";
 import { saveCustomTheme, type CustomTheme } from "@/lib/custom-themes";
 import { downloadText } from "@/lib/download-text";
 import { serializeHarborStyle } from "@/lib/harborstyle";
+import { studioThemeOrigin } from "@/lib/theme-js-consent";
 import {
   applyTheme,
   customColorsToTokens,
@@ -30,6 +31,7 @@ import { captureFocusReturn, tvFocus } from "@/lib/keyboard-navigation";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import { pushOverlayPin } from "@/lib/overlay-pin";
 import { pushActivityHint } from "@/lib/discord/activity-hint";
+import { alertDialog } from "@/lib/dialog";
 import { useT } from "@/lib/i18n";
 
 const STUDIO_STYLE_ID = "harbor-studio-preview-css";
@@ -40,6 +42,9 @@ export function ThemeStudio({ seed, onClose }: { seed?: ThemePreset; onClose: ()
   const t = useT();
   const { settings, update } = useSettings();
   const [initialDraft] = useState(() => emptyDraft(seed, settings.navCustomization));
+  const [originSeeds, setOriginSeeds] = useState<(CustomTheme | undefined)[]>(() => [
+    seed as CustomTheme | undefined,
+  ]);
   const [resetBaseline, setResetBaseline] = useState(() => initialDraft);
   const { draft, setDraft, undo, redo, canUndo, canRedo } = useDraftHistory(() => initialDraft);
   const drag = usePanelDrag();
@@ -218,6 +223,7 @@ export function ThemeStudio({ seed, onClose }: { seed?: ThemePreset; onClose: ()
       return next;
     });
   const onSeed = (t: ThemePreset) => {
+    setOriginSeeds((list) => [...list, t as CustomTheme]);
     const seeded = emptyDraft(t, draft.navCustomization);
     setResetBaseline(seeded);
     setDraft(seeded);
@@ -250,6 +256,7 @@ export function ThemeStudio({ seed, onClose }: { seed?: ThemePreset; onClose: ()
     const nav = draft.navCustomization;
     const hasNav =
       nav.order.length > 0 || nav.hidden.length > 0 || Object.keys(nav.renamed).length > 0;
+    const origin = studioThemeOrigin(originSeeds, draft.js);
     return {
       id: `user:${slug}-${Date.now().toString(36)}`,
       name: trimmedName.slice(0, 60),
@@ -275,6 +282,7 @@ export function ThemeStudio({ seed, onClose }: { seed?: ThemePreset; onClose: ()
       ...(draft.css.trim() ? { css: draft.css } : {}),
       ...(draft.js.trim() ? { js: draft.js } : {}),
       ...(draft.html.trim() ? { html: draft.html } : {}),
+      ...(origin ? { origin } : {}),
     };
   };
 
@@ -284,7 +292,10 @@ export function ThemeStudio({ seed, onClose }: { seed?: ThemePreset; onClose: ()
     const previous =
       settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
     const image = nextBackgroundImage(settings.theme.backgroundImage, previous, theme);
-    saveCustomTheme(theme);
+    if (!saveCustomTheme(theme)) {
+      void alertDialog(t("Storage is full. Clear Harbor cache storage, then try saving again."));
+      return;
+    }
     update({
       navCustomization: draft.navCustomization,
       theme: {

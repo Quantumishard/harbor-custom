@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { posterPlate } from "@/components/poster";
+import { usePageInSight } from "@/lib/page-in-sight";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 const BOTTOM_SCRIM =
@@ -17,6 +18,7 @@ export function PeopleHeroBackdrop({
   seed: string;
 }) {
   const reduce = useReducedMotion();
+  const pageInSight = usePageInSight();
   const frames = stills.length
     ? stills.map((s) => `https://image.tmdb.org/t/p/w1280${s}`)
     : fallback
@@ -26,10 +28,10 @@ export function PeopleHeroBackdrop({
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    if (reduce || frames.length < 2) return;
+    if (reduce || frames.length < 2 || !pageInSight) return;
     const id = window.setInterval(() => setIdx((i) => (i + 1) % frames.length), 7000);
     return () => window.clearInterval(id);
-  }, [reduce, frames.length]);
+  }, [reduce, frames.length, pageInSight]);
 
   return (
     <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">

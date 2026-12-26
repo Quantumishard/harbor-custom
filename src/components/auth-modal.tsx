@@ -1,6 +1,7 @@
-import { Check, ExternalLink, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { openUrl } from "@/lib/window";
@@ -11,7 +12,6 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -26,7 +26,7 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password, remember);
+      await signIn(email, password);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Sign-in failed"));
@@ -36,16 +36,22 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div
+      data-back-layer
       className="animate-scrim-in fixed inset-0 z-[240] flex items-center justify-center p-8"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Sign in")}
+        data-tv-focus-scope
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={submit}
         className="animate-dialog-in flex w-[min(92vw,420px)] flex-col gap-5 rounded-md bg-surface p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex flex-col gap-1.5">
           <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-ink-subtle">
             {t("Stremio")}
@@ -81,26 +87,7 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
           />
         </div>
 
-        <button
-          type="button"
-          onClick={() => setRemember((v) => !v)}
-          disabled={busy}
-          className="flex items-center gap-2.5 self-start text-start"
-        >
-          <span
-            className={`flex h-4 w-4 items-center justify-center rounded-[4px] transition-colors ${
-              remember ? "bg-ink" : "bg-edge"
-            }`}
-          >
-            {remember && <Check size={11} strokeWidth={3} className="text-canvas" />}
-          </span>
-          <span className="flex flex-col">
-            <span className="text-[13px] font-medium text-ink">{t("Remember me")}</span>
-            <span className="text-[11.5px] text-ink-subtle">
-              {t("Stays signed in on this device only.")}
-            </span>
-          </span>
-        </button>
+        <p className="text-[12.5px] leading-relaxed text-ink-subtle">{t("sync.stremioNotice")}</p>
 
         {error && (
           <p className="rounded-md bg-danger/10 px-3.5 py-2.5 text-[12.5px] leading-snug text-danger">

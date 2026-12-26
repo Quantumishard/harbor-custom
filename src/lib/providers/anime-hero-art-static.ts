@@ -33,6 +33,8 @@ function adopt(art: Record<string, StaticHeroArt>, v: number): void {
 
 async function readSeed(): Promise<{ art: Record<string, StaticHeroArt>; v: number } | null> {
   try {
+    // Local fetch is blocked in packaged LG apps. Use the cached or remote catalog.
+    if (typeof location !== "undefined" && location.protocol === "file:") return null;
     const res = await fetch(SEED_URL);
     if (!res.ok) return null;
     const j = (await res.json()) as { v?: number; art?: Record<string, StaticHeroArt> };
@@ -110,19 +112,23 @@ const SCHEME_RANK = (k: string) =>
 
 let poolCache: Meta[] | null = null;
 
-export function staticHeroPool(): Meta[] {
+export function* staticHeroPool(): Generator<void, Meta[]> {
   if (poolCache) return poolCache;
-  if (!map) return [];
-  const byBg = new Map<string, { keys: string[]; art: StaticHeroArt }>();
-  for (const [key, art] of Object.entries(map)) {
+  const source = map;
+  if (!source) return [];
+  const byBg = new Map<string, { id: string; art: StaticHeroArt }>();
+  let count = 0;
+  for (const key of Object.keys(source)) {
+    if (++count % 16 === 0) yield;
+    const art = source[key];
     if (!art.bg || art.bg.includes("anilist.co") || (!art.logo && !art.name)) continue;
-    const g = byBg.get(art.bg) ?? { keys: [], art };
-    g.keys.push(key);
-    byBg.set(art.bg, g);
+    const prior = byBg.get(art.bg);
+    if (!prior) byBg.set(art.bg, { id: key, art });
+    else if (SCHEME_RANK(key) < SCHEME_RANK(prior.id)) prior.id = key;
   }
   const out: Meta[] = [];
-  for (const { keys, art } of byBg.values()) {
-    const id = keys.sort((a, b) => SCHEME_RANK(a) - SCHEME_RANK(b))[0];
+  for (const { id, art } of byBg.values()) {
+    if (++count % 16 === 0) yield;
     out.push({
       id,
       type: art.format === "MOVIE" ? "movie" : "series",
@@ -137,6 +143,6 @@ export function staticHeroPool(): Meta[] {
       animeFormat: art.format,
     });
   }
-  poolCache = out;
+  if (source === map) poolCache = out;
   return out;
 }

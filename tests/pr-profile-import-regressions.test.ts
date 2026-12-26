@@ -154,3 +154,14 @@ test("replace becomes a non-destructive merge when the selected addon subset has
   );
   assert.deepEqual(read<unknown[]>(disabledKey(target)), ["existing-target", "new-source"]);
 });
+
+test("continue watching brings along every place of the profile it is copied from", () => {
+  localStorage.clear();
+  const played = { tt1: { ms: 1, t: 1 } };
+  const fromTheAccount = { tt2: { ms: 2, t: 2 } };
+  write("harbor.resume.private.v1.anna", played);
+  write("harbor.resume.v1.anna", fromTheAccount);
+  importDomains("anna", "ben", ["continueWatching"]);
+  assert.deepEqual(read("harbor.resume.private.v1.ben"), played);
+  assert.deepEqual(read("harbor.resume.v1.ben"), fromTheAccount);
+});

@@ -34,7 +34,7 @@ function load(overrides = {}, local = storage()) {
   const defaults = {
     react: { useSyncExternalStore: () => "library" },
     "./active-profile-id": { activeScopedProfileId: () => state.profile },
-    "./watchlist": { clearWatchlistAggregate: () => {} },
+    "./watchlist": { prepareAggregateRemoval: () => () => {} },
     "./tracker-status-events": {
       notifyTrackerStatusChanged: () =>
         calls.refreshes.push({ aniSaves: calls.aniSave.length, malSaves: calls.malSave.length }),

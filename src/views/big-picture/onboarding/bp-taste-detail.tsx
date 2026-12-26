@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import type { Meta } from "@/lib/cinemeta";
 import { ImdbIcon } from "@/components/icons/imdb-icon";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
@@ -44,12 +45,12 @@ export function BpTasteDetail({ meta }: { meta: Meta | null }) {
         )}
 
         {logo ? (
-          <img
+          <TitleLogo
             src={logo}
-            alt=""
+            alt={meta.name}
             loading="lazy"
             decoding="async"
-            className="max-h-[clamp(28px,4vh,58px)] w-auto max-w-[70%] self-start object-contain"
+            className="max-h-[clamp(28px,4vh,58px)] w-auto max-w-[70%] self-start object-contain object-left rtl:object-right"
           />
         ) : (
           <span className="font-display text-[clamp(17px,2.4vh,32px)] font-semibold leading-tight text-ink">

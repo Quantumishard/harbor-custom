@@ -131,11 +131,13 @@ export function RowControls({
               onClick={onToggleHidden}
               active={hidden}
             />
-            <KidCtrl
-              icon={<Pencil size={20} strokeWidth={2.6} />}
-              label={t("Rename")}
-              onClick={() => setEditing(true)}
-            />
+            {canRename && (
+              <KidCtrl
+                icon={<Pencil size={20} strokeWidth={2.6} />}
+                label={t("Rename")}
+                onClick={() => setEditing(true)}
+              />
+            )}
           </>
         )}
       </div>

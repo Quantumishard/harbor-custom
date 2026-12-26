@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import { readFileSync } from "node:fs";
-import { autoSyncUiWatchdogMs } from "../src/views/player/hooks/use-auto-sync.helpers.ts";
+import {
+  autoSyncUiWatchdogMs,
+  isStreamProxyLink,
+} from "../src/views/player/hooks/use-auto-sync.helpers.ts";
 
 const hook = readFileSync(
   new URL("../src/views/player/hooks/use-auto-sync.ts", import.meta.url),
@@ -65,11 +68,11 @@ test("retries restart the watchdog even if the visible phase name stays the same
 });
 
 test("transitioning from embedded subtitle extraction to audio analysis restarts the UI watchdog", () => {
-  const start = hook.indexOf('armDeadline("embedded")');
   const embeddedRead = hook.indexOf("await readEmbeddedReference(");
-  const audioStart = hook.indexOf('armDeadline("audio")');
+  const start = hook.lastIndexOf('armDeadline("embedded")', embeddedRead);
+  const audioStart = hook.indexOf('armDeadline("audio")', embeddedRead);
   const watchdogReset = hook.indexOf("setAnalysisRevision((revision) => revision + 1)", audioStart);
-  const audioAnalysis = hook.indexOf("const ctx = {", audioStart);
+  const audioAnalysis = hook.indexOf("buildTierPorts(ctx", audioStart);
   assert.ok(start > 0 && start < embeddedRead && embeddedRead < audioStart);
   assert.ok(audioStart < watchdogReset && watchdogReset < audioAnalysis);
   // A stale or cancelled scope must not start either timer again.
@@ -106,5 +109,16 @@ test("an embedded or manual audio deadline abandons the old session before handi
   assert.match(
     deadline,
     /phase === "embedded" \|\| \(phase === "audio" && force && !isTorrent\)\) &&\s*playbackFallbackRef.current\s*\) \{\s*playbackFallbackRef.current\(true\);\s*return;/,
+  );
+});
+
+test("a stream behind Harbor's proxy gets the whole-film check before the playback one", () => {
+  assert.equal(isStreamProxyLink("http://127.0.0.1:41000/s/a1b2"), true);
+  assert.equal(isStreamProxyLink("http://127.0.0.1:41000/s/a1b2.ts"), true);
+  assert.equal(isStreamProxyLink("http://127.0.0.1:11470/other/file.mkv"), false);
+  assert.equal(isStreamProxyLink("https://example.com/s/a1b2"), false);
+  assert.match(
+    hook,
+    /if \(localLink\) \{\s*clearDeadline\(\);\s*if \(force && playbackFallbackRef\.current\) \{\s*playbackFallbackRef\.current\(true\);\s*return;/,
   );
 });

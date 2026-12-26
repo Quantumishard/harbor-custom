@@ -1,9 +1,8 @@
 const catalog: Record<string, string> = {
-  "You've reached the end · {count} titles#one": "Anda telah mencapai akhir · {count} judul#one",
+  "You've reached the end · {count} titles#one": "Anda telah mencapai akhir · {count} judul",
   "You've reached the end · {n} addons": "Anda telah mencapai akhir · {n} addon",
-  "You've reached the end · {n} addons#few": "Anda telah mencapai akhir · {n} addon#few",
-  "You've reached the end · {n} addons#one": "Anda telah mencapai akhir · {n} addon#one",
-  "You've sailed these waters dry.": "Anda sudah mengarungi perairan ini hingga kering.",
+  "You've reached the end · {n} addons#few": "Anda telah mencapai akhir · {n} addon",
+  "You've reached the end · {n} addons#one": "Anda telah mencapai akhir · {n} addon",
   YouTube: "YouTube",
   "YouTube, SoundCloud or Spotify link": "Tautan YouTube, SoundCloud, atau Spotify",
   "Your AniList": "AniList Anda",
@@ -20,18 +19,10 @@ const catalog: Record<string, string> = {
   "Your Harbor account is separate from your Stremio sign in. Create one free or sign in from Settings.":
     "Akun Harbor Anda terpisah dari login Stremio. Buat akun gratis atau masuk melalui Pengaturan.",
   "Your Harbor account is signed in on the TV.": "Akun Harbor Anda sudah masuk di TV.",
-  "Your IP or device is blocked. Some providers geo restrict or limit how many devices can connect at once.":
-    "IP atau perangkat Anda diblokir. Beberapa penyedia membatasi wilayah atau jumlah perangkat yang dapat terhubung sekaligus.",
-  "Your Letterboxd password": "Kata sandi Letterboxd Anda",
-  "Your Letterboxd watchlist is empty.": "Daftar tontonan Letterboxd Anda kosong.",
   "Your Lists": "Daftar Anda",
   "Your MAL Lists": "Daftar MAL Anda",
   "Your MAL: {name}": "MAL Anda: {name}",
   "Your MyAnimeList is empty": "MyAnimeList Anda kosong",
-  "Your Roku is set to block control requests from apps on your network, so Harbor can't reach it. This is a one-time setting on the Roku.":
-    "Roku Anda diatur untuk memblokir permintaan kontrol dari aplikasi di jaringan Anda, sehingga Harbor tidak dapat menjangkaunya. Ini adalah pengaturan satu kali di Roku.",
-  "Your Simkl plan-to-watch list has no episodes airing this month. Switch to All upcoming to browse everything.":
-    "Daftar rencana tontonan Simkl Anda tidak memiliki episode yang tayang bulan ini. Beralih ke Semua mendatang untuk melihat semuanya.",
   "Your Streaming": "Streaming Anda",
   "Your Stremio account": "Akun Stremio Anda",
   "Your Stremio library": "Perpustakaan Stremio Anda",
@@ -48,8 +39,6 @@ const catalog: Record<string, string> = {
   "Your TV is not asking for anything": "TV Anda tidak meminta apa pun",
   "Your TV is not on the setup screen": "TV Anda tidak berada di layar penyiapan",
   "Your TV refused that. Try again.": "TV Anda menolaknya. Coba lagi.",
-  "Your TV would not accept that value. Check it for stray characters and try again.":
-    "TV Anda tidak dapat menerima nilai tersebut. Periksa apakah ada karakter asing, lalu coba lagi.",
   "Your Trakt watchlist": "Daftar tontonan Trakt Anda",
   "Your Trakt watchlist is empty, nothing to import.":
     "Daftar tontonan Trakt Anda kosong, tidak ada yang dapat diimpor.",
@@ -58,8 +47,6 @@ const catalog: Record<string, string> = {
   "Your account hasn't picked its free {code} address yet. Cloudflare only asks the first time. Quick to set up.":
     "Akun Anda belum memilih alamat {code} gratisnya. Cloudflare hanya menanyakannya saat pertama kali. Penyiapannya cepat.",
   "Your account needs activating": "Akun Anda perlu diaktifkan",
-  "Your addon collection changed on another device. Nothing was written.":
-    "Koleksi addon Anda berubah di perangkat lain. Tidak ada yang ditulis.",
   "Your addons": "Addon Anda",
   'Your addons answered for "{q}", but nothing in the results opens here.':
     'Addon Anda memberikan hasil untuk "{q}", tetapi tidak ada hasil yang dapat dibuka di sini.',
@@ -110,7 +97,6 @@ const catalog: Record<string, string> = {
   "Your library": "Perpustakaan Anda",
   "Your library and watch progress sync here.":
     "Perpustakaan dan progres tontonan Anda disinkronkan di sini.",
-  "Your library is aboard.": "Perpustakaan Anda sudah siap.",
   "Your library lives on Harbor. Connect to your computer and it shows up here.":
     "Perpustakaan Anda berada di Harbor. Hubungkan ke komputer Anda dan perpustakaan akan muncul di sini.",
   "Your links": "Tautan Anda",
@@ -118,8 +104,6 @@ const catalog: Record<string, string> = {
   "Your name and the details shown at the top of your profile.":
     "Nama dan detail yang ditampilkan di bagian atas profil Anda.",
   "Your navigation": "Navigasi Anda",
-  "Your network blocks UDP, so DHT is offline, but HTTPS trackers are reachable over TCP. Streams can still find peers, they may just take a little longer to start.":
-    "Jaringan Anda memblokir UDP, sehingga DHT offline, tetapi pelacak HTTPS dapat dijangkau melalui TCP. Stream masih dapat menemukan peer, hanya saja mungkin perlu sedikit lebih lama untuk dimulai.",
   "Your new version is in for a quick review. The live listing keeps working until this one is approved.":
     "Versi baru Anda sedang ditinjau singkat. Daftar yang sudah tayang tetap berfungsi hingga versi ini disetujui.",
   "Your own badges, matched against the stream's name with a pattern. Great for release groups, providers, or anything the built-in badges don't cover. Imported packs land here too.":
@@ -136,7 +120,6 @@ const catalog: Record<string, string> = {
   "Your phone is connected. Keep going there.": "Ponsel Anda sudah terhubung. Lanjutkan di sana.",
   "Your phone needs to be on the same Wi-Fi as this TV.":
     "Ponsel Anda harus terhubung ke Wi-Fi yang sama dengan TV ini.",
-  "Your queue": "Antrean Anda",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
     "Antrean Anda kosong. Tambahkan film atau acara, lalu semuanya akan diputar secara berurutan di sini.",
   "Your queue is full. Start whenever you're ready.":
@@ -164,8 +147,6 @@ const catalog: Record<string, string> = {
     "Sumber Anda sudah disimpan, tetapi kami tidak dapat memuat detailnya. Periksa koneksi Anda dan coba lagi.",
   "Your streaming": "Streaming Anda",
   "Your streaming server address": "Alamat server streaming Anda",
-  "Your style is overriding the embedded subtitle's own styling":
-    "Gaya Anda menggantikan gaya bawaan subtitle",
   "Your theme": "Tema Anda",
   "Your theme, in everyone's library": "Tema Anda, di perpustakaan semua orang",
   "Your themes": "Tema Anda",
@@ -177,8 +158,6 @@ const catalog: Record<string, string> = {
   "Your watchlist is empty, nothing to send.":
     "Daftar tontonan Anda kosong, tidak ada yang dapat dikirim.",
   "Your watchlist is empty.": "Daftar tontonan Anda kosong.",
-  "Your {n} character and manga favorites live on the desktop Favorites tab.":
-    "{n} karakter dan manga favorit Anda tersedia di tab Favorit desktop.",
   Yours: "Milik Anda",
   "Z-index map": "Peta z-index",
   "Zipped themes aren't supported yet. Drop the theme file directly.":
@@ -186,7 +165,6 @@ const catalog: Record<string, string> = {
   Zoom: "Perbesar",
   "Zoom In": "Perbesar",
   "Zoom Out": "Perkecil",
-  "Zoom and pan joystick": "Joystick untuk memperbesar dan menggeser",
   "Zoom and play": "Perbesar dan putar",
   "Zoom controls, {percent} percent": "Kontrol zoom, {percent} persen",
   "Zoom in": "Perbesar",
@@ -195,9 +173,7 @@ const catalog: Record<string, string> = {
   "a bare RPDB-compatible server (your RPDB key is still sent), or a full URL template using":
     "server dasar yang kompatibel dengan RPDB (kunci RPDB Anda tetap dikirim), atau templat URL lengkap yang menggunakan",
   "a title": "sebuah judul",
-  "acclaimed titles": "judul yang diakui luas",
   active: "aktif",
-  "add one in settings": "tambahkan satu di pengaturan",
   added: "ditambahkan",
   addon: "addon",
   "addon synced": "addon disinkronkan",
@@ -225,7 +201,6 @@ const catalog: Record<string, string> = {
   "arabic.row.ramadan": "Serial Ramadan 2026",
   "arabic.row.trending": "Sedang Tren dalam Bahasa Arab",
   "are optional.": "bersifat opsional.",
-  "as the scheme instead of": "sebagai skema, bukan",
   "at {n}": "pada {n}",
   "at {time}": "pada {time}",
   "audio must be re-encoded": "audio harus dienkode ulang",
@@ -253,9 +228,7 @@ const catalog: Record<string, string> = {
   ceremonies: "ajang penghargaan",
   ceremony: "ajang penghargaan",
   "chat ID": "ID obrolan",
-  "checking now": "sedang memeriksa sekarang",
   "checking other sources": "sedang memeriksa sumber lain",
-  "checks any moment": "memeriksa sebentar lagi",
   "checks in {count}d": "memeriksa dalam {count}h",
   "checks in {count}h": "memeriksa dalam {count}j",
   "checks in {count}m": "memeriksa dalam {count}m",
@@ -292,10 +265,8 @@ const catalog: Record<string, string> = {
   "common.search": "Cari",
   "community API. Star, browse, and contribute on their site.":
     "API komunitas. Beri bintang, jelajahi, dan berkontribusilah di situs mereka.",
-  "contains login credentials": "berisi kredensial masuk",
   copied: "disalin",
   "copied!": "disalin!",
-  "cosmetic, minor": "kosmetik, minor",
   "could not be optimized": "tidak dapat dioptimalkan",
   "created {when}": "dibuat {when}",
   "day streak": "hari berturut-turut",
@@ -312,8 +283,6 @@ const catalog: Record<string, string> = {
   "e.g. 20": "mis. 20",
   eBook: "eBook",
   "eBook actions": "tindakan eBook",
-  "eBook extensions use Harbor’s isolated worker, HTTP bridge, and HTML parser—the same sandbox used by Manga extensions. Only add repositories you trust.":
-    "Ekstensi eBook menggunakan worker terisolasi, bridge HTTP, dan parser HTML Harbor, sandbox yang sama dengan yang digunakan ekstensi Manga. Hanya tambahkan repositori yang Anda percayai.",
   "eBook source settings": "pengaturan sumber eBook",
   eBooks: "eBook",
   "each card on a browse/search page.": "setiap kartu di halaman jelajah/pencarian.",
@@ -323,7 +292,6 @@ const catalog: Record<string, string> = {
   example: "contoh",
   "exceeds the {count} slot limit": "melampaui batas {count} slot",
   "extra request headers. Add a": "header permintaan tambahan. Tambahkan",
-  favorited: "difavoritkan",
   favorites: "favorit",
   "feature broken": "fitur rusak",
   "films, start to finish. Start another whenever you like.":
@@ -331,8 +299,6 @@ const catalog: Record<string, string> = {
   finished: "selesai",
   "first check pending": "pemeriksaan pertama tertunda",
   "for 1 more episode": "untuk 1 episode lagi",
-  "for higher rate limits; leave blank for the free anonymous tier.":
-    "untuk batas laju yang lebih tinggi; biarkan kosong untuk tingkat anonim gratis.",
   "for {count} more episodes": "untuk {count} episode lagi",
   "found by": "ditemukan oleh",
   "from the Harbor repo into a new directory as": "dari repo Harbor ke direktori baru sebagai",
@@ -340,8 +306,6 @@ const catalog: Record<string, string> = {
   "grabs lazy-loaded images.": "mengambil gambar yang dimuat saat diperlukan.",
   "grid view": "tampilan kisi",
   guest: "tamu",
-  "hdr-toys tone-mapping": "pemetaan rona hdr-toys",
-  "hex or rgb/hsl": "heksadesimal atau rgb/hsl",
   hidden: "tersembunyi",
   "hit {count} downloads": "mencapai {count} unduhan",
   "hours watched": "jam ditonton",
@@ -353,8 +317,6 @@ const catalog: Record<string, string> = {
     "https://posters.example.com atau pola dengan {id}",
   "https://sync.harborcommunity.site": "https://sync.harborcommunity.site",
   "huge ({width}×{height}px)": "sangat besar ({width}×{height}px)",
-  "if the first page is 0. Use this when the URL counts pages.":
-    "jika halaman pertama adalah 0. Gunakan ini saat URL menghitung halaman.",
   "if the reader loads images from the chapter URL plus a suffix (like":
     "jika pembaca memuat gambar dari URL bab ditambah akhiran (seperti",
   "if the series page shows only the latest few chapters and the full list lives on another URL, this rewrites the series URL to it.":
@@ -365,8 +327,8 @@ const catalog: Record<string, string> = {
   "in Harbor settings.": "di pengaturan Harbor.",
   "in {d} days": "dalam {d} hari",
   "in {n} weeks": "dalam {n} minggu",
-  "in {n} weeks#few": "dalam {n} minggu#few",
-  "in {n} weeks#one": "dalam {n} minggu#one",
+  "in {n} weeks#few": "dalam {n} minggu",
+  "in {n} weeks#one": "dalam {n} minggu",
   "in {n}wks": "dalam {n} mgg",
   "in {time}": "dalam {time}",
   into: "menjadi",
@@ -392,15 +354,11 @@ const catalog: Record<string, string> = {
   "jina_...": "jina_...",
   "just now": "baru saja",
   language: "bahasa",
-  "language. Home filters to it.": "bahasa. Beranda memfilternya.",
   "languages. Home filters to these.": "bahasa. Beranda memfilter berdasarkan bahasa ini.",
   "large file ({size} KB)": "file besar ({size} KB)",
   "last {episode}": "{episode} terakhir",
-  "lead or co-lead of {n} acclaimed titles":
-    "pemeran utama atau pendamping utama dalam {n} judul terkenal",
   "lead roles": "peran utama",
   left: "kiri",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
   "libmpv did not load, so playback falls back to HTML5 and formats like MKV may refuse to play. On Linux, install your distribution's libmpv package, then restart Harbor.":
     "libmpv gagal dimuat, jadi pemutaran beralih ke HTML5 dan format seperti MKV mungkin tidak dapat diputar. Di Linux, instal paket libmpv distribusi Anda, lalu mulai ulang Harbor.",
   like: "seperti",
@@ -408,13 +366,10 @@ const catalog: Record<string, string> = {
   lineups: "susunan",
   "link text": "teks tautan",
   "list view": "tampilan daftar",
-  "living library.": "perpustakaan hidup.",
-  "loading more…": "memuat lainnya…",
   local: "lokal",
   love: "suka",
   "m:ss": "m:ss",
   "major awards": "penghargaan utama",
-  "matches every page image in order.": "cocok dengan setiap gambar halaman secara berurutan.",
   "mdblist api key": "kunci API mdblist",
   member: "anggota",
   members: "anggota",
@@ -450,7 +405,6 @@ const catalog: Record<string, string> = {
   "nav.settings": "Pengaturan",
   "nav.shows": "Serial",
   new: "baru",
-  "next airs in {count}d": "tayang berikutnya dalam {count} h",
   "next airs in {count}h": "tayang berikutnya dalam {count} jam",
   "next airs in {count}w": "tayang berikutnya dalam {count} minggu",
   "next to it:": "di sebelahnya:",
@@ -513,7 +467,6 @@ const catalog: Record<string, string> = {
   "reached {count} five-star ratings": "mencapai {count} peringkat bintang lima",
   "reads an attribute (here the link).": "membaca atribut (di sini berupa tautan).",
   "reads the attribute off the item itself.": "membaca atribut dari item itu sendiri.",
-  "reads the text inside the first match.": "membaca teks di dalam kecocokan pertama.",
   "ready for a story.": "siap untuk sebuah cerita.",
   "recorded winners": "pemenang yang tercatat",
   "repo.json identifies and versions the plugin. Filtering, title cleanup, volumes, chapters, dates, and views are returned by example.plugin.js.":
@@ -527,7 +480,6 @@ const catalog: Record<string, string> = {
   "rpdb key": "kunci rpdb",
   "scam metadata": "metadata penipuan",
   "search.placeholder": "Cari film, acara, orang…",
-  "season packs": "paket season",
   seeders: "seeder",
   service: "layanan",
   services: "layanan",
@@ -535,7 +487,6 @@ const catalog: Record<string, string> = {
   "signed in": "sudah masuk",
   "sketchy files": "file mencurigakan",
   skipped: "dilewati",
-  "skipped {n} anime": "melewati {n} anime",
   "so pick one you'll keep.": "jadi pilih satu yang akan tetap Anda gunakan.",
   something: "sesuatu",
   soon: "segera",
@@ -576,7 +527,6 @@ const catalog: Record<string, string> = {
   theme: "tema",
   themes: "tema",
   "they/them": "mereka",
-  "this channel": "channel ini",
   "this season": "musim ini",
   "this title": "judul ini",
   "tiny ({width}×{height}px)": "kecil ({width}×{height}px)",
@@ -596,7 +546,6 @@ const catalog: Record<string, string> = {
   tvOS: "tvOS",
   "tvOS chrome": "chrome tvOS",
   "unavailable: {error}": "tidak tersedia: {error}",
-  "uncached on debrid": "belum di-cache di debrid",
   "under Your server above. Everything you enable there shows up here.":
     "di bagian Server Anda di atas. Semua yang Anda aktifkan di sana akan muncul di sini.",
   unknown: "tidak diketahui",
@@ -604,14 +553,12 @@ const catalog: Record<string, string> = {
   "unsaved changes": "perubahan belum disimpan",
   "until I stop": "sampai saya berhenti",
   "until the season ends": "sampai musim berakhir",
-  "up to date": "sudah terbaru",
   "update available": "pembaruan tersedia",
   "update to v{version}": "perbarui ke v{version}",
   "update.available": "Pembaruan tersedia",
   "update.download": "Unduh",
   "update.downloadComplete": "Unduhan selesai",
   "update.downloading": "Mengunduh pembaruan",
-  "update.errorServer": "Terjadi kesalahan saat menghubungkan ke server pembaruan.",
   "update.failed": "Pembaruan gagal",
   "update.fetching": "Mengambil versi terbaru",
   "update.harborVersion": "Harbor {version}",
@@ -637,10 +584,6 @@ const catalog: Record<string, string> = {
   "will be removed from Harbor. Anything you've set to use it will fall back to Inter.":
     "akan dihapus dari Harbor. Semua yang Anda atur untuk menggunakannya akan kembali menggunakan Inter.",
   "window.harbor API": "API window.harbor",
-  "with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
-    "dengan peningkatan WebSocket: membuka ruang Nonton Bersama. Status disimpan dalam Durable Object, tanpa persistensi setelah sesi aktif berakhir.",
-  "with your @handle in the body so we can match it to your account.":
-    "dengan @handle Anda di isi pesan agar kami dapat mencocokkannya dengan akun Anda.",
   "wrong episode": "episode yang salah",
   "wrong movie": "film yang salah",
   "year mismatch": "tahun tidak cocok",
@@ -651,19 +594,12 @@ const catalog: Record<string, string> = {
   yourname: "yourname",
   "{actor} commented on {name}": "{actor} mengomentari {name}",
   "{actor} left a comment": "{actor} meninggalkan komentar",
-  "{alias} keeps this private": "{alias} menjaga ini tetap privat",
-  "{app} is a completely free and open source project. {app} is under the {license} and you can repurpose and reuse it as you wish. By all means profit from this, shape it to your wishes and needs, whatever your heart desires. It is truly open source.":
-    "{app} adalah proyek yang sepenuhnya gratis dan bersumber terbuka. {app} berada di bawah lisensi {license} dan dapat Anda manfaatkan serta gunakan kembali sesuka hati. Silakan mengambil keuntungan darinya, membentuknya sesuai keinginan dan kebutuhan Anda, apa pun yang Anda dambakan. Ini benar-benar bersumber terbuka.",
-  "{app} is an independent, open-source desktop and web client.":
-    "{app} adalah klien desktop dan web independen yang bersumber terbuka.",
-  "{app} is open source. PRs that reference a bug get reviewed within 48h and ship with credit in the release notes.":
-    "{app} bersumber terbuka. PR yang merujuk pada bug akan ditinjau dalam 48 jam dan dirilis dengan pencantuman kredit di catatan rilis.",
   "{app} itself does not host, distribute, or index any media. All streams come from third-party addons, debrid services, or your own {service} account that you configure yourself. You are responsible for what you choose to play and for complying with the laws of your jurisdiction.":
     "{app} sendiri tidak menghosting, mendistribusikan, atau mengindeks media apa pun. Semua stream berasal dari addon pihak ketiga, layanan debrid, atau akun {service} milik Anda yang Anda konfigurasi sendiri. Anda bertanggung jawab atas apa yang Anda pilih untuk diputar dan atas kepatuhan terhadap hukum di yurisdiksi Anda.",
   "{author} · 0 installs": "{author} · 0 penginstalan",
   "{avg} avg · {n} rated": "rata-rata {avg} · {n} penilaian",
-  "{avg} avg · {n} rated#few": "rata-rata {avg} · {n} penilaian#few",
-  "{avg} avg · {n} rated#one": "rata-rata {avg} · {n} penilaian#one",
+  "{avg} avg · {n} rated#few": "rata-rata {avg} · {n} penilaian",
+  "{avg} avg · {n} rated#one": "rata-rata {avg} · {n} penilaian",
   "{award} winner": "pemenang {award}",
   "{a} badges remapped, {b} rules added": "{a} lencana dipetakan ulang, {b} aturan ditambahkan",
   "{a} of {b}": "{a} dari {b}",
@@ -672,8 +608,6 @@ const catalog: Record<string, string> = {
     "{bodies} penghargaan, {wins} pemenang, {span}, semuanya offline",
   "{chapter} · page {page}": "{chapter} · halaman {page}",
   "{chars} chars": "{chars} karakter",
-  "{code} with a WebSocket upgrade: opens a Watch Together room. State is held in a Durable Object, no persistence beyond the active session.":
-    "{code} dengan peningkatan WebSocket: membuka ruang Nonton Bersama. Status disimpan dalam Durable Object, tanpa persistensi setelah sesi aktif berakhir.",
   "{code}: returns JSON with the worker version. Used by the test button.":
     "{code}: mengembalikan JSON berisi versi worker. Digunakan oleh tombol pengujian.",
   "{country} Films": "Film {country}",
@@ -697,9 +631,9 @@ const catalog: Record<string, string> = {
   "{count} community ratings on stremio-addons.net":
     "{count} penilaian komunitas di stremio-addons.net",
   "{count} community ratings on stremio-addons.net#few":
-    "{count} penilaian komunitas di stremio-addons.net#few",
+    "{count} penilaian komunitas di stremio-addons.net",
   "{count} community ratings on stremio-addons.net#one":
-    "{count} penilaian komunitas di stremio-addons.net#one",
+    "{count} penilaian komunitas di stremio-addons.net",
   "{count} connected": "{count} terhubung",
   "{count} days ago": "{count} hari lalu",
   "{count} dl": "{count} dl",
@@ -713,22 +647,17 @@ const catalog: Record<string, string> = {
   "{count} films, in the order you picked them. Nothing plays until you start.":
     "{count} film, sesuai urutan pilihan Anda. Tidak ada yang diputar sampai Anda memulainya.",
   "{count} films, in the order you picked them. Nothing plays until you start.#few":
-    "{count} film, sesuai urutan pilihan Anda. Tidak ada yang diputar sampai Anda memulainya.#few",
+    "{count} film, sesuai urutan pilihan Anda. Tidak ada yang diputar sampai Anda memulainya.",
   "{count} films, in the order you picked them. Nothing plays until you start.#one":
-    "{count} film, sesuai urutan pilihan Anda. Tidak ada yang diputar sampai Anda memulainya.#one",
+    "{count} film, sesuai urutan pilihan Anda. Tidak ada yang diputar sampai Anda memulainya.",
   "{count} frames stored. Wiping rebuilds them next time you watch.":
     "{count} frame tersimpan. Menghapusnya akan membuat ulang frame saat Anda menonton lagi.",
-  "{count} friends in common": "{count} teman yang sama",
-  "{count} friends in common#few": "{count} teman yang sama#few",
-  "{count} friends in common#one": "{count} teman yang sama#one",
   "{count} grabbed": "{count} diambil",
   "{count} icons": "{count} ikon",
   "{count} icons, or upload your own": "{count} ikon, atau unggah ikon Anda sendiri",
   "{count} in queue": "{count} dalam antrean",
   "{count} in queue · {time}": "{count} dalam antrean · {time}",
   "{count} in this pack": "{count} dalam paket ini",
-  "{count} installed. Add or remove them under Streaming sources.":
-    "{count} terinstal. Tambahkan atau hapus di bagian Sumber streaming.",
   "{count} installs": "{count} penginstalan",
   "{count} items": "{count} item",
   "{count} left": "tersisa {count}",
@@ -744,14 +673,11 @@ const catalog: Record<string, string> = {
   "{count} nominations": "{count} nominasi",
   "{count} of {total} showing": "menampilkan {count} dari {total}",
   "{count} paused": "{count} dijeda",
-  "{count} picks ready": "{count} pilihan siap",
   "{count} playable files": "{count} file yang dapat diputar",
   "{count} remaining": "tersisa {count}",
   "{count} repositories": "{count} repositori",
   "{count} seasons": "{count} musim",
   "{count} selected": "{count} dipilih",
-  "{count} slot reskinned": "skin {count} slot diubah",
-  "{count} slots reskinned": "skin {count} slot diubah",
   "{count} sources": "{count} sumber",
   "{count} titles will never show the content advisory again.":
     "{count} judul tidak akan pernah menampilkan peringatan konten lagi.",
@@ -787,8 +713,6 @@ const catalog: Record<string, string> = {
     "{deviceLabel} tidak dapat memutar stream ini ({reasons}) dan tidak satu pun dari {count} alternatif yang tersedia sesuai dengan kemampuannya.",
   '{deviceLabel} can\'t play this stream ({reasons}). Click "Pick another" first to load alternatives, then try casting again.':
     '{deviceLabel} tidak dapat memutar stream ini ({reasons}). Klik "Pilih yang lain" terlebih dahulu untuk memuat alternatif, lalu coba transmisikan lagi.',
-  "{deviceName} is an audio-only device. Harbor can't transcode video to audio yet, so this device can only stream audio files. Pick a TV, Chromecast, or display-equipped device to stream video.":
-    "{deviceName} adalah perangkat khusus audio. Harbor belum dapat mentranskode video menjadi audio, jadi perangkat ini hanya dapat melakukan stream file audio. Pilih TV, Chromecast, atau perangkat berlayar untuk melakukan stream video.",
   "{done} of {total}": "{done} dari {total}",
   "{done} of {total} films picked.": "{done} dari {total} film dipilih.",
   "{done} of {total} picked": "{done} dari {total} dipilih",
@@ -807,16 +731,15 @@ const catalog: Record<string, string> = {
   "{h}h left": "tersisa {h}j",
   "{h}h {m}m left": "tersisa {h}j {m}m",
   "{label} details": "Detail {label}",
-  "{label} handle": "Pegangan {label}",
   "{label} icon": "Ikon {label}",
   "{label} icons": "Ikon {label}",
   "{label} · page {page}/{total}": "{label} · halaman {page}/{total}",
   "{label} · {n} collection": "{label} · {n} koleksi",
-  "{label} · {n} collection#few": "{label} · {n} koleksi#few",
-  "{label} · {n} collection#one": "{label} · {n} koleksi#one",
+  "{label} · {n} collection#few": "{label} · {n} koleksi",
+  "{label} · {n} collection#one": "{label} · {n} koleksi",
   "{label} · {n} collections": "{label} · {n} koleksi",
-  "{label} · {n} collections#few": "{label} · {n} koleksi#few",
-  "{label} · {n} collections#one": "{label} · {n} koleksi#one",
+  "{label} · {n} collections#few": "{label} · {n} koleksi",
+  "{label} · {n} collections#one": "{label} · {n} koleksi",
   "{label} · {pct}% of the final score": "{label} · {pct}% dari skor akhir",
   "{label}, sync options": "{label}, opsi sinkronisasi",
   "{langs} only": "Hanya {langs}",
@@ -826,8 +749,6 @@ const catalog: Record<string, string> = {
   "{mediaType}: {names}": "{mediaType}: {names}",
   "{media} between {lo}-{hi} minutes. Pick a length, not a wall of options.":
     "{media} berdurasi antara {lo}-{hi} menit. Pilih satu durasi, bukan sederet opsi.",
-  "{media} from {name}: popular, acclaimed, and hidden alike.":
-    "{media} dari {name}: yang populer, menuai pujian, maupun tersembunyi.",
   "{media} produced by {name}, ranked from biggest hits to overlooked gems.":
     "{media} produksi {name}, diurutkan dari hit terbesar hingga karya bagus yang terlewatkan.",
   "{message}. Using the device voice.": "{message}. Menggunakan suara perangkat.",
@@ -857,8 +778,6 @@ const catalog: Record<string, string> = {
   "{name} reached {count} five-star ratings": "{name} mencapai {count} penilaian bintang lima",
   "{name} started watching": "{name} mulai menonton",
   "{name} wants you here": "{name} ingin Anda berada di sini",
-  "{name} will be removed from Harbor. Anything you've set to use it will fall back to Inter.":
-    "{name} akan dihapus dari Harbor. Semua yang Anda atur untuk menggunakannya akan kembali menggunakan Inter.",
   "{name} · since {year}": "{name} · sejak {year}",
   "{name}'s ratings": "Penilaian {name}",
   "{name}'s {sub}": "{sub} {name}",
@@ -875,45 +794,41 @@ const catalog: Record<string, string> = {
   "{n} active": "{n} aktif",
   "{n} addon": "{n} addon",
   "{n} addon loading": "{n} addon sedang dimuat",
-  "{n} addon#few": "{n} addon#few",
-  "{n} addon#one": "{n} addon#one",
   "{n} addons": "{n} addon",
   "{n} addons don't provide streams and aren't listed.":
     "{n} addon tidak menyediakan stream dan tidak dicantumkan.",
   "{n} addons don't provide streams and aren't listed.#few":
-    "{n} addon tidak menyediakan stream dan tidak dicantumkan.#few",
+    "{n} addon tidak menyediakan stream dan tidak dicantumkan.",
   "{n} addons don't provide streams and aren't listed.#one":
-    "{n} addon tidak menyediakan stream dan tidak dicantumkan.#one",
+    "{n} addon tidak menyediakan stream dan tidak dicantumkan.",
   "{n} addons loading": "{n} addon sedang dimuat",
   "{n} addons run for you, with Debridge included: TorBox and Usenet accounts, so there is no debrid service to buy separately.":
     "{n} addon dijalankan untuk Anda, termasuk Debridge: akun TorBox dan Usenet, jadi tidak perlu membeli layanan debrid secara terpisah.",
-  "{n} addons#few": "{n} addon#few",
-  "{n} addons#one": "{n} addon#one",
+  "{n} addons#few": "{n} addon",
+  "{n} addons#one": "{n} addon",
   "{n} anime titles will be left out (Trakt has no IDs for them).":
     "{n} judul anime akan dikecualikan (Trakt tidak memiliki ID untuk judul tersebut).",
   "{n} avatars across film, TV, and anime.": "{n} avatar dari film, TV, dan anime.",
-  "{n} avatars across film, TV, and anime.#few": "{n} avatar dari film, TV, dan anime.#few",
-  "{n} avatars across film, TV, and anime.#one": "{n} avatar dari film, TV, dan anime.#one",
+  "{n} avatars across film, TV, and anime.#few": "{n} avatar dari film, TV, dan anime.",
+  "{n} avatars across film, TV, and anime.#one": "{n} avatar dari film, TV, dan anime.",
   "{n} award": "{n} penghargaan",
-  "{n} award wins": "{n} kemenangan penghargaan",
-  "{n} award#few": "{n} penghargaan#few",
-  "{n} award#one": "{n} penghargaan#one",
+  "{n} award#few": "{n} penghargaan",
+  "{n} award#one": "{n} penghargaan",
   "{n} awards": "{n} penghargaan",
-  "{n} awards#few": "{n} penghargaan#few",
-  "{n} awards#one": "{n} penghargaan#one",
+  "{n} awards#few": "{n} penghargaan",
+  "{n} awards#one": "{n} penghargaan",
   "{n} badges": "{n} lencana",
-  "{n} badges customized": "{n} lencana disesuaikan",
   "{n} cached": "{n} tersimpan di cache",
   "{n} categories": "{n} kategori",
   "{n} category": "{n} kategori",
   "{n} channel": "{n} saluran",
   "{n} channels": "{n} saluran",
   "{n} chapter": "{n} bab",
-  "{n} chapter#few": "{n} bab#few",
-  "{n} chapter#one": "{n} bab#one",
+  "{n} chapter#few": "{n} bab",
+  "{n} chapter#one": "{n} bab",
   "{n} chapters": "{n} bab",
-  "{n} chapters#few": "{n} bab#few",
-  "{n} chapters#one": "{n} bab#one",
+  "{n} chapters#few": "{n} bab",
+  "{n} chapters#one": "{n} bab",
   "{n} characters": "{n} karakter",
   "{n} chars": "{n} karakter",
   "{n} connected": "{n} terhubung",

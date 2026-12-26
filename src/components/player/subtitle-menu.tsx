@@ -10,6 +10,7 @@ import {
 import { openStyleBar } from "@/lib/player/sub-presets";
 import { setSecondarySub } from "@/lib/player/secondary-sub";
 import { useT } from "@/lib/i18n";
+import { isMobilePhoneLayout } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { wasLimitReached } from "@/lib/subtitles/limit-signal";
 import { wasPendingSub } from "@/lib/subtitles/pending-subs";
@@ -20,8 +21,10 @@ import { ResizableSubtitlePanel } from "./subtitle-menu/resizable-panel";
 import { useSubtitleContext } from "./subtitle-menu/subtitle-context-store";
 import type { SubtitleMenuProps } from "./subtitle-menu/types";
 import { buildOverlayState } from "./subtitle-menu/utils";
+import { PlayerMenuKeys } from "./menu-keys";
 import { Tooltip } from "./transport/tooltip";
-import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { withHotkey } from "./transport/hotkey-label";
+import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
 
 export type { SubtitleMenuProps } from "./subtitle-menu/types";
 
@@ -34,6 +37,12 @@ export function SubtitleMenu(props: Props) {
   const [forceInline, setForceInline] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const useOverlay = props.useOverlayPopup === true;
+  const lastSubtitle = useRef<string | null>(null);
+  useEffect(() => {
+    if (props.selectedId) lastSubtitle.current = props.selectedId;
+    else if (!props.tracks.some((track) => track.id === lastSubtitle.current))
+      lastSubtitle.current = null;
+  }, [props.selectedId, props.tracks]);
   const propsRef = useRef(props);
   propsRef.current = props;
   const subtitleContext = useSubtitleContext();
@@ -49,14 +58,7 @@ export function SubtitleMenu(props: Props) {
   useEffect(() => {
     if (useOverlay) return;
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (wrap.current?.contains(target)) return;
-      if (target?.closest("[data-title-suggest-dropdown]")) return;
-      if (target?.closest("[data-dropdown-menu]")) return;
-      setOpen(false);
-    };
-    return watchOutsideMouseDown(close);
+    return watchMenuDismiss(wrap, () => setOpen(false));
   }, [open, useOverlay]);
 
   useEffect(() => {
@@ -190,7 +192,7 @@ export function SubtitleMenu(props: Props) {
 
   return (
     <div ref={wrap} className="relative">
-      <Tooltip label={t("Subtitles")}>
+      <Tooltip label={withHotkey(t("Subtitles"), "playerSubtitleCycle", "playerSubtitleCycleBack")}>
         <button
           data-player-subtitles
           type="button"
@@ -216,9 +218,11 @@ export function SubtitleMenu(props: Props) {
         </button>
       </Tooltip>
       {open && (forceInline || !useOverlay) && (
-        <ResizableSubtitlePanel className="fixed end-14 bottom-[150px] animate-menu-pop">
+        <ResizableSubtitlePanel className="player-subtitle-panel fixed end-14 bottom-[150px] animate-menu-pop">
+          <PlayerMenuKeys onClose={() => setOpen(false)} />
           <MenuBody
             {...props}
+            resumeId={isMobilePhoneLayout() ? lastSubtitle.current : undefined}
             preferredLanguages={preferredLanguages}
             onClose={() => setOpen(false)}
             onOpenStyleBar={openStyleBar}

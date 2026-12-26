@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { navOwnsFocus } from "@/lib/keyboard-navigation/geometry";
 import { useT } from "@/lib/i18n";
+import { ambientVideoProps } from "@/lib/ambient-video";
 
 const ACCEPT =
   "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,text/plain,.txt,.log";
@@ -177,6 +178,7 @@ function FilePreview({ file }: { file: File }) {
         muted
         playsInline
         preload="metadata"
+        {...ambientVideoProps}
         className="aspect-video w-full bg-canvas object-cover"
         onLoadedMetadata={(e) => {
           (e.currentTarget as HTMLVideoElement).currentTime = 0.1;

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchSimklProfile,
   fetchSimklProfileStats,
+  publishedLastWatched,
   type SimklProfile,
   type SimklProfileErrorReason,
   type SimklProfileStats,
 } from "@/lib/simkl/profile";
 import { getSession, subscribeSession } from "@/lib/simkl/session";
+import type { SimklPublished } from "./profile-types";
 
 export type SimklCardStats =
   | { kind: "loading" }
@@ -24,6 +26,37 @@ export type SimklCardController = {
   username: string | null;
   reload: () => void;
 };
+
+/** What the owner's card publishes: null clears it, undefined means not settled yet. */
+export function simklPublishSnapshot(
+  state: SimklCardState,
+  username: string | null,
+  previous?: SimklPublished | null,
+): SimklPublished | null | undefined {
+  if (state.kind === "disconnected") return null;
+  if (state.kind !== "ready" || state.stats.kind === "loading") return undefined;
+  const s =
+    state.stats.kind === "ready"
+      ? state.stats.stats
+      : username?.trim() && previous?.username === username
+        ? previous.stats
+        : null;
+  return {
+    username: username || null,
+    displayName: state.profile.displayName || null,
+    avatar: state.profile.avatarUrl || null,
+    profileUrl: state.profile.profileUrl || null,
+    accountType: state.profile.accountType || null,
+    stats: s
+      ? {
+          moviesCompleted: s.moviesCompleted,
+          showsCompleted: s.showsCompleted,
+          totalCompleted: s.totalCompleted,
+          lastWatchedAt: publishedLastWatched(s.lastWatchedAt),
+        }
+      : null,
+  };
+}
 
 function isRetryable(reason: SimklProfileErrorReason): boolean {
   return reason === "throttled" || reason === "network" || reason === "server";

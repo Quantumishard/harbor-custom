@@ -1,7 +1,10 @@
+import { AnimeRowStatus } from "./anime/anime-row-status";
+import { FeedSurfaces } from "@/components/feed-shelf";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogSourcePicker, useCatalogSource } from "@/components/catalog-source-picker";
 import { saveLocalCatalogOrder } from "@/lib/local-catalogs";
 import { Check, Pin, Puzzle, SlidersHorizontal, X } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { PencilOutlineIcon } from "@/components/icons/pencil-outline";
 import { Search } from "@/components/icons/search-icon";
 import { useProfiles } from "@/lib/profiles";
@@ -40,6 +43,8 @@ export function Catalogs({ active = true }: { active?: boolean }) {
   const scrollRef = useRef<HTMLElement>(null);
   useScrollMemory("catalogs", scrollRef, active);
 
+  const [failed, setFailed] = useState(false);
+  const reload = useRef<() => void>(() => {});
   useEffect(() => {
     if (!active) return;
     let generation = 0;
@@ -122,7 +127,7 @@ export function Catalogs({ active = true }: { active?: boolean }) {
   );
 
   return (
-    <main ref={scrollRef} className="flex-1 overflow-y-auto px-12 pb-24 pt-28">
+    <main data-catalog-page ref={scrollRef} className="flex-1 overflow-y-auto px-12 pb-24 pt-28">
       <div {...contentDrag} className="flex flex-col gap-8">
         <header className="flex flex-col gap-5">
           <div className="flex items-end justify-between gap-4">
@@ -211,9 +216,19 @@ export function Catalogs({ active = true }: { active?: boolean }) {
           )}
         </header>
 
+        {failed && (
+          <AnimeRowStatus
+            title={t("Catalogs")}
+            onRetry={() => {
+              setFailed(false);
+              setLoading(!catalogs.length);
+              reload.current();
+            }}
+          />
+        )}
         {loading ? (
           <ShelfSkeletons />
-        ) : catalogs.length === 0 ? (
+        ) : failed && !catalogs.length ? null : catalogs.length === 0 ? (
           <EmptyState onOpenAddons={() => setView("addons")} />
         ) : customize ? (
           filtered.length === 0 ? (
@@ -251,7 +266,7 @@ export function Catalogs({ active = true }: { active?: boolean }) {
             <NoMatch />
           )
         ) : (
-          <>
+          <FeedSurfaces enabled>
             {pinnedCats.length > 0 && (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center gap-2.5">
@@ -293,7 +308,7 @@ export function Catalogs({ active = true }: { active?: boolean }) {
                 </div>
               </section>
             ))}
-          </>
+          </FeedSurfaces>
         )}
       </div>
     </main>
@@ -309,6 +324,7 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
           ? "bg-ink text-canvas"
           : "bg-elevated/40 text-ink-muted hover:bg-elevated hover:text-ink"
       }`}
+      {...chosen(active)}
     >
       {label}
     </button>

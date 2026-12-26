@@ -7,6 +7,8 @@ const subtitles: Record<string, string> = {
     "Harbor가 자막을 사용 중인 mpv로 보냅니다. mpv의 자막 메뉴에서 하나를 고르세요.",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "스타일 자막(ASS)은 색상, 크기, 화면 글자 위치를 유지하면서 설정한 글꼴을 사용합니다.",
+  "{count} hidden by Subtitle languages in Settings": "설정의 ‘자막 언어’로 숨긴 항목 {count}개",
+  "No subtitles in your languages right now.": "현재 선택한 언어의 자막이 없습니다.",
 };
 
 export default subtitles;

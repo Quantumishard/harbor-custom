@@ -32,8 +32,8 @@ export class Cdp {
     this.pending = new Map();
     this.listeners = new Map();
   }
-  static async connect() {
-    const target = pickTarget(await listTargets());
+  static async connect(selected) {
+    const target = selected ?? pickTarget(await listTargets());
     if (!target) throw new Error("no page target found");
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((ok, no) => {
@@ -54,16 +54,16 @@ export class Cdp {
       else p.ok(msg.result);
       return;
     }
-    (this.listeners.get(msg.method) ?? []).forEach((fn) => fn(msg.params));
+    (this.listeners.get(msg.method) ?? []).forEach((fn) => fn(msg.params, msg.sessionId));
   }
   on(method, fn) {
     const arr = this.listeners.get(method) ?? [];
     arr.push(fn);
     this.listeners.set(method, arr);
   }
-  send(method, params = {}) {
+  send(method, params = {}, sessionId) {
     const id = ++this.id;
-    this.ws.send(JSON.stringify({ id, method, params }));
+    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
     return new Promise((ok, no) => this.pending.set(id, { ok, no }));
   }
   close() {
@@ -263,7 +263,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && /harbor-diag\.mjs$/.test(process.argv[1])) {
+if (process.argv[1]?.endsWith("harbor-diag.mjs")) {
   main().catch((e) => {
     console.error(e.message);
     process.exit(1);

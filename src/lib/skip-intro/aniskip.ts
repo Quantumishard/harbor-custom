@@ -1,14 +1,20 @@
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import type { SkipSegment } from "./types";
 import { getLocalCache } from "@/lib/simkl/activities";
 
 const LOCAL_STORAGE_KEY = "harbor.kitsu-to-mal.cache.v1";
 let kitsuToMalCache: Record<number, number | null> = {};
+const kitsuToMalFailures = recentFailures();
 
 if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (raw) kitsuToMalCache = JSON.parse(raw);
+    // A missing id may have been an outage, and Kitsu adds mappings later on.
+    if (raw)
+      kitsuToMalCache = Object.fromEntries(
+        Object.entries(JSON.parse(raw) as typeof kitsuToMalCache).filter(([, mal]) => mal != null),
+      );
   } catch (e) {
     console.error("Failed to load kitsu-to-mal cache", e);
   }
@@ -29,10 +35,12 @@ function scheduleCacheWrite() {
 }
 
 const segmentCache = new Map<string, SkipSegment[]>();
+const segmentFailures = recentFailures();
 const inflight = new Map<string, Promise<SkipSegment[]>>();
 
 export async function kitsuToMal(kitsuId: number): Promise<number | null> {
   if (kitsuId in kitsuToMalCache) return kitsuToMalCache[kitsuId];
+  if (kitsuToMalFailures.has(String(kitsuId))) return null;
 
   try {
     const simklCache = getLocalCache();
@@ -56,12 +64,8 @@ export async function kitsuToMal(kitsuId: number): Promise<number | null> {
 
   try {
     const res = await fetch(`https://kitsu.io/api/edge/anime/${kitsuId}/mappings`);
-    if (!res.ok) {
-      kitsuToMalCache[kitsuId] = null;
-      scheduleCacheWrite();
-      return null;
-    }
-    const json = (await res.json()) as {
+    if (!res.ok && res.status !== 404) throw new Error(`kitsu ${res.status}`);
+    const json = (res.ok ? await res.json() : {}) as {
       data?: Array<{ attributes?: { externalSite?: string; externalId?: string } }>;
     };
     const mal = json.data?.find((d) => d.attributes?.externalSite === "myanimelist/anime");
@@ -71,8 +75,7 @@ export async function kitsuToMal(kitsuId: number): Promise<number | null> {
     scheduleCacheWrite();
     return out;
   } catch {
-    kitsuToMalCache[kitsuId] = null;
-    scheduleCacheWrite();
+    kitsuToMalFailures.add(String(kitsuId));
     return null;
   }
 }
@@ -85,6 +88,7 @@ export function fetchAniSkipSegments(
   const key = `${malId}:${episode}:${Math.round(episodeLengthSec)}`;
   const hit = segmentCache.get(key);
   if (hit) return Promise.resolve(hit);
+  if (segmentFailures.has(key)) return Promise.resolve([]);
   const pending = inflight.get(key);
   if (pending) return pending;
   const p = (async () => {
@@ -94,6 +98,7 @@ export function fetchAniSkipSegments(
     const url = `https://api.aniskip.com/v2/skip-times/${malId}/${episode}?${params.toString()}`;
     const res = await fetch(url);
     if (!res.ok) {
+      if (res.status !== 404) throw new Error(`aniskip ${res.status}`);
       segmentCache.set(key, []);
       return [];
     }
@@ -122,7 +127,10 @@ export function fetchAniSkipSegments(
     segmentCache.set(key, segments);
     return segments;
   })()
-    .catch((): SkipSegment[] => [])
+    .catch((): SkipSegment[] => {
+      segmentFailures.add(key);
+      return [];
+    })
     .finally(() => {
       inflight.delete(key);
     });

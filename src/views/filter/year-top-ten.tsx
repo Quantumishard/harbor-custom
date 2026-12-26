@@ -40,7 +40,7 @@ export function YearTopTen({ year }: { year: number }) {
       title={
         <RailHeading title={t(list.curator)} kicker={t("Top ten films of {year}", { year })} />
       }
-      scrollKey={`year:top-ten:${year}`}
+      scrollKey={`filter:year:movie:${year}:top-ten`}
       onViewAll={() => openCuratedList(LIST_ID)}
     >
       {honoured.map((item) => (

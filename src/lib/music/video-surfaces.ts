@@ -1,9 +1,28 @@
 import type { MusicTrack } from "./types";
 
+export type MusicVideoErrorKey =
+  | "music.videos.playbackError"
+  | "music.videos.rateLimited"
+  | "music.videos.browserVerification"
+  | "music.videos.restricted";
+
+/** Only expose known provider errors, never raw extractor output or signed URLs. */
+export function musicVideoErrorKey(error: unknown): MusicVideoErrorKey {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (!/youtube/i.test(message)) return "music.videos.playbackError";
+  const rate = /rate limit|limiting requests|http(?: error)? 429|too many requests/i.test(message);
+  const verification = /browser verification|not a bot/i.test(message);
+  if (rate && verification) return "music.videos.restricted";
+  if (rate) return "music.videos.rateLimited";
+  if (verification) return "music.videos.browserVerification";
+  return "music.videos.playbackError";
+}
+
 export type MusicVideoSurfaceState = {
   owner: symbol | null;
   key: string;
   status: "idle" | "loading" | "playing" | "unavailable";
+  errorKey: MusicVideoErrorKey | null;
 };
 type Surface = { track: MusicTrack; priority: number };
 type OpenVideo = (track: MusicTrack, signal: AbortSignal, failed: () => void) => Promise<void>;
@@ -50,7 +69,7 @@ const releaseImmediately: HoldVideo = (release) => {
 export function createMusicVideoSurfaces(open: OpenVideo, hold: HoldVideo = releaseImmediately) {
   const surfaces = new Map<symbol, Surface>();
   const listeners = new Set<() => void>();
-  let state: MusicVideoSurfaceState = { owner: null, key: "", status: "idle" };
+  let state: MusicVideoSurfaceState = { owner: null, key: "", status: "idle", errorKey: null };
   let run: AbortController | null = null;
   let failedKey = "";
   let pending = false;
@@ -68,7 +87,7 @@ export function createMusicVideoSurfaces(open: OpenVideo, hold: HoldVideo = rele
     run = null;
     failedKey = "";
     if (state.owner !== null || state.key !== "" || state.status !== "idle")
-      publish({ owner: null, key: "", status: "idle" });
+      publish({ owner: null, key: "", status: "idle", errorKey: null });
   };
   const endHold = () => {
     if (!holding) return;
@@ -129,11 +148,11 @@ export function createMusicVideoSurfaces(open: OpenVideo, hold: HoldVideo = rele
     failedKey = "";
     const controller = new AbortController();
     run = controller;
-    publish({ owner: next.owner, key, status: "loading" });
-    const failed = () => {
+    publish({ owner: next.owner, key, status: "loading", errorKey: null });
+    const failed = (error?: unknown) => {
       if (run !== controller || controller.signal.aborted) return;
       failedKey = key;
-      publish({ status: "unavailable" });
+      publish({ status: "unavailable", errorKey: musicVideoErrorKey(error) });
       controller.abort();
     };
     void open(chosen.track, controller.signal, failed)

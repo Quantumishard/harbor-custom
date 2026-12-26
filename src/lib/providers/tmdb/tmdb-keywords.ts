@@ -16,7 +16,8 @@ export async function tmdbKeywordIdByName(key: string, name: string): Promise<nu
       "search/keyword",
       { query: name },
     );
-    const results = data?.results ?? [];
+    if (!data) return null;
+    const results = data.results ?? [];
     const exact = results.find((r) => r.name.trim().toLowerCase() === k);
     const id = exact?.id ?? results[0]?.id ?? null;
     lruSet(keywordCache, k, id, KEYWORD_CACHE_MAX);

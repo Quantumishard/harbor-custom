@@ -73,12 +73,15 @@ function harness() {
     "./publicmetadb/scrobble": {},
     "./publicmetadb/dropped": {},
     "./mal/session": disconnected,
-    "./stremio-item-lock": {},
+    "./stremio-episode-watched": {},
+    "./stremio-bookmark": {},
+    "./stremio-open-marks": {},
+    "./stremio-unsent-marks": {},
     "./stremio-watched-sync": {},
     // media-provider-actions gained the Nuvio/local-CW/resume writers after this
     // harness was written; stubbing them keeps the module boundary assert honest
     // without pretending the Trakt pagination paths touch them.
-    "./nuvio/nuvio-client": { isNuvioSignedIn: () => false, isNuvioProviderActive: () => false },
+    "./nuvio/nuvio-client": { getNuvioAccountId: () => null, isNuvioProviderActive: () => false },
     "./nuvio/nuvio-sync": {},
     "./nuvio/nuvio-library": {},
     "./nuvio/nuvio-playback": {},
@@ -104,6 +107,17 @@ function harness() {
   const reader = loadModule<Reader>("../src/lib/context-watched-state.ts", {
     ...shared,
     react: {},
+    "./settings": {
+      useSettings: () => ({ settings: { animeWatchedThreshold: 85, otherWatchedThreshold: 85 } }),
+    },
+    "./watched-threshold": {
+      isAnimePlayback: ({ meta }: { meta: Meta }) =>
+        meta.type === "anime" || /^(kitsu|mal|anilist|anidb):/.test(meta.id),
+      watchedThreshold: (
+        value: { animeWatchedThreshold: number; otherWatchedThreshold: number },
+        anime: boolean,
+      ) => (anime ? value.animeWatchedThreshold : value.otherWatchedThreshold),
+    },
     "./aired": { airedOnly: (videos: unknown[]) => videos },
     "./membership-operations": {
       captureMembershipProfile: () => ({ activeId: "fixture" }),
@@ -119,6 +133,8 @@ function harness() {
     "./manual-watched": {},
     "./movie-watched": {},
     "./watched-flag": {},
+    "./cache": {},
+    "./active-profile-id": {},
     "./episode-progress": {},
     "./series-episodes": {},
   });

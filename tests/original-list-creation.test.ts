@@ -34,6 +34,9 @@ function loader(extra: Record<string, unknown> = {}) {
       setShowcase() {},
     },
     "./list-toast": { emitListToast() {} },
+    "@/components/modal-shell": { useEscape() {} },
+    "@/components/tv-modal-close": { TvMenuKeys: () => null },
+    "@/lib/back-intercept": { pushBackHandler: () => () => {} },
     ...extra,
   };
   const load = (path: string): any => {

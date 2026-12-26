@@ -22,7 +22,7 @@ export function CalendarSkeleton() {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-2">
+      <div data-calendar-placeholders className="grid grid-cols-7 gap-2">
         {CHIPS_PER_CELL.map((chips, i) => (
           <div
             key={i}

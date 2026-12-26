@@ -18,7 +18,9 @@ export function RecRail({
   return (
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t(title)}</SectionTitle>
-      <div className={`-mx-5 flex snap-x snap-proximity gap-3 overflow-x-auto px-5 ${HIDE_SCROLL}`}>
+      <div
+        className={`-mx-5 flex snap-x snap-proximity scroll-px-5 gap-3 overflow-x-auto px-5 ${HIDE_SCROLL}`}
+      >
         {items.slice(0, 20).map((m) => (
           <RecCard key={m.id} meta={m} onOpen={() => onOpen(m)} />
         ))}

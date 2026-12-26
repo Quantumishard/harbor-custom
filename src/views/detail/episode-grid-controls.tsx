@@ -13,7 +13,7 @@ export function EpisodeGridControls({
   sort: Sort;
   onSort: (s: Sort) => void;
   allWatched: boolean;
-  onMarkSeason: (watched: boolean) => void;
+  onMarkSeason?: (watched: boolean) => void;
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ function OptionsMenu({
   onMarkSeason,
 }: {
   allWatched: boolean;
-  onMarkSeason: (watched: boolean) => void;
+  onMarkSeason?: (watched: boolean) => void;
 }) {
   const t = useT();
   const label = allWatched ? t("Mark season as unwatched") : t("Mark season as watched");
@@ -94,8 +94,9 @@ function OptionsMenu({
     <button
       aria-label={label}
       title={label}
-      onClick={() => onMarkSeason(!allWatched)}
-      className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.06] transition-colors hover:bg-white/[0.10] ${
+      disabled={!onMarkSeason}
+      onClick={() => onMarkSeason?.(!allWatched)}
+      className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.06] transition-colors hover:bg-white/[0.10] disabled:opacity-50 ${
         allWatched ? "text-accent" : "text-ink-muted hover:text-ink"
       }`}
     >

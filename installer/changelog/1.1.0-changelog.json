@@ -1,0 +1,209 @@
+{
+  "channel": "beta",
+  "notes": {
+    "1.1.0": {
+      "title": "Harbor v1.1.0 Beta",
+      "intro": "Harbor is now on your phone and your TV. This release brings Harbor to Android phones, Android TV and LG TVs, adds official Linux packages, and keeps your profiles, lists and settings in sync between them. Subtitle auto sync has been rebuilt, manga gets a long list of reader and upscaling features, music gains live radio and Listen Along, and December brings Winter Holidays, a seasonal section with an Advent calendar. Hundreds of fixes to playback, casting, tracking and privacy come along with it.",
+      "sections": [
+        {
+          "heading": "📱 Harbor on Phones & TVs",
+          "items": [
+            "Android Phones — Harbor now runs on Android phones with its own layout for browsing, title pages, addons, music and manga. The tab bar names the open section, and Reorder in the More menu picks which four sections sit in it. Landscape tablets get the desktop layout. (@Justsnoopy30)",
+            "Android TV — Big Picture is now an app for Android TV, sized for the living room and controlled entirely from the remote. P2P streams play on the TV itself, without a computer. (@Justsnoopy30)",
+            "LG TVs — Harbor runs on LG TVs with webOS 22 or newer. Posters, rows and menus are drawn by the TV's graphics chip to keep navigation smooth. This version is experimental. (@Justsnoopy30)",
+            "Set Up Your TV From Your Phone — Scan the code on your TV and sign in on your phone. The connection is encrypted from phone to TV, and the two no longer need to be on the same Wi-Fi. (@Justsnoopy30)",
+            "My Devices — Pair your computers, phones and TVs, then choose something on one and play it on another. The exact source and your position carry over. Pair an LG TV by typing the code it shows into Harbor on your computer. (@Justsnoopy30)",
+            "Phone Remote — Control the Harbor on your computer or TV from your phone, including Home, playback and the manga reader. (@Justsnoopy30, @Thunderhawkk)",
+            "More in Big Picture — Themes, Anime4K, shaders, HDR controls, the screensaver and the winter event can all be set from the sofa. Every page can be reached with a remote, and Up and Down open the player's controls. (@Justsnoopy30)",
+            "Big Picture Tabs — The top bar follows the order of your desktop tabs and hides the ones you hid there. (@itzhouze)",
+            "Discord Everywhere — Link Discord once to your Harbor account, and your phone, TV and computer all show what you are watching. On a computer with Discord open, Harbor still uses that app directly. (@Justsnoopy30)"
+          ]
+        },
+        {
+          "heading": "🔄 Account Sync",
+          "items": [
+            "Everything in Step — Sign in with a Harbor account and your profiles, who watched what, lists, collections, pinned catalogs, manga progress and shared settings follow you to every device. Find it in Settings → Account → Sync. (@Justsnoopy30)",
+            "Settings That Fit the Screen — Theme, Home rows, navigation, text sizes, player layout and subtitle look stay separate for computers, phones and TVs. Use Apply to all devices at the end of a settings page to share that page everywhere, with undo. (@Justsnoopy30)",
+            "Shorter Setup — Sign in to Harbor during setup and skip the steps your account has already filled in. You can revisit them from Settings.",
+            "Password Resets — Resetting your Harbor password signs out your other devices.",
+            "Automatic Pairing — Devices signed in to the same account can pair by themselves, and Harbor tells you when one does. Turn it off, or forget a lost device everywhere at once, on My Devices. (@Justsnoopy30)",
+            "Keys Come Along — Set up TMDB, ratings and subtitle keys once and your other devices have them too. Turn it off with Sync API keys, which also removes them from your account. (@Justsnoopy30)",
+            "One Sign-In for Everything — Your Stremio, Trakt, AniList, MyAnimeList and Simkl sign-ins follow your Harbor account, so a new TV or phone only needs you to sign in to Harbor. Your passwords are never stored. Turn it off with Sync sign-ins, which also removes them from your account. (@Justsnoopy30)",
+            "Paid Keys If You Want Them — Debrid and AI keys stay on each device unless you switch on Sync paid API keys. (@Justsnoopy30)",
+            "Stremio Add-ons — Harbor loads your add-ons from Stremio whenever you sign in to the same Stremio account, including when Harbor restores your sign-in. Add-ons installed only on this device stay here. (@Justsnoopy30)",
+            "Harbor Account Sync — Harbor excludes passwords, sign-ins to services outside the list above, server addresses, profile PINs, and custom theme scripts and CSS from account sync. (@Justsnoopy30)"
+          ]
+        },
+        {
+          "heading": "🎄 Winter Holidays",
+          "items": [
+            "Winter Holidays Section — A seasonal page for December with a countdown, an Advent calendar of films to unwrap, festive collections, filmmaker spotlights and a movie-night planner for marathons of up to six hours. (@momo-labsz, @Thunderhawkk)",
+            "Winter Holidays Everywhere — The event is also in Big Picture and on phones, with its own switch in Big Picture settings. (@Justsnoopy30)"
+          ]
+        },
+        {
+          "heading": "🎬 Playback & Player Controls",
+          "items": [
+            "Smart Picture — Harbor can pick the best shaders for each video, based on whether it is anime and how large its picture is, and steps down when the graphics card cannot keep up. Find it in Settings → Shaders → Smart picture. (@momo-labsz)",
+            "HDR on Linux — HDR video can now play as HDR on Linux, in its own player window. Playing it inside the Harbor window is available as an experimental choice where the system supports it. (@Thunderhawkk)",
+            "Dolby Vision on macOS — Embedded playback on macOS now uses mpv's newer renderer, which supports Dolby Vision. (@Thunderhawkk)",
+            "Simpler HDR on Windows — The HDR choices are now Default, which follows Windows, and Force SDR. (@Justsnoopy30)",
+            "Add Your Own Audio Track — Pick a dub or commentary from your files and Harbor lines it up with the film, including speed differences and cuts. Any audio track can also be saved to Downloads. (@7r123A)",
+            "Edit the Layout Over the Video — Press Ctrl+E during playback to drag player controls into place without leaving the video. (@crazyrabbit0)",
+            "New Player Buttons — Optional buttons for A-B loop, GIFs, clips, stats, locking the controls, reloading the source, previous channel and jumping to 0–90%. They start hidden; add them in Settings → Player layout. (@crazyrabbit0)",
+            "Undo Skip & Auto-skip — Undo a skipped intro with one key, and choose what is skipped automatically from the player. (@crazyrabbit0)",
+            "Jump & Seek Previews — The jump menu shows a frame for each position, and seek bar previews load faster. (@AnessBen)",
+            "Chapters on the Seek Bar — Chapters appear as notches, and hovering shows the chapter's name. (@kalashnikxvxiii)",
+            "Speed Control — Scroll over the speed button to change speed. Shortcuts now reach 4x and show a pop-up. (@crazyrabbit0)",
+            "Shortcut Hints & More Hotkeys — Tooltips show each button's shortcut, remaining fixed shortcuts can now be changed, and any hotkey can be removed. Hide the hints one by one or altogether. (@crazyrabbit0, @AnessBen)",
+            "Advanced mpv Tools — A multi-page stats overlay, a command console, custom shaders and scripts, and input.conf key bindings, all in Harbor's own look. (@glpc-blaze)",
+            "Cache Streams on Disk — An optional setting keeps more of a stream buffered on disk, with a size limit and a folder of your choice. (@crazyrabbit0)",
+            "Better Resuming — Episodes left at 80–85% resume instead of starting over, auto-next no longer fires twice, and reconnecting keeps the stream you switched to. (@crazyrabbit0)",
+            "Capture Folders — Screenshots, GIFs and clips can each go to their own folder. (@crazyrabbit0)"
+          ]
+        },
+        {
+          "heading": "📡 Casting",
+          "items": [
+            "More Reliable Casting — Reworked local-file casting, HLS conversion and TV discovery. Streams your TV can already play are sent untouched, and conversions stay within what the TV can handle. (@7r123A)",
+            "New Cast Menu — A smoother menu, a session bar, and a settings panel with defaults for each TV that apply while casting. (@7r123A)",
+            "Seek From the TV Remote — Converted DLNA casts can be skipped through with the TV's own remote. (@crazyrabbit0)",
+            "Casting Fixes — Harbor casts the audio track you are listening to, keeps burned-in subtitles in time after seeking, finds TVs while a VPN is on, and no longer cuts streams off after three hours. (@crazyrabbit0, @abregre, @Thunderhawkk)"
+          ]
+        },
+        {
+          "heading": "💬 Subtitles",
+          "items": [
+            "Rebuilt Auto Sync — Harbor now lines a downloaded subtitle up with the whole film, using the timing of its built-in subtitles or short samples of speech. It handles delays, speed differences and cuts, applies confident matches without asking, and is on by default. Turn it off in Settings → Subtitles. (@Justsnoopy30)",
+            "Local Subtitles Found Automatically — Subtitle files beside your video are matched and added on their own. (@iXoRzn)",
+            "Better Matches From Addons — Subtitle addons now receive the file's hash, size and name, so the first result is more often made for your exact release. (@crazyrabbit0)",
+            "More Files Accepted — One odd line no longer rejects a whole subtitle file, which affected many Arabic subtitles. Older text encodings are read by language. (@Justsnoopy30, @crazyrabbit0)",
+            "Captions Inside the File — LG TVs and the browser now show the text subtitles that are part of an MKV or MP4 file. (@Justsnoopy30)",
+            "Moonshine on Linux — The speech model now installs on Linux systems that ship Python without pip. (@Justsnoopy30, @crazyrabbit0)",
+            "Wyzie Needs a Key — Wyzie now requires an API key, which you can add in the subtitle settings. (@AnessBen)"
+          ]
+        },
+        {
+          "heading": "🔎 Stream Picker & P2P",
+          "items": [
+            "Harbor Modern — A third picker layout with the artwork and filters at the side and every source in one list you sort by its headings. (@momo-labsz)",
+            "Smarter Labels — Batches, single episodes, and dubbed or subbed releases are recognized far more reliably, in more languages. (@momo-labsz)",
+            "Keeps Your Source for the Season — The source you pick is remembered for the season's other episodes. (@momo-labsz)",
+            "More Filters in the Player — Filter the in-player source list by codec, HDR, audio and your saved filters. (@Justsnoopy30)",
+            "The Right Episode From Season Packs — Debrid services and torrents now check that a file really is the episode you asked for instead of playing the largest or first one. (@crazyrabbit0, @kgenerozov, @rattanjotsingh)",
+            "Anime Numbered Across the Show — Episodes named by their overall number, such as 133 for season 2 episode 75, now start. (@Justsnoopy30)",
+            "P2P Resume — A closed stream picks up from what was already downloaded, and slow swarms get more time while data still arrives. (@SynrgStudio, @kalashnikxvxiii)",
+            "Remote Streaming Servers — The desktop app can use a Harbor streaming server on another machine. (@crazyrabbit0)"
+          ]
+        },
+        {
+          "heading": "📺 Continue Watching & Tracking",
+          "items": [
+            "Your Watched Threshold — Choose when something counts as watched, from 50% to 100%, separately for anime and everything else, and shared by all trackers. (@AnessBen)",
+            "Steadier Continue Watching — Finished episodes advance whichever service reported them, and dismissed titles stay dismissed across devices. (@kgenerozov, @crazyrabbit0)",
+            "Simkl Improvements — Watched anime episodes appear in the episode list, watch history is written in Simkl's anime form, and episodes finished with Next are recorded. (@crazyrabbit0, @AnessBen)",
+            "AniList, MyAnimeList & Trakt — Fixed season mapping and progress, sign-ins dropped by temporary errors, and scrobbles lost during connection problems. (@Thunderhawkk, @crazyrabbit0)",
+            "Episode Ratings Heatmap — See every episode's rating at a glance on series and anime pages, and jump to the best ones. (@naif2211)",
+            "New Episode Notifications — New episodes are listed in the notification bell, and shows can add new episodes to your queue automatically while Harbor is open. (@Justsnoopy30, @Auramist)",
+            "Easier Episode Lists — Season buttons, a jump to the first unwatched episode, release dates and absolute numbers. (@crazyrabbit0)"
+          ]
+        },
+        {
+          "heading": "📖 Manga & eBooks",
+          "items": [
+            "Reading on Several Devices — Continue a chapter on another device, or read on your phone with pages upscaled by your computer. (@Thunderhawkk)",
+            "Better Upscaling — Chapters are upscaled ahead of time, visible pages come first, and saved downloads can be upscaled in bulk. Colors and brightness now match the original page. (@Thunderhawkk)",
+            "Book Mode — More natural paper curves and page turns, with double-page spreads detected and aligned. (@Thunderhawkk)",
+            "Night & Private Reading — An adjustable night mode, and a private mode for chapters you would rather not record. (@Thunderhawkk)",
+            "Reader Comforts — Automatic scrolling and page turns, cropping of blank borders, single-page downloads, reading statuses and Mark read up to here. (@Thunderhawkk)",
+            "Suwayomi & Search — Fixed chapter identity and progress across servers, rate-limit handling and search relevance. (@Thunderhawkk)",
+            "PDFs & EPUBs — Continuous scrolling, zoom that stays between pages, faster library scans, and editing of local book details. (@Thunderhawkk)"
+          ]
+        },
+        {
+          "heading": "🎵 Music",
+          "items": [
+            "Live Radio — Search and play thousands of internet radio stations in Music. (@Justsnoopy30)",
+            "Discord Listen Along — Invite friends to listen in sync, see who joined, and approve their song suggestions. (@Thunderhawkk)",
+            "Music on Phones — The full library, YouTube Music, and playback with the screen off, with lock screen controls. (@Justsnoopy30)",
+            "Lyrics — Word-by-word and unsynced lyrics, a compact and a full-page view, translation and romanization, and much better matching across languages. (@Thunderhawkk)",
+            "Recommendations That Continue — Play one song and Harbor builds a queue around it, which you can reorder and save for later. (@Thunderhawkk)",
+            "Better Shuffle & Repeat — Repeat all deals a fresh shuffle each time, and skipped songs are no longer lost. (@crazyrabbit0)",
+            "Music Videos — Videos appear in search, and the audio keeps playing if a video fails. (@Thunderhawkk)"
+          ]
+        },
+        {
+          "heading": "👥 Watch Together & Social",
+          "items": [
+            "Smoother Watch Parties — Rooms can wait for people who buffer or drop out, start when everyone is ready, and rejoin after a crash. (@rattanjotsingh)",
+            "Know Who Did What — Harbor shows who paused or skipped, and hosts can turn on Only I control playback. (@rattanjotsingh)",
+            "Room Chat & Reactions — Read earlier messages in the player's chat and react without leaving the video. (@rattanjotsingh)",
+            "Better Direct Messages — Messages appear at once and arrive in order, with replies, pictures, links and text you can select. (@Auramist, @momo-labsz)",
+            "Share Titles in Chat — Send films, series and manga as cards that open the right page. (@Auramist)",
+            "Profiles & Reviews — Upload a profile picture, discuss ratings, sort them by likes or comments, and see which friends rated a title beneath its poster. (@Auramist)",
+            "Discord Presence — A redesigned card with season covers, episode badges, ratings and settings per title. Its two buttons open the title on Harbor's website and get Harbor. (@adam05050552144514, @Justsnoopy30)"
+          ]
+        },
+        {
+          "heading": "🎨 Appearance & Customization",
+          "items": [
+            "Harbor Void — An optional new look, near black with clear type and a menu that stays out of the way. Your current look stays as it is until you switch in Settings → Appearance. (@momo-labsz, theme by giinyu)",
+            "Pick a Look During Setup — New users choose from twelve looks and see each one on the page right away. (@momo-labsz)",
+            "Launch Animation — The Harbor ship sails in at start-up and docks into the logo, on computers and TVs. Turn it off in Settings → Theme & appearance → Logo & icon. (@momo-labsz, @Justsnoopy30)",
+            "Change Posters Anywhere — Right-click a title to preview, choose or download another poster. (@naif2211)",
+            "Arrange Every Page — Customize mode now covers the parts that used to be fixed. Move or hide Your Streaming, Top 10 and Collections on Home, Top Picks for You on Anime, Pick up where you left off on Shows, and the sections of Discover and Kids. The big banners on Movies, Shows and Anime can be hidden. (@Justsnoopy30)",
+            "Your Own Screensaver — Play your own pictures and videos, or use a dark clock made for OLED screens. (@naif2211)",
+            "Adult Content Filter — One setting now covers the whole app. It is on by default. (@Dxtzip444)",
+            "Where Rows Come From — Optionally show which addon each Home row belongs to. (@momo-labsz)",
+            "Theme Fixes — Themes load faster and keep their buttons working, and ElegantFin's layout and pop-ups are fixed. (@momo-labsz, @Thunderhawkk)",
+            "Themes on Phones & TVs — Every built-in and community theme now works on phones and TVs too. (@Justsnoopy30)"
+          ]
+        },
+        {
+          "heading": "🔒 Privacy & Security",
+          "items": [
+            "Pairing Required — Phones and other computers must be paired before they can control your Harbor. Phones that used the remote before need to be paired again. (@crazyrabbit0)",
+            "Less Data Sent — Watch activity is uploaded only while sharing is on and your profile is public, and reports leave out addresses, names and secrets. (@crazyrabbit0)",
+            "Keys Kept Safe — Provider keys, webhook addresses and Live TV logins are no longer kept in the settings files. They have their own separate file. (@crazyrabbit0)",
+            "Imported Theme Scripts Ask First — A script in a theme imported from a file stays off until you allow it. (@crazyrabbit0)",
+            "Your Data Survives — Watch history, lists, ratings, bookmarks, reading progress and saved games are now kept in files that survive a cleared browser store. (@crazyrabbit0)"
+          ]
+        },
+        {
+          "heading": "⚡ Performance & Stability",
+          "items": [
+            "Faster Start — The window no longer waits for background helpers, and posters you have seen before appear immediately. (@momo-labsz)",
+            "Steadier Pages — Rows and pictures keep their place while a page loads. (@Justsnoopy30)",
+            "Clearer When Something Fails — Pages that could not load say so and offer to try again, instead of looking empty. (@Justsnoopy30)",
+            "Asks Before Removing — Harbor asks before it removes something you cannot get back, in its own window on every device. (@Justsnoopy30)",
+            "Full Storage — Harbor frees cached data when storage is full, so your choices still save. (@kgenerozov, @momo-labsz)",
+            "macOS Fullscreen — Fullscreen now switches the way macOS expects. (@orvoss)",
+            "Live TV — Playlist titles in other scripts stay apart, and catch-up and guide times are read correctly. (@crazyrabbit0)",
+            "Games — Local games open correctly, their folders can be opened again, and guides are found across editions. (@Thunderhawkk)",
+            "Documentation — Corrected the streaming server and torrent engine documentation. (@Pacific6938)",
+            "Trailers — Better picks, better quality and fewer interrupted previews. (@Thunderhawkk, @comet776)"
+          ]
+        },
+        {
+          "heading": "📦 Installing & Updating",
+          "items": [
+            "Official Linux Packages — An AppImage and a .deb, for both x86_64 and arm64. The .deb needs Ubuntu 24.04 or newer. (@crazyrabbit0, @Thunderhawkk)",
+            "Updates From GitHub — Every desktop platform now checks GitHub for signed updates. (@crazyrabbit0)",
+            "Windows Without Extras — Harbor starts on PCs that lack Microsoft's Visual C++ runtime. (@crazyrabbit0)",
+            "Translate Missing Text — An optional switch in Language settings translates titles and descriptions that TMDB has only in English. (@adam05050552144514)",
+            "Languages — New features are translated into all of Harbor's languages, and Arabic text that fell back to English is fixed. (@crazyrabbit0, @Auramist, @momo-labsz)"
+          ]
+        },
+        {
+          "heading": "⚠️ Changed or Removed",
+          "items": [
+            "Intel Macs — There are no new builds for Intel Macs. 1.0.4 is the last version that runs on them. (@crazyrabbit0)",
+            "Stremboxd Sign-In — Harbor no longer asks for your Letterboxd password. Get your address on stremboxd.com and add it like any other addon. Letterboxd reviews stay. (@Justsnoopy30)",
+            "Changed Shortcuts — Undo skip is now Shift+K, Anime4K on is Alt+A and Anime4K off is Shift+A. Shortcuts you set yourself keep working. (@crazyrabbit0)",
+            "Line-Free Video — Now off by default, including on existing installs. (@Thunderhawkk)"
+          ]
+        }
+      ]
+    }
+  }
+}

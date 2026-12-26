@@ -33,7 +33,10 @@ export {
 const RECHECK_MS = 300;
 const AUTO_PULLS = 4;
 
-export function useBpCuratedRow(limit: number): {
+export function useBpCuratedRow(
+  limit: number,
+  prepareOnMount = false,
+): {
   entries: BpCollectionEntry[];
   settled: boolean;
   rowRef: (el: HTMLElement | null) => void;
@@ -41,7 +44,7 @@ export function useBpCuratedRow(limit: number): {
   const { settings } = useSettings();
   const key = settings.tmdbKey;
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useState(prepareOnMount);
   const [entries, setEntries] = useState<BpCollectionEntry[]>([]);
   const [settled, setSettled] = useState(false);
 
@@ -60,12 +63,18 @@ export function useBpCuratedRow(limit: number): {
   }, [node, seen]);
 
   useEffect(() => {
-    if (!seen || !key) return;
+    if ((!seen && !prepareOnMount) || !key) return;
     let alive = true;
     setSettled(false);
     const slice = COLLECTIONS_CATALOG.slice(0, limit).map((c, i) => ({ c, i }));
-    const found = new Array<BpCollectionEntry | null>(slice.length).fill(null);
+    const found: (BpCollectionEntry | null)[] = slice.map(() => null);
+    let pending = 0;
+    const publish = () => {
+      pending = 0;
+      if (alive) setEntries(found.filter((e): e is BpCollectionEntry => e !== null));
+    };
     void bpMapLimit(slice, HYDRATE_LANES, async ({ c, i }) => {
+      if (!alive) return;
       const hit = await resolveBpCollection(key, c.id, c.name);
       if (!alive || !hit) return;
       found[i] = tmdbEntry(
@@ -74,16 +83,25 @@ export function useBpCuratedRow(limit: number): {
         hit.backdrop ?? null,
         hit.parts.length,
       );
-      setEntries(found.filter((e): e is BpCollectionEntry => e !== null));
+      // Cached lookups often resolve together. Commit the ordered batch once
+      // per frame instead of reconciling every previous card for each hit.
+      if (!prepareOnMount) publish();
+      else if (!pending) pending = requestAnimationFrame(publish);
     })
       .catch(() => {})
       .then(() => {
-        if (alive) setSettled(true);
+        if (!alive) return;
+        if (pending) {
+          cancelAnimationFrame(pending);
+          publish();
+        }
+        setSettled(true);
       });
     return () => {
       alive = false;
+      if (pending) cancelAnimationFrame(pending);
     };
-  }, [seen, key, limit]);
+  }, [seen, key, limit, prepareOnMount]);
 
   return { entries, settled, rowRef: setNode };
 }

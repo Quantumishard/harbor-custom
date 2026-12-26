@@ -15,5 +15,23 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "{title}をキューから削除",
   "music.queue.shuffleNote": "シャッフルが有効なため、次の曲はランダムに選ばれます。",
   "music.row.upNext": "次に再生",
+  "music.snapshots.title": "保存済みキュー",
+  "music.snapshots.hint": "プレイリストを変更せずに、現在のキュー、再生位置、再生順を保存します。",
+  "music.snapshots.current": "現在のキュー",
+  "music.snapshots.trackCount": "{count} 曲",
+  "music.snapshots.name": "キュー名",
+  "music.snapshots.save": "現在のキューを保存",
+  "music.snapshots.restore": "復元",
+  "music.snapshots.restoreConfirm": "現在の再生キューをこの保存済みセッションに置き換えますか？",
+  "music.snapshots.delete": "保存済みキューを削除",
+  "music.snapshots.deleteConfirm":
+    "この保存済みセッションを削除しますか？プレイリストは変更されません。",
+  "music.snapshots.empty": "保存済みキューはまだありません。",
+  "music.snapshots.error": "キューの操作を完了できませんでした。もう一度お試しください。",
+  "music.autoplay.similar": "似た曲を自動再生",
+  "music.autoplay.recommended": "次のおすすめ",
+  "music.autoplay.recommendedHint": "このキューの終了後に自動再生されます。",
+  "music.autoplay.preparing": "似た曲を検索中...",
+  "music.autoplay.unavailable": "おすすめがまだありません。Harbor が再試行します。",
 };
 export default musicQueue;

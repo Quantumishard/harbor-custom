@@ -54,9 +54,6 @@ function tenFootDevice(): boolean {
   return FIRE_TV_UA.test(ua) || TEN_FOOT_UA.test(ua);
 }
 
-// bp-shell reads bpOverscan() once, inside a useMemo keyed on playback, so
-// whatever the first render sees is what the whole session keeps. A source that
-// cannot answer synchronously at import time cannot be a source here at all.
 function resolveOverscan(): number | null {
   if (typeof window === "undefined") return null;
   const forced = urlOverscan();
@@ -69,14 +66,29 @@ function resolveOverscan(): number | null {
 const chosen = resolveOverscan();
 let overscan = chosen ?? (typeof window !== "undefined" && tenFootDevice() ? TEN_FOOT_OVERSCAN : 0);
 let explicit = chosen !== null;
+const listeners = new Set<() => void>();
 
 export function bpOverscan(): number {
   return overscan;
 }
 
+export function subscribeBpOverscan(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function applyOverscan(fraction: number): void {
+  const next = clampOverscan(fraction);
+  if (next === overscan) return;
+  overscan = next;
+  for (const listener of listeners) listener();
+}
+
 export function setBpOverscan(fraction: number): void {
-  overscan = clampOverscan(fraction);
   explicit = true;
+  applyOverscan(fraction);
 }
 
 /**
@@ -88,7 +100,7 @@ export function setBpOverscan(fraction: number): void {
  */
 export function setBpOverscanDefault(fraction: number): void {
   if (explicit) return;
-  overscan = clampOverscan(fraction);
+  applyOverscan(fraction);
 }
 
 export function bpSafeAreaPx(): { x: number; y: number } {

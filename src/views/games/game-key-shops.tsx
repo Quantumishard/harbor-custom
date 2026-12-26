@@ -10,7 +10,8 @@ export function GameKeyShops({ appId, name }: { appId: number; name: string }) {
     [query, setQuery] = useState(""),
     [kind, setKind] = useState<KeyShopKind | "all">("all"),
     [copied, setCopied] = useState(false),
-    [copyFailed, setCopyFailed] = useState(false);
+    [copyFailed, setCopyFailed] = useState(false),
+    [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const shops = filterKeyShops(query, kind);
   return (
     <div className="games-shop-directory">
@@ -63,17 +64,22 @@ export function GameKeyShops({ appId, name }: { appId: number; name: string }) {
             className="games-shop-card"
             key={shop.id}
             data-shop={shop.id}
-            href={keyShopUrl(shop, appId)}
+            href={keyShopUrl(shop, appId, name)}
             target="_blank"
             rel="noreferrer"
             onClick={(event) => {
               event.preventDefault();
-              openUrl(keyShopUrl(shop, appId));
+              openUrl(keyShopUrl(shop, appId, name));
             }}
           >
             <span className="games-shop-mark">
-              {shop.logo ? (
-                <img src={`/games/shops/${shop.logo}`} alt="" loading="lazy" />
+              {shop.logo && !missing.has(shop.id) ? (
+                <img
+                  src={`/games/shops/${shop.logo}`}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setMissing((held) => new Set(held).add(shop.id))}
+                />
               ) : (
                 <span aria-hidden="true">
                   {shop.id === "lzt"

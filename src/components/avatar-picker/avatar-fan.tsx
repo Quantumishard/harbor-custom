@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Shuffle } from "lucide-react";
-import { useAvatarValues } from "@/lib/avatars/library";
+import { useAvatarCount, useAvatarValues } from "@/lib/avatars/library";
 import { useT } from "@/lib/i18n";
 
 export function AvatarFan({
@@ -14,6 +14,7 @@ export function AvatarFan({
 }) {
   const t = useT();
   const values = useAvatarValues();
+  const count = useAvatarCount();
   const picks = useMemo(() => {
     const v = [...values];
     for (let i = v.length - 1; i > 0; i--) {
@@ -48,7 +49,7 @@ export function AvatarFan({
                 </span>
                 {last && (
                   <span className="absolute -bottom-1 -end-1.5 z-10 rounded-full bg-ink px-1.5 py-px text-[9.5px] font-bold leading-tight text-canvas ring-2 ring-canvas">
-                    {values.length}
+                    {count}
                   </span>
                 )}
               </span>

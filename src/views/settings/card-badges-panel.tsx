@@ -247,7 +247,7 @@ function LimitScale({
   onChange: (n: number) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-0.5 rounded-[10px] bg-canvas p-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-md bg-canvas p-1">
       {[2, 3, 4, 5, 6].map((n) => {
         const disabled = n > max;
         const active = value === n;
@@ -258,7 +258,7 @@ function LimitScale({
             disabled={disabled}
             aria-pressed={active}
             onClick={() => onChange(n)}
-            className={`h-11 min-w-[44px] rounded-[6px] px-3 text-[16.5px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`min-h-11 min-w-[44px] grow rounded-sm px-3 text-[16.5px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               disabled
                 ? "cursor-not-allowed text-ink-subtle opacity-40"
                 : active

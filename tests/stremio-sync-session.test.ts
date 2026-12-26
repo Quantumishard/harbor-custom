@@ -31,13 +31,60 @@ test("cloud transition cleanup keeps the outgoing source and duration with its v
   h.clock(0);
   h.render(next);
   await settle();
-  const outgoing = h.cloudWrites.find((v) => v[7] === "tt100:1:1");
+  const outgoing = h.cloudWrites.find((v) => v[6] === "tt100:1:1");
   assert.ok(outgoing);
   assert.equal(outgoing[1].url, first.src.url);
   assert.equal(outgoing[1].episode.season, 1);
   assert.equal(outgoing[2].durationSec, 3600);
-  assert.equal(outgoing[5], 300);
+  assert.equal(outgoing[4], 300);
 });
+
+test("a page that is only drawn again does not send where it was before", async () => {
+  const h = playbackPersistenceHarness("cloud");
+  const p = params();
+  h.render(p);
+  await settle();
+  const playing = {
+    ...p,
+    snap: { ...p.snap, status: "playing", positionSec: 30, durationSec: 3600 },
+  };
+  h.render(playing);
+  h.clock(605);
+  h.render({ ...playing, snap: { ...playing.snap, subText: "A new subtitle" } });
+  h.clock(0);
+  h.unmount();
+  await settle();
+  assert.deepEqual([...new Set(h.cloudWrites.map((write) => write[4]))], [605]);
+});
+
+for (const leaves of [false, true])
+  test(`an answer that comes late brings no older place back${leaves ? ", also for who has left" : ""}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"] });
+    const h = playbackPersistenceHarness("cloud");
+    const p = params();
+    const goesTo = (status: string, positionSec: number) => {
+      t.mock.timers.tick(1_000);
+      h.clock(positionSec);
+      h.render({ ...p, snap: { ...p.snap, status, positionSec, durationSec: 3600 } });
+    };
+    h.setCloudWritten("2026-01-01T00:00:00.000Z");
+    h.render(p);
+    await settle();
+    goesTo("playing", 30);
+    h.tick();
+    await settle();
+
+    const answers: ((item: null) => void)[] = [];
+    h.setCloudRead(() => new Promise((answer) => answers.push(answer)));
+    goesTo("paused", 60);
+    goesTo("playing", 70);
+    if (leaves) h.unmount();
+    else h.tick();
+    await settle();
+    for (const answer of answers) answer(null);
+    await settle();
+    assert.deepEqual([...new Set(h.cloudWrites.map((write) => write[4]))], [30, 70]);
+  });
 
 test("cloud exit before an incoming episode loads cannot send old progress for it", async () => {
   const h = playbackPersistenceHarness("cloud");
@@ -60,7 +107,7 @@ test("cloud exit before an incoming episode loads cannot send old progress for i
   h.pagehide();
   await settle();
   assert.equal(
-    h.cloudWrites.some((v) => v[1].episode.episode === 2 && v[5] > 6),
+    h.cloudWrites.some((v) => v[1].episode.episode === 2 && v[4] > 6),
     false,
   );
 });
@@ -91,7 +138,7 @@ test("cloud sync resumes normally after the new episode loads", async () => {
   await settle();
   assert.ok(
     h.cloudWrites.some(
-      (v) => v[1].episode.episode === 2 && v[2].durationSec === 3360 && v[5] === 320,
+      (v) => v[1].episode.episode === 2 && v[2].durationSec === 3360 && v[4] === 320,
     ),
   );
 });
@@ -110,7 +157,7 @@ test("switching sources while already loading still permits the next playback's 
   h.clock(300);
   h.tick();
   await settle();
-  assert.ok(h.cloudWrites.some((v) => v[1].episode.episode === 2 && v[5] === 300));
+  assert.ok(h.cloudWrites.some((v) => v[1].episode.episode === 2 && v[4] === 300));
 });
 
 test("late canonical ID resolution does not require a second player loading reset", async () => {
@@ -129,7 +176,7 @@ test("late canonical ID resolution does not require a second player loading rese
   await settle();
   h.tick();
   await settle();
-  assert.ok(h.cloudWrites.some((v) => v[4] === "tt100" && v[5] === 300));
+  assert.ok(h.cloudWrites.some((v) => v[3] === "tt100" && v[4] === 300));
 });
 
 test("a delayed periodic cloud read cannot overwrite progress after playback switches", async () => {
@@ -193,5 +240,5 @@ test("normal cloud tracking resumes after a suppressed playback session", async 
   h.clock(300);
   h.tick();
   await settle();
-  assert.ok(h.cloudWrites.some((write) => write[1].episode.episode === 2 && write[5] === 300));
+  assert.ok(h.cloudWrites.some((write) => write[1].episode.episode === 2 && write[4] === 300));
 });

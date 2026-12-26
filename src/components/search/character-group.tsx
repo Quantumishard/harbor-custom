@@ -1,3 +1,4 @@
+import { PacedImage } from "@/components/paced-image";
 import { User, Waypoints, Info } from "lucide-react";
 import type { CharacterHit, CharacterMediaRef } from "@/lib/anilist/character";
 import { searchManga } from "@/lib/manga/api";
@@ -91,10 +92,9 @@ function FranchiseCard({
       <div className="mb-2.5 flex items-center gap-2.5">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-canvas ring-1 ring-edge-soft">
           {character.image ? (
-            <img
+            <PacedImage
               src={character.image}
               alt=""
-              loading="lazy"
               draggable={false}
               className="h-full w-full object-cover"
             />
@@ -159,10 +159,9 @@ function PosterTile({
     >
       <span className="block aspect-[2/3] overflow-hidden rounded-lg bg-canvas ring-1 ring-edge-soft/60 transition-[box-shadow] duration-150 group-hover:ring-2 group-hover:ring-accent">
         {media.poster ? (
-          <img
+          <PacedImage
             src={media.poster}
             alt=""
-            loading="lazy"
             draggable={false}
             className="h-full w-full object-cover"
           />

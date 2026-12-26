@@ -6,6 +6,7 @@ import {
   sourceBadge,
   type BadgeKind,
 } from "@/components/format-badge";
+import { safeFetch } from "@/lib/safe-fetch";
 import type { Meta } from "@/lib/cinemeta";
 import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import type { Rejection } from "@/lib/streams/trust";
@@ -25,7 +26,7 @@ export async function cinemetaImdbFallback(
   const targetYear = releaseInfo ? parseInt(releaseInfo, 10) : null;
   const url = `https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(name)}.json`;
   try {
-    const res = await fetch(url);
+    const res = await safeFetch(url);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       metas?: Array<{ id: string; name: string; releaseInfo?: string }>;
@@ -261,6 +262,7 @@ export function groupRejections(rejected: Rejection[]): Array<{ label: string; c
   const counts = new Map<string, number>();
   for (const r of rejected) {
     const label = rejectionLabel(r.reason);
+    if (label === null) continue;
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -268,22 +270,30 @@ export function groupRejections(rejected: Rejection[]): Array<{ label: string; c
     .sort((a, b) => b.count - a.count);
 }
 
-export function rejectionLabel(reason: string): string {
+/** Null for what an add-on sent to say something, and not to be played. */
+export function rejectionLabel(reason: string): string | null {
+  if (reason === "no-playable-source" || reason.startsWith("addon-")) return null;
   if (reason.startsWith("suspicious-extension:")) return "sketchy files";
   if (reason.startsWith("cinema-window-")) return "cam rips";
   if (reason === "size-stub") return "tiny stubs";
   if (reason.startsWith("size-too-large-")) return "oversized";
-  if (reason.startsWith("year-mismatch")) return "year mismatch";
-  if (reason.startsWith("season-mismatch") || reason.startsWith("episode-mismatch"))
-    return "wrong episode";
-  if (reason === "season-pack-no-file-idx") return "season packs";
+  if (reason.startsWith("year-mismatch") || reason.startsWith("cinema-year-mismatch"))
+    return "year mismatch";
+  if (/^(season|episode|anime-episode)-mismatch/.test(reason)) return "wrong episode";
+  if (reason.startsWith("season-pack-")) return "season packs";
   if (reason.startsWith("scam-score-")) return "scam metadata";
   if (reason === "dead-torrent-zero-seeders") return "dead torrents";
   if (reason === "language-mismatch") return "language";
   if (reason === "trailer-or-extra") return "trailers/extras";
-  if (reason === "movie-stub-too-small") return "stub files";
-  if (reason === "title-mismatch") return "wrong movie";
-  return reason;
+  if (/^(movie|episode|new-release)-stub/.test(reason)) return "stub files";
+  if (
+    reason.endsWith("title-mismatch") ||
+    reason === "series-result-for-movie" ||
+    reason === "filename-missing-sequel"
+  )
+    return "wrong title";
+  // Names of known fakes, and files that cannot be what they say.
+  return "sketchy files";
 }
 
 export function isRoughSource(s: ScoredStream): boolean {
@@ -449,16 +459,30 @@ const DEBRID_FAIL_CODES = new Set([
   "all-debrids-failed",
   "stub-or-error-video",
   "no-debrid-could-play",
+  "provider-failure",
+  "link-failure",
   "timeout",
-  "stalled",
   "error",
   "still-downloading",
+]);
+
+// A scope failure means this source cannot serve the requested file. Retrying
+// the same source would only fail again, so it must not look like a debrid outage.
+const SELECTION_FAIL_CODES = new Set(["exact-file-unavailable", "episode-unconfirmed"]);
+
+// These explain the debrid state; retrying the same source cannot fix them.
+const ACTIONABLE_PROVIDER_CODES = new Set([
+  "unauthorized",
+  "not-premium",
+  "rate-limited",
+  "traffic-limit",
 ]);
 
 export function isDebridFailure(
   code: string,
   tried?: Array<{ slug: string; code: string }>,
 ): boolean {
+  if (SELECTION_FAIL_CODES.has(code) || ACTIONABLE_PROVIDER_CODES.has(code)) return false;
   if (DEBRID_FAIL_CODES.has(code)) return true;
   if (tried && tried.length > 0) {
     return tried.every((t) => t.slug !== "direct" && DEBRID_FAIL_CODES.has(t.code));
@@ -507,6 +531,8 @@ export type PlayErrorCode =
   | "stub-or-error-video"
   | "all-debrids-failed"
   | "no-debrid-could-play"
+  | "provider-failure"
+  | "link-failure"
   | "no-debrid-configured"
   | "remote-server-unreachable-strict"
   | "remote-server-unreachable"
@@ -530,6 +556,9 @@ export type PlayErrorCode =
   | "stream-proxy-start-failed"
   | "debrid-source-not-ready"
   | "debrid-queue-unsupported"
+  | "episode-unconfirmed"
+  | "exact-file-unavailable"
+  | "home-server-playback"
   | "unknown-playback";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
@@ -543,6 +572,8 @@ const KNOWN_PLAY_ERROR_CODES: Record<string, true> = {
   "stub-or-error-video": true,
   "all-debrids-failed": true,
   "no-debrid-could-play": true,
+  "provider-failure": true,
+  "link-failure": true,
   "no-debrid-configured": true,
   "remote-server-unreachable-strict": true,
   "remote-server-unreachable": true,
@@ -560,6 +591,8 @@ const KNOWN_PLAY_ERROR_CODES: Record<string, true> = {
   "traffic-limit": true,
   "upstream-unavailable": true,
   aborted: true,
+  "episode-unconfirmed": true,
+  "exact-file-unavailable": true,
 };
 
 export function playError(code: string): PickerError {
@@ -611,6 +644,14 @@ export function translatePickerError(t: Translate, error: PickerError): string {
       return t("Your debrid couldn't fetch this torrent (no seeders). Pick a different source.");
     case "error":
       return t("Your debrid hit an error on this torrent. Pick a different source.");
+    case "provider-failure":
+      return t(
+        "Your debrid had a problem with this torrent. Pick a different source or try again.",
+      );
+    case "link-failure":
+      return t(
+        "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.",
+      );
     case "stub-or-error-video":
       return t(
         "Your debrid served a placeholder/error video instead of the real file. Pick another stream.",
@@ -686,6 +727,14 @@ export function translatePickerError(t: Translate, error: PickerError): string {
       );
     case "debrid-queue-unsupported":
       return t("Your debrid service doesn't support queueing torrents from Harbor yet.");
+    case "exact-file-unavailable":
+      return t(
+        "Your debrid couldn't serve the selected file from this source. Pick another source.",
+      );
+    case "episode-unconfirmed":
+      return t("Harbor couldn't find this episode's file in this source. Pick another source.");
+    case "home-server-playback":
+      return t("Could not play this copy. Try again or choose another source.");
     case "unknown-playback":
       return error.detail;
   }

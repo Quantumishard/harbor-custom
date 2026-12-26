@@ -1,6 +1,7 @@
 import { useBpT } from "../../bp-i18n";
 import { BpDecisionNote, BpDecisionScroll, BpTick } from "../bp-step-parts";
 import { useBpOnboardFacts } from "../use-bp-onboard-facts";
+import { useBpHandoff } from "../bp-handoff-context";
 import { BpDoneFlourish } from "../bp-done-flourish";
 
 type Line = { key: string; on: boolean; text: string };
@@ -8,6 +9,7 @@ type Line = { key: string; on: boolean; text: string };
 export function BpStepDone() {
   const t = useBpT();
   const facts = useBpOnboardFacts();
+  const { done, services } = useBpHandoff();
 
   const lines: Line[] = [
     {
@@ -24,18 +26,21 @@ export function BpStepDone() {
     },
     {
       key: "stremio",
-      on: facts.stremioName !== null,
-      text: facts.stremioName
-        ? t("Signed in as {name}", { name: facts.stremioName })
+      on: done.includes("stremio"),
+      text: done.includes("stremio")
+        ? t("Stremio library signed in")
         : t("Not signed in to Stremio. Your library stays local."),
     },
     {
       key: "harbor",
       on: facts.harborName !== null,
-      text: facts.harborName
-        ? t("Harbor account linked as {name}", { name: facts.harborName })
-        : t("No Harbor account yet"),
+      text: facts.harborName ? t("Harbor account signed in") : t("No Harbor account yet"),
     },
+    ...services.map((name) => ({
+      key: name,
+      text: name === "Sports" ? t("Sports") : name,
+      on: true,
+    })),
     {
       key: "subs",
       on: facts.subLangs.length > 0,

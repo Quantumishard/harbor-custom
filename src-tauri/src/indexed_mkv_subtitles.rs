@@ -351,20 +351,7 @@ async fn block_at(client: &Client, url: &str, cue: Cue, track: u64) -> Option<Su
     })
 }
 
-/// Returns Some only when EVERY indexed subtitle cue was recovered.
-/// An optional window range can narrow reads to Auto sync's sampled scenes.
-pub(crate) async fn extract(
-    source: &str,
-    selected_ordinal: u32,
-    headers: Option<&HashMap<String, String>>,
-    windows: Option<&[(f64, f64)]>,
-) -> Option<Vec<SubtitleCue>> {
-    if !source.starts_with("https://")
-        || selected_ordinal > 31
-        || crate::subsync::url_guard::validate_media_url(source, false).is_err()
-    {
-        return None;
-    }
+fn http_client(headers: Option<&HashMap<String, String>>, allow_local: bool) -> Option<Client> {
     let mut request_headers = HeaderMap::new();
     request_headers.insert(
         USER_AGENT,
@@ -389,13 +376,16 @@ pub(crate) async fn extract(
             request_headers.insert(name, value);
         }
     }
-    let client = Client::builder()
+    Client::builder()
         .timeout(Duration::from_secs(12))
         .default_headers(request_headers)
-        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+        .redirect(reqwest::redirect::Policy::custom(move |attempt| {
             if attempt.previous().len() >= 5
-                || crate::subsync::url_guard::validate_media_url(attempt.url().as_str(), false)
-                    .is_err()
+                || crate::subsync::url_guard::validate_media_url(
+                    attempt.url().as_str(),
+                    allow_local,
+                )
+                .is_err()
             {
                 attempt.stop()
             } else {
@@ -403,7 +393,256 @@ pub(crate) async fn extract(
             }
         }))
         .build()
-        .ok()?;
+        .ok()
+}
+
+/// When each line of a built-in subtitle track is on screen, whatever its format or language.
+#[derive(Clone, Debug)]
+pub(crate) struct TrackTiming {
+    pub language: Option<String>,
+    pub image: bool,
+    /// Start in seconds, and how long it stays when the file says so.
+    pub entries: Vec<(f32, Option<f32>)>,
+}
+
+enum Media {
+    Http(Client, String),
+    File(std::path::PathBuf),
+}
+
+const MAX_INDEX: u64 = 24 * 1024 * 1024;
+
+impl Media {
+    fn open(source: &str, headers: Option<&HashMap<String, String>>) -> Option<Self> {
+        crate::subsync::url_guard::validate_media_url(source, true).ok()?;
+        if source.starts_with("http://") || source.starts_with("https://") {
+            // A public address may not redirect to this machine or the local network.
+            let local = crate::subsync::url_guard::validate_media_url(source, false).is_err()
+                || source.contains("://127.0.0.1");
+            return Some(Self::Http(http_client(headers, local)?, source.to_string()));
+        }
+        let path = match reqwest::Url::parse(source) {
+            Ok(url) if url.scheme() == "file" => url.to_file_path().ok()?,
+            _ => std::path::PathBuf::from(source),
+        };
+        Some(Self::File(path))
+    }
+
+    /// Up to `len` bytes; fewer only at the end of the file.
+    async fn read(&self, start: u64, len: u64) -> Option<Vec<u8>> {
+        if len == 0 || len > MAX_INDEX {
+            return None;
+        }
+        match self {
+            Self::File(path) => {
+                use tokio::io::{AsyncReadExt, AsyncSeekExt};
+                let mut file = tokio::fs::File::open(path).await.ok()?;
+                file.seek(std::io::SeekFrom::Start(start)).await.ok()?;
+                let mut out = Vec::new();
+                file.take(len).read_to_end(&mut out).await.ok()?;
+                (!out.is_empty()).then_some(out)
+            }
+            Self::Http(client, url) => {
+                let mut out: Vec<u8> = Vec::new();
+                // Some proxies answer a range with a shorter one, so carry on from where it stopped.
+                for _ in 0..32 {
+                    let from = start + out.len() as u64;
+                    let end = start + len - 1;
+                    let mut response = client
+                        .get(url)
+                        .header(RANGE, format!("bytes={from}-{end}"))
+                        .send()
+                        .await
+                        .ok()?;
+                    if response.status() == StatusCode::RANGE_NOT_SATISFIABLE && !out.is_empty() {
+                        break;
+                    }
+                    let range = response.headers().get("content-range")?.to_str().ok()?;
+                    if response.status() != StatusCode::PARTIAL_CONTENT
+                        || !range.starts_with(&format!("bytes {from}-"))
+                    {
+                        return None;
+                    }
+                    let total = range.rsplit('/').next().and_then(|n| n.parse::<u64>().ok());
+                    let before = out.len();
+                    while let Some(chunk) = response.chunk().await.ok()? {
+                        out.extend_from_slice(&chunk);
+                        if out.len() as u64 >= len {
+                            out.truncate(len as usize);
+                            return Some(out);
+                        }
+                    }
+                    if out.len() == before || total.is_some_and(|t| start + out.len() as u64 >= t) {
+                        break;
+                    }
+                }
+                (!out.is_empty()).then_some(out)
+            }
+        }
+    }
+
+    async fn element(&self, at: u64, id: u64) -> Option<Vec<u8>> {
+        let preface = self.read(at, 16).await?;
+        let (found, width) = vint(&preface, 0, true)?;
+        let (size, size_width) = vint(&preface, width, false)?;
+        if found != id {
+            return None;
+        }
+        let total = size.checked_add((width + size_width) as u64)?;
+        let data = self.read(at, total).await?;
+        (data.len() as u64 == total).then_some(data)
+    }
+}
+
+/// Positions of the top-level elements the file's own directory lists.
+fn seek_positions(data: &[u8], from: usize, to: usize, seg: usize) -> Vec<(u64, u64)> {
+    children(data, from, to)
+        .iter()
+        .filter(|e| e.id == 0x4dbb)
+        .filter_map(|e| {
+            let parts = children(data, e.begin, e.end);
+            let id = number(data, field(&parts, 0x53ab)?)?;
+            let at = number(data, field(&parts, 0x53ac)?)?;
+            Some((id, (seg as u64).checked_add(at)?))
+        })
+        .collect()
+}
+
+struct TrackEntry {
+    number: u64,
+    info: TrackTiming,
+}
+
+fn subtitle_tracks(data: &[u8], from: usize, to: usize) -> Vec<TrackEntry> {
+    let mut found = Vec::new();
+    for entry in children(data, from, to).iter().filter(|e| e.id == 0xae) {
+        let fields = children(data, entry.begin, entry.end);
+        let text = |id: u64| {
+            field(&fields, id)
+                .and_then(|e| std::str::from_utf8(data.get(e.begin..e.end)?).ok())
+                .map(|t| t.trim_end_matches('\0').to_string())
+        };
+        if field(&fields, 0x83).and_then(|e| number(data, e)) != Some(17) {
+            continue;
+        }
+        let number = field(&fields, 0xd7).and_then(|e| number(data, e)).unwrap_or(0);
+        found.push(TrackEntry {
+            number,
+            info: TrackTiming {
+                language: text(0x22b59d).or_else(|| text(0x22b59c)),
+                image: text(0x86).is_some_and(|c| !c.starts_with("S_TEXT") && !c.contains("ASS")),
+                entries: Vec::new(),
+            },
+        });
+    }
+    found
+}
+
+fn collect_timings(cues: &[u8], tracks: &mut [TrackEntry], scale: u64) {
+    let Some((_, id_width)) = vint(cues, 0, true) else {
+        return;
+    };
+    let Some((_, size_width)) = vint(cues, id_width, false) else {
+        return;
+    };
+    let seconds = |ticks: u64| (ticks as f64 * scale as f64 / 1e9) as f32;
+    for point in children(cues, id_width + size_width, cues.len()) {
+        if point.id != 0xbb {
+            continue;
+        }
+        let parts = children(cues, point.begin, point.end);
+        let Some(time) = field(&parts, 0xb3).and_then(|e| number(cues, e)) else {
+            continue;
+        };
+        for position in parts.iter().filter(|e| e.id == 0xb7) {
+            let fields = children(cues, position.begin, position.end);
+            let track = field(&fields, 0xf7).and_then(|e| number(cues, e));
+            if let Some(entry) = tracks.iter_mut().find(|t| Some(t.number) == track) {
+                let shown = field(&fields, 0xb2)
+                    .and_then(|e| number(cues, e))
+                    .filter(|&d| d > 0)
+                    .map(seconds);
+                entry.info.entries.push((seconds(time), shown));
+            }
+        }
+    }
+}
+
+/// Reads the timing of every built-in subtitle from the file's index, without touching the video.
+pub(crate) async fn timings(
+    source: &str,
+    headers: Option<&HashMap<String, String>>,
+) -> Option<Vec<TrackTiming>> {
+    let media = Media::open(source, headers)?;
+    let head = media.read(0, MAX_HEAD as u64).await?;
+    let seg = segment_data_offset(&head)?;
+    let top = children(&head, seg, head.len());
+    let mut places = field(&top, 0x114d9b74)
+        .map(|e| seek_positions(&head, e.begin, e.end, seg))
+        .unwrap_or_default();
+    // Files edited after muxing keep the full directory in a second place.
+    if let Some(&(_, at)) = places.iter().find(|p| p.0 == 0x114d9b74) {
+        if let Some(more) = media.element(at, 0x114d9b74).await {
+            places.extend(seek_positions(&more, 5, more.len(), seg));
+        }
+    }
+    let place = |id: u64| places.iter().find(|p| p.0 == id).map(|p| p.1);
+    let load = |id: u64| {
+        let (media, head) = (&media, &head);
+        let inline = field(&top, id).map(|e| (e.begin, e.end));
+        let at = place(id);
+        async move {
+            match (inline, at) {
+                (Some((a, b)), _) => Some(head[a..b].to_vec()),
+                (None, Some(at)) => {
+                    let data = media.element(at, id).await?;
+                    let (_, w) = vint(&data, 0, true)?;
+                    let (_, n) = vint(&data, w, false)?;
+                    Some(data[w + n..].to_vec())
+                }
+                _ => None,
+            }
+        }
+    };
+    let track_data = load(0x1654ae6b).await?;
+    let mut tracks = subtitle_tracks(&track_data, 0, track_data.len());
+    if tracks.is_empty() {
+        return Some(Vec::new());
+    }
+    let info = load(0x1549a966).await?;
+    let scale = field(&children(&info, 0, info.len()), 0x2ad7b1)
+        .and_then(|e| number(&info, e))
+        .filter(|s| (1..=100_000_000).contains(s))
+        .unwrap_or(1_000_000);
+    let cues = media.element(place(0x1c53bb6b)?, 0x1c53bb6b).await?;
+    collect_timings(&cues, &mut tracks, scale);
+    Some(
+        tracks
+            .into_iter()
+            .map(|mut t| {
+                t.info.entries.sort_by(|a, b| a.0.total_cmp(&b.0));
+                t.info.entries.dedup_by(|a, b| a.0 == b.0);
+                t.info
+            })
+            .collect(),
+    )
+}
+
+/// Returns Some only when EVERY indexed subtitle cue was recovered.
+/// An optional window range can narrow reads to Auto sync's sampled scenes.
+pub(crate) async fn extract(
+    source: &str,
+    selected_ordinal: u32,
+    headers: Option<&HashMap<String, String>>,
+    windows: Option<&[(f64, f64)]>,
+) -> Option<Vec<SubtitleCue>> {
+    if !source.starts_with("https://")
+        || selected_ordinal > 31
+        || crate::subsync::url_guard::validate_media_url(source, false).is_err()
+    {
+        return None;
+    }
+    let client = http_client(headers, false)?;
     let first = range(&client, source, 0, MAX_HEAD).await?;
     let seg = segment_data_offset(&first)?;
     let (track, scale) = selected_utf8_track(&first, seg, selected_ordinal)?;

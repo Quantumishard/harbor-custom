@@ -451,9 +451,6 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
-.games-recommendations:dir(rtl) .games-page-controls svg {
-  scale: -1 1;
-}
 .games-recommend-notice {
   display: flex;
   align-items: baseline;

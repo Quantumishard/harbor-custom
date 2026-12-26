@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 // The prewarm helper reads the same browser globals as the engine callers.
-(globalThis as unknown as { window: unknown }).window = { __TAURI_INTERNALS__: {} };
+(globalThis as unknown as { window: unknown }).window = {
+  __TAURI_INTERNALS__: {},
+  addEventListener() {},
+  removeEventListener() {},
+};
 const stored = new Map<string, string>();
 (globalThis as unknown as { localStorage: unknown }).localStorage = {
   getItem: (key: string) => stored.get(key) ?? null,
@@ -159,4 +163,15 @@ test("the play path prewarming another source keeps the hover prewarm", async ()
   assert.deepEqual(fake.abandoned, []);
   prewarm.releaseIntentPrewarm();
   assert.deepEqual(fake.abandoned, [HASH]);
+});
+
+test("another chosen streaming server keeps this device from looking for peers", () => {
+  const deps = install(fakeDeps());
+  stored.set(
+    "harbor.settings",
+    JSON.stringify({ remoteStreamServerUrl: "http://192.0.2.4:11470" }),
+  );
+  assert.equal(prewarm.prewarmP2pStream(target("c".repeat(40)), { intent: true }), null);
+  assert.deepEqual(deps.calls, []);
+  stored.delete("harbor.settings");
 });

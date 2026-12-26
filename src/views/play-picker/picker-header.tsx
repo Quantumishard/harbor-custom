@@ -25,12 +25,12 @@ export function PickerNav({
         <button
           type="button"
           onClick={onBack}
-          className="group/back -ms-2 flex w-fit items-center gap-3 rounded-full py-1.5 pe-6 ps-1.5 text-[17px] font-semibold text-ink-muted transition-colors hover:text-ink"
+          className="group/back -ms-2 flex w-fit items-center gap-3 rounded-full py-1.5 pe-6 ps-1.5 text-[17px] font-semibold text-ink-muted transition-colors max-sm:gap-2 max-sm:text-[15px] hover:text-ink"
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-elevated/70 ring-1 ring-edge-soft transition-colors group-hover/back:bg-elevated">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-elevated/70 max-sm:h-10 max-sm:w-10 ring-1 ring-edge-soft transition-colors group-hover/back:bg-elevated">
             <ChevronLeft size={26} strokeWidth={2.4} className="dir-icon" />
           </span>
-          Back
+          {t("Back")}
         </button>
         {onRefresh && (
           <button
@@ -38,7 +38,7 @@ export function PickerNav({
             onClick={onRefresh}
             disabled={refreshing}
             aria-label={t("Refresh sources")}
-            className="group/refresh flex w-fit shrink-0 items-center gap-3 rounded-full py-1.5 pe-6 ps-1.5 text-[17px] font-semibold text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className="group/refresh flex w-fit shrink-0 items-center gap-3 rounded-full py-1.5 pe-6 ps-1.5 text-[17px] font-semibold text-ink-muted transition-colors max-sm:gap-2 max-sm:text-[15px] hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-elevated/70 ring-1 ring-edge-soft transition-colors group-hover/refresh:bg-elevated">
               <RefreshCw
@@ -55,6 +55,33 @@ export function PickerNav({
   );
 }
 
+export function pickerEpisode(meta: Meta, episode: PlayEpisode, absoluteEpisode?: number | null) {
+  const partSeason = splitFranchiseDisplaySeason(
+    parseKitsuId(episode.kitsuStreamId ?? "") ?? parseKitsuId(meta.id),
+  );
+  const twoDigits = (n: number) => String(n).padStart(2, "0");
+  const place =
+    absoluteEpisode != null
+      ? { season: null, episode: String(absoluteEpisode) }
+      : partSeason != null
+        ? { season: partSeason, episode: twoDigits(episode.episode) }
+        : {
+            season: episode.imdbSeason ?? episode.season,
+            episode: twoDigits(episode.imdbEpisode ?? episode.episode),
+          };
+  return {
+    ...place,
+    name: episode.name || metaEpisodeName(meta, episode),
+    number: absoluteEpisode ?? episode.episode,
+  };
+}
+
+export function pickerFilmLine(meta: Meta): string | null {
+  if (!meta.releaseInfo) return null;
+  const genres = meta.genres?.length ? ` · ${meta.genres.slice(0, 2).join(" · ")}` : "";
+  return `${meta.releaseInfo}${genres}`;
+}
+
 export function PickerHeader({
   meta,
   episode,
@@ -64,38 +91,31 @@ export function PickerHeader({
   episode?: PlayEpisode;
   absoluteEpisode?: number | null;
 }) {
-  const partSeason = episode
-    ? splitFranchiseDisplaySeason(
-        parseKitsuId(episode.kitsuStreamId ?? "") ?? parseKitsuId(meta.id),
-      )
-    : null;
+  const t = useT();
+  const named = episode ? pickerEpisode(meta, episode, absoluteEpisode) : null;
+  const filmLine = pickerFilmLine(meta);
   return (
-    <header className="flex flex-col gap-3">
-      {episode ? (
+    <header className="flex flex-col gap-3 max-sm:gap-2">
+      {episode && named ? (
         <>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-ink-subtle">
-            {absoluteEpisode != null
-              ? `${meta.name} · Episode ${absoluteEpisode}`
-              : partSeason != null
-                ? `${meta.name} · Season ${partSeason} · Episode ${String(episode.episode).padStart(2, "0")}`
-                : `${meta.name} · Season ${episode.imdbSeason ?? episode.season} · Episode ${String(episode.imdbEpisode ?? episode.episode).padStart(2, "0")}`}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-ink-subtle max-sm:tracking-[0.16em]">
+            {named.season != null
+              ? `${meta.name} · ${t("Season {n}", { n: named.season })} · ${t("Episode {n}", { n: named.episode })}`
+              : `${meta.name} · ${t("Episode {n}", { n: named.episode })}`}
           </p>
-          <h1 className="font-display text-[64px] font-medium leading-[0.96] tracking-tight text-ink">
-            {episode.name ||
-              metaEpisodeName(meta, episode) ||
-              `Episode ${absoluteEpisode ?? episode.episode}`}
+          <h1 className="font-display text-[64px] font-medium leading-[0.96] tracking-tight text-ink max-sm:text-[36px] max-sm:leading-[1.05]">
+            {named.name || t("Episode {n}", { n: named.number })}
           </h1>
           {episode.overview && <CollapsibleOverview text={episode.overview} />}
         </>
       ) : (
         <>
-          {meta.releaseInfo && (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-ink-subtle">
-              {meta.releaseInfo}
-              {meta.genres?.length ? ` · ${meta.genres.slice(0, 2).join(" · ")}` : ""}
+          {filmLine && (
+            <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-ink-subtle max-sm:tracking-[0.16em]">
+              {filmLine}
             </p>
           )}
-          <h1 className="font-display text-[68px] font-medium leading-[0.96] tracking-tight text-ink">
+          <h1 className="font-display text-[68px] font-medium leading-[0.96] tracking-tight text-ink max-sm:text-[36px] max-sm:leading-[1.05]">
             {meta.name}
           </h1>
         </>
@@ -104,7 +124,14 @@ export function PickerHeader({
   );
 }
 
-function CollapsibleOverview({ text }: { text: string }) {
+export function CollapsibleOverview({
+  text,
+  ownDirection = false,
+}: {
+  text: string;
+  /** Set and cut in the text's own direction, on the side of the page's. */
+  ownDirection?: boolean;
+}) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const [truncated, setTruncated] = useState(false);
@@ -121,7 +148,10 @@ function CollapsibleOverview({ text }: { text: string }) {
     <div className="mt-2 max-w-2xl">
       <p
         ref={ref}
-        className={`text-[14.5px] leading-relaxed text-ink-muted ${expanded ? "" : "line-clamp-2"}`}
+        dir={ownDirection ? "auto" : undefined}
+        className={`text-[14.5px] leading-relaxed text-ink-muted ${expanded ? "" : "line-clamp-2"}${
+          ownDirection ? " [text-align:-webkit-match-parent]" : ""
+        }`}
       >
         {text}
       </p>

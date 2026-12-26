@@ -44,6 +44,9 @@ async function fullscreenHarness(mode, maximized = false) {
   const api = load(
     "src/lib/fullscreen-state.ts",
     {
+      "@/lib/player/small-window": load("src/lib/player/small-window.ts", {
+        "@/lib/in-turn": load("src/lib/in-turn.ts", {}),
+      }),
       "@/lib/settings/load": { loadStoredSettings: () => settings },
       "@tauri-apps/api/core": { invoke: async (command) => calls.push(["invoke", command]) },
       "@tauri-apps/api/window": {
@@ -109,6 +112,17 @@ test("closing the player obeys the stay-fullscreen preference", async () => {
   await api.exitWindowFullscreenOnPlayerClose();
   assert.equal(api.isBorderlessFullscreen(), false);
 });
+
+for (const isLarge of [false, true])
+  test(`"Maximize" for fullscreen goes both ways, beginning with a ${isLarge ? "large" : "small"} window`, async () => {
+    const { api, calls } = await fullscreenHarness("maximized", isLarge);
+    for (let press = 0; press < 3; press += 1) await api.toggleWindowFullscreen();
+    assert.deepEqual(calls, [
+      ["maximize", !isLarge],
+      ["maximize", isLarge],
+      ["maximize", !isLarge],
+    ]);
+  });
 
 test("true fullscreen enter/exit calls the native lifecycle", async () => {
   const { api, calls } = await fullscreenHarness("fullscreen");

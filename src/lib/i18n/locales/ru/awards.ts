@@ -9,16 +9,10 @@ const awards: Record<string, string> = {
   "Search by recipient or title…": "Поиск по лауреату или названию…",
   "All years": "Все годы",
   "Founded {year}": "Основана в {year}",
-  "{n} years": "{n} лет",
-  "{n} year": "{n} год",
   "Winning films & shows": "Победившие фильмы и сериалы",
-  "View all {n} winners": "Все {n} победителей",
-  "{n} title": "{n} название",
-  "{n} titles": "{n} названий",
   "Celebrated actors": "Признанные актёры",
   "Acclaimed directors": "Именитые режиссёры",
   "Honored writers": "Награждённые сценаристы",
-  "{n} wins": "{n} побед",
   "Add a TMDB key in Settings to unlock posters and the artists behind this award.":
     "Добавьте ключ TMDB в настройках, чтобы увидеть постеры и лауреатов этой премии.",
   "No winners are catalogued for this award yet.":
@@ -26,8 +20,6 @@ const awards: Record<string, string> = {
   "Anime award": "Аниме-премия",
   "recorded winners": "победителей в каталоге",
   "Search winners or categories…": "Поиск по победителям или категориям…",
-  "{n} winner": "{n} победитель",
-  "{n} winners": "{n} победителей",
 };
 
 export default awards;

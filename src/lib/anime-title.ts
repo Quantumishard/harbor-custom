@@ -6,6 +6,8 @@ import {
   aniZipByTmdbTv,
   type AniZipMapping,
 } from "@/lib/providers/anizip";
+import { recentFailures } from "@/lib/recent-failures";
+import { safeFetch } from "@/lib/safe-fetch";
 import { getAnimeCanonicalId, getAnimeCwId, notifyAnimeCwIds } from "@/lib/anime-cw-ids";
 import {
   animeTitleKeysGeneration,
@@ -44,23 +46,28 @@ export function getTitleFromKitsu(
 const KITSU_TITLES_TTL = 30 * 60 * 1000;
 const KITSU_TITLES_MISS_TTL = 5 * 60 * 1000;
 const KITSU_TITLES_MAX = 300;
+const kitsuTitlesFailures = recentFailures(KITSU_TITLES_MAX);
 const kitsuTitlesCache = new Map<number, { v: Record<string, string> | null; t: number }>();
 
 /** Kitsu's own title map, the only source carrying a real romaji (`en_jp`). */
 async function kitsuTitles(kitsuId: number): Promise<Record<string, string> | null> {
   const hit = kitsuTitlesCache.get(kitsuId);
   if (hit && Date.now() - hit.t < (hit.v ? KITSU_TITLES_TTL : KITSU_TITLES_MISS_TTL)) return hit.v;
+  if (kitsuTitlesFailures.has(String(kitsuId))) return null;
   try {
-    const res = await fetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
+    const res = await safeFetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
       headers: { Accept: "application/vnd.api+json" },
     });
+    if (!res.ok && res.status !== 404) throw new Error(`kitsu ${res.status}`);
     const titles = res.ok
       ? (((await res.json())?.data?.attributes?.titles as Record<string, string> | null) ?? null)
       : null;
     if (kitsuTitlesCache.size >= KITSU_TITLES_MAX) kitsuTitlesCache.clear();
     kitsuTitlesCache.set(kitsuId, { v: titles, t: Date.now() });
+    kitsuTitlesFailures.answered(String(kitsuId));
     return titles;
   } catch {
+    kitsuTitlesFailures.add(String(kitsuId));
     return null;
   }
 }

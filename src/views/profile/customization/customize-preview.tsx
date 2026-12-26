@@ -40,11 +40,7 @@ export function CustomizePreview({
   const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
   const ownerAvatar = isNuvio
     ? activeProfile?.avatar || undefined
-    : activeProfile?.avatar ||
-      settings.harborAvatar ||
-      user?.avatar ||
-      currentAuthor()?.avatar ||
-      undefined;
+    : activeProfile?.avatar || user?.avatar || currentAuthor()?.avatar || undefined;
   const heroAvatar = isNuvio ? ownerAvatar || undefined : ownerAvatar || summary.avatarUrl;
   const heroAvatarFallback = isNuvio ? undefined : summary.avatarUrl || undefined;
 

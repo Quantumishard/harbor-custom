@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getPlaybackPosition, usePlaybackPosition } from "@/lib/player/playback-clock";
+import {
+  getPlaybackPosition,
+  requestPlaybackCompletion,
+  usePlaybackSample,
+} from "@/lib/player/playback-clock";
 import { SkipPill } from "@/components/player/skip-pill";
 import { BpSkipPill } from "@/views/big-picture/player/bp-skip-pill";
 import {
@@ -10,8 +14,15 @@ import {
   type SkipSegment,
 } from "@/lib/skip-intro";
 import { useSettings } from "@/lib/settings";
+import { createHotkeyMatcher, isPlayerHotkeyTarget, isTypingTarget } from "@/lib/hotkeys";
+import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
 import type { SpoilerMask } from "@/lib/spoilers";
 import type { PlayEpisode } from "@/lib/view";
+
+const UNDO_SKIP_MS = 4000;
+
+const segmentKey = (s: SkipSegment) =>
+  `${s.kind}:${Math.round(s.startSec)}:${Math.round(s.endSec)}`;
 
 export function nextEpisodeLead(setting: number, durationSec: number): number {
   if (setting === 0) return 0;
@@ -58,9 +69,13 @@ export function SkipPillContainer({
   onCancelAutoNext: () => void;
 }) {
   const { settings } = useSettings();
-  const positionSec = usePlaybackPosition();
-  const realActiveSkip = activeSegment(skipSegments, positionSec);
   const leadSec = nextEpisodeLead(settings.nextEpisodeLeadSec, durationSec);
+  const watchEnd = (hasNextEpisode || hasNextEpDisplay) && durationSec > 0 && leadSec > 0;
+  const tick = usePlaybackSample(skipSegments.length > 0 || watchEnd, (pos) =>
+    (watchEnd && durationSec - pos <= leadSec) || activeSegment(skipSegments, pos) ? pos : null,
+  );
+  const positionSec = tick ?? getPlaybackPosition();
+  const realActiveSkip = activeSegment(skipSegments, positionSec);
   // Credits that stop well before the file does are not the end of the episode:
   // jumping to the next one would skip whatever follows (a preview, an epilogue
   // scene). Only an outro that runs into the end may offer the next episode.
@@ -91,9 +106,17 @@ export function SkipPillContainer({
   }, [realActiveSkip, hasNextEpisode, durationSec, positionSec, skipSegments, leadSec]);
   const remainingSec = Math.max(0, durationSec - positionSec);
 
+  const [undo, setUndo] = useState<{ fromSec: number; key: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const id = setTimeout(() => setUndo(null), UNDO_SKIP_MS);
+    return () => clearTimeout(id);
+  }, [undo]);
+
   const autoSkippedRef = useRef<SkipSegment | null>(null);
   useEffect(() => {
     autoSkippedRef.current = null;
+    setUndo(null);
   }, [skipSegments]);
   useEffect(() => {
     if (!allowAutoSkip || positionSec <= 0 || !realActiveSkip) return;
@@ -105,6 +128,7 @@ export function SkipPillContainer({
     if (!wantSkip) return;
     if (autoSkippedRef.current === realActiveSkip) return;
     autoSkippedRef.current = realActiveSkip;
+    setUndo({ fromSec: positionSec, key: segmentKey(realActiveSkip) });
     onSkip(realActiveSkip.endSec);
   }, [
     settings.autoSkipIntro,
@@ -118,9 +142,7 @@ export function SkipPillContainer({
   ]);
 
   const currentSkip = realActiveSkip ?? syntheticOutro;
-  const currentKey = currentSkip
-    ? `${currentSkip.kind}:${Math.round(currentSkip.startSec)}:${Math.round(currentSkip.endSec)}`
-    : null;
+  const currentKey = currentSkip ? segmentKey(currentSkip) : null;
   const buttonKey = realActiveSkip && settings.showSkipButton ? currentKey : null;
 
   const [hiddenKey, setHiddenKey] = useState<string | null>(null);
@@ -245,12 +267,67 @@ export function SkipPillContainer({
     leadSec,
     visible,
     onSkip: () => {
-      if (activeSkip) onSkip(activeSkip.endSec);
+      if (!activeSkip) return;
+      if (activeSkip === displaySkip) {
+        setUndo({ fromSec: positionSec, key: segmentKey(activeSkip) });
+      }
+      onSkip(activeSkip.endSec);
     },
-    onNextEpisode,
+    onNextEpisode: () => {
+      // Only a live, terminal outro prompt counts as explicit completion. A
+      // stale fading pill or the generic Next transport control must not do so.
+      const pos = getPlaybackPosition();
+      if (
+        pillOffersUpNext &&
+        activeSkip?.kind === "outro" &&
+        pos >= activeSkip.startSec &&
+        pos <= activeSkip.endSec + 0.5
+      ) {
+        requestPlaybackCompletion(durationSec);
+      }
+      onNextEpisode();
+    },
     onCancelAutoNext,
   };
 
-  if (tenFoot) return <BpSkipPill {...shared} />;
-  return <SkipPill engine={engine} {...shared} />;
+  // Undo brings the segment's Skip button back even if its window had already retired it.
+  const undoSkip = undo
+    ? () => {
+        setHiddenKey((prev) => (prev === undo.key ? null : prev));
+        setUndo(null);
+        onSkip(undo.fromSec);
+      }
+    : undefined;
+  const dismissUndo = undo ? () => setUndo(null) : undefined;
+
+  const hotkeyActionsRef = useRef({ skip: () => {}, undo: () => {} });
+  hotkeyActionsRef.current = {
+    skip: () => {
+      if (!realActiveSkip) return;
+      setUndo({ fromSec: positionSec, key: segmentKey(realActiveSkip) });
+      onSkip(realActiveSkip.endSec);
+    },
+    undo: () => undoSkip?.(),
+  };
+  const overrides = settings.hotkeys;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || !isPlayerHotkeyTarget(e) || isTypingTarget(e)) return;
+      if (isPlayerInteractionLocked()) return;
+      const match = createHotkeyMatcher(e, overrides ?? {}, "Player");
+      if (match("playerSkipSegment")) {
+        e.preventDefault();
+        hotkeyActionsRef.current.skip();
+      } else if (match("playerUndoSkip")) {
+        e.preventDefault();
+        hotkeyActionsRef.current.undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [overrides]);
+
+  if (tenFoot) return <BpSkipPill {...shared} onUndo={undoSkip} onDismissUndo={dismissUndo} />;
+  return <SkipPill engine={engine} {...shared} onUndo={undoSkip} onDismissUndo={dismissUndo} />;
 }

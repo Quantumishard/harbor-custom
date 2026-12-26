@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { lruSet } from "@/lib/cache";
 import type { Meta } from "@/lib/cinemeta";
+import { sessionMemo } from "@/lib/session-memo";
 import { useSettings } from "@/lib/settings";
 import { aniZipByImdb, aniZipByKitsu, type AniZipMapping } from "@/lib/providers/anizip";
 import { kitsuToTvdb } from "@/lib/providers/anime-mapping";
@@ -21,20 +21,7 @@ export type BpEpisodeArtRef = {
   still?: string;
 };
 
-const MEMO_MAX = 60;
-
-const memo = new Map<string, Promise<unknown>>();
-
-// A resolved answer is reused for the session so stepping back into a season on
-// a D-pad never refires the request. A rejection is dropped so it can retry.
-function once<T>(slot: string, run: () => Promise<T>): Promise<T> {
-  const hit = memo.get(slot) as Promise<T> | undefined;
-  if (hit) return hit;
-  const p = run();
-  lruSet(memo, slot, p as Promise<unknown>, MEMO_MAX);
-  void p.catch(() => memo.delete(slot));
-  return p;
-}
+const once = sessionMemo(60);
 
 function directImdb(metaId: string): string | null {
   return metaId.startsWith("tt") ? metaId.split(":")[0] : null;

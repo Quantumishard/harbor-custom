@@ -47,7 +47,7 @@ export function TopPeopleCta({ title }: { title?: string }) {
         </div>
 
         {top.length > 0 ? (
-          <ol className="grid grid-cols-4 gap-2.5 md:grid-cols-6">
+          <ol data-css-artwork="" className="grid grid-cols-4 gap-2.5 md:grid-cols-6">
             {top.map((p, i) => (
               <li
                 key={p.id}
@@ -55,7 +55,7 @@ export function TopPeopleCta({ title }: { title?: string }) {
               >
                 <img
                   src={`https://image.tmdb.org/t/p/w342${p.profilePath}`}
-                  alt={p.name}
+                  alt=""
                   loading="lazy"
                   draggable={false}
                   style={{ transitionDelay: `${i * 45}ms` }}

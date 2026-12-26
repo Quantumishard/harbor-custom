@@ -1,10 +1,54 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import ts from "typescript";
 
 const api = readFileSync(new URL("../src/lib/ebook/api.ts", import.meta.url), "utf8");
 const providers = readFileSync(new URL("../src/lib/ebook/providers.ts", import.meta.url), "utf8");
 const view = readFileSync(new URL("../src/views/ebook.tsx", import.meta.url), "utf8");
+
+test("book search evicts oldest responses without reparsing large queries under budget", () => {
+  const prefix = "harbor.ebook.openlibrary.v2.";
+  const data = new Map<string, string>([["harbor.settings", "keep"]]);
+  let parsed = 0;
+  const { outputText } = ts.transpileModule(
+    api.slice(
+      api.indexOf("const OPEN_LIBRARY_PREFIX"),
+      api.indexOf("function dropLegacyOpenLibraryCache"),
+    ),
+    { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+  );
+  const prune = new Function(
+    "localStorage",
+    "JSON",
+    outputText + "\nreturn pruneOpenLibraryCache;",
+  )(
+    {
+      get length() {
+        return data.size;
+      },
+      key: (i: number) => [...data.keys()][i],
+      getItem: (key: string) => data.get(key),
+      removeItem: (key: string) => data.delete(key),
+    },
+    {
+      parse(raw: string) {
+        parsed++;
+        return JSON.parse(raw);
+      },
+    },
+  );
+  const value = "x".repeat(210000);
+  data.set(prefix + "second", JSON.stringify({ at: 2, value }));
+  data.set(prefix + "first", JSON.stringify({ value, at: 1 }));
+  data.set(prefix + "invalid", "{");
+  prune();
+  assert.equal(parsed, 0);
+  data.set(prefix + "last", JSON.stringify({ at: 3, value }));
+  prune();
+  assert.equal(parsed, 2);
+  assert.deepEqual([...data.keys()], ["harbor.settings", prefix + "second", prefix + "last"]);
+});
 
 test("eBook metadata persists merged provider results and coalesces duplicate requests", () => {
   assert.match(api, /harbor\.ebook\.metadata\.v1/);

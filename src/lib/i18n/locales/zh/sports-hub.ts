@@ -248,7 +248,6 @@ export default {
     "部分数据源未响应，仍会显示可用赛事。",
   "Some schedules are unavailable": "部分赛程暂不可用",
   "Sports navigation": "体育导航",
-  Standings: "积分榜",
   "Start with what you love. You can explore everything else anytime.":
     "从热爱开始，随时探索其他运动。",
   "Strong match": "高度匹配",
@@ -302,7 +301,6 @@ export default {
   League: "联赛",
   Lineups: "阵容",
   Match: "比赛",
-  Points: "积分",
   Pos: "排名",
   pts: "分",
   vs: "对阵",
@@ -507,11 +505,9 @@ export default {
   "Official fight card": "官方对阵表",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "赛事推广方公布的赛程。请查看官方对阵表，了解最新阵容及转播详情。",
-  "Team profile": "球队资料",
   Overview: "概览",
   Roster: "球员名单",
   Statistics: "统计",
-  Results: "赛果",
   Honors: "荣誉",
   "Loading team details…": "正在加载球队资料…",
   "Team details could not be loaded.": "无法加载球队资料。",

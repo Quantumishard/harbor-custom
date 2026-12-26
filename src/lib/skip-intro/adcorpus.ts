@@ -2,6 +2,7 @@ import { safeFetch } from "@/lib/safe-fetch";
 import type { SkipSegment } from "./types";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
 
+const FAILED_FOR_MS = 60 * 1000;
 const CORPUS_URL = `${HARBOR_API_BASE}/updates/ad-segments.json`;
 const CORPUS_PUBKEY = "yszDA2+G0Rtep39h67iuhl8+5pCQkM+O4D4pMnpg4Ks=";
 
@@ -13,6 +14,7 @@ type CorpusEntry = {
 
 let entriesCache: CorpusEntry[] | null = null;
 let inflight: Promise<CorpusEntry[]> | null = null;
+let retryAt = 0;
 
 export async function fetchAdSegments(
   content: string,
@@ -37,11 +39,16 @@ export async function fetchAdSegments(
 async function loadCorpus(fresh = false): Promise<CorpusEntry[]> {
   if (!fresh && entriesCache) return entriesCache;
   if (inflight) return inflight;
+  if (!fresh && Date.now() < retryAt) return [];
   inflight = (async () => {
-    const loaded = await load().catch(() => [] as CorpusEntry[]);
-    entriesCache = loaded;
-    inflight = null;
-    return loaded;
+    try {
+      entriesCache = await load();
+    } catch {
+      retryAt = Date.now() + FAILED_FOR_MS;
+    } finally {
+      inflight = null;
+    }
+    return entriesCache ?? [];
   })();
   return inflight;
 }
@@ -49,6 +56,7 @@ async function loadCorpus(fresh = false): Promise<CorpusEntry[]> {
 async function load(): Promise<CorpusEntry[]> {
   if (!CORPUS_URL || !CORPUS_PUBKEY) return [];
   const res = await safeFetch(CORPUS_URL);
+  if (!res.ok) throw new Error(`ad list ${res.status}`);
   const signed = (await res.json()) as { payload?: string; sig?: string };
   if (!signed.payload || !signed.sig) return [];
   if (!(await verify(signed.payload, signed.sig))) return [];

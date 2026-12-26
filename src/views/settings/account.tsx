@@ -1,4 +1,4 @@
-import { SettingGroup } from "./kit";
+import { ROW_ACTION, SettingGroup } from "./kit";
 import { useSettings } from "@/lib/settings";
 import { useEffect, useState } from "react";
 import { Info, Link2 } from "./icons";
@@ -9,6 +9,7 @@ import { IdentityTab } from "./account/identity-tab";
 import { ProfilesStrip } from "./account/profiles-strip";
 import { StartupDefaults } from "./account/startup-defaults";
 import { SettingsScopeCard } from "./account/settings-scope-card";
+import { SyncTab } from "./account/sync-tab";
 import { StremioCard } from "./account/stremio-card";
 import { SyncedAddonsCard } from "./account/synced-addons-card";
 import { HarborAccountPanel } from "@/views/account/harbor-account-panel";
@@ -20,6 +21,7 @@ import { AccountProviderPanel } from "./account/account-provider-panel";
 import { NuvioProfilesTab } from "./account/nuvio-profiles-tab";
 
 import { useProfiles } from "@/lib/profiles";
+import { isMobilePhoneLayout } from "@/lib/platform";
 import { loadNuvioState } from "@/lib/nuvio/nuvio-client";
 
 import { SecondaryPrivilegesCard } from "./account/secondary-privileges-card";
@@ -28,7 +30,7 @@ import { ShieldAlert } from "lucide-react";
 import { getSecondaryPrivileges } from "@/lib/profiles/privileges";
 import { isStremioActivePrimary, activeProfileIsPrimary } from "@/lib/active-profile-id";
 
-type Tab = "provider" | "you" | "profiles" | "harbor" | "stremio" | "nuvio";
+type Tab = "provider" | "you" | "profiles" | "harbor" | "sync" | "stremio" | "nuvio";
 
 export function AccountStub() {
   const t = useT();
@@ -79,6 +81,7 @@ export function AccountStub() {
     { id: "you" as const, label: t("Your profile") },
     { id: "profiles" as const, label: t("Profiles") },
     { id: "harbor" as const, label: t("Harbor account") },
+    ...(isNuvio ? [] : [{ id: "sync" as const, label: t("Sync") }]),
     { id: "provider" as const, label: t("Account provider") },
     ...(isNuvio
       ? [{ id: "nuvio" as const, label: t("Nuvio") }]
@@ -96,7 +99,7 @@ export function AccountStub() {
     if (liveIsPrimary) return;
     const currentPrivs = getSecondaryPrivileges(settings, isNuvio);
     if (tab === "provider" && !currentPrivs.canViewAccountProvider) setTab("you");
-    if (tab === "harbor" && !currentPrivs.canViewHarborAccount) setTab("you");
+    if ((tab === "harbor" || tab === "sync") && !currentPrivs.canViewHarborAccount) setTab("you");
     if ((tab === "stremio" || tab === "nuvio") && !currentPrivs.canViewProviderAccount)
       setTab("you");
   }, [tab, isPrimary, isNuvio, forceTick]);
@@ -134,7 +137,7 @@ export function AccountStub() {
       return;
     }
 
-    if (next === "harbor") {
+    if (next === "harbor" || next === "sync") {
       if (currentPrivs?.canViewHarborAccount) {
         setTab(next);
         return;
@@ -176,8 +179,22 @@ export function AccountStub() {
       <div key={tab} className="harbor-cascade flex flex-col gap-10">
         {tab === "provider" && <AccountProviderPanel />}
         {tab === "you" && <IdentityTab />}
-        {tab === "profiles" && <ProfilesTab />}
+        {tab === "profiles" && (
+          <>
+            {isMobilePhoneLayout() && (
+              <button
+                type="button"
+                className={`${ROW_ACTION} self-start`}
+                onClick={() => openPicker({ kind: "list" })}
+              >
+                {t("Switch profile")}
+              </button>
+            )}
+            <ProfilesTab />
+          </>
+        )}
         {tab === "harbor" && <HarborAccountPanel />}
+        {tab === "sync" && <SyncTab />}
         {tab === "stremio" && <StremioTab />}
         {tab === "nuvio" && <NuvioTab />}
       </div>

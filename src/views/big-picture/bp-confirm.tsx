@@ -16,9 +16,10 @@ export function BpConfirm({
   width = "520px",
 }: {
   title: string;
-  body: string;
+  body?: string;
   cancelLabel: string;
-  confirmLabel: string;
+  /** Left out when there is nothing to decide. */
+  confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
   width?: string;
@@ -56,10 +57,20 @@ export function BpConfirm({
         style={{ width: `min(84vw, ${width})` }}
       >
         <div className="flex flex-col gap-[clamp(6px,0.9vh,13px)]">
-          <h2 className="font-display text-[clamp(28px,3.6vh,38px)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
-            {title}
-          </h2>
-          <p className="text-[clamp(17px,2.2vh,22px)] leading-relaxed text-ink-subtle">{body}</p>
+          {body ? (
+            <>
+              <h2 className="font-display text-[clamp(28px,3.6vh,38px)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
+                {title}
+              </h2>
+              <p className="text-[clamp(17px,2.2vh,22px)] leading-relaxed text-ink-subtle">
+                {body}
+              </p>
+            </>
+          ) : (
+            <p className="text-[clamp(20px,2.6vh,27px)] font-medium leading-snug text-ink">
+              {title}
+            </p>
+          )}
         </div>
 
         {/* Neither of these may rest as a fill. bp-tokens fills the FOCUSED chip
@@ -87,18 +98,20 @@ export function BpConfirm({
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            data-bp-focusable
-            data-bp-chip
-            onClick={() => {
-              SFX.click();
-              onConfirm();
-            }}
-            className={`${BTN} border-[var(--bp-edge-2)] text-ink`}
-          >
-            {confirmLabel}
-          </button>
+          {confirmLabel && (
+            <button
+              type="button"
+              data-bp-focusable
+              data-bp-chip
+              onClick={() => {
+                SFX.click();
+                onConfirm();
+              }}
+              className={`${BTN} border-[var(--bp-edge-2)] text-ink`}
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>

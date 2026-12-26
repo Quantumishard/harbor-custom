@@ -22,6 +22,7 @@ import { animeSeasonKey } from "@/views/detail/anime-episodes/anime-season-key";
 import { useAnimeOrder } from "@/views/detail/anime-episodes/use-anime-order";
 import { useAnimePreferredSeason } from "@/views/detail/anime-episodes/use-anime-preferred-season";
 import { useAnimeProgressMap } from "@/views/detail/anime-episodes/use-anime-progress-map";
+import { useSimklAnimeWatched } from "@/views/detail/anime-episodes/use-simkl-anime-watched";
 import { useAnimeTvdbPanel } from "@/views/detail/anime-episodes/use-anime-tvdb-panel";
 import { useTvdbProxyImages } from "@/views/detail/anime-episodes/use-tvdb-proxy-images";
 import { usePublicMetaDb } from "@/lib/publicmetadb/provider";
@@ -55,6 +56,8 @@ export type BpAnimeDetail = {
   episodes: KitsuEpisode[];
   showSeason: boolean;
   seasons: PickerItem[];
+  /** Seasons are still being looked up, so their place should be held. */
+  seasonsPending: boolean;
   seasonKey: string;
   onSeason: (key: string) => void;
   orderTypes: TvdbSeasonTypeOption[];
@@ -96,6 +99,8 @@ type Loaded = {
 };
 
 export type BpAnimeDetailOptions = {
+  /** False while the player lies over the page. */
+  pageActive: boolean;
   /**
    * Where the user came from, when that carries a season. Only a season of 2 or
    * more counts, and only as a tiebreak: it outranks the progress-derived
@@ -104,9 +109,9 @@ export type BpAnimeDetailOptions = {
   episodeHint?: { season: number; episode: number };
 };
 
-export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions): BpAnimeDetail {
+export function useBpAnimeDetail(meta: Meta | null, opts: BpAnimeDetailOptions): BpAnimeDetail {
   const { settings, update } = useSettings();
-  const hintSeason = opts?.episodeHint?.season ?? 0;
+  const hintSeason = opts.episodeHint?.season ?? 0;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const metaRef = useRef(meta);
@@ -310,6 +315,11 @@ export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions)
     });
   }, [visible, proxyImages, episodes]);
 
+  const simklBySource = useSimklAnimeWatched(
+    isAnime ? shown : EMPTY_EPISODES,
+    isAnime ? canonicalId : null,
+    isAnime ? imdbId : null,
+  );
   const progress = useAnimeProgressMap({
     episodes,
     displayEpisodes: shown,
@@ -319,7 +329,9 @@ export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions)
     anilistWatched,
     malWatched,
     pmdbWatched,
+    simklBySource,
     mwVersion,
+    pageActive: opts.pageActive,
     settings,
   });
 
@@ -353,6 +365,7 @@ export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions)
     streamers: loaded?.streamers ?? EMPTY_STREAMERS,
     episodes: shown,
     showSeason,
+    seasonsPending: isAnime && (loading || (tvdb.active && !tvdb.panel?.orderTypes.length)),
     seasons: tvdb.panel?.items ?? order?.items ?? [],
     seasonKey: tvdb.panel?.activeKey ?? order?.activeKey ?? "",
     onSeason: tvdb.panel?.onSelect ?? order?.onSelect ?? NOOP,

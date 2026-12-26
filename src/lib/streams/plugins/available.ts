@@ -14,6 +14,15 @@ function ensureInstalledPlugins(): void {
   });
 }
 
+function subscribeCatalogueSources(cb: () => void): () => void {
+  const stop = subscribeStreamPluginStore(cb);
+  window.addEventListener("harbor:addons-changed", cb);
+  return () => {
+    stop();
+    window.removeEventListener("harbor:addons-changed", cb);
+  };
+}
+
 function hasCatalogueSources(): boolean {
   return pluginCatalogueSources().length > 0;
 }
@@ -23,7 +32,7 @@ function hasCatalogueSources(): boolean {
  * never comes up empty. */
 export function usePluginCataloguesAvailable(): boolean {
   const available = useSyncExternalStore(
-    subscribeStreamPluginStore,
+    subscribeCatalogueSources,
     hasCatalogueSources,
     hasCatalogueSources,
   );

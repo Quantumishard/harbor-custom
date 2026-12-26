@@ -1,3 +1,4 @@
+import { youtubeSignInAvailable } from "@/lib/music/phone-limits";
 import { useId, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
@@ -279,7 +280,7 @@ export function MusicConnectionRow({
         )}
       </div>
 
-      {connection.id === "youtube" && musicSourceAllowed("youtube") && (
+      {youtubeSignInAvailable && connection.id === "youtube" && musicSourceAllowed("youtube") && (
         <YouTubeMusicAccount
           account={connection.status === "connected" ? (connection.account ?? null) : null}
           onRefresh={onRefresh}

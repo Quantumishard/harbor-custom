@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { loadSource } from "./helpers/load-source";
 import type { Settings } from "../src/lib/settings";
 
 const BASE = {
@@ -192,4 +193,17 @@ test("native HDR SubRip uses window placement and compensates cropped widescreen
     assert.equal(props(ctx).get("sub-margin-y"), 12);
     assert.equal(props(ctx).get("sub-scale"), 1);
   }
+});
+
+test("browser subtitle margins leave room for the measured lines and control lift", () => {
+  const { subtitleOffset } = loadSource("src/components/player/subtitle-overlay.tsx", {
+    react: { memo: (component: unknown) => component },
+    "react/jsx-runtime": {},
+    "@/lib/player/controls-inset": {},
+    "@/lib/profiles": {},
+    "@/lib/settings": {},
+  }) as { subtitleOffset: (h: number, margin: number, lines: number, lift?: number) => number };
+  assert.equal(subtitleOffset(720, 100, 96), 624);
+  assert.equal(subtitleOffset(720, 100, 140, 30), 550);
+  assert.equal(subtitleOffset(720, 4, 96), 28.8);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Wifi, WifiOff, BatteryCharging, CloudOff } from "lucide-react";
-import { isAndroid } from "@/lib/platform";
+import { isAndroid, isTvBuild } from "@/lib/platform";
 import { useSyncQueueStale } from "@/lib/profile-sync";
 import { useBpT } from "./bp-i18n";
 
@@ -18,7 +18,8 @@ function useBattery(): BatteryInfo | null {
 
   useEffect(() => {
     const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryLike> };
-    if (typeof nav.getBattery !== "function") return;
+    // A TV has none, but its browser still reports one at 100%.
+    if (isTvBuild() || typeof nav.getBattery !== "function") return;
     let battery: BatteryLike | null = null;
     let alive = true;
     const sync = () => {
@@ -119,11 +120,18 @@ export function BpStatus() {
         />
       )}
       {online ? (
-        <Wifi strokeWidth={2} className="h-[clamp(14px,1.9vh,22px)] w-auto text-ink-muted" />
+        <Wifi
+          strokeWidth={2}
+          className="h-[clamp(14px,1.9vh,22px)] w-auto text-ink-muted max-[1100px]:hidden"
+        />
       ) : (
         <WifiOff strokeWidth={2} className="h-[clamp(14px,1.9vh,22px)] w-auto text-danger" />
       )}
-      {battery && !isAndroid() && <BatteryGlyph {...battery} />}
+      {battery && !isAndroid() && (
+        <span className="contents max-[1100px]:hidden">
+          <BatteryGlyph {...battery} />
+        </span>
+      )}
     </span>
   );
 }

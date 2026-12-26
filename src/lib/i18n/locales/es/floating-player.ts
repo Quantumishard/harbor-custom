@@ -1,4 +1,8 @@
 export default {
+  "player.noAudioDetected":
+    "No se detectó audio. Puede que el vídeo no tenga sonido o use un formato de audio no compatible.",
+  "player.mayNotPlay":
+    "Es posible que este dispositivo no pueda reproducir este flujo. Prueba con otro.",
   "floatingPlayer.playbackSettings": "Ajustes de reproducción",
   "floatingPlayer.restoreVideo": "Volver a Harbor",
   "floatingPlayer.closeVideo": "Detener y cerrar",

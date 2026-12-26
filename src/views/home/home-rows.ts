@@ -4,7 +4,9 @@ import {
   normalizeName,
   type AddonRow,
 } from "@/lib/addons";
-import { topMovies, topSeries, type Meta } from "@/lib/cinemeta";
+import type { Meta } from "@/lib/cinemeta";
+import { loadTopCatalog } from "@/lib/cinemeta-catalog";
+import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import {
   jikanNewReleases,
   jikanTopAiring,
@@ -75,17 +77,34 @@ export function buildTmdbSpecs(settings: Settings): RowSpec[] {
   ];
 }
 
-export async function buildTmdbRows(settings: Settings) {
+// Within one Home build, null means the first answer was empty. A second empty answer stands.
+type Answers = Map<string, Meta[] | null>;
+
+function rowRequests(answers: Answers) {
+  const counts = { failed: 0, missing: 0 };
+  const load = async (key: string, fetch: () => Promise<Meta[]>) => {
+    const previous = answers.get(key);
+    if (previous) return previous;
+    try {
+      const metas = await fetch();
+      if (!metas.length && previous === undefined) {
+        counts.missing += 1;
+        answers.set(key, null);
+      } else answers.set(key, metas);
+      return metas;
+    } catch {
+      counts.failed += 1;
+      counts.missing += 1;
+      return [];
+    }
+  };
+  return { load, counts };
+}
+
+export async function buildTmdbRows(settings: Settings, answers: Answers = new Map()) {
   const specs = buildTmdbSpecs(settings);
-  let failed = 0;
-  const firstPages = await Promise.all(
-    specs.map((s) =>
-      s.fetcher(1).catch(() => {
-        failed += 1;
-        return [] as Meta[];
-      }),
-    ),
-  );
+  const { load, counts } = rowRequests(answers);
+  const firstPages = await Promise.all(specs.map((s) => load(s.key, () => s.fetcher(1))));
   const rows: HomeRow[] = specs
     .map((spec, i) => ({
       key: spec.key,
@@ -107,16 +126,14 @@ export async function buildTmdbRows(settings: Settings) {
   ];
   const byKey = (k: string) => rows.find((r) => r.key === k)?.metas ?? [];
   const hero = heroRows.map((k) => byKey(k)[0]).filter(Boolean) as Meta[];
-  return { rows, hero, heroRows, failed };
+  // An empty row is also what a TMDB outage looks like, since most of its calls do not reject.
+  return { rows, hero, heroRows, ...counts };
 }
 
-export async function buildCinemetaRows() {
-  let failed = 0;
-  const guard = (p: Promise<Meta[]>): Promise<Meta[]> =>
-    p.catch(() => {
-      failed += 1;
-      return [] as Meta[];
-    });
+export async function buildCinemetaRows(answers: Answers = new Map()) {
+  const { load, counts } = rowRequests(answers);
+  const catalog = (type: "movie" | "series", genre = "") =>
+    load(`${type}:${genre}`, () => loadTopCatalog(type, genre));
   const [
     movies,
     series,
@@ -136,23 +153,23 @@ export async function buildCinemetaRows() {
     sComedy,
     sCrime,
   ] = await Promise.all([
-    guard(topMovies()),
-    guard(topSeries()),
-    guard(topMovies("Drama")),
-    guard(topMovies("Comedy")),
-    guard(topMovies("Action")),
-    guard(topMovies("Sci-Fi")),
-    guard(topMovies("Thriller")),
-    guard(topMovies("Animation")),
-    guard(topMovies("Horror")),
-    guard(topMovies("Romance")),
-    guard(topMovies("Adventure")),
-    guard(topMovies("Documentary")),
-    guard(topMovies("Mystery")),
-    guard(topMovies("Fantasy")),
-    guard(topSeries("Drama")),
-    guard(topSeries("Comedy")),
-    guard(topSeries("Crime")),
+    catalog("movie"),
+    catalog("series"),
+    catalog("movie", "Drama"),
+    catalog("movie", "Comedy"),
+    catalog("movie", "Action"),
+    catalog("movie", "Sci-Fi"),
+    catalog("movie", "Thriller"),
+    catalog("movie", "Animation"),
+    catalog("movie", "Horror"),
+    catalog("movie", "Romance"),
+    catalog("movie", "Adventure"),
+    catalog("movie", "Documentary"),
+    catalog("movie", "Mystery"),
+    catalog("movie", "Fantasy"),
+    catalog("series", "Drama"),
+    catalog("series", "Comedy"),
+    catalog("series", "Crime"),
   ]);
   const make = (key: string, type: "movie" | "series", name: string, metas: Meta[]): HomeRow => ({
     key,
@@ -162,7 +179,7 @@ export async function buildCinemetaRows() {
     page: 1,
     hasMore: false,
   });
-  const rows: HomeRow[] = [
+  const made: HomeRow[] = [
     make("cm-top-movies", "movie", "Top 10 on Stremio", movies.slice(0, 10)),
     make("cm-popular", "movie", "Popular Movies", movies.slice(10, 40)),
     make("cm-drama", "movie", "Top 10 Drama", mDrama.slice(0, 10)),
@@ -181,7 +198,8 @@ export async function buildCinemetaRows() {
     make("cm-drama-tv", "series", "Drama Series", sDrama.slice(0, 30)),
     make("cm-comedy-tv", "series", "Comedy Series", sComedy.slice(0, 30)),
     make("cm-crime-tv", "series", "Crime Series", sCrime.slice(0, 30)),
-  ].filter((r) => r.metas.length > 0);
+  ];
+  const rows = made.filter((r) => r.metas.length > 0);
   const heroRows = [
     "cm-top-movies",
     "cm-trending-tv",
@@ -193,7 +211,8 @@ export async function buildCinemetaRows() {
   const hero = [movies[0], series[0], mDrama[0], mComedy[0], mAction[0], mScifi[0]].filter(
     Boolean,
   ) as Meta[];
-  return { rows, hero, heroRows, failed };
+  if (addonOnlyMetadata()) counts.missing = 0;
+  return { rows, hero, heroRows, ...counts };
 }
 
 export async function buildAnimeHomeRows(): Promise<HomeRow[]> {
@@ -340,6 +359,7 @@ export function mergeRows(
       key: a.key,
       type: a.type as "movie" | "series",
       name,
+      ...(origin?.name ? { addonName: origin.name } : null),
       metas: a.metas,
       page: 1,
       hasMore: canPage,

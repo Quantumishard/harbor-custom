@@ -1,0 +1,262 @@
+/* Fallbacks for browsers without the features Harbor uses, such as Chromium 87 on
+   2022 LG sets and old Android System WebViews. Each block tests for the feature or
+   for a variable that src/lib/older-engines.ts sets, so other browsers skip it. */
+
+/* The inert polyfill reuses the link with id="inert-style". Harbor already
+   disables selection on body. Target selectable controls explicitly so
+   changing inert on a panel does not restyle every descendant on webOS. */
+[inert] {
+  pointer-events: none;
+  cursor: default;
+}
+
+[inert],
+[inert] input,
+[inert] textarea,
+[inert] [contenteditable],
+[inert] .select-text,
+[inert] .select-all {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@supports not (color: color-mix(in oklab, red, blue)) {
+  [data-bp-collection-shade] {
+    background: linear-gradient(to top, var(--bp-void), transparent 100%) !important;
+    opacity: 0.92;
+  }
+}
+
+html:root [data-bp-root] [style*="--ratio-card-height"] {
+  height: var(--ratio-card-height);
+}
+
+html:root [data-bp-root] [style*="--ratio-height"]:not([style*="--ratio-card-height"])::before {
+  display: block;
+  content: "";
+  /* The legacy cascade-layer transform gives the universal reset ID specificity. */
+  padding-top: var(--ratio-height) !important;
+  pointer-events: none;
+}
+
+@supports not (color: color-mix(in oklab, red, blue)) {
+  /* Keep the active theme's page colour behind the results and keys. */
+  [data-bp-search-wash] {
+    background: var(--bp-page);
+    -webkit-mask-image: linear-gradient(#000000bd, #000000d1 46%, #000000eb);
+  }
+  [data-bp-search-wash="results"] {
+    -webkit-mask-image: linear-gradient(#000000eb, #000000f2 46%, #000000fa);
+  }
+  [data-bp-keyboard-sheet]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bp-void);
+    -webkit-mask-image: linear-gradient(to top, black, #000000f0 62%, transparent);
+  }
+}
+
+@supports not (aspect-ratio: 1) {
+  html:root [data-css-artwork] li > div[aria-hidden] {
+    background: linear-gradient(to top, var(--color-canvas) 6%, transparent) !important;
+  }
+  /* Portrait grids need a height before lazy image loading can start.
+     Keep in-flow images and initials inside the reserved rectangle. */
+  html:root .relative.overflow-hidden[class~="aspect-[3/4]"]::before,
+  html:root .animate-pulse[class~="aspect-[3/4]"]::before {
+    content: "";
+    display: block !important;
+    padding-top: 133.333333% !important;
+    pointer-events: none;
+  }
+  html:root .relative.overflow-hidden[class~="aspect-[3/4]"] > .h-full {
+    position: absolute !important;
+    inset: 0 !important;
+  }
+  /* The inline ratio shim cannot see Tailwind utilities. The result
+     button fills a grid cell or a fluid track, so size from its own width
+     and keep the title out of flow to avoid adding a line to the height. */
+  html:root [data-collection-card][class~="aspect-[16/9]"]::before,
+  html:root .animate-pulse[class~="aspect-[16/9]"]::before,
+  html:root [data-preview-still]::before,
+  html:root [data-bp-result-card]::before,
+  html:root [data-bp-plate].aspect-\[2\/3\]::before {
+    content: "";
+    display: block !important;
+    flex: none;
+    padding-top: 56.25% !important;
+  }
+  html:root [data-bp-plate].aspect-\[2\/3\]::before {
+    padding-top: 150% !important;
+  }
+  html:root [data-bp-result-card] > .grid {
+    position: absolute !important;
+    inset: auto 0 0 !important;
+  }
+  html:root [data-bp-tab] {
+    min-width: clamp(44px, 5vh, 58px);
+  }
+
+  /* Keep the artwork independent of the transparent rail. The zoom
+     ends at identity, so release its transform layer when it finishes. */
+  html:root [data-bp-ambient] {
+    transform: translateZ(0);
+    background: var(--bp-page);
+  }
+  html:root [data-bp-ambient] img[data-bp-xfade] {
+    animation-fill-mode: none !important;
+  }
+  /* The shared fade uses color-mix, so older LG sets drop every stop. */
+  html:root [data-bp-ambient]:not([data-bp-gradient-layers])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 32%, var(--bp-page) 74%);
+  }
+}
+
+/* Each absolutely positioned child adds work to the old Blink layer
+   walk. A fixed-size tile can hold its image in normal flow. Its title
+   and shade are only painted on focus (artless titles stay visible). */
+html:root [data-bp-viewport] [data-bp-linear] [data-bp-tile][style*="--ratio-card-height"] > img {
+  position: static !important;
+  display: block !important;
+}
+
+/* Older LG browsers lack both aspect-ratio and container units. Row already
+   measures the available width, including the space reserved for the sidebar. */
+@supports not (aspect-ratio: 1) {
+  .harbor-row-track [class~="aspect-[16/9]"] {
+    height: calc(var(--row-cell-width) * 9 / 16);
+  }
+  /* RowSkeletonCard replaces unloaded artwork as the wheel moves. Reserve
+     the same image height so rows above the viewport don't collapse. */
+  .harbor-row-track [data-media-card] + [class~="aspect-[2/3]"],
+  .harbor-row-track > div > .w-full > [class~="aspect-[2/3]"],
+  .harbor-row-track > div > .w-full > .aspect-square {
+    height: var(--row-poster-height);
+  }
+  .harbor-row-track[data-row-shape="portrait"] > div {
+    min-height: calc(var(--row-poster-height) + var(--row-caption-height, 0px));
+  }
+  .harbor-row-track > div > [class~="aspect-[5/4]"] {
+    height: calc(var(--row-cell-width) * 4 / 5);
+  }
+  .harbor-row-track > div > [class~="aspect-[228/246]"],
+  .harbor-row-track[data-row-shape="rank"] button[data-no-card-ring] {
+    height: calc(var(--row-cell-width) * 246 / 228);
+  }
+}
+
+@supports not (font-size: 1cqw) {
+  .harbor-row-track[data-row-shape="rank"] button[data-no-card-ring] > span[aria-hidden] {
+    font-size: calc(var(--row-cell-width) * 230 / 228);
+  }
+  .harbor-row-track[data-row-shape="rank"] button[data-no-card-ring] > p {
+    top: calc(var(--row-cell-width) * 0.93);
+  }
+}
+
+/* A missing color-mix stop invalidates the entire hero gradient on webOS 22. */
+@supports not (color: color-mix(in srgb, black, white)) {
+  /* Standard Anime, manga, books and announcements use a pair of
+     directional fades with explicit canvas tokens. */
+  .bg-gradient-to-r[class~="from-[var(--color-canvas)]"],
+  [data-tv-hero-zone] .bg-gradient-to-r.from-canvas {
+    background-image: linear-gradient(to right, var(--color-canvas) 5%, transparent 95%) !important;
+  }
+  [dir="rtl"] .bg-gradient-to-r[class~="from-[var(--color-canvas)]"],
+  [dir="rtl"] [data-tv-hero-zone] .bg-gradient-to-r.from-canvas {
+    background-image: linear-gradient(to left, var(--color-canvas) 5%, transparent 95%) !important;
+  }
+  .bg-gradient-to-r[class~="from-[var(--color-canvas)]"] + .absolute.bottom-0,
+  [data-tv-hero-zone] .bg-gradient-to-t.from-canvas {
+    background-image: linear-gradient(to top, var(--color-canvas), transparent) !important;
+  }
+}
+
+/* Chromium 87 repeatedly re-lays out auto-contained shelves during smooth
+   scrolling. Row still lazy-mounts its cells and artwork independently. */
+@supports not (aspect-ratio: 1) {
+  html:root .harbor-row-shell {
+    content-visibility: visible !important;
+    --harbor-row-track-transform: none;
+  }
+
+  /* Keep scrolling cards and the transparent canvas in one stacking
+     context. Otherwise Blink promotes even offscreen stills to layers
+     just because they might overlap the canvas. */
+  html:root [data-catalog-page] {
+    isolation: isolate;
+  }
+
+  /* Blink 87 repaints a transparent scrollport even with a scroll-position
+     hint. Promote the foreground page without making it a containing block
+     for fixed controls such as Back to Top. */
+  html:root .harbor-layer-active [data-catalog-page] {
+    will-change: opacity;
+  }
+
+  /* On LG's older engine every overflow:auto shelf adds several layers
+     even while stationary. Keep programmatic scrolling for the remote,
+     edge buttons and pointer drag without a native horizontal scrollbar. */
+  html:root [data-catalog-page] .harbor-row-track:not([data-webos-horizontal]),
+  html:root .harbor-detail-enter .harbor-row-track:not([data-webos-horizontal]),
+  html:root [data-home-page] .harbor-row-track:not([data-webos-horizontal]) {
+    overflow-x: hidden !important;
+  }
+}
+
+/* Chromium 87 understands a fixed intrinsic size but drops the auto prefix.
+   Without a placeholder, offscreen shelves shrink to their padding and pull
+   more rows into the lazy-mount threshold. */
+@supports not (contain-intrinsic-size: auto 240px) {
+  html:root .harbor-lazy-cull {
+    contain-intrinsic-size: var(--harbor-cull-min, 240px) !important;
+  }
+
+  /* On long Home feeds, skipping and restoring the outer wrapper on each
+     wheel tick stalls Chromium 87. LazyMount still gates the rows themselves. */
+  html:root [data-catalog-page] .harbor-lazy-cull,
+  html:root .harbor-detail-enter [data-episode-list-row][style*="content-visibility"],
+  html:root .harbor-detail-enter .harbor-lazy-cull,
+  html:root [data-home-page] .harbor-lazy-cull {
+    content-visibility: visible !important;
+    contain: layout style paint;
+  }
+}
+
+@supports not (color: color-mix(in oklab, black, white)) {
+  html:root [data-bp-service] {
+    background-color: var(--svc-base) !important;
+  }
+  html:root [data-bp-service] > :first-child {
+    background-image: linear-gradient(to bottom, #ffffff1f, transparent 46%, #0000008c) !important;
+  }
+}
+
+/* A ratio spacer already contributes the full height on older engines.
+   An in-flow image would add its intrinsic height a second time. */
+html:root [data-bp-root] [style*="--ratio-height"]:not([style*="--ratio-card-height"]) > img {
+  position: absolute !important;
+  inset: 0;
+}
+
+@supports not (aspect-ratio: 1) {
+  /* Chromium 87 excludes the trailing padding from a flex scroll range. */
+  html:root [data-bp-root] [data-bp-scroll-x][class*="px-[var(--bp-gutter)]"]::after {
+    content: "";
+    display: block;
+    flex: 0 0 var(--bp-gutter);
+    pointer-events: none;
+  }
+  html:root
+    [data-bp-videos]
+    [data-bp-focus="true"]
+    [class*="group-data-[bp-focus=true]:opacity-100"] {
+    opacity: 1 !important;
+    background-color: rgba(0, 0, 0, 0.55) !important;
+  }
+}

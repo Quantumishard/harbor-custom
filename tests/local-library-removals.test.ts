@@ -47,7 +47,17 @@ function harness() {
   };
   let persisted: LocalEntry[] = [];
   const createLibrary = () => {
-    const removals = load("src/lib/local-library/removals.ts", {}, storage);
+    const removals = load(
+      "src/lib/local-library/removals.ts",
+      {
+        "@/lib/durable-store": {
+          durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+          durableRemoveItem: (key: string) => storage.removeItem(key),
+          syncDurableStore: () => {},
+        },
+      },
+      storage,
+    );
     const library = load(
       "src/lib/local-library.ts",
       {
@@ -178,6 +188,7 @@ function scanHarness(h: ReturnType<typeof harness>, files: LocalEntry[]) {
           ];
         },
       },
+      "@/lib/fs-scope": { allowFsPaths: async () => {}, localLibraryPaths: () => [] },
       "@/lib/local-library": h.library,
       "@/lib/local-library/removals": h.removals,
       "@/lib/local-library/sidecars": { clearSidecarCache() {}, countNfoFor: async () => 0 },

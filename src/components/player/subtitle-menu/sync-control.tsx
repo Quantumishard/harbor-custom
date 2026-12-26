@@ -3,6 +3,7 @@ import { UiIcon } from "@/components/ui-icon";
 import { useEffect, useRef, useState } from "react";
 import { isAppliedAutoSync, useAutoSyncHandle } from "@/components/player/autosync/autosync-store";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "../menu-keys";
 import { openSyncBar } from "@/lib/player/sub-sync";
 
 type Props = {
@@ -44,18 +45,8 @@ export function SyncControl({
     const onDown = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
     window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey, true);
-    };
+    return () => window.removeEventListener("pointerdown", onDown, true);
   }, [open]);
 
   const runAutoSync = () => {
@@ -110,7 +101,11 @@ export function SyncControl({
       </button>
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+6px)] z-[60] w-[206px] overflow-hidden rounded-md bg-elevated py-1 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)] animate-menu-pop">
+        <div
+          data-tv-focus-scope
+          className="absolute end-0 top-[calc(100%+6px)] z-[60] w-[206px] overflow-hidden rounded-md bg-elevated py-1 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)] animate-menu-pop"
+        >
+          <PlayerMenuKeys nested onClose={() => setOpen(false)} />
           <button
             type="button"
             disabled={!canLiveSync || !onLiveSync}

@@ -1,4 +1,23 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} perdió la conexión. Esperando a que vuelva…",
+  "When someone drops": "Cuando alguien se desconecta",
+  "Keep playing": "Seguir reproduciendo",
+  "Always wait": "Esperar siempre",
+  "Everyone else carries on": "Los demás siguen viendo",
+  "Pauses and waits in rooms of up to 3 people": "Pausa y espera en salas de hasta 3 personas",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Pausa y espera hasta 2 minutos a que vuelvan",
+  "Waiting for {names} to reconnect…": "Esperando a que {names} se reconecten…",
+  "Rejoin watch party": "Volver a la sesión",
+  Rejoin: "Volver a unirse",
+  "Update your relay to use this": "Actualiza tu relay para usar esto",
+  "Waiting for {names} to load…": "Esperando a que {names} carguen…",
+  "Start when everyone is ready": "Empezar cuando todos estén listos",
+  "Counts down, then plays for the room": "Hace una cuenta atrás y luego reproduce para la sala",
+  "Starting in {n}… Cancel": "Empieza en {n}… Cancelar",
+  "Starting together in {n}…": "Empezamos juntos en {n}…",
+  "Waiting for {name} to load…": "Esperando a que {name} cargue…",
   "Waiting for {name}…": "Esperando a {name}…",
   "Keeping the source you were watching.": "Manteniendo la fuente que estabas viendo.",
   "Sound descriptions": "Descripciones de sonido",
@@ -81,8 +100,6 @@ const coverage: Record<string, string> = {
   "Control who can see your friends, activity, and stats.":
     "Controla quién puede ver tus amigos, actividad y estadísticas.",
   "Could not upload image.": "No se pudo subir la imagen.",
-  "Couldn't reach Letterboxd. Try refreshing.":
-    "No se pudo acceder a Letterboxd. Intenta actualizar.",
   Country: "País",
   "Cover image": "Imagen de portada",
   Created: "Creado",
@@ -187,7 +204,6 @@ const coverage: Record<string, string> = {
   Muted: "Silenciado",
   "My collections": "Mis colecciones",
   "Name this collection": "Nombra esta colección",
-  Network: "Red",
   Networks: "Cadenas",
   "New collection": "Nueva colección",
   "New password": "Nueva contraseña",
@@ -299,6 +315,7 @@ const coverage: Record<string, string> = {
     "Las colecciones compartidas de toda la comunidad de Harbor aparecerán aquí pronto.",
   "Show 1 reply": "Mostrar 1 respuesta",
   "Show More info button": "Mostrar botón Más información",
+  "Show addon names": "Mostrar nombres de los complementos",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Muestra una tarjeta de Minecraft en tu perfil. Deja el nombre de usuario en blanco para ocultarla.",
   "Show a Minecraft card with your username":
@@ -387,7 +404,6 @@ const coverage: Record<string, string> = {
   "Verify ownership": "Verificar propiedad",
   "Verify with Stremio": "Verificar con Stremio",
   Verifying: "Verificando",
-  "Verifying...": "Verificando...",
   Videos: "Videos",
   View: "Ver",
   "View collection page": "Ver página de la colección",
@@ -411,7 +427,6 @@ const coverage: Record<string, string> = {
   "You can change your handle": "Puedes cambiar tu alias",
   "You will not be able to change it again for 14 days, and your old handle may be taken by someone else.":
     "No podrás volver a cambiarlo durante 14 días, y otra persona podría quedarse con tu identificador anterior.",
-  "Your Letterboxd watchlist is empty.": "Tu lista de seguimiento de Letterboxd está vacía.",
   "Your avatar, banner, and how the whole profile is styled.":
     "Tu avatar, banner y el estilo de todo tu perfil.",
   "Your name and the details shown at the top of your profile.":
@@ -916,18 +931,34 @@ const coverage: Record<string, string> = {
   "NYT Books API key": "Clave de API de NYT Books",
   "Choose whether Harbor prefers direct and debrid sources, peer-to-peer torrents, or shows both.":
     "Elige si Harbor prefiere fuentes directas y debrid, torrents entre pares o muestra ambas.",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "Convierte las fuentes HDR a SDR. Funciona con la reproducción integrada y las pantallas SDR.",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "Usa la ventana nativa de mpv y la gestión automática del color de Wayland (se recomienda mpv 0.41 o posterior). Requiere un controlador de GPU y un compositor compatibles, y una pantalla con HDR activado. En X11 se utiliza SDR como alternativa. Reinicia la reproducción para aplicar el cambio.",
+  "Watched status": "Estado de visionado",
+  "Anime watched threshold": "Umbral de visionado de anime",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Marca los episodios de anime como vistos y sincroniza el progreso de los rastreadores al alcanzar este porcentaje de reproducción.",
+  "Movies and series watched threshold": "Umbral de visionado de películas y series",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Marca los episodios de películas y series como vistos y sincroniza el progreso de los rastreadores al alcanzar este porcentaje de reproducción.",
+  "Only I control playback": "Solo yo controlo la reproducción",
+  "Guests can't play, pause or skip": "Los invitados no pueden reproducir, pausar ni saltar",
+  "{name} locked playback": "{name} bloqueó la reproducción",
+  "{name} unlocked playback": "{name} desbloqueó la reproducción",
+  "Only {name} can control playback": "Solo {name} puede controlar la reproducción",
+  "{name} paused": "{name} pausó",
+  "{name} resumed": "{name} reanudó",
+  "{name} skipped to {time}": "{name} saltó a {time}",
+  "{name} skipped": "{name} saltó",
+  React: "Reaccionar",
+  Reactions: "Reacciones",
+  " · loading": " · cargando",
+  " · {n}s behind": " · {n} s por detrás",
+  " · {n}s ahead": " · {n} s por delante",
+  "−{n}s": "−{n} s",
+  "+{n}s": "+{n} s",
 };
 
 export default coverage;

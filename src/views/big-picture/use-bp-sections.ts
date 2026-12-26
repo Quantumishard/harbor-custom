@@ -1,3 +1,5 @@
+import { bpSettledUpdate } from "./bp-ring-motion";
+import { isTvBuild } from "@/lib/platform";
 import { useEffect, useState } from "react";
 
 export type BpBandId =
@@ -135,7 +137,7 @@ export const BP_BANDS: Record<BpBandId, BpBand> = {
 export const BP_BAND_FLOOR_REST = "46%";
 
 // Holding Down through five bands must settle once, not strobe five times.
-export const BAND_SETTLE_MS = 180;
+export const BAND_SETTLE_MS = isTvBuild() ? 440 : 180;
 
 export type BpBandState = { band: BpBand | null; art: BpBandArt | null };
 
@@ -194,19 +196,18 @@ export function useBpBandState(settleMs = 0): BpBandState {
   const [state, setState] = useState<BpBandState>(read);
 
   useEffect(() => {
-    let timer = 0;
+    const update = bpSettledUpdate(() => setState(read()));
     const onChange = () => {
       if (settleMs <= 0) {
         setState(read());
         return;
       }
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setState(read()), settleMs);
+      update.schedule(settleMs);
     };
     subs.add(onChange);
     onChange();
     return () => {
-      window.clearTimeout(timer);
+      update.dispose();
       subs.delete(onChange);
     };
   }, [settleMs]);

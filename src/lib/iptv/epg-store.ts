@@ -6,6 +6,7 @@ const TTL_MS = 60 * 60 * 1000;
 const DISK_TTL_MS = 12 * 60 * 60 * 1000;
 const PROGRESS_PUBLISH_MS = 300;
 
+const signatures = new Map<string, string>();
 const cache = new Map<string, EpgIndex>();
 const inflight = new Map<string, Promise<EpgIndex>>();
 const listeners = new Set<() => void>();
@@ -27,15 +28,18 @@ export function subscribeEpg(fn: () => void): () => void {
   };
 }
 
-export function getCachedEpg(playlistId: string): EpgIndex | null {
+export function getCachedEpg(playlistId: string, signature?: string): EpgIndex | null {
+  if (signature !== undefined && signatures.get(playlistId) !== signature) return null;
   return cache.get(playlistId) ?? null;
 }
 
 export function clearEpg(playlistId?: string) {
   if (playlistId) {
+    signatures.delete(playlistId);
     cache.delete(playlistId);
     inflight.delete(playlistId);
   } else {
+    signatures.clear();
     cache.clear();
     inflight.clear();
   }
@@ -44,7 +48,7 @@ export function clearEpg(playlistId?: string) {
 
 async function restoreFromDisk(playlistId: string, signature: string) {
   const entry = await readIptvCache<EpgIndex>("epg", playlistId);
-  if (!entry) return;
+  if (!entry || signatures.get(playlistId) !== signature) return;
   if (entry.sourceSignature !== signature) return;
   if (Date.now() - entry.savedAt > DISK_TTL_MS) return;
   const value = entry.value;
@@ -61,13 +65,18 @@ export async function loadEpg(params: {
   force?: boolean;
 }): Promise<EpgIndex> {
   const { playlistId, urls, force } = params;
+  const signature = urls.join("|");
+  if (signatures.get(playlistId) !== signature) {
+    cache.delete(playlistId);
+    inflight.delete(playlistId);
+    signatures.set(playlistId, signature);
+  }
   const existing = cache.get(playlistId);
   if (!force && existing && Date.now() - existing.fetchedAt < TTL_MS) {
     return existing;
   }
   const pending = inflight.get(playlistId);
   if (pending && !force) return pending;
-  const signature = urls.join("|");
   let liveByChannel: Map<string, EpgProgram[]> | null = null;
   let lastPublish = 0;
   const onProgress = (delta: EpgProgram[], channelMeta: Map<string, EpgChannelMeta>) => {
@@ -96,10 +105,9 @@ export async function loadEpg(params: {
     notify();
   };
   const promise: Promise<EpgIndex> = doFetchWithFallback(urls, onProgress).then((idx) => {
-    if (inflight.get(playlistId) === promise) {
-      cache.set(playlistId, idx);
-      notify();
-    }
+    if (inflight.get(playlistId) !== promise) return idx;
+    cache.set(playlistId, idx);
+    notify();
     void writeIptvCache<EpgIndex>("epg", playlistId, {
       sourceSignature: signature,
       savedAt: Date.now(),

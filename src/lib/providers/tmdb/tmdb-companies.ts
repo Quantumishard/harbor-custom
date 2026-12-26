@@ -19,7 +19,8 @@ export async function tmdbCompanyIdByName(key: string, name: string): Promise<nu
         query: name,
       },
     );
-    const results = data?.results ?? [];
+    if (!data) return null;
+    const results = data.results ?? [];
     const exact = results.find((r) => r.name.trim().toLowerCase() === k);
     const id = exact?.id ?? results[0]?.id ?? null;
     lruSet(companyCache, k, id, COMPANY_CACHE_MAX);
@@ -95,7 +96,7 @@ export async function tmdbCompanyArt(
       count: top?.total_results ?? 0,
       span,
     };
-    lruSet(artCache, k, art, COMPANY_CACHE_MAX);
+    if (top && (images || brand === "country")) lruSet(artCache, k, art, COMPANY_CACHE_MAX);
     return art;
   })().finally(() => artInflight.delete(k));
   artInflight.set(k, p);

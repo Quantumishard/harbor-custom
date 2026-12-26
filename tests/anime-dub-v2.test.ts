@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { toLocalDateISO, toLocalTimeLabel } from "../src/lib/calendar-time.ts";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 
 function loadCalendarMapper(entries: unknown[]) {
   const file = ts.createSourceFile(
@@ -39,10 +40,8 @@ function loadCalendarMapper(entries: unknown[]) {
     "toLocalTimeLabel",
     `${compiled}\nexports.mapDubFeedToCalendar = mapDubFeedToCalendar;`,
   )(mockRequire, exports, toLocalDateISO, toLocalTimeLabel);
-  return exports.mapDubFeedToCalendar as (
-    year: number,
-    month: number,
-  ) => Promise<Array<Record<string, any>>>;
+  return async (year: number, month: number): Promise<Array<Record<string, any>>> =>
+    (await exports.mapDubFeedToCalendar(year, month)).items;
 }
 
 test("AniSchedule v2 schedule nodes map to local calendar episodes with stable IDs", async () => {
@@ -110,10 +109,10 @@ function loadDubProvider(results = { mal: [900, 900], anilist: [700, 700] }) {
   }).outputText;
   const exports = {} as Record<string, any>;
   let mappingCalls = 0;
-  let now = Date.now();
   const next = (values: Array<number | null>) => values.shift() ?? null;
   const feed = [{ id: 700, idMal: 900 }];
   const require = (id: string) => {
+    if (id === "@/lib/recent-failures") return { recentFailures };
     if (id === "@/lib/safe-fetch")
       return { safeFetch: async () => ({ ok: true, json: async () => feed }) };
     if (id === "@/lib/providers/anime-mapping")
@@ -122,21 +121,17 @@ function loadDubProvider(results = { mal: [900, 900], anilist: [700, 700] }) {
           mappingCalls++;
           return next(results.mal);
         },
-        kitsuToAnilist: async () => {
+        kitsuToAnilistConfirmed: async () => {
           mappingCalls++;
-          return next(results.anilist);
+          const id = next(results.anilist);
+          if (id == null) throw new Error("anime mapping unavailable");
+          return id;
         },
       };
     throw new Error(`Unexpected import: ${id}`);
   };
-  new Function("require", "exports", "Date", compiled)(require, exports, { now: () => now });
-  return {
-    api: exports,
-    mappingCalls: () => mappingCalls,
-    advance: (ms: number) => {
-      now += ms;
-    },
-  };
+  new Function("require", "exports", compiled)(require, exports);
+  return { api: exports, mappingCalls: () => mappingCalls };
 }
 
 test("Kitsu IDs resolve through shared mappings and match both feed ID systems", async () => {
@@ -154,8 +149,9 @@ test("Kitsu IDs resolve through shared mappings and match both feed ID systems",
   assert.equal(mappingCalls(), 2);
 });
 
-test("a Kitsu mapping miss retries after its short cache expires", async () => {
-  const { api, mappingCalls, advance } = loadDubProvider({
+test("a Kitsu mapping miss retries after its short cache expires", async (t: any) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const { api, mappingCalls } = loadDubProvider({
     mal: [null, 900],
     anilist: [null, 700],
   });
@@ -168,7 +164,7 @@ test("a Kitsu mapping miss retries after its short cache expires", async () => {
 
   api.ensureDubForAnimeId("kitsu:77");
   assert.equal(mappingCalls(), 2);
-  advance(5 * 60 * 1000 + 1);
+  t.mock.timers.tick(5 * 60 * 1000 + 1);
   api.ensureDubForAnimeId("kitsu:77");
   for (let i = 0; i < 20 && !api.animeHasDub("kitsu:77"); i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));

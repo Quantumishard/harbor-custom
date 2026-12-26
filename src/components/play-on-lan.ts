@@ -40,8 +40,10 @@ const PLATFORM_LABEL: Record<string, string> = {
   windows: "Windows",
   macos: "Mac",
   linux: "Linux",
-  android: "Android TV",
+  // Phones and TVs both report android.
+  android: "Android",
   ios: "iOS",
+  webos: "LG TV",
 };
 
 export function platformLabel(platform: string): string {

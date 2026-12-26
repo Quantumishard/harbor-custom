@@ -1,6 +1,28 @@
+import discoverWords from "./pt/discover-words";
+import playerWords from "./pt/player-words";
+import pickerWords from "./pt/picker-words";
+import sourceFailure from "./pt/source-failure";
+import interfaceFill from "./pt/interface-fill";
+import interfaceFill2 from "./pt/interface-fill-2";
+import accountSync from "./pt/account-sync";
+import letterboxd from "./pt/letterboxd";
+import profilePrivacy from "./pt/profile-privacy";
+import readerTools from "./pt/reader-tools";
 import seekSteps from "./pt/seek-steps";
+import searchShortcuts from "./pt/search-shortcuts";
+import torboxLibrary from "./pt/torbox-library";
+import noSources from "./pt/no-sources";
+import libraryDetails from "./pt/library-details";
+import episodeHeatmap from "./pt/episode-heatmap";
+import screensaver from "./pt/screensaver";
 import reviews from "./pt/reviews";
+import personWords from "./pt/person-words";
+import simklRemoval from "./pt/simkl-removal";
+import listRemoval from "./pt/list-removal";
 import playOrders from "./pt/play-orders";
+import pickerModern from "./pt/picker-modern";
+import androidConnect from "./pt/android-connect";
+import hdrAuto from "./pt/hdr-auto";
 import gameRomLibrary from "./pt/game-rom-library";
 import gameNotes from "./pt/game-notes";
 import gameLibraryRefinements from "./pt/game-library-refinements";
@@ -70,6 +92,7 @@ import gameCompanion from "./pt/game-companion";
 import gameWow from "./pt/game-wow";
 import gameSearch from "./pt/game-search";
 import mediaStart from "./pt/media-start";
+import christmas from "./pt/christmas";
 import spooktober from "./pt/spooktober";
 import listenTogether from "./pt/listen-together";
 import music from "./pt/music";
@@ -124,6 +147,7 @@ import plugins from "./pt/plugins";
 import brands from "./pt/brands";
 import bpSports from "./pt/bp-sports";
 import queueBasket from "./pt/queue-basket";
+import smartPicture from "./pt/smart-picture";
 import liveWeb from "./pt/live-web";
 
 import nytTv from "./pt/nyt-tv";
@@ -137,6 +161,12 @@ const pt: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "Classificação etária e avisos de conteúdo no início da reprodução.",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...gamePokemon,
   ...torrentDialog,
   "nav.games": "Jogos",
@@ -152,7 +182,6 @@ const pt: Record<string, string> = {
   Translations: "Traduções",
   "Translating…": "Traduzindo…",
   "Showing {lang}": "Mostrando {lang}",
-  "Show all": "Mostrar tudo",
   "games.download.speed.title": "Velocidade de download",
   "games.download.speed.note":
     "Compartilhada entre downloads diretos e torrents deste perfil. O limite individual de um torrent pode ser menor.",
@@ -300,7 +329,10 @@ const pt: Record<string, string> = {
   "games.cache.price": "Abra o Steam para conferir o preço atual.",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -421,8 +453,15 @@ const pt: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Sincronização do Refract",
@@ -482,7 +521,23 @@ const pt: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "O Refract não conseguiu confirmar a alteração na lista. Tente novamente.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default pt;
 import videoCast from "./pt/video-cast";
+import castStudio from "./pt/cast-studio";
+import externalAudio from "./pt/external-audio";
+import themeHarbor from "./pt/theme-harbor";
+import awardWords from "./pt/award-words";

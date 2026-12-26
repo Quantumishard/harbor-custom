@@ -1,6 +1,7 @@
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { sharedLists, type CustomList, type ListStore } from "@/lib/custom-lists";
 import { useT } from "@/lib/i18n";
 import { membershipFailureMessage } from "@/lib/membership-actions";
@@ -204,10 +205,15 @@ function RenameModal({
       onClick={onClose}
     >
       <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Rename list")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         onSubmit={submit}
         className="animate-modal-in flex w-[min(92vw,380px)] flex-col gap-5 rounded-2xl border border-edge-soft bg-elevated p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <h2 className="font-display text-[22px] font-medium tracking-tight text-ink">
           {t("Rename list")}
         </h2>
@@ -279,9 +285,14 @@ function ConfirmDelete({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Delete this list?")}
+        data-tv-focus-scope
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-in flex w-[min(92vw,380px)] flex-col gap-4 rounded-2xl border border-edge-soft bg-elevated p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex flex-col gap-1.5">
           <h2 className="font-display text-[22px] font-medium tracking-tight text-ink">
             {t("Delete this list?")}

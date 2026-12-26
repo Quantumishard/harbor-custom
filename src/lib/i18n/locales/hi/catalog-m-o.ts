@@ -32,13 +32,10 @@ const catalogMO: Record<string, string> = {
   "Make Harbor's interface larger.": "Harbor का इंटरफ़ेस बड़ा करें।",
   "Make Harbor's interface smaller.": "Harbor का इंटरफ़ेस छोटा करें।",
   "Make an award pack": "अवॉर्ड पैक बनाएँ",
-  "Make decisions on their behalf": "उनकी ओर से फ़ैसले लें",
   "Make everything bigger and easier to read: sidebar, menus, popups, every page.":
     "सब कुछ बड़ा और पढ़ने में आसान बनाएँ: साइडबार, मेन्यू, पॉपअप, हर पेज।",
   "Make everything bigger and easier to read: sidebar, menus, popups, every page. The whole interface scales live as you drag, so you can see the change right here. Great on 4K and ultrawide monitors, or whenever the text feels small.":
     "सब कुछ बड़ा और पढ़ने में आसान बनाएँ: साइडबार, मेन्यू, पॉपअप, हर पेज। आपके खींचते ही पूरा इंटरफ़ेस तुरंत स्केल होता है, इसलिए आप बदलाव यहीं देख सकते हैं। 4K और अल्ट्रावाइड मॉनिटर के लिए, या जब भी टेक्स्ट छोटा लगे, यह बढ़िया है।",
-  "Make it bigger for a TV across the room, smaller for a desk monitor.":
-    "कमरे की दूसरी ओर रखे TV के लिए इसे बड़ा करें और डेस्क मॉनिटर के लिए छोटा।",
   "Make it yours": "इसे अपना बनाएँ",
   "Make one folder for your library.": "अपनी लाइब्रेरी के लिए एक फ़ोल्डर बनाएँ।",
   "Make sure the Roku is powered on and on the same Wi-Fi as your computer.":
@@ -46,7 +43,6 @@ const catalogMO: Record<string, string> = {
   "Make the featured banner on Home bigger and sharper.":
     "होम पर फ़ीचर्ड बैनर को बड़ा और ज़्यादा शार्प बनाएँ।",
   "Make this the primary profile": "इसे प्राथमिक प्रोफ़ाइल बनाएँ",
-  "Make your first collection": "अपना पहला कलेक्शन बनाएँ",
   "Make your own": "अपना बनाएँ",
   "Make your own in the Theme Studio, or import one a friend shared.":
     "Theme Studio में अपनी थीम बनाएँ या किसी दोस्त की शेयर की हुई थीम इंपोर्ट करें।",
@@ -66,7 +62,6 @@ const catalogMO: Record<string, string> = {
     "मैनेज्ड Plex, Emby या Jellyfin, जो बिना हार्डवेयर या Docker के कुछ ही मिनटों में चालू हो जाए।",
   Manager: "मैनेजर",
   Managers: "मैनेजर",
-  Manga: "मंगा",
   "Manga adaptation": "मंगा रूपांतरण",
   "Manga browse cache": "मांगा ब्राउज़ कैश",
   "Manga cannot be matched to a Harbor title yet, so {n} were left out.":
@@ -115,7 +110,6 @@ const catalogMO: Record<string, string> = {
     "पिक्चर क्वालिटी को अपने कंप्यूटर के अनुसार ढालें, कमज़ोर कनेक्शन पर प्लेबैक को सहज बनाएँ और आसान भाषा वाले कंट्रोल से mpv इंजन को बारीकी से ट्यून करें।",
   "Match this computer": "इस कंप्यूटर के अनुसार ढालें",
   "Match with TMDB": "TMDB से मिलान करें",
-  Matched: "मिलान हुआ",
   "Matching moments": "मेल खाते पल",
   "Matching the details": "विवरणों का मिलान हो रहा है",
   "Matching titles to Harbor": "शीर्षकों का Harbor से मिलान हो रहा है",
@@ -134,12 +128,9 @@ const catalogMO: Record<string, string> = {
   "Measure this subtitle against speech and correct delay and gradual drift together.":
     "इस सबटाइटल का संवाद से मिलान करें और देरी व क्रमिक खिसकाव, दोनों को साथ में ठीक करें।",
   Mecha: "मेका",
-  Media: "मीडिया",
   "Media type": "मीडिया प्रकार",
   "Media types": "मीडिया प्रकार",
   Medium: "मध्यम",
-  Member: "सदस्य",
-  Members: "सदस्य",
   "Memory cap": "मेमोरी की सीमा",
   "Men of History": "ऐतिहासिक पुरुष",
   Menu: "मेन्यू",
@@ -155,7 +146,6 @@ const catalogMO: Record<string, string> = {
   "Metadata providers": "मेटाडेटा प्रदाता",
   "Metadata providers (TMDB, OMDb, RPDB, MDBList, Fanart, TVDB)":
     "मेटाडेटा प्रदाता (TMDB, OMDb, RPDB, MDBList, Fanart, TVDB)",
-  Metascore: "Metascore",
   "Metascore (0-100), colored green / yellow / red.": "Metascore (0-100), हरे / पीले / लाल रंग में।",
   Mexico: "मेक्सिको",
   Mid: "मध्यम",
@@ -178,7 +168,6 @@ const catalogMO: Record<string, string> = {
     "प्ले और रेटिंग को Trakt.tv पर भी सिंक करें। यह Trakt के डिवाइस फ़्लो का उपयोग करता है: अपने ब्राउज़र में एक छोटा कोड दर्ज करें।",
   "Missing AudD key": "AudD कुंजी मौजूद नहीं है",
   "Missing Gemini API key": "Gemini API कुंजी मौजूद नहीं है",
-  "Missing TMDB Key": "TMDB कुंजी नहीं मिली",
   "Mix surround sound down to stereo": "सराउंड साउंड को स्टीरियो में मिक्स करें",
   "Mob & Cops": "माफ़िया और पुलिस",
   "Mob Cinema": "माफ़िया सिनेमा",
@@ -205,10 +194,8 @@ const catalogMO: Record<string, string> = {
   "Modern Warfare": "आधुनिक युद्ध",
   Mon: "सोम",
   Mono: "मोनो",
-  "Monochrome (White)": "मोनोक्रोम (सफ़ेद)",
   "Month to month, cancel anytime, and you can try the whole thing for $1 for a week.":
     "महीने-दर-महीने भुगतान करें, कभी भी रद्द करें, और सिर्फ़ $1 में एक हफ़्ते तक सब कुछ आज़माएँ।",
-  More: "और",
   "More Info": "अधिक जानकारी",
   "More Like This": "इस जैसे और",
   "More Movies": "और फ़िल्में",
@@ -229,20 +216,17 @@ const catalogMO: Record<string, string> = {
   "More soon": "जल्द ही और भी",
   "More stories like these": "ऐसी और कहानियाँ",
   "More subtitle options": "सबटाइटल के और विकल्प",
-  "More timing controls": "टाइमिंग के अतिरिक्त कंट्रोल",
   "More to explore": "खोजने के लिए और भी बहुत कुछ",
   "More {category}": "और {category}",
   "Morning Lineup": "सुबह का लाइनअप",
   "Most Heartwarming Scene": "सबसे दिल छू लेने वाला दृश्य",
   'Most IPTV providers cap simultaneous streams per account (commonly 1–2). If a tile drops to "Stream offline" while others play, your provider may be throttling. Try closing a stream and retrying.':
     'ज़्यादातर IPTV प्रदाता हर अकाउंट पर एक साथ चलने वाली स्ट्रीम की संख्या सीमित रखते हैं (आमतौर पर 1–2)। अगर दूसरी स्ट्रीम चल रही हों और कोई टाइल "स्ट्रीम ऑफ़लाइन" दिखाने लगे, तो हो सकता है आपका प्रदाता एक साथ चलने वाली स्ट्रीम सीमित कर रहा हो। एक स्ट्रीम बंद करके फिर कोशिश करें।',
-  "Most Popular": "सबसे लोकप्रिय",
   "Most Popular on MAL": "MAL पर सबसे लोकप्रिय",
   "Most common cause: this account is at its max simultaneous connections. Close other devices and players using these credentials.":
     "सबसे आम कारण: इस अकाउंट पर एक साथ कनेक्शन की अधिकतम सीमा पूरी हो चुकी है। इन क्रेडेंशियल का उपयोग कर रहे अन्य डिवाइस और प्लेयर बंद करें।",
   "Most computers · the default": "अधिकांश कंप्यूटर · डिफ़ॉल्ट",
   "Most installed": "सबसे अधिक इंस्टॉल किए गए",
-  "Most popular": "सबसे लोकप्रिय",
   "Most popular performers right now": "अभी के सबसे लोकप्रिय कलाकार",
   "Most popular, critically acclaimed, award winners and more":
     "सबसे लोकप्रिय, समीक्षकों द्वारा प्रशंसित, पुरस्कार विजेता और बहुत कुछ",
@@ -252,7 +236,6 @@ const catalogMO: Record<string, string> = {
   "Most-anticipated upcoming releases on Trakt": "Trakt पर आने वाली सबसे बहुप्रतीक्षित रिलीज़",
   "Motion smoothing": "मोशन स्मूदिंग",
   "Mouse tracker": "माउस ट्रैकर",
-  Move: "स्थान बदलें",
   "Move Harbor by dragging any empty space on a page, not just the top bar. Leave this off to keep clicks inside pages from nudging the window.":
     "सिर्फ़ टॉप बार ही नहीं, पेज की किसी भी खाली जगह को ड्रैग करके Harbor को खिसकाएँ। पेज के अंदर क्लिक करने पर विंडो को खिसकने से रोकने के लिए इसे बंद रखें।",
   "Move Refresh next to Back": "रीफ़्रेश को वापस बटन के पास ले जाएँ",
@@ -268,8 +251,6 @@ const catalogMO: Record<string, string> = {
   "Move your watchlist": "अपनी वॉचलिस्ट ट्रांसफ़र करें",
   "Moved 1 addon to your Stremio account. It now syncs everywhere you sign in.":
     "1 ऐडऑन आपके Stremio अकाउंट में ट्रांसफ़र किया गया। अब यह हर उस जगह सिंक होगा जहाँ आप साइन इन करेंगे।",
-  "Moved subtitles 0.25 seconds earlier.": "सबटाइटल 0.25 सेकंड पहले खिसकाए गए।",
-  "Moved subtitles 0.25 seconds later.": "सबटाइटल 0.25 सेकंड बाद खिसकाए गए।",
   "Moved {name} to position {n} of {total}": "{name} को {total} में से {n}वें स्थान पर ले जाया गया",
   "Moved {n} addons to your Stremio account. They now sync everywhere you sign in.":
     "{n} ऐडऑन आपके Stremio अकाउंट में ट्रांसफ़र किए गए। अब वे हर उस जगह सिंक होंगे जहाँ आप साइन इन करेंगे।",
@@ -281,7 +262,6 @@ const catalogMO: Record<string, string> = {
   "Movie's too new": "फ़िल्म बहुत नई है",
   "Movie's too new. Subtitles haven't been published yet.":
     "फ़िल्म बहुत नई है। सबटाइटल अभी प्रकाशित नहीं हुए हैं।",
-  Movies: "फ़िल्में",
   "Movies & Specials": "फ़िल्में और स्पेशल",
   "Movies & TV": "फ़िल्में और TV",
   "Movies and shows with a future release date stop appearing in the built-in home catalog rows, so Home only shows what you can watch right now.":
@@ -299,24 +279,19 @@ const catalogMO: Record<string, string> = {
   "Much worse": "बहुत बदतर",
   "Multi-view": "मल्टी-व्यू",
   Multiview: "मल्टीव्यू",
-  Music: "संगीत",
   "Music Documentaries": "संगीत डॉक्यूमेंट्री",
   "Music Films": "संगीत फ़िल्में",
   "Music Roles": "संगीत भूमिकाएँ",
-  "Music by": "संगीतकार",
   "Music search needs an API key before it can run.": "संगीत खोज चलाने से पहले API कुंजी चाहिए।",
   "Must Protect": "हर हाल में रक्षा करें",
   "Must Protect Character": "जिस किरदार की हर हाल में रक्षा करनी है",
-  Mute: "म्यूट करें",
   "Mute / Unmute": "म्यूट / अनम्यूट",
   "Mute all profile songs": "सभी प्रोफ़ाइल गीत म्यूट करें",
   "Mute or unmute audio.": "ऑडियो म्यूट या अनम्यूट करें।",
   "Mute page-turn sound": "पन्ना पलटने की आवाज़ म्यूट करें",
   "Mute trailer": "ट्रेलर म्यूट करें",
   "Mute · M": "म्यूट करें · M",
-  Muted: "म्यूट किया गया",
   "Muted text": "मद्धम टेक्स्ट",
-  My: "मेरा",
   "My Library": "मेरी लाइब्रेरी",
   "My Library shows upcoming episodes from the shows you've saved on Stremio. Sign in to wire it up.":
     "मेरी लाइब्रेरी में आपके Stremio पर सेव किए गए शो के आने वाले एपिसोड दिखते हैं। इसे कनेक्ट करने के लिए साइन इन करें।",
@@ -328,7 +303,6 @@ const catalogMO: Record<string, string> = {
   "My Trakt watchlist updates": "मेरी Trakt वॉचलिस्ट के अपडेट",
   "My Watchlist": "मेरी वॉचलिस्ट",
   "My collection": "मेरा संग्रह",
-  "My collections": "मेरे कलेक्शन",
   "My eBooks": "मेरी eBooks",
   "My filter": "मेरा फ़िल्टर",
   "My layout": "मेरा लेआउट",
@@ -344,13 +318,11 @@ const catalogMO: Record<string, string> = {
   "MyAnimeList scores for anime titles. RPDB doesn't cover anime, so this stays optional.":
     "एनीमे शीर्षकों के लिए MyAnimeList स्कोर। RPDB में एनीमे शामिल नहीं है, इसलिए यह वैकल्पिक रहता है।",
   "MyAnimeList sync": "MyAnimeList सिंक",
-  Mystery: "रहस्य",
   NASCAR: "NASCAR",
   NAVIGATION: "नेविगेशन",
   NBA: "NBA",
   "NCAA أمريكية": "NCAA अमेरिकन फ़ुटबॉल",
   "NCAA كرة السلة": "NCAA बास्केटबॉल",
-  NEW: "नया",
   NFL: "NFL",
   NHL: "NHL",
   NNEDI3: "NNEDI3",
@@ -370,7 +342,6 @@ const catalogMO: Record<string, string> = {
     'हर इमेज फ़ाइल को उसके अवॉर्ड ID वाला नाम दें और उन्हें एक .zip में डालें, फिर ऊपर दिए गए "एक .zip पैक इंपोर्ट करें" विकल्प का इस्तेमाल करें। न JSON चाहिए, न होस्टिंग। Harbor हर फ़ाइल का उसके अवॉर्ड से मिलान करता है, उसे लोकल रूप से स्टोर करता है, उसका आकार बदलता है और जिसे पहचान नहीं पाता, उसे छोड़ देता है।',
   "Name it, tick the resolutions, sources, codecs and audio you want, and leave the rest blank.":
     "इसे नाम दें, अपनी पसंद के रिज़ॉल्यूशन, सोर्स, कोडेक और ऑडियो पर टिक करें और बाकी को खाली छोड़ दें।",
-  "Name this collection": "इस कलेक्शन को नाम दें",
   "Name your files, drop them in, done.": "अपनी फ़ाइलों के नाम रखें, उन्हें यहाँ डालें, बस।",
   "Name your first template": "अपने पहले टेम्पलेट को नाम दें",
   "Name your look": "अपने लुक को नाम दें",
@@ -387,9 +358,7 @@ const catalogMO: Record<string, string> = {
   "Native-style hybrid bar": "नेटिव-शैली हाइब्रिड बार",
   "Native/Japanese": "मूल/जापानी",
   "Nature Films": "प्रकृति फ़िल्में",
-  Nav: "नेविगेशन",
   Navigation: "नेविगेशन",
-  "Navigation and selection are silent": "नेविगेशन और चयन पर कोई आवाज़ नहीं आती",
   "Navigation items": "नेविगेशन आइटम",
   "Nebula Award Winners": "Nebula पुरस्कार विजेता",
   "Needs an API key": "API key चाहिए",
@@ -403,11 +372,9 @@ const catalogMO: Record<string, string> = {
   Nerve: "हौसला",
   Netflix: "Netflix",
   "Netflix Originals": "Netflix ओरिजिनल्स",
-  Network: "नेटवर्क",
   "Network discovery needs the desktop app.": "नेटवर्क डिस्कवरी के लिए डेस्कटॉप ऐप चाहिए।",
   "Network error": "नेटवर्क त्रुटि",
   "Network's best": "नेटवर्क के बेहतरीन",
-  Networks: "नेटवर्क",
   "Neural upscalers, sharpeners, and HDR tone-mapping ported for mpv. Each is hosted by its author, not bundled with Harbor. Download the ones you want; Harbor chains them in the right order and applies them in the player.":
     "mpv के लिए पोर्ट किए गए न्यूरल अपस्केलर, शार्पनर और HDR टोन-मैपिंग। हर टूल को उसके लेखक ने होस्ट किया है, वह Harbor के साथ बंडल नहीं है। जो चाहिए उन्हें डाउनलोड करें; Harbor उन्हें सही क्रम में जोड़ता है और प्लेयर में लागू करता है।",
   Never: "कभी नहीं",
@@ -432,7 +399,6 @@ const catalogMO: Record<string, string> = {
   "New Year Classics": "नए साल के क्लासिक्स",
   "New Year, New Stories": "नया साल, नई कहानियाँ",
   "New badge unlocked": "नया बैज अनलॉक हुआ",
-  "New collection": "नया कलेक्शन",
   "New downloads are saved here. Chapters you already saved stay where they are.":
     "नए डाउनलोड यहाँ सेव होते हैं। पहले से सेव किए गए अध्याय वहीं रहते हैं जहाँ वे हैं।",
   "New episode released since you last watched": "आपके आखिरी बार देखने के बाद नया एपिसोड रिलीज़ हुआ",
@@ -443,24 +409,17 @@ const catalogMO: Record<string, string> = {
   "New layout": "नया लेआउट",
   "New list": "नई सूची",
   "New look name": "नए लुक का नाम",
-  "New password": "नया पासवर्ड",
   "New profile": "नई प्रोफ़ाइल",
   "New profile comment": "प्रोफ़ाइल पर नई टिप्पणी",
-  "New releases": "नई रिलीज़",
   "New rule": "नया नियम",
   "New seasons": "नए सीज़न",
   "New shows and anime premiering this month, from Simkl":
     "Simkl से मिले, इस महीने प्रीमियर होने वाले नए शो और एनीमे",
   "New template name": "नए टेम्पलेट का नाम",
-  "New this week": "इस हफ़्ते नया",
-  "New thread": "नया थ्रेड",
-  "New to the chart": "चार्ट में नया",
   "New versions are ready for themes you saved.": "आपकी सेव की गई थीम के नए वर्ज़न तैयार हैं।",
   "New voyage": "नई यात्रा",
   "New {genre} Series": "नई {genre} सीरीज़",
-  Newest: "सबसे नया",
   "Newest first": "सबसे नए पहले",
-  News: "समाचार",
   Next: "अगला",
   "Next Episode": "अगला एपिसोड",
   "Next Up": "अब आगे",
@@ -491,7 +450,6 @@ const catalogMO: Record<string, string> = {
   "Night mode gently compresses loud moments for late-night watching. Profiles take effect when the next track loads and stack with the normalizer.":
     "नाइट मोड देर रात देखने के लिए तेज़ आवाज़ वाले हिस्सों की तीव्रता हल्की कर देता है। अगला ट्रैक लोड होने पर प्रोफ़ाइल लागू होती हैं और नॉर्मलाइज़र के साथ मिलकर काम करती हैं।",
   "Nightmare Maker": "दुःस्वप्न निर्माता",
-  No: "नहीं",
   "No .nfo files detected. TMDB matching is recommended.":
     "कोई .nfo फ़ाइल नहीं मिली। TMDB मिलान की सलाह दी जाती है।",
   "No .nfo files here": "यहाँ कोई .nfo फ़ाइल नहीं है",
@@ -518,8 +476,6 @@ const catalogMO: Record<string, string> = {
   "No Simkl premieres this month": "इस महीने कोई Simkl प्रीमियर नहीं है",
   "No Suwayomi server at this address": "इस पते पर कोई Suwayomi सर्वर नहीं है",
   "No Way Out": "निकलने का कोई रास्ता नहीं",
-  "No Wi-Fi address yet. Other devices cannot reach this computer.":
-    "अभी तक कोई Wi-Fi पता नहीं है। दूसरे डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते।",
   "No adaptations found.": "कोई रूपांतरण नहीं मिला।",
   "No addons are synced to this account yet.": "अभी तक इस अकाउंट से कोई ऐडऑन सिंक नहीं हुआ है।",
   "No addons installed yet": "अभी तक कोई ऐडऑन इंस्टॉल नहीं किया गया है",
@@ -550,7 +506,6 @@ const catalogMO: Record<string, string> = {
   "No catalogs match your search.": "आपकी खोज से कोई कैटलॉग मेल नहीं खाता।",
   "No catalogs yet": "अभी तक कोई कैटलॉग नहीं है",
   "No categories match": "कोई श्रेणी मेल नहीं खाती",
-  "No change this week": "इस हफ़्ते कोई बदलाव नहीं",
   "No channels": "कोई चैनल नहीं",
   "No channels here": "यहाँ कोई चैनल नहीं है",
   "No channels match": "कोई चैनल मेल नहीं खाता",
@@ -566,7 +521,6 @@ const catalogMO: Record<string, string> = {
     "इंस्टॉल किए गए स्रोत कैटलॉग में कोई संग्रह नहीं मिला।",
   "No collections yet. Add a collections addon to browse curated sets.":
     "अभी कोई संग्रह नहीं है। चुने हुए सेट ब्राउज़ करने के लिए कोई संग्रह ऐडऑन जोड़ें।",
-  "No comments yet": "अभी तक कोई टिप्पणी नहीं",
   "No comments yet. Be the first to say hello.": "अभी तक कोई टिप्पणी नहीं है। सबसे पहले नमस्ते कहें।",
   "No comments yet. Start the conversation.": "अभी कोई टिप्पणी नहीं है। बातचीत शुरू करें।",
   "No community themes yet": "अभी कोई कम्युनिटी थीम नहीं है",
@@ -593,8 +547,6 @@ const catalogMO: Record<string, string> = {
   "No dimensions set. This filter matches every stream.":
     "कोई आयाम सेट नहीं है। यह फ़िल्टर हर स्ट्रीम से मेल खाता है।",
   "No dot, just the bar.": "डॉट नहीं, सिर्फ़ बार।",
-  "No downloadable episode files were found in this season package. Pick another package.":
-    "इस सीज़न पैकेज में डाउनलोड की जा सकने वाली कोई एपिसोड फ़ाइल नहीं मिली। कोई दूसरा पैकेज चुनें।",
   "No downloads yet": "अभी तक कोई डाउनलोड नहीं है",
   "No eBooks found.": "कोई eBook नहीं मिली।",
   "No entries on your AniList lists yet.": "आपकी AniList सूचियों में अभी तक कोई प्रविष्टि नहीं है।",
@@ -602,7 +554,6 @@ const catalogMO: Record<string, string> = {
   "No episodes available for this season.": "इस सीज़न के लिए कोई एपिसोड उपलब्ध नहीं है।",
   "No episodes found for this season.": "इस सीज़न के लिए कोई एपिसोड नहीं मिला।",
   "No episodes found.": "कोई एपिसोड नहीं मिला।",
-  'No episodes match "{q}"': '"{q}" से मेल खाने वाला कोई एपिसोड नहीं',
   "No episodes match your search": "आपकी खोज से मेल खाने वाला कोई एपिसोड नहीं",
   "No episodes to show here yet.": "अभी यहाँ दिखाने के लिए कोई एपिसोड नहीं है।",
   "No events available yet.": "अभी कोई इवेंट उपलब्ध नहीं है।",
@@ -641,7 +592,6 @@ const catalogMO: Record<string, string> = {
   "No installed addon matches that.": "कोई इंस्टॉल किया गया ऐडऑन उससे मेल नहीं खाता।",
   "No issues found. Your anime library looks clean.":
     "कोई समस्या नहीं मिली। आपकी ऐनिमे लाइब्रेरी ठीक है।",
-  "No items found in this section.": "इस सेक्शन में कोई आइटम नहीं मिला।",
   "No language matches that search.": "उस खोज से मेल खाने वाली कोई भाषा नहीं मिली।",
   "No limit": "कोई सीमा नहीं",
   "No links added yet.": "अभी कोई लिंक नहीं जोड़ा गया है।",
@@ -658,7 +608,6 @@ const catalogMO: Record<string, string> = {
   "No manga found": "कोई मंगा नहीं मिला",
   "No match found": "कोई मेल नहीं मिला",
   "No matches": "कोई मेल नहीं",
-  'No matches for "{query}"': '"{query}" के लिए कोई मेल नहीं',
   "No matches for these filters.": "इन फ़िल्टर से कोई मेल नहीं।",
   "No matches yet. Try another title.": "अभी कोई मेल नहीं मिला। कोई और शीर्षक आज़माएँ।",
   "No matches.": "कोई मेल नहीं।",
@@ -671,7 +620,6 @@ const catalogMO: Record<string, string> = {
     "जोड़ने के लिए और फ़िल्में नहीं हैं। अपनी चुनी हुई फ़िल्मों से शुरू करें।",
   "No more found for this category.": "इस श्रेणी में और कुछ नहीं मिला।",
   "No movies here.": "यहाँ कोई फ़िल्म नहीं है।",
-  'No movies match "{query}".': 'कोई फ़िल्म "{query}" से मेल नहीं खाती।',
   "No movies to show yet": "अभी दिखाने के लिए कोई फ़िल्म नहीं",
   "No nested iframes, objects, or embeds.": "कोई नेस्टेड iframe, ऑब्जेक्ट या एम्बेड नहीं।",
   "No network address": "कोई नेटवर्क एड्रेस नहीं",
@@ -688,7 +636,6 @@ const catalogMO: Record<string, string> = {
     "इस नेटवर्क पर किसी अन्य Harbor ने जवाब नहीं दिया। कोई Harbor शुरू होने के कुछ पल बाद यहाँ दिखाई देता है।",
   "No peers found": "कोई पीयर नहीं मिला",
   "No people found": "कोई व्यक्ति नहीं मिला",
-  "No people match these filters": "इन फ़िल्टरों से मेल खाने वाला कोई व्यक्ति नहीं",
   "No picks loaded. TMDB might be unreachable.": "कोई सुझाव लोड नहीं हुआ। हो सकता है TMDB उपलब्ध न हो।",
   "No playable streams turned up, and no debrid is configured. Real-Debrid, TorBox, AllDebrid, Premiumize, or Debrid-Link will unlock raw torrent results. Some addons bake debrid in (Sootio, Comet/ElfHosted, MediaFusion/ElfHosted) and play without your own keys.":
     "चलाने योग्य कोई स्ट्रीम नहीं मिली और कोई डीब्रिड कॉन्फ़िगर नहीं है। Real-Debrid, TorBox, AllDebrid, Premiumize या Debrid-Link रॉ टोरेंट नतीजे अनलॉक करेंगे। कुछ ऐडऑन में डीब्रिड पहले से शामिल होता है (Sootio, Comet/ElfHosted, MediaFusion/ElfHosted) और वे आपकी अपनी कीज़ के बिना भी चलते हैं।",
@@ -721,16 +668,11 @@ const catalogMO: Record<string, string> = {
     "अभी कोई सेव किया हुआ फ़िल्टर नहीं है। फ़िल्टर बनाने के लिए नया फ़िल्टर दबाएँ।",
   "No saved passages yet.": "अभी कोई सेव किया हुआ अंश नहीं है।",
   "No saved profiles yet.": "अभी कोई सेव की हुई प्रोफ़ाइल नहीं है।",
-  "No season package found": "कोई सीज़न पैकेज नहीं मिला",
   "No series found": "कोई सीरीज़ नहीं मिली",
   "No series to show yet": "अभी दिखाने के लिए कोई सीरीज़ नहीं",
   "No services reported.": "किसी सेवा की जानकारी नहीं मिली।",
-  "No shared collections yet": "अभी कोई साझा कलेक्शन नहीं",
   "No shows here.": "यहाँ कोई शो नहीं है।",
-  'No shows match "{query}".': 'कोई शो "{query}" से मेल नहीं खाता।',
   "No source returned a stream": "किसी स्रोत से कोई स्ट्रीम नहीं मिली",
-  "No source was found for any of these episodes. Try refreshing or another addon.":
-    "इनमें से किसी भी एपिसोड का स्रोत नहीं मिला। रीफ़्रेश करें या कोई दूसरा ऐडऑन आज़माएँ।",
   "No sources": "कोई स्रोत नहीं",
   "No sources cached": "कोई स्रोत कैश में नहीं है",
   "No sources found": "कोई स्रोत नहीं मिला",
@@ -758,11 +700,10 @@ const catalogMO: Record<string, string> = {
     "कोई सबटाइटल नहीं मिला। ऊपर कोई दूसरा शीर्षक आज़माएँ या सीज़न और एपिसोड बदलें।",
   "No such captain": "ऐसा कोई कैप्टन नहीं",
   "No tabs selected": "कोई टैब चुना नहीं गया",
-  "No telemetry, no servers, no bundled keys.": "न टेलीमेट्री, न सर्वर, न ही साथ में दी गई कुंजियाँ।",
+  "You choose your sources. No bundled keys.": "अपने स्रोत आप चुनते हैं। साथ में कोई कुंजी नहीं दी गई।",
   "No themes match your filter.": "आपके फ़िल्टर से कोई थीम मेल नहीं खाती।",
   "No themes match your search.": "आपकी खोज से मेल खाती कोई थीम नहीं है।",
   "No themes to share yet": "अभी शेयर करने के लिए कोई थीम नहीं है",
-  "No threads for this title yet.": "इस शीर्षक के लिए अभी कोई थ्रेड नहीं।",
   "No timing change was needed. This subtitle already matches the audio.":
     "टाइमिंग बदलने की ज़रूरत नहीं थी। यह सबटाइटल पहले से ऑडियो से मेल खाता है।",
   "No titles clear that rating.": "कोई भी टाइटल उस रेटिंग की सीमा पार नहीं करता।",
@@ -772,7 +713,6 @@ const catalogMO: Record<string, string> = {
   "No tournaments found right now.": "अभी कोई टूर्नामेंट नहीं मिला।",
   "No tracks match these filters. Try toggling HI/SDH or Forced.":
     "इन फ़िल्टर से मेल खाने वाला कोई ट्रैक नहीं। HI/SDH या फ़ोर्स्ड को टॉगल करके देखें।",
-  "No trailer available for {name}": "{name} का कोई ट्रेलर उपलब्ध नहीं है",
   "No unsaved changes": "कोई बदलाव सेव होना बाकी नहीं है",
   "No velocity data yet": "अभी तक गति का कोई डेटा नहीं है",
   "No video files found in that folder.": "उस फ़ोल्डर में कोई वीडियो फ़ाइल नहीं मिली।",
@@ -791,17 +731,12 @@ const catalogMO: Record<string, string> = {
   Nom: "नाम",
   Nomination: "नामांकन",
   Nominations: "नामांकन",
-  Nominee: "नामांकित",
   "Non-fiction": "गैर-कथा साहित्य",
   None: "कोई नहीं",
   "None installed yet. Add Stremio subtitle addons under Streaming sources.":
     "अभी तक कोई ऐडऑन इंस्टॉल नहीं है। स्ट्रीमिंग स्रोतों के तहत Stremio सबटाइटल ऐडऑन जोड़ें।",
   "None of Trakt's most-anticipated upcoming releases land in this month. Try a different month.":
     "Trakt की सबसे बहुप्रतीक्षित आगामी रिलीज़ में से कोई भी इस महीने नहीं आ रही है। कोई दूसरा महीना आज़माएँ।",
-  "None of your addons returned a downloadable package for {season}. Harbor can still fetch the episodes one at a time, or you can refresh the sources.":
-    "आपके किसी भी ऐडऑन ने {season} के लिए डाउनलोड करने योग्य पैकेज नहीं दिया। Harbor फिर भी एपिसोड एक-एक करके ला सकता है, या आप स्रोतों को रीफ़्रेश कर सकते हैं।",
-  "None of your addons returned a downloadable package for {season}. Refresh the sources or check your source settings.":
-    "आपके किसी भी ऐडऑन ने {season} के लिए डाउनलोड करने योग्य पैकेज नहीं दिया। स्रोतों को रीफ़्रेश करें या अपनी स्रोत सेटिंग जाँचें।",
   "None yet": "अभी तक कोई नहीं",
   Nord: "Nord",
   "Nord sidebar": "Nord साइडबार",
@@ -819,7 +754,6 @@ const catalogMO: Record<string, string> = {
   "Not copied: {what}": "कॉपी नहीं किया गया: {what}",
   "Not detected": "पता नहीं चला",
   "Not enough dialogue to sync": "सिंक करने के लिए पर्याप्त संवाद नहीं हैं",
-  "Not enough rated work yet": "अभी पर्याप्त कृतियों को रेटिंग नहीं मिली है",
   "Not here? Add a custom award type on the previous screen and name its file anything you like.":
     "यहाँ नहीं है? पिछली स्क्रीन पर कस्टम पुरस्कार प्रकार जोड़ें और उसकी फ़ाइल को अपनी पसंद का कोई भी नाम दें।",
   "Not in this source": "इस स्रोत में नहीं है",
@@ -831,12 +765,9 @@ const catalogMO: Record<string, string> = {
   "Not on this source": "इस स्रोत पर नहीं है",
   "Not out yet": "अभी रिलीज़ नहीं हुआ",
   "Not provided": "दिया नहीं गया",
-  "Not quit without long notice": "लंबा नोटिस दिए बिना नौकरी न छोड़ें",
-  "Not rated": "रेटिंग नहीं दी गई",
   "Not right?": "सही नहीं है?",
   "Not running": "चल नहीं रहा है",
   "Not set": "सेट नहीं है",
-  "Not share their confidential info": "उनकी गोपनीय जानकारी साझा न करें",
   "Not signed in": "साइन इन नहीं है",
   "Not signed in to Stremio. Your library stays local.":
     "Stremio में साइन इन नहीं है। आपकी लाइब्रेरी लोकल ही रहती है।",
@@ -859,9 +790,6 @@ const catalogMO: Record<string, string> = {
     "अभी तक कुछ भी कनेक्ट नहीं है। अपने फ़ोन से कोई कोड स्कैन करें।",
   "Nothing else answered. A Harbor shows up here a moment after it starts on this network.":
     "किसी और ने जवाब नहीं दिया। इस नेटवर्क पर Harbor शुरू होने के कुछ पल बाद यहाँ दिखाई देता है।",
-  'Nothing found for "{q}"': '"{q}" के लिए कुछ नहीं मिला',
-  'Nothing found for "{q}". {n} of your addons did not answer.':
-    '"{q}" के लिए कुछ नहीं मिला। आपके {n} ऐडऑन ने जवाब नहीं दिया।',
   "Nothing found here": "यहाँ कुछ नहीं मिला",
   "Nothing found.": "कुछ नहीं मिला।",
   "Nothing from your library lands this month. Toggle Watchlist off to see all releases.":
@@ -871,14 +799,11 @@ const catalogMO: Record<string, string> = {
     "अभी आपके क्षेत्र में {service} से कुछ भी उपलब्ध नहीं है। कोई दूसरी शैली आज़माएँ या फ़िल्में और शो के बीच स्विच करें।",
   "Nothing has connected yet. Your phone may be on a guest network, or this TV may be on a different network from your phone.":
     "अभी तक कुछ भी कनेक्ट नहीं हुआ है। आपका फ़ोन किसी गेस्ट नेटवर्क पर हो सकता है, या यह TV आपके फ़ोन से अलग नेटवर्क पर हो सकता है।",
-  "Nothing here for that filter.": "उस फ़िल्टर के लिए यहाँ कुछ नहीं है।",
   "Nothing here yet": "अभी तक यहाँ कुछ नहीं है",
   "Nothing here yet!": "अभी तक यहाँ कुछ नहीं है!",
   "Nothing here yet.": "अभी तक यहाँ कुछ नहीं है।",
   "Nothing in progress yet. Press Play on something.":
     "अभी तक कुछ भी चल नहीं रहा है। कुछ चलाने के लिए प्ले दबाएँ।",
-  "Nothing in this filter. Choose All to see everything that answered.":
-    "इस फ़िल्टर में कुछ नहीं है। जवाब देने वाले सभी स्रोत देखने के लिए सभी चुनें।",
   "Nothing in {genre} right now.": "अभी {genre} में कुछ नहीं है।",
   "Nothing is uploaded and nothing ships with Harbor. Everything stays on this device and you are responsible for the images you add.":
     "न कुछ अपलोड होता है, न Harbor के साथ कोई सामग्री मिलती है। सब कुछ इसी डिवाइस पर रहता है और आपके जोड़े गए चित्रों की ज़िम्मेदारी आपकी है।",
@@ -897,8 +822,6 @@ const catalogMO: Record<string, string> = {
     "जब तक आप यह सेव करने की पुष्टि नहीं करते, आपके TV पर कुछ नहीं बदलेगा।",
   "Nothing posted yet": "अभी तक कुछ पोस्ट नहीं हुआ",
   "Nothing saved on Trakt yet.": "Trakt पर अभी तक कुछ सेव नहीं है।",
-  "Nothing saved yet. Add a title from any details page.":
-    "अभी तक कुछ सेव नहीं है। किसी भी विवरण पेज से कोई शीर्षक जोड़ें।",
   "Nothing selected. Harbor will not load a subtitle on its own.":
     "कुछ भी चुना नहीं गया। Harbor अपने आप कोई सबटाइटल लोड नहीं करेगा।",
   "Nothing sent yet. Change something and it goes up on its own.":
@@ -908,28 +831,24 @@ const catalogMO: Record<string, string> = {
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.":
     "भेजने के लिए कुछ नहीं है। वॉचलिस्ट के सभी {n} आइटम ऐनिमे हैं, जिन्हें Trakt ट्रैक नहीं कर सकता।",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#few":
-    "भेजने के लिए कुछ नहीं है। वॉचलिस्ट के सभी {n} आइटम ऐनिमे हैं, जिन्हें Trakt ट्रैक नहीं कर सकता।#few",
+    "भेजने के लिए कुछ नहीं है। वॉचलिस्ट के सभी {n} आइटम ऐनिमे हैं, जिन्हें Trakt ट्रैक नहीं कर सकता।",
   "Nothing to send. All {n} watchlist items are anime, which Trakt can't track.#one":
-    "भेजने के लिए कुछ नहीं है। वॉचलिस्ट का {n} आइटम ऐनिमे है, जिसे Trakt ट्रैक नहीं कर सकता।#one",
+    "भेजने के लिए कुछ नहीं है। वॉचलिस्ट का {n} आइटम ऐनिमे है, जिसे Trakt ट्रैक नहीं कर सकता।",
   "Nothing to set up": "सेट अप करने के लिए कुछ नहीं है",
-  "Nothing to show for this person.": "इस व्यक्ति के लिए दिखाने को कुछ नहीं है।",
   "Nothing to show here right now.": "अभी यहाँ दिखाने के लिए कुछ नहीं है।",
   "Nothing to show here yet.": "अभी तक यहाँ दिखाने को कुछ नहीं है।",
   "Nothing to show yet": "अभी तक दिखाने को कुछ नहीं है",
   "Nothing tracked on Simkl yet": "Simkl पर अभी तक कुछ भी ट्रैक नहीं किया गया है",
-  "Nothing until next year begins": "अगला साल शुरू होने तक कुछ भी नहीं",
   "Nothing usable in that file": "उस फ़ाइल में उपयोग लायक कुछ नहीं है",
   "Nothing was imported": "कुछ भी इम्पोर्ट नहीं हुआ",
   "Nothing was saved.": "कुछ भी सेव नहीं हुआ।",
   "Nothing watched yet": "अभी तक कुछ नहीं देखा",
-  "Nothing watched yet.": "अभी तक कुछ नहीं देखा।",
   "Nothing watched yet. Press play on something.": "अभी तक कुछ नहीं देखा। कुछ चलाने के लिए प्ले दबाएँ।",
   "Nothing yet": "अभी तक कुछ नहीं",
   "Nothing you have already set is lost. Harbor picks this back up where you left it.":
     "आपने जो कुछ पहले से सेट किया है, उसमें से कुछ भी नहीं मिटेगा। Harbor वहीं से फिर शुरू करेगा जहाँ आपने छोड़ा था।",
   Notification: "सूचना",
   Notifications: "सूचनाएँ",
-  Now: "अभी",
   "Now Playing": "अभी चल रहा है",
   "Now Playing card": "अभी चल रहे मीडिया का कार्ड",
   "Now on Harbor": "अब Harbor पर",
@@ -937,7 +856,6 @@ const catalogMO: Record<string, string> = {
   "Now playing touchpad. Swipe to move focus on the display, tap to select.":
     "अभी चल रहे मीडिया का टचपैड। डिस्प्ले पर फ़ोकस ले जाने के लिए स्वाइप करें, चुनने के लिए टैप करें।",
   "Now playing: {label}": "अभी चल रहा है: {label}",
-  "Now tap the last line of that section.": "अब उस सेक्शन की आख़िरी लाइन पर टैप करें।",
   "Now using": "अभी उपयोग में",
   "Now watching": "अभी देख रहे हैं",
   "Now watching on AniList": "अब AniList पर देख रहे हैं",
@@ -950,9 +868,7 @@ const catalogMO: Record<string, string> = {
     "चित्र को अपनी पसंद के अनुसार समायोजित करें। नीचे दिए गए एक-टैप लुक से शुरू करें, फिर डायल से बारीकी से सेट करें। सब कुछ आसानी से रीसेट हो जाता है, इसलिए कुछ बिगड़ नहीं सकता।",
   "Number 1 answers first when you press Play, unless Settings has a stream priority.":
     "प्ले दबाने पर नंबर 1 पहले जवाब देता है, जब तक कि सेटिंग्स में किसी स्ट्रीम को प्राथमिकता न दी गई हो।",
-  "Number the titles": "शीर्षकों को नंबर दें",
   "Nvidia only": "केवल Nvidia",
-  OK: "ठीक है",
   "OMDB daily budget": "OMDB का दैनिक बजट",
   OMDb: "OMDb",
   "OMDb · Rotten Tomatoes scores": "OMDb · Rotten Tomatoes स्कोर",
@@ -971,8 +887,8 @@ const catalogMO: Record<string, string> = {
     "डिफ़ॉल्ट रूप से बंद। विज़िटर को देखने दें कि आप क्या देखते रहे हैं",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "डिफ़ॉल्ट रूप से बंद। आप अभी जो देख रहे हैं या अपनी वॉच पार्टी को अपनी प्रोफ़ाइल पर दिखाएँ। तुरंत लागू होता है",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "डिफ़ॉल्ट रूप से बंद। चालू करने पर आपके प्रोफ़ाइल पर आने वाला कोई भी व्यक्ति आपका Letterboxd नाम, सूचियाँ और फ़िल्मों की गिनती देख सकता है। कनेक्शन को सेटिंग्स में Letterboxd के तहत प्रबंधित करें।",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "डिफ़ॉल्ट रूप से बंद। चालू करने पर आपके प्रोफ़ाइल पर आपका Letterboxd नाम, सूचियाँ और फ़िल्मों की गिनती दिखती है। इन्हें सिर्फ़ आप देख सकते हैं। कनेक्शन को सेटिंग्स में Letterboxd के तहत प्रबंधित करें।",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
     "डिफ़ॉल्ट रूप से बंद। चालू करने पर आपके प्रोफ़ाइल पर आने वाला कोई भी व्यक्ति आपका Simkl अवतार, नाम और देखने के आँकड़े देख सकता है। कनेक्शन को सेटिंग्स में Simkl के तहत प्रबंधित करें।",
   "Off keeps your font, background, and canvas as a private preview.":
@@ -981,20 +897,16 @@ const catalogMO: Record<string, string> = {
   "Offensive Rebounds": "ऑफेंसिव रिबाउंड",
   Official: "आधिकारिक",
   "Official age rating": "आधिकारिक आयु रेटिंग",
-  Offline: "ऑफ़लाइन",
   "Offline Reading": "ऑफ़लाइन पढ़ना",
   Offsides: "ऑफसाइड",
   "Old-school Heat": "पुराने अंदाज़ की गर्माहट",
   "Older laptops · low-end · battery · anything that stutters":
     "पुराने लैपटॉप · कम क्षमता वाले डिवाइस · बैटरी · जहाँ भी वीडियो अटके",
-  Oldest: "सबसे पुराना",
   "Oldest first": "सबसे पुराने पहले",
-  On: "चालू",
   "On Cloudflare, click {b1}, then find {b2} and click {b3}.":
     "Cloudflare में {b1} पर क्लिक करें, फिर {b2} ढूँढें और {b3} पर क्लिक करें।",
   "On Edge": "Edge पर",
   "On Hold": "होल्ड पर",
-  "On Letterboxd": "Letterboxd पर",
   "On Shelf": "शेल्फ़ पर",
   "On Simkl": "Simkl पर",
   "On Stremio-Addons": "Stremio-Addons पर",
@@ -1018,10 +930,7 @@ const catalogMO: Record<string, string> = {
   "On screen": "स्क्रीन पर",
   "On shows titles in your metadata language (English by default). Off keeps each title's original language, so anime and foreign films show their native names.":
     "चालू करने पर टाइटल आपकी मेटाडेटा भाषा में दिखते हैं (डिफ़ॉल्ट रूप से अंग्रेज़ी)। बंद करने पर हर टाइटल अपनी मूल भाषा में रहता है, इसलिए ऐनिमे और विदेशी फ़िल्मों के नाम उनकी अपनी भाषा में दिखते हैं।",
-  "On shows titles in your metadata language (English by default). Off keeps titles in English.":
-    "चालू करने पर शीर्षक आपकी मेटाडेटा भाषा में दिखते हैं (डिफ़ॉल्ट रूप से अंग्रेज़ी)। बंद करने पर शीर्षक अंग्रेज़ी में रहते हैं।",
   "On the card": "कार्ड पर",
-  "On the poster": "पोस्टर पर",
   "On the taskbar": "टास्कबार पर",
   "On the web, Harbor can only reach addons that allow browser access (Torrentio, TorBox, Cinemeta). For unreleased titles, no source typically exists yet.":
     "वेब पर Harbor केवल उन्हीं ऐडऑन तक पहुँच सकता है जो ब्राउज़र एक्सेस की अनुमति देते हैं (Torrentio, TorBox, Cinemeta)। रिलीज़ न हुए शीर्षकों के लिए आम तौर पर अभी कोई सोर्स उपलब्ध नहीं होता।",
@@ -1035,7 +944,6 @@ const catalogMO: Record<string, string> = {
     "अपने Roku की होम स्क्रीन से Streaming Channels खोलें।",
   "On your disk": "आपकी डिस्क पर",
   "On {service}, picked for you": "{service} पर, आपके लिए चुना गया",
-  "On-screen keyboard": "ऑन-स्क्रीन कीबोर्ड",
   "On. New episodes grab themselves.": "चालू। नए एपिसोड अपने आप डाउनलोड हो जाते हैं।",
   "On: addon rails that duplicate the built-ins show too, instead of folding into one.":
     "चालू: बिल्ट-इन रेल को दोहराने वाली ऐडऑन रेल भी अलग दिखती हैं, एक में नहीं मिलतीं।",
@@ -1052,7 +960,6 @@ const catalogMO: Record<string, string> = {
   "One Piece, Naruto and more worlds": "One Piece, Naruto और ऐसी कई दुनियाएँ",
   "One choice that sets how hard your computer works to make video look its best. Pick the one that matches your machine. Takes effect on the next thing you play.":
     "एक विकल्प तय करता है कि वीडियो को बेहतरीन दिखाने के लिए आपका कंप्यूटर कितनी मेहनत करे। अपनी मशीन के अनुकूल विकल्प चुनें। यह अगली बार कुछ चलाने पर लागू होगा।",
-  "One free account for your handle, themes, and sync.": "आपके हैंडल, थीम और सिंक के लिए एक मुफ़्त अकाउंट।",
   "One last thing on Cloudflare's side": "Cloudflare की तरफ़ से एक आखिरी काम",
   "One line for the picker (optional)": "पिकर के लिए एक पंक्ति (वैकल्पिक)",
   "One line shown under the name.": "नाम के नीचे दिखाई देने वाली एक पंक्ति।",
@@ -1063,8 +970,6 @@ const catalogMO: Record<string, string> = {
   "One release": "एक रिलीज़",
   "One switch powers everything on this page: the web app, the phone remote, and the manga reader remote.":
     "एक स्विच इस पेज की हर चीज़ चालू करता है: वेब ऐप, फ़ोन रिमोट और मंगा रीडर रिमोट।",
-  "One switch serves Harbor on your network. Scan a code below with your phone, or open an address on any device on the same Wi-Fi.":
-    "एक स्विच आपके नेटवर्क पर Harbor उपलब्ध कराता है। नीचे दिया गया कोड अपने फ़ोन से स्कैन करें या उसी Wi-Fi नेटवर्क से जुड़े किसी भी डिवाइस पर दिया गया पता खोलें।",
   "One-click community packs. Rulesets bring full badge sets with their own matching; art remaps only swap the pictures on Harbor's built-in badges. Anything shared as a badges.json link on the Nuvio Discord or Reddit imports here too.":
     "एक क्लिक में कम्युनिटी पैक। रूलसेट अपनी मैचिंग के साथ बैज का पूरा सेट लाते हैं; आर्ट रीमैप केवल Harbor के बिल्ट-इन बैज की तस्वीरें बदलते हैं। Nuvio Discord या Reddit पर badges.json लिंक के रूप में शेयर की गई कोई भी चीज़ यहाँ इम्पोर्ट की जा सकती है।",
   "One-off donation": "एकमुश्त दान",
@@ -1072,8 +977,6 @@ const catalogMO: Record<string, string> = {
   "One-time setup downloads the shader pack (about 1 MB) into Harbor. No files to hunt down.":
     "एक बार के सेटअप में शेडर पैक (लगभग 1 MB) Harbor में डाउनलोड होता है। फ़ाइलें खोजने की ज़रूरत नहीं।",
   Oneshot: "वनशॉट",
-  Ongoing: "जारी",
-  Online: "ऑनलाइन",
   "Online now": "अभी ऑनलाइन",
   "Only 1 source after filtering": "फ़िल्टर करने के बाद केवल 1 सोर्स",
   "Only 2 sources after filtering": "फ़िल्टर करने के बाद केवल 2 सोर्स",
@@ -1081,10 +984,8 @@ const catalogMO: Record<string, string> = {
     "केवल भरोसेमंद रिपॉज़िटरी जोड़ें। Harbor थर्ड-पार्टी प्लगइन की विश्वसनीयता की गारंटी नहीं दे सकता।",
   "Only addon/debrid sources, never peer-to-peer": "केवल ऐडऑन/डीब्रिड स्रोत, कभी भी पीयर-टू-पीयर नहीं",
   "Only continue if you fully trust this link": "तभी आगे बढ़ें जब आपको इस लिंक पर पूरा भरोसा हो",
-  "Only embedded subtitles are available right now.": "अभी केवल एम्बेडेड सबटाइटल उपलब्ध हैं।",
   "Only enter URLs for relays you operate or trust. A relay only carries Watch Together sync messages (play, pause, seek). Nothing else passes through it.":
     "केवल उन्हीं रिले के URL डालें जिन्हें आप चलाते हैं या जिन पर भरोसा करते हैं। रिले केवल 'साथ देखें' के सिंक संदेश (चलाएँ, रोकें, आगे-पीछे जाएँ) भेजता है। इसके ज़रिए और कुछ नहीं जाता।",
-  "Only me": "केवल मैं",
   "Only my favorited channels": "केवल मेरे पसंदीदा चैनल",
   "Only on anime": "केवल ऐनिमे के लिए",
   "Only peer-to-peer torrent sources": "केवल पीयर-टू-पीयर टोरेंट स्रोत",
@@ -1099,10 +1000,8 @@ const catalogMO: Record<string, string> = {
   "Only sites you have the right to read.": "केवल वे साइटें जिन्हें पढ़ने का आपको अधिकार है।",
   "Only start the P2P engine when needed": "P2P इंजन केवल ज़रूरत पड़ने पर शुरू करें",
   "Only streams already in your debrid library.": "केवल वे स्ट्रीम जो आपकी debrid लाइब्रेरी में पहले से हैं।",
-  "Only the cash you withdrew": "केवल वह नकद राशि जो आपने निकाली",
   "Only the first {max} people you mention get notified.":
     "आप जिन लोगों को मेंशन करते हैं, उनमें से केवल पहले {max} लोगों को सूचना मिलेगी।",
-  "Only the original sum borrowed": "केवल उधार ली गई मूल राशि",
   "Only the primary profile can edit other profiles.":
     "केवल प्राथमिक प्रोफ़ाइल अन्य प्रोफ़ाइलों में बदलाव कर सकती है।",
   "Only turn this off if you already have a metadata addon installed, such as AIOMetadata or AIOStreams. Without one, titles and collections can open completely blank. Cinemeta can go stale and show released episodes as TBA, which is the reason to replace it.":
@@ -1121,9 +1020,6 @@ const catalogMO: Record<string, string> = {
   "Open Cloudflare Workers": "Cloudflare Workers खोलें",
   "Open Cloudflare token page": "Cloudflare टोकन पेज खोलें",
   "Open Discord's webhook help": "Discord की वेबहुक सहायता खोलें",
-  "Open Harbor on desktop to link Discord.": "Discord को लिंक करने के लिए डेस्कटॉप पर Harbor खोलें।",
-  "Open Harbor on desktop to verify ownership in your browser.":
-    "अपने ब्राउज़र में स्वामित्व सत्यापित करने के लिए डेस्कटॉप पर Harbor खोलें।",
   "Open Harbor's settings outside playback.": "प्लेबैक के बाहर Harbor की सेटिंग्स खोलें।",
   "Open Languages": "भाषाएँ खोलें",
   "Open Letterboxd profile": "Letterboxd प्रोफ़ाइल खोलें",
@@ -1159,9 +1055,7 @@ const catalogMO: Record<string, string> = {
   "Open folder": "फ़ोल्डर खोलें",
   "Open full details": "पूरा विवरण खोलें",
   "Open guided live sync": "निर्देशित लाइव सिंक खोलें",
-  "Open here": "यहाँ खोलें",
   "Open in Anime": "ऐनिमे में खोलें",
-  "Open in Big Picture": "बिग पिक्चर में खोलें",
   "Open in Movies": "फ़िल्मों में खोलें",
   "Open in TV Shows": "TV शो में खोलें",
   "Open in browser": "ब्राउज़र में खोलें",
@@ -1173,10 +1067,7 @@ const catalogMO: Record<string, string> = {
   "Open library": "लाइब्रेरी खोलें",
   "Open manga": "मंगा खोलें",
   "Open manga details": "मंगा की जानकारी खोलें",
-  "Open on AniList": "AniList पर खोलें",
   "Open on IMDb": "IMDb पर खोलें",
-  "Open on Letterboxd": "Letterboxd पर खोलें",
-  "Open on Trakt": "Trakt पर खोलें",
   "Open on computer": "कंप्यूटर पर खोलें",
   "Open or close the episode panel.": "एपिसोड पैनल खोलें या बंद करें।",
   "Open or close the in-player stream switcher.": "प्लेयर के अंदर स्ट्रीम स्विचर खोलें या बंद करें।",
@@ -1190,7 +1081,6 @@ const catalogMO: Record<string, string> = {
   "Open repo on GitHub": "GitHub पर रिपॉज़िटरी खोलें",
   "Open repo on {service}": "{service} पर रेपो खोलें",
   "Open review source": "समीक्षा का स्रोत खोलें",
-  "Open settings": "सेटिंग्स खोलें",
   "Open setup page": "सेटअप पेज खोलें",
   "Open stream in browser": "स्ट्रीम ब्राउज़र में खोलें",
   "Open studio": "स्टूडियो खोलें",
@@ -1228,9 +1118,7 @@ const catalogMO: Record<string, string> = {
   "Open {name} on {site}": "{site} पर {name} खोलें",
   "Open {name} profile": "{name} की प्रोफ़ाइल खोलें",
   "Open {name} winners": "{name} के विजेता खोलें",
-  "Open {name}, ranked {rank}": "{name} खोलें, रैंक {rank}",
   "Open {site}": "{site} खोलें",
-  "Open {title}": "{title} खोलें",
   "Open {type} adaptation: {title}": "{type} रूपांतरण खोलें: {title}",
   "OpenRouter API key (sk-or-...)": "OpenRouter API कुंजी (sk-or-...)",
   OpenSubtitles: "OpenSubtitles",
@@ -1243,8 +1131,6 @@ const catalogMO: Record<string, string> = {
   "Opening…": "खोला जा रहा है…",
   "Opens Stremio in your browser. Works with email, Facebook, and Apple accounts.":
     "Stremio को आपके ब्राउज़र में खोलता है। ईमेल, Facebook और Apple अकाउंट के साथ काम करता है।",
-  "Opens Stremio in your browser. Works with email, Facebook, and Apple. Harbor never sees your password.":
-    "Stremio को आपके ब्राउज़र में खोलता है। ईमेल, Facebook और Apple के साथ काम करता है। Harbor को आपका पासवर्ड कभी दिखाई नहीं देता।",
   "Opens the folder holding the DHT cache and active transfer data.":
     "DHT कैश और सक्रिय ट्रांसफ़र डेटा वाला फ़ोल्डर खोलता है।",
   "Opens the free signup page": "मुफ़्त साइनअप पेज खोलता है",
@@ -1286,8 +1172,6 @@ const catalogMO: Record<string, string> = {
   "Other devices": "अन्य डिवाइस",
   "Other sources": "अन्य स्रोत",
   "Other titles from the same author": "उसी लेखक की अन्य रचनाएँ",
-  "Our all-time ranking of a body of work, fully explained.":
-    "कृतियों के इस पूरे समूह की हमारी सर्वकालिक रैंकिंग, पूरे स्पष्टीकरण के साथ।",
   "Outlaws & Bounty Hunters": "अपराधी और इनामी शिकारी",
   Outline: "आउटलाइन",
   "Outline color": "आउटलाइन का रंग",
@@ -1302,55 +1186,24 @@ const catalogMO: Record<string, string> = {
   "Overlays your Letterboxd rating on catalog posters (when available).":
     "कैटलॉग पोस्टर पर आपकी Letterboxd रेटिंग दिखाता है (उपलब्ध होने पर)।",
   "Override embedded styles": "एम्बेडेड स्टाइल ओवरराइड करें",
-  "Override their existing will": "उनकी मौजूदा वसीयत को निष्प्रभावी करें",
   "Override {name}": "{name} को ओवरराइड करें",
-  Overview: "सारांश",
   "Overview, manual wrangler deploy, costs, and troubleshooting.":
     "सारांश, मैन्युअल wrangler डिप्लॉय, लागत और समस्या निवारण।",
   "Overwrite {name} with this look": "{name} को इस लुक से ओवरराइट करें",
   "Overwrite {n} TV settings": "{n} TV सेटिंग्स ओवरराइट करें",
-  "Owe more, because interest keeps building on the rest":
-    "ज़्यादा रकम बकाया होगी, क्योंकि बाकी रकम पर ब्याज बढ़ता रहता है",
   Owner: "मालिक",
   "Owner token": "ओनर टोकन",
-  "Ownership verified": "मालिकाना हक़ सत्यापित",
-  "m:ss": "m:ss",
-  "major awards": "प्रमुख पुरस्कार",
   "matches every page image in order.": "क्रम से हर पेज की इमेज से मेल खाता है।",
   "mdblist api key": "mdblist API कुंजी",
-  member: "सदस्य",
-  members: "सदस्य",
-  min: "मिनट",
   "more events": "और इवेंट",
-  movies: "फ़िल्में",
   mpv: "mpv",
   "mpv is required for recording. Install mpv and restart Harbor.":
     "रिकॉर्डिंग के लिए mpv ज़रूरी है। mpv इंस्टॉल करके Harbor को रीस्टार्ट करें।",
   "mpv on the desktop app, HTML5 in the browser. The right engine without thinking about it.":
     "डेस्कटॉप ऐप में mpv, ब्राउज़र में HTML5। हर जगह सही इंजन, अपने आप।",
-  "mpv.conf": "mpv.conf",
   "n/a": "लागू नहीं",
   "name it Harbor, hit": "इसे Harbor नाम दें, फिर दबाएँ",
   "natural-harmonia-gropius/hdr-toys": "natural-harmonia-gropius/hdr-toys",
-  "nav.addons": "ऐडऑन",
-  "nav.anime": "एनीमे",
-  "nav.arabic": "अरबी",
-  "nav.calendar": "कैलेंडर",
-  "nav.catalogs": "कैटलॉग",
-  "nav.collections": "कलेक्शन",
-  "nav.discover": "खोजें",
-  "nav.downloads": "डाउनलोड",
-  "nav.ebook": "ई-बुक",
-  "nav.home": "होम",
-  "nav.kids": "देखें",
-  "nav.library": "मेरी लाइब्रेरी",
-  "nav.live": "लाइव TV",
-  "nav.manga": "मंगा",
-  "nav.movies": "फ़िल्में",
-  "nav.people": "शीर्ष हस्तियाँ",
-  "nav.playlists": "प्लेलिस्ट",
-  "nav.settings": "सेटिंग्स",
-  "nav.shows": "शो",
   new: "नया",
   "next airs in {count}d": "अगला प्रसारण {count} दिन में",
   "next airs in {count}h": "अगला प्रसारण {count} घंटे में",
@@ -1363,12 +1216,9 @@ const catalogMO: Record<string, string> = {
   "no sources returned anything": "किसी भी स्रोत से कुछ नहीं मिला",
   "no tab locks": "कोई टैब लॉक नहीं",
   nodes: "नोड्स",
-  nomination: "नामांकन",
-  nominations: "नामांकन",
   "not downloaded": "डाउनलोड नहीं किया गया",
   "not in your library": "आपकी लाइब्रेरी में नहीं",
   "not probed": "जांच नहीं की गई",
-  obsolete: "अप्रचलित",
   "of {total}": "कुल {total} में से",
   "on Scratch": "Scratch पर",
   "on disk": "डिस्क पर",
@@ -1377,7 +1227,6 @@ const catalogMO: Record<string, string> = {
   "on your machine, install the sources you want inside it (hundreds are available), then add its address (like":
     "अपनी मशीन पर, इसमें अपने मनचाहे स्रोत इंस्टॉल करें (सैकड़ों उपलब्ध हैं), फिर इसका पता जोड़ें (जैसे",
   "once every 14 days": "हर 14 दिन में एक बार",
-  optional: "वैकल्पिक",
   "optional cover": "वैकल्पिक कवर",
   or: "या",
   "or find a group": "या कोई ग्रुप खोजें",

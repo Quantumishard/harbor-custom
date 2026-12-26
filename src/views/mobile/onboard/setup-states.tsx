@@ -1,11 +1,12 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { isHandoffCode, normalizeHandoffCode } from "@/lib/tv-handoff/handoff-code";
 import { Loader2, MonitorSmartphone, TimerOff, WifiOff } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { SetupBoat } from "./setup-boat";
 import { StepMark } from "./setup-marks";
 import { SetupShell, type SetupChrome } from "./setup-shell";
-import { SetupButton, SetupCard, SetupHeading } from "./setup-ui";
+import { SetupButton, SetupCard, SetupField, SetupForm, SetupHeading } from "./setup-ui";
 import type { SetupStepId } from "./setup-wire";
 
 function StateIcon({ children, tone }: { children: ReactNode; tone: "quiet" | "good" | "bad" }) {
@@ -22,7 +23,7 @@ function StateIcon({ children, tone }: { children: ReactNode; tone: "quiet" | "g
   );
 }
 
-export function SetupConnecting({ chrome }: { chrome: SetupChrome }) {
+export function SetupConnecting({ chrome, bringing }: { chrome: SetupChrome; bringing?: boolean }) {
   const t = useT();
   return (
     <SetupShell {...chrome}>
@@ -31,7 +32,7 @@ export function SetupConnecting({ chrome }: { chrome: SetupChrome }) {
           <Loader2 size={28} className="animate-spin motion-reduce:animate-none" />
         </StateIcon>
         <SetupHeading
-          title={t("Reaching your TV")}
+          title={bringing ? t("Bringing your things over") : t("Reaching your TV")}
           body={t("Waiting for your TV to hand over what it needs. This takes a moment.")}
         />
       </div>
@@ -39,16 +40,13 @@ export function SetupConnecting({ chrome }: { chrome: SetupChrome }) {
   );
 }
 
-/**
- * The socket is open and the TV is simply not offering anything. Saying
- * "connected" and spinning forever was the single most reachable dead end on
- * this page, because leaving the setup screen on the TV produces it.
- */
 export function SetupIdleHost({
+  busyElsewhere,
   chrome,
   onRetry,
   onExit,
 }: {
+  busyElsewhere?: boolean;
   chrome: SetupChrome;
   onRetry: () => void;
   onExit: () => void;
@@ -71,10 +69,18 @@ export function SetupIdleHost({
           <MonitorSmartphone size={28} />
         </StateIcon>
         <SetupHeading
-          title={t("Your TV is not asking for anything")}
-          body={t(
-            "This page works while your TV is showing its setup screen. Go back to that screen on the TV, then try again.",
-          )}
+          title={
+            busyElsewhere
+              ? t("Another phone is already setting this TV up.")
+              : t("Your TV is not asking for anything")
+          }
+          body={
+            busyElsewhere
+              ? t("Try again")
+              : t(
+                  "This page works while your TV is showing its setup screen. Go back to that screen on the TV, then try again.",
+                )
+          }
         />
       </div>
     </SetupShell>
@@ -107,20 +113,8 @@ export function SetupUnreachable({
         <StateIcon tone="bad">
           <WifiOff size={28} />
         </StateIcon>
-        <SetupHeading
-          title={t("This phone cannot reach your TV")}
-          body={t(
-            "Both devices need to be on the same Wi-Fi network, and some guest networks block devices from seeing each other.",
-          )}
-        />
+        <SetupHeading title={t("This phone cannot reach your TV")} body={t("tvSetup.encrypted")} />
       </div>
-      <SetupCard title={t("What usually fixes it")}>
-        <ul className="flex flex-col gap-2.5 text-[14.5px] leading-relaxed text-ink-muted">
-          <li>{t("Turn off mobile data so your phone uses Wi-Fi.")}</li>
-          <li>{t("Join the same network your TV is on, not the guest one.")}</li>
-          <li>{t("If nothing works, everything here can be done on the TV itself.")}</li>
-        </ul>
-      </SetupCard>
     </SetupShell>
   );
 }
@@ -128,7 +122,7 @@ export function SetupUnreachable({
 export function SetupExpired({ chrome, onExit }: { chrome: SetupChrome; onExit: () => void }) {
   const t = useT();
   return (
-    <SetupShell {...chrome} action={<SetupButton onClick={onExit}>{t("Leave setup")}</SetupButton>}>
+    <SetupShell {...chrome} action={<SetupButton onClick={onExit}>{t("Try again")}</SetupButton>}>
       <div className="setup-rise flex flex-col items-start gap-5 pt-6">
         <StateIcon tone="bad">
           <TimerOff size={28} />
@@ -142,22 +136,38 @@ export function SetupExpired({ chrome, onExit }: { chrome: SetupChrome; onExit: 
   );
 }
 
-export function SetupNoToken({ chrome, onExit }: { chrome: SetupChrome; onExit: () => void }) {
+export function SetupNoToken({
+  chrome,
+  onCode,
+}: {
+  chrome: SetupChrome;
+  onCode: (code: string) => void;
+}) {
   const t = useT();
+  const [value, setValue] = useState("");
+  const submit = () => {
+    if (isHandoffCode(value)) onCode(normalizeHandoffCode(value));
+  };
   return (
     <SetupShell
       {...chrome}
-      action={<SetupButton onClick={onExit}>{t("Open the remote")}</SetupButton>}
+      action={
+        <SetupButton disabled={!isHandoffCode(value)} onClick={submit}>
+          {t("Continue")}
+        </SetupButton>
+      }
     >
-      <div className="setup-rise flex flex-col items-start gap-5 pt-6">
-        <StateIcon tone="quiet">
-          <MonitorSmartphone size={28} />
-        </StateIcon>
-        <SetupHeading
-          title={t("Nothing to set up")}
-          body={t("Open this page by scanning the code on your TV's setup screen.")}
+      <SetupHeading title={t("tvSetup.enter")} body={t("tvSetup.encrypted")} />
+      <SetupForm onSubmit={submit}>
+        <SetupField
+          label={t("Pairing code")}
+          value={value}
+          onChange={setValue}
+          placeholder="XXXX XXXX XXXX XXXX"
+          autoComplete="off"
+          mono
         />
-      </div>
+      </SetupForm>
     </SetupShell>
   );
 }
@@ -178,10 +188,12 @@ const STEP_LABEL: Record<SetupStepId, string> = {
 export function SetupDone({
   chrome,
   done,
+  services = [],
   onExit,
 }: {
   chrome: SetupChrome;
   done: readonly SetupStepId[];
+  services?: readonly string[];
   onExit: () => void;
 }) {
   const t = useT();
@@ -191,7 +203,11 @@ export function SetupDone({
   return (
     <SetupShell
       {...chrome}
-      action={<SetupButton onClick={onExit}>{t("Open the remote")}</SetupButton>}
+      action={
+        <SetupButton onClick={onExit}>
+          {chrome.setupOnly ? t("Done") : t("Open the remote")}
+        </SetupButton>
+      }
     >
       {built > 0 && (
         <div className="overflow-hidden border-b border-edge-soft pt-4">
@@ -210,7 +226,7 @@ export function SetupDone({
         </h1>
       </header>
 
-      {done.length > 0 && (
+      {(done.length > 0 || services.length > 0) && (
         <div className={reduced ? "" : "setup-land-late"}>
           <SetupCard>
             <ul className="flex flex-col gap-3.5">
@@ -220,14 +236,21 @@ export function SetupDone({
                   <span className="text-[15px] text-ink">{t(STEP_LABEL[s])}</span>
                 </li>
               ))}
+              {services.map((name) => (
+                <li key={name} className="ps-10 text-[15px] text-ink">
+                  {name === "Sports" ? t("Sports") : name}
+                </li>
+              ))}
             </ul>
           </SetupCard>
         </div>
       )}
 
-      <p className="px-1 text-[13.5px] leading-relaxed text-ink-subtle">
-        {t("Saved on that device. You can close this page, or use this phone as a remote.")}
-      </p>
+      {!chrome.setupOnly && done.length > 0 && (
+        <p className="px-1 text-[13.5px] leading-relaxed text-ink-subtle">
+          {t("Saved on that device. You can close this page, or use this phone as a remote.")}
+        </p>
+      )}
     </SetupShell>
   );
 }

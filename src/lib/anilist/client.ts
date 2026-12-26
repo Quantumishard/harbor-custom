@@ -52,8 +52,9 @@ export async function anilistRequest<T>(
   // The cooldown applies to the anonymous bucket whether the caller opted out
   // of auth explicitly or simply has no token.
   const anonymous = !token;
-  if (anonymous && Date.now() < anonymousCooldownUntil) {
-    throw new AnilistApiError(429, "anonymous rate limit cooldown");
+  const cooldownMs = anonymous ? anonymousCooldownUntil - Date.now() : 0;
+  if (cooldownMs > 0) {
+    throw new AnilistApiError(429, "anonymous rate limit cooldown", cooldownMs);
   }
 
   let res = await doFetch(query, variables, token, signal);
@@ -61,18 +62,20 @@ export async function anilistRequest<T>(
   if (res.status === 429) {
     const body = await res.text().catch(() => "");
     if (anonymous) {
-      anonymousCooldownUntil = Math.max(
-        anonymousCooldownUntil,
-        Date.now() + rateLimitWaitMs(res.headers.get("retry-after")),
-      );
-      throw new AnilistApiError(429, body);
+      const retryAfterMs = rateLimitWaitMs(res.headers.get("retry-after"));
+      anonymousCooldownUntil = Math.max(anonymousCooldownUntil, Date.now() + retryAfterMs);
+      throw new AnilistApiError(429, body, retryAfterMs);
     }
     const waitMs = Math.min(rateLimitWaitMs(res.headers.get("retry-after")), AUTH_RETRY_MAX_MS);
     await new Promise((resolve) => setTimeout(resolve, waitMs));
     signal?.throwIfAborted();
     res = await doFetch(query, variables, token, signal);
     if (res.status === 429) {
-      throw new AnilistApiError(429, await res.text().catch(() => ""));
+      throw new AnilistApiError(
+        429,
+        await res.text().catch(() => ""),
+        rateLimitWaitMs(res.headers.get("retry-after")),
+      );
     }
   }
 

@@ -224,7 +224,7 @@ export function EpisodeReviewsDialog({
             {t("Gathering reviews from IMDb and Trakt…")}
           </p>
         )}
-        {loaded && sorted.length === 0 && (
+        {loaded && sorted.length === 0 && failedSources.length === 0 && (
           <p className="py-16 text-center text-[14px] text-ink-muted">
             {t("No reviews for this episode yet.")}
           </p>
@@ -245,7 +245,10 @@ export function EpisodeReviewsDialog({
           />
         ))}
         {loaded && failedSources.length > 0 && (
-          <p role="status" className="text-center text-[12px] text-danger">
+          <p
+            role="status"
+            className={`text-center text-danger ${sorted.length === 0 ? "py-16 text-[14px]" : "text-[12px]"}`}
+          >
             {t("Reviews couldn't be loaded right now.")}
           </p>
         )}

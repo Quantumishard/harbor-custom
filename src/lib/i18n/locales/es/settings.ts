@@ -189,7 +189,6 @@ const settings: Record<string, string> = {
   "Anime4K upscaling": "Escalado con Anime4K",
   "Any badges.json link works: a raw gist, Pastebin, or repo file. Broken JSON gets auto-repaired.":
     "Funciona cualquier enlace a badges.json: un gist sin procesar, Pastebin o un archivo de repositorio. El JSON dañado se repara automáticamente.",
-  "Any country": "Cualquier país",
   "Any genre": "Cualquier género",
   "Any new anime": "Cualquier anime nuevo",
   "Any new movie": "Cualquier película nueva",
@@ -309,7 +308,6 @@ const settings: Record<string, string> = {
     "Limita el tamaño de archivo. Los archivos de tamaño desconocido se aceptan de todos modos.",
   "Card overlays": "Superposiciones de tarjetas",
   "Card size": "Tamaño de las tarjetas",
-  "Catalogs to show": "Catálogos para mostrar",
   "Catch stremio:// install links inside Harbor":
     "Abrir enlaces de instalación stremio:// en Harbor",
   "chat ID": "ID del chat",
@@ -319,9 +317,6 @@ const settings: Record<string, string> = {
     "Revisa los registros en el panel de Cloudflare y vuelve a implementar",
   "Check relay": "Comprobar servidor de retransmisión",
   "Checking {n} items…": "Comprobando {n} elementos…",
-  "Checking harborcommunity.site for a newer build.":
-    "Buscando una versión más reciente en harborcommunity.site.",
-  "Checking…": "Comprobando…",
   "Choose a model": "Elige un modelo",
   "Choose an avatar": "Elige un avatar",
   "Choose file": "Elige un archivo",
@@ -386,7 +381,6 @@ const settings: Record<string, string> = {
     "Condensada muestra una recomendación principal, mosaicos de calidad y un panel. Stremio presenta una lista plana agrupada por complemento, sin puntuaciones.",
   "Confirm clear": "Confirmar borrado",
   "Confirm full reset": "Confirmar restablecimiento completo",
-  "Connect / Verify": "Conectar / Verificar",
   "Connect AniList": "Conectar AniList",
   "Connect Discord or Telegram and Harbor posts a message when something you follow is about to drop. Hit Test to send yourself a sample first.":
     "Conecta Discord o Telegram y Harbor publicará un mensaje cuando esté por estrenarse algo que sigues. Primero selecciona Probar para enviarte un mensaje de muestra.",
@@ -426,8 +420,6 @@ const settings: Record<string, string> = {
   "Could not reach the server within 1.5 seconds. Check the address and that the server machine is online.":
     "No se pudo acceder al servidor en 1.5 segundos. Revisa la dirección y verifica que la máquina del servidor esté en línea.",
   "Could not read that file.": "No se pudo leer ese archivo.",
-  "Could not resolve that Letterboxd list URL.":
-    "No se pudo resolver la URL de esa lista de Letterboxd.",
   "Could not send:": "No se pudo enviar:",
   "Couldn't create the profile. {error}": "No se pudo crear el perfil. {error}",
   "Couldn't delete the profile. {error}": "No se pudo eliminar el perfil. {error}",
@@ -540,8 +532,8 @@ const settings: Record<string, string> = {
   "Display Simkl Community Ratings": "Mostrar calificaciones de la comunidad de Simkl",
   "Display the live progress bar showing how far into the title you are.":
     "Mostrar la barra de progreso en vivo que indica cuánto has avanzado en el título.",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "Mostrar lo que estás viendo en tu perfil de Discord, con el póster de la serie y una barra de progreso en vivo. Requiere que la aplicación de escritorio de Discord esté en ejecución.",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "Mostrar lo que estás viendo en tu perfil de Discord, con el póster de la serie y una barra de progreso en vivo. Necesita la aplicación de Discord abierta en este ordenador o una cuenta de Discord vinculada.",
   "Distance from bottom": "Distancia desde la parte inferior",
   "Documentation: run your own relay": "Documentación: ejecuta tu propio relay",
   "Done.": "Listo.",
@@ -590,7 +582,6 @@ const settings: Record<string, string> = {
     "Vacío. Los controles anteriores cubren lo que la mayoría necesita.",
   "Enable all": "Activar todo",
   "Enable Anime4K": "Activar Anime4K",
-  "Enable Letterboxd integration": "Activar integración con Letterboxd",
   "Enable or disable rule": "Activar o desactivar regla",
   "Enable rule": "Activar regla",
   "Enable SVP": "Activar SVP",
@@ -637,7 +628,6 @@ const settings: Record<string, string> = {
     "Exporta toda tu configuración de Harbor a un solo archivo y luego restáurala en una computadora nueva o guárdala como copia de seguridad. Se incluye todo excepto tu inicio de sesión de Stremio.",
   "Extra large": "Extragrande",
   "Failed to fetch JSON": "No se pudo obtener el JSON",
-  "Failed: {error}": "Error: {error}",
   "Familiar Stremio button order.": "Orden habitual de los botones de Stremio.",
   "Fan-made avatars for personal use. Harbor claims no rights to these characters; they belong to their creators and studios, shown here under fair use. Every one is optimized down to a tiny WebP.":
     "Avatares creados por fans para uso personal. Harbor no reclama derechos sobre estos personajes; pertenecen a sus creadores y estudios, y se muestran aquí según el uso legítimo. Todos están optimizados como archivos WebP diminutos.",
@@ -748,8 +738,6 @@ const settings: Record<string, string> = {
     "Harbor comprueba automáticamente cada pocas horas.",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor busca nuevas versiones en harborcommunity.site y las instala sobre la versión actual.",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor busca nuevas versiones en harborcommunity.site y las instala sobre la versión actual. No se instala nada hasta que tú lo decidas, y una actualización descartada no volverá a molestarte.",
   "Harbor curated": "Selección de Harbor",
   "Harbor finds intro and credits timing from AniSkip, TheIntroDB, and the file's own chapters, then shows a Skip button at the right moment.":
     "Harbor obtiene los tiempos de la introducción y los créditos de AniSkip, TheIntroDB y los capítulos del propio archivo, y muestra un botón Omitir en el momento adecuado.",
@@ -815,7 +803,6 @@ const settings: Record<string, string> = {
     "Carrusel destacado, Top 10, Tendencias, En cines y filas por servicio.",
   "Hero carousel, Top 10, Trending, In Theaters, per-service rails. Addon catalogs append underneath, deduped.":
     "Carrusel destacado, Top 10, Tendencias, En cines y filas por servicio. Los catálogos de complementos se agregan debajo, sin duplicados.",
-  "Hidden catalogs": "Catálogos ocultos",
   "Hide adult content": "Ocultar contenido para adultos",
   "Hide anime": "Ocultar anime",
   "Hide badge": "Ocultar insignia",
@@ -1006,9 +993,7 @@ const settings: Record<string, string> = {
     "Permite que tus amigos de Discord vean lo que estás viendo, con el póster de la serie y una barra de progreso en vivo. Solo para computadoras y únicamente mediante tu propio cliente de Discord (nada pasa por un servidor de Harbor).",
   "Let your graphics card do the heavy lifting of decoding video. It saves battery and keeps the CPU cool. Auto is right for almost everyone; only switch if playback looks wrong or won't start.":
     "Deja que tu tarjeta gráfica se encargue de la decodificación de video. Ahorra batería y mantiene fría la CPU. La opción Automático es adecuada para casi todos; cámbiala solo si la reproducción se ve mal o no inicia.",
-  "Letterboxd password": "Contraseña de Letterboxd",
   "Letterboxd username": "Nombre de usuario de Letterboxd",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
   "Library & metadata": "Biblioteca y metadatos",
   "Library is empty. Nothing to repair.": "La biblioteca está vacía. No hay nada que reparar.",
   "Library, watch progress, and addon collection sync from this account.":
@@ -1016,8 +1001,8 @@ const settings: Record<string, string> = {
   "Lifts shadows so the pitch-black scenes are actually watchable.":
     "Aclara las sombras para que las escenas totalmente oscuras puedan verse.",
   "Lighter (w300)": "Más fina (w300)",
-  "Liked Films": "Películas que me gustan",
   "Likely cam": "Probablemente grabada en cine",
+  "Legacy compatibility option": "Opción de compatibilidad heredada",
   "Line-free video mode": "Modo de video sin líneas",
   "Live controller preview": "Vista previa del control en vivo",
   "Live TV": "TV en vivo",
@@ -1307,7 +1292,6 @@ const settings: Record<string, string> = {
   "Point Harbor at a streaming server on another machine, like the Stremio service on a home server. P2P streams download and play from that machine instead of this one.":
     "Conecta Harbor a un servidor de streaming en otra máquina, como el servicio de Stremio en un servidor doméstico. Las fuentes P2P se descargan y reproducen desde esa máquina en lugar de esta.",
   "Popular · AIO": "Popular · AIO",
-  "Popular This Week": "Popular esta semana",
   "Poster image quality": "Calidad de imagen de los pósteres",
   "Poster size": "Tamaño de los pósteres",
   "Poster translation is disabled because a custom poster service is active.":
@@ -1355,7 +1339,6 @@ const settings: Record<string, string> = {
     "Escalado por GPU en tiempo real que mejora la nitidez de las líneas y suaviza los degradados del anime, integrado directamente en el reproductor de Harbor. La configuración con un toque que aparece abajo descarga los shaders; no hay nada más que instalar.",
   "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.":
     "Recibe versiones anticipadas con las correcciones más recientes antes de que lleguen a la versión estable. Las versiones beta pueden tener algunos problemas; desactiva esta opción para volver a la versión estable en la próxima actualización.",
-  "Recommended for You": "Recomendado para ti",
   "Record GIF": "Grabar GIF",
   Recovery: "Recuperación",
   "Redeploy instructions": "Instrucciones para volver a implementar",
@@ -1595,7 +1578,6 @@ const settings: Record<string, string> = {
     "Muestra hilos de foros y comentarios de AniList en las páginas de detalles del anime.",
   "Show IMDb score on cards": "Mostrar puntuación de IMDb en las tarjetas",
   "Show MAL score on cards": "Mostrar puntuación de MAL en las tarjetas",
-  "Show my rating on movie posters": "Mostrar mi calificación en los pósteres de películas",
   "Show on Discord": "Mostrar en Discord",
   "Show what you are listening to": "Mostrar lo que estás escuchando",
   "Share the track, artist and album art while music plays, with a Listen in Harbor button.":
@@ -1879,7 +1861,6 @@ const settings: Record<string, string> = {
     "El token funciona, pero no se obtuvo ninguna cuenta. Revisa los permisos del token.",
   "Tone-mapping curve": "Curva de mapeo de tonos",
   "Top 10 ribbon": "Cinta del Top 10",
-  "Top 250": "Top 250",
   "Top bar": "Barra superior",
   "Top dock": "Panel superior",
   "Top of card": "Parte superior de la tarjeta",
@@ -1920,7 +1901,6 @@ const settings: Record<string, string> = {
   "tvOS chrome": "Interfaz de tvOS",
   "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
     "Hay dos opciones: Harbor gestiona la implementación por ti o la haces tú con wrangler.",
-  "Two-factor authentication code": "Código de autenticación de dos factores",
   "Type what you want in plain language and let a model find it. Bring your own API key.":
     "Escribe lo que buscas con lenguaje natural y deja que un modelo lo encuentre. Usa tu propia clave de API.",
   "Type what you want in plain language and let a model find it. Bring your own OpenRouter key.":
@@ -1976,7 +1956,6 @@ const settings: Record<string, string> = {
     "¿Usas AIOStreams u otro complemento agregador? Su propia clasificación y filtrado se realizan dentro del complemento antes de que Harbor vea los resultados. Luego, Harbor aplica además el filtro de fuentes y el orden de resultados configurados arriba. Si aparecen menos resultados de lo esperado, mantén una de las partes flexible: relaja los filtros internos del complemento o establece el filtro de fuentes de Harbor en Equilibrado o Desactivado.",
   "v3 API key": "Clave de API v3",
   "Verified status": "Estado de verificación",
-  "Verify & connect": "Verificar y conectar",
   "Verify it works": "Verificar que funcione",
   "View all": "Ver todo",
   "Vocal clarity": "Claridad de las voces",
@@ -2071,6 +2050,8 @@ const settings: Record<string, string> = {
   "Workers Scripts": "Scripts de Workers",
   "Working…": "Procesando…",
   "Wrong year": "Año incorrecto",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "Tus inicios de sesión en Harbor, Nuvio, servicios de seguimiento, música y servidores multimedia, y tus claves de API y debrid.",
   "Xtream credentials were left out of this backup.":
     "Las credenciales de Xtream no se incluyeron en esta copia de seguridad.",
   "You have unsaved changes that will be lost when switching profiles. Continue?":
@@ -2088,7 +2069,6 @@ const settings: Record<string, string> = {
   "Your color": "Tu color",
   "Your face in Watch Together rooms, sessions, and chat. Sits on top of your Stremio account.":
     "Tu imagen en las salas, sesiones y chats de Ver juntos. Se muestra sobre tu cuenta de Stremio.",
-  "Your Letterboxd password": "Tu contraseña de Letterboxd",
   "Your own badges, matched against the stream's name with a pattern. Great for release groups, providers, or anything the built-in badges don't cover. Imported packs land here too.":
     "Tus propias insignias, que se comparan con el nombre de la fuente mediante un patrón. Son ideales para grupos de lanzamiento, proveedores o cualquier elemento que no cubran las insignias integradas. Los paquetes importados también aparecen aquí.",
   "Your relay": "Tu servidor de retransmisión",

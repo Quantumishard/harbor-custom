@@ -36,6 +36,8 @@ if (-not $SkipCore) {
     Run 'cargo' @('build', '--manifest-path', 'src-tauri/Cargo.toml', '--locked',
       '--release', '--no-default-features', '--features', 'games,plugins,music,music-sidecar,asr-whisper,tauri/custom-protocol',
       '--bin', 'harbor')
+    . (Join-Path $PSScriptRoot 'shipyard-ort-runtime.ps1')
+    Stage-OrtRuntimeDlls -ReleaseDir (Join-Path $coreDir 'release')
   } finally {
     $env:CARGO_TARGET_DIR = $oldTarget
   }

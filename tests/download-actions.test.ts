@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import type { DownloadItem } from "../src/lib/download/downloads-store.ts";
+import { pickCompletedTorrentDownload } from "../src/lib/download/completed-torrent-match.ts";
 
 type Store = typeof import("../src/lib/download/downloads-store.ts");
 
@@ -96,6 +97,7 @@ function harness(initial: DownloadItem[] = []) {
       },
     },
     react: { useSyncExternalStore: () => [] },
+    "./completed-torrent-match": { pickCompletedTorrentDownload },
     "./filename": { buildDefaultFilename: () => "fixture.mkv", sanitizeName: (s: string) => s },
     "./video-download": {
       startDownload: (id: string) => {

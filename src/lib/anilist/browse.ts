@@ -3,6 +3,7 @@ import { anilistRequest } from "./client";
 import { buildAnimeRowMetas } from "./franchise-root";
 import type { AnilistMedia } from "./types";
 import { lruSet } from "@/lib/cache";
+import { htmlToText } from "@/lib/html-text";
 import { registerEvictable } from "@/lib/maintenance";
 
 const BROWSE_QUERY = `query ($page: Int, $perPage: Int, $sort: [MediaSort], $isAdult: Boolean) {
@@ -126,7 +127,7 @@ export async function anilistAnimeSearch(
       year: m.seasonYear ? String(m.seasonYear) : null,
       poster: m.coverImage?.large ?? m.coverImage?.extraLarge ?? null,
       background: m.bannerImage ?? null,
-      overview: (m.description ?? "").replace(/<[^>]+>/g, "").trim(),
+      overview: htmlToText(m.description ?? ""),
       score: m.averageScore ? m.averageScore / 10 : 0,
     }));
   } catch {

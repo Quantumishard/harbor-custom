@@ -257,6 +257,10 @@ const wiringSweep: Record<string, string> = {
   "Share watch activity": "Compartilhar atividade de exibição",
   "Off by default. Let visitors see what you have been watching":
     "Desativado por padrão. Permita que visitantes vejam o que você tem assistido",
+  "Needs Share watch activity on and a public profile.":
+    'Requer "Compartilhar atividade de exibição" ativado e um perfil público.',
+  "Save your profile to apply the Share watch activity change.":
+    'Salve o perfil para aplicar a alteração em "Compartilhar atividade de exibição".',
   "Share live watching status": "Compartilhar status de exibição ao vivo",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "Desativado por padrão. Mostre no perfil o que você está assistindo agora ou sua sessão do Assistir Juntos. A alteração é aplicada imediatamente",
@@ -411,7 +415,6 @@ const wiringSweep: Record<string, string> = {
   "Connect books you own, trusted reading sources, and metadata services. Harbor keeps the shelf coherent while every source stays under your control.":
     "Conecte livros que você possui, fontes de leitura confiáveis e serviços de metadados. O Harbor mantém a estante organizada, enquanto cada fonte permanece sob seu controle.",
   "Source overview": "Visão geral das fontes",
-  Repositories: "Repositórios",
   "Private reading collection": "Coleção de leitura privada",
   Contents: "Sumário",
   "eBook source settings": "Configurações das fontes de eBook",
@@ -529,11 +532,7 @@ const wiringSweep: Record<string, string> = {
     "A maior honraria japonesa dos quadrinhos de ficção científica",
   "Seiun Winner": "Vencedor do Seiun",
   "Anime Expo": "Anime Expo",
-  Ongoing: "Em andamento",
-  Completed: "Concluído",
   Type: "Tipo",
-  Year: "Ano",
-  Status: "Status",
   Yes: "Sim",
   No: "Não",
 };

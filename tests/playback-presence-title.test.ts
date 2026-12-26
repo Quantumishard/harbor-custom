@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import * as seasonPosters from "../src/lib/season-poster-registry.ts";
 
 // The hook schedules a position refresh; Node has no window.
 (globalThis as { window?: unknown }).window = {
@@ -17,12 +18,19 @@ import ts from "typescript";
 function createHarness(settingsOverrides: Record<string, unknown> = {}) {
   const effects: Array<{ deps?: unknown[]; cleanup?: (() => void) | undefined }> = [];
   const states: unknown[] = [];
+  const memos: Array<{ deps: unknown[]; value: unknown }> = [];
+  let memoSlot = 0;
   let effectSlot = 0;
   let stateSlot = 0;
   let dirty = false;
   const pending: Array<() => void> = [];
   const published: Array<Record<string, unknown>> = [];
   const lookups: string[] = [];
+  const cardLookups: string[] = [];
+  const cardLookup = (name: string, value: unknown) => () => {
+    cardLookups.push(name);
+    return Promise.resolve(value);
+  };
   let release: (value: string | null) => void = () => {};
   const titlePromise = new Promise<string | null>((resolve) => {
     release = resolve;
@@ -44,6 +52,14 @@ function createHarness(settingsOverrides: Record<string, unknown> = {}) {
         },
       ];
     },
+    useMemo(compute: () => unknown, deps: unknown[]) {
+      const slot = memoSlot++;
+      const prev = memos[slot];
+      if (!prev || deps.some((dep, i) => !Object.is(dep, prev.deps[i])))
+        memos[slot] = { deps, value: compute() };
+      return memos[slot]!.value;
+    },
+    useSyncExternalStore: (_subscribe: unknown, read: () => unknown) => read(),
     useEffect(fn: () => void | (() => void), deps?: unknown[]) {
       const slot = effectSlot++;
       const prev = effects[slot];
@@ -76,6 +92,45 @@ function createHarness(settingsOverrides: Record<string, unknown> = {}) {
       setPlaybackPresence: (payload: Record<string, unknown>) => {
         published.push(payload);
       },
+      simklUrl: () => undefined,
+      tmdbEpisodeUrl: () => undefined,
+      tmdbTitleUrl: () => undefined,
+    },
+    "@/lib/cinemeta": { meta: cardLookup("overview", null) },
+    "@/lib/episode-reviews": { imdbEpisodeId: cardLookup("episode id", null) },
+    "@/lib/providers/harbor-imdb": {
+      harborImdbEpisodes: cardLookup("rating", new Map()),
+      harborImdbEpisodesCached: () => undefined,
+    },
+    "@/lib/providers/tmdb/tmdb-imdb-resolve": {
+      tmdbFromImdbCached: () => undefined,
+      tmdbIdFromImdb: cardLookup("tmdb id", "tmdb:tv:7"),
+    },
+    "@/lib/providers/tmdb/tmdb-client": {
+      effectiveTmdbLanguage: () => "de",
+      get: cardLookup("seasons", null),
+    },
+    "@/lib/providers/tmdb/tmdb-lite": {
+      tmdbLiteMeta: cardLookup("title", null),
+      tmdbMetadataOverview: cardLookup("show overview", null),
+    },
+    "@/lib/providers/tmdb/tmdb-image-rungs": { tmdbPosterUrl: () => undefined },
+    "@/lib/discord/episode-info": {
+      simklEpisodeSiteInfo: () => Promise.resolve({}),
+      tmdbEpisodeSiteInfo: () => Promise.resolve({}),
+    },
+    "@/lib/season-poster-registry": seasonPosters,
+    "@/lib/providers/tmdb/tmdb-catalogs": { tmdbSearchTitle: () => Promise.resolve(null) },
+    "@/lib/series-episodes": { isAnimeId: (id: string) => id.startsWith("kitsu:") },
+    "@/lib/metadata-ai-translation": {
+      aiTranslateTitle: (text: string) => Promise.resolve(text),
+      aiTranslateOverview: (text: string) => Promise.resolve(text),
+    },
+    "@/lib/providers/anime-episode-build": {
+      isGenericEpisodeName: (text: string) => /^episode\s*\d+$/i.test(text.trim()),
+    },
+    "@/lib/providers/tmdb/tmdb-episode-names": {
+      tmdbEpisodeNames: () => Promise.resolve(new Map()),
     },
     "@/lib/anime-title": {
       resolvePreferredAnimeTitle: (id: string) => {
@@ -84,6 +139,9 @@ function createHarness(settingsOverrides: Record<string, unknown> = {}) {
       },
     },
     "@/lib/settings": { useSettings: () => ({ settings }) },
+    "@/lib/discord/account-link": {
+      useDiscordCardOn: (s: typeof settings) => s.discordRichPresence,
+    },
     "@/lib/player/playback-clock": {
       getPlaybackPosition: () => clockPos,
       subscribePlaybackClock: (fn: () => void) => {
@@ -108,6 +166,7 @@ function createHarness(settingsOverrides: Record<string, unknown> = {}) {
   return {
     published,
     lookups,
+    cardLookups,
     resolve: (value: string | null) => release(value),
     setClock(pos: number) {
       clockPos = pos;
@@ -117,6 +176,7 @@ function createHarness(settingsOverrides: Record<string, unknown> = {}) {
       for (let pass = 0; pass < 8; pass++) {
         stateSlot = 0;
         effectSlot = 0;
+        memoSlot = 0;
         dirty = false;
         exports.usePlaybackPresence?.(params);
         for (const run of pending.splice(0)) run();
@@ -167,6 +227,26 @@ test("presence being off never pays for a lookup", () => {
   h.render(params("kitsu:49002", ROMAJI));
   assert.equal(h.published.at(-1)?.title, ROMAJI);
   assert.deepEqual(h.lookups, []);
+});
+
+test("the card's own lookups run only while the card can show a title", async () => {
+  const card = { tmdbKey: "key", discordShowDescription: true, discordTitleProfiles: [] };
+  const show = params("tt1234567", "Some Show");
+  for (const off of [{ discordRichPresence: false }, { discordHideTitle: true }]) {
+    const h = createHarness({ ...card, shareWatchPresence: true, ...off });
+    h.render(show);
+    await settle();
+    h.render(show);
+    assert.deepEqual(h.cardLookups, []);
+  }
+  const h = createHarness(card);
+  h.render(show);
+  await settle();
+  h.render(show);
+  assert.deepEqual(
+    new Set(h.cardLookups),
+    new Set(["overview", "rating", "episode id", "tmdb id", "title", "show overview", "seasons"]),
+  );
 });
 
 test("the social watch-share also earns the resolved title", () => {
@@ -236,4 +316,26 @@ test("the CW card resolves the exact Kitsu cour before choosing its title", () =
   const src = readFileSync("src/components/continue-card.tsx", "utf8");
   assert.match(src, /const titleVideoId = effectiveKitsuVideo\?\.id \?\? item\.state\?\.video_id/);
   assert.match(src, /if \(nativeRow\) return;[\s\S]*?resolveCwAnimeVideo\(itemRef\.current, ep\)/);
+});
+
+test("an anime card shows the season picked on its page, another show its episode's season", () => {
+  seasonPosters.setShownSeason("kitsu:77", 3);
+  seasonPosters.registerSeasonPosters(["kitsu:77"], { 3: "https://img/s3.jpg" });
+  seasonPosters.setShownSeason("tt77", 1);
+  seasonPosters.registerSeasonPosters(["tt77"], {
+    1: "https://img/one.jpg",
+    2: "https://img/two.jpg",
+  });
+  for (const [id, season, poster] of [
+    ["kitsu:77", 3, "https://img/s3.jpg"],
+    ["tt77", 2, "https://img/two.jpg"],
+  ] as const) {
+    const h = createHarness();
+    const launch = params(id, "Show");
+    const episode = { ...launch.src.episode, imdbSeason: 2 };
+    h.render({ ...launch, src: { ...launch.src, episode } });
+    const card = h.published.at(-1)!;
+    assert.equal(card.season, season);
+    assert.equal(card.posterUrl, poster);
+  }
 });

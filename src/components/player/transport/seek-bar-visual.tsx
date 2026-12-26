@@ -24,6 +24,7 @@ export function SeekBarVisual({
   hovered = false,
   forceDot = false,
   segments,
+  marks,
 }: {
   settings: Settings;
   pct: number;
@@ -32,6 +33,8 @@ export function SeekBarVisual({
   hovered?: boolean;
   forceDot?: boolean;
   segments?: SeekSegmentSpan[];
+  /** Chapter starts as track percentages, drawn as notches cut into the bar. */
+  marks?: number[];
 }) {
   const accent = resolveAccent(settings);
   const baseHeight = clamp(settings.seekBarHeight ?? 6, 3, 14);
@@ -99,6 +102,19 @@ export function SeekBarVisual({
             transform: "translateY(-50%)",
             backgroundColor: s.color ?? "rgba(255,255,255,0.45)",
           }}
+        />
+      ))}
+      {(marks ?? []).map((left, i) => (
+        // A notch the height of the track reads as a gap in the bar rather than a
+        // pin stuck through it. Dark over the fill, light over the unplayed track:
+        // a dark notch on the dim track vanishes against letterbox black.
+        <div
+          key={`${left}-${i}`}
+          aria-hidden
+          className={`pointer-events-none absolute w-0.5 -translate-x-1/2 transition-[height,background-color] duration-150 ${
+            left <= pct ? "bg-black/55" : "bg-white/50"
+          }`}
+          style={{ left: `${left}%`, height: trackHeight, top: "50%", marginTop: -trackHeight / 2 }}
         />
       ))}
       {shape !== "hidden" && revealed && (

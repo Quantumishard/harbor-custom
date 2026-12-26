@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { openUrl } from "@/lib/window";
 import { sanitizePublisherHtml } from "@/lib/games/publisher-html";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 export function GamePublisherAbout({
   html,
@@ -57,7 +58,7 @@ export function GamePublisherAbout({
     const clips = [...(root.current?.querySelectorAll<HTMLVideoElement>("video") ?? [])];
     const visible = new Set<HTMLVideoElement>();
     const update = (clip: HTMLVideoElement) => {
-      if (!active || suspended || !animate || document.hidden || !visible.has(clip)) {
+      if (!active || suspended || !animate || !isPageVisible() || !visible.has(clip)) {
         clip.pause();
         return;
       }
@@ -84,10 +85,10 @@ export function GamePublisherAbout({
     );
     const visibility = () => clips.forEach(update);
     clips.forEach((clip) => observer.observe(clip));
-    document.addEventListener("visibilitychange", visibility);
+    const stopPageVisible = onPageVisibleChange(visibility);
     return () => {
       observer.disconnect();
-      document.removeEventListener("visibilitychange", visibility);
+      stopPageVisible();
       clips.forEach((clip) => clip.pause());
     };
   }, [markup, active, suspended, animate, expanded]);

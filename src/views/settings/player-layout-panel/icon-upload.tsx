@@ -3,6 +3,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type { PlayerControlId } from "@/lib/player-chrome";
 import { getIconPresets, presetThumb, type IconPreset } from "@/lib/player-icon-presets";
 import { tvFocus } from "@/lib/keyboard-navigation";
+import { alertDialog } from "@/lib/dialog";
 import { useT } from "@/lib/i18n";
 import { stripArrowKeys } from "../shared";
 
@@ -123,12 +124,12 @@ function SingleUpload({
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     setWarning(null);
-    if (!/^image\//.test(file.type)) {
-      window.alert(t("Please choose a PNG, SVG, JPG, or WebP image."));
+    if (!file.type.startsWith("image/")) {
+      void alertDialog(t("Please choose a PNG, SVG, JPG, or WebP image."));
       return;
     }
     if (file.size > MAX_BYTES) {
-      window.alert(
+      void alertDialog(
         t("Icon must be under {max} KB. Yours is {size} KB.", {
           max: Math.round(MAX_BYTES / 1024),
           size: Math.round(file.size / 1024),
@@ -151,7 +152,7 @@ function SingleUpload({
       if (messages.length > 0) setWarning(messages.join(" · "));
       onUpload(sanitized);
     } catch (err) {
-      window.alert(
+      void alertDialog(
         err instanceof Error && err.message === "Unexpected file contents."
           ? t("Unexpected file contents.")
           : t("Could not read the file."),
@@ -214,10 +215,10 @@ function MultiStateUpload({
   const active = states.find((s) => s.id === activeState) ?? states[0];
   if (!active) return null;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <div
         onKeyDown={stripArrowKeys(btnRefs, (i) => setActiveState(states[i].id))}
-        className="flex items-center gap-0.5 rounded-md bg-white/8 p-0.5"
+        className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-md bg-white/8 p-0.5"
       >
         {states.map((s, i) => (
           <button
@@ -226,8 +227,9 @@ function MultiStateUpload({
               btnRefs.current[i] = el;
             }}
             type="button"
+            aria-pressed={s.id === active.id}
             onClick={() => setActiveState(s.id)}
-            className={`flex h-11 items-center gap-2 rounded-md px-3 text-[15px] font-medium transition-colors ${
+            className={`flex min-h-11 grow items-center justify-center gap-2 rounded-[8px] px-3 text-[15px] font-medium transition-colors ${
               s.id === active.id ? "bg-white/18 text-white" : "text-white/70 hover:text-white"
             }`}
           >

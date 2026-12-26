@@ -1,3 +1,4 @@
+import { confirmTrackerRemoval } from "@/lib/tracker-removal";
 import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import simklLogo from "@/assets/simkl.png";
@@ -117,11 +118,12 @@ export function AddToSimklButton({
   };
 
   const remove = async () => {
+    setMenuOpen(false);
+    if (!(await confirmTrackerRemoval(t, title, "Simkl"))) return;
     setBusy(true);
     setError(null);
     const prev = status;
     setStatus(null);
-    setMenuOpen(false);
     try {
       await clearSimklStatus(target);
       notifyTrackerStatusChanged();

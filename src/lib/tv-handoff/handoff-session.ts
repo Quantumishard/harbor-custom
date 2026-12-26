@@ -5,6 +5,7 @@ import {
   type HandoffOffer,
   type HandoffOfferState,
   type HandoffPayload,
+  type HandoffProgress,
   type HandoffResult,
   type HandoffStepId,
 } from "./handoff-protocol";
@@ -25,14 +26,14 @@ export type HandoffSession = {
   offerId: string;
   expiresAt: number;
   offer(): HandoffOffer;
+  update(progress: HandoffProgress): void;
   needsRemint(): boolean;
-  claim(clientId: number, token: string): HandoffResult;
+  claim(clientId: string, token: string): HandoffResult;
   /** Validates without mutating, so a failed apply does not consume the step. */
-  checkDeliver(clientId: number, token: string, payload: HandoffPayload): HandoffResult;
+  checkDeliver(clientId: string, token: string, payload: HandoffPayload): HandoffResult;
   commitDeliver(payload: HandoffPayload): void;
-  abandon(clientId: number, token: string): HandoffResult;
-  /** Socket dropped. Frees the binding so a reload can re-claim with the same code. */
-  releaseClient(clientId: number): boolean;
+  finish(clientId: string, token: string): HandoffResult;
+  abandon(clientId: string, token: string): HandoffResult;
 };
 
 export function createHandoffSession(
@@ -49,12 +50,14 @@ export function createHandoffSession(
 
   let done: HandoffStepId[] = [...new Set(opts.initialDone ?? [])];
   let pending: HandoffStepId[] = [...new Set(steps)].filter((s) => !done.includes(s));
-  let bound: number | null = null;
+  let progress: HandoffProgress | undefined;
+  let bound: string | null = null;
   let failed = 0;
   let dead = false;
 
   const isExpired = () => now() >= expiresAt;
-  const isComplete = () => pending.length === 0;
+  const remaining = () => pending.filter((s) => !progress?.done.includes(s));
+  const isComplete = () => !progress?.bringing && remaining().length === 0;
 
   function state(): HandoffOfferState {
     if (isComplete()) return "complete";
@@ -72,7 +75,7 @@ export function createHandoffSession(
     return { ok: false, reason: "badToken" };
   }
 
-  function gate(clientId: number, given: string, needBinding: boolean): HandoffResult {
+  function gate(clientId: string, given: string, needBinding: boolean): HandoffResult {
     if (dead) return { ok: false, reason: "lockedOut" };
     if (isExpired()) return { ok: false, reason: "expired" };
     if (given !== token) return badToken();
@@ -92,9 +95,15 @@ export function createHandoffSession(
         offerId,
         state: state(),
         expiresAt,
-        pending: [...pending],
-        done: [...done],
+        pending: remaining(),
+        done: [...new Set([...done, ...(progress?.done ?? [])])],
+        bringing: progress?.bringing,
+        services: progress?.services,
       };
+    },
+
+    update(next) {
+      progress = next;
     },
 
     needsRemint: () => !isComplete() && (dead || isExpired()),
@@ -113,15 +122,27 @@ export function createHandoffSession(
     checkDeliver(clientId, given, payload) {
       const g = gate(clientId, given, true);
       if (!g.ok) return g;
-      if (done.includes(payload.step)) return { ok: false, reason: "stepDone" };
+      if (done.includes(payload.step) || progress?.done.includes(payload.step))
+        return { ok: false, reason: "stepDone" };
       if (!pending.includes(payload.step)) return { ok: false, reason: "stepUnknown" };
       return { ok: true };
     },
 
     commitDeliver(payload) {
       if (done.includes(payload.step)) return;
+      // React may not have rendered the new author by the time the phone gets its ack.
+      if (payload.step === "harbor" && progress && !progress.done.includes("harbor"))
+        progress = { ...progress, bringing: true };
       pending = pending.filter((s) => s !== payload.step);
       done = [...done, payload.step];
+    },
+
+    finish(clientId, given) {
+      const g = gate(clientId, given, true);
+      if (!g.ok) return g;
+      // Skipped steps are no longer pending, but were never applied.
+      pending = [];
+      return { ok: true };
     },
 
     abandon(clientId, given) {
@@ -129,12 +150,6 @@ export function createHandoffSession(
       if (!g.ok) return g;
       if (bound === clientId) bound = null;
       return { ok: true };
-    },
-
-    releaseClient(clientId) {
-      if (bound !== clientId) return false;
-      bound = null;
-      return true;
     },
   };
 }

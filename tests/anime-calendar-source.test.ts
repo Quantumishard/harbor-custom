@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
 import ts from "typescript";
+import * as htmlText from "../src/lib/html-text.ts";
+import { recentFailures } from "../src/lib/recent-failures.ts";
 
 class FakeAniListError extends Error {
   status: number;
@@ -57,6 +59,7 @@ function calendar(request: AiringRequest) {
         anonymous: boolean,
       ) => request(variables, anonymous),
     },
+    "@/lib/html-text": htmlText,
     "@/lib/calendar-time": {
       toLocalDateISO: (date: Date) => date.toISOString().slice(0, 10),
       toLocalTimeLabel: () => "12:00 PM",
@@ -121,6 +124,7 @@ test("rate limits and later-page errors are not mistaken for empty months", asyn
 test("a failed AniList calendar fetch is retried instead of cached as empty", async () => {
   let calls = 0;
   const api = load("src/lib/calendar-sources.ts", {
+    "./recent-failures": { recentFailures },
     "./calendar-time": {
       localDateTimeFromIso: () => ({ date: "" }),
       toLocalDateISO: () => "",

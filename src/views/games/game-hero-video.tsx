@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ambientVideoProps } from "@/lib/ambient-video";
 import { loadGameMicrotrailer } from "@/lib/games/catalog";
 
 export function GameHeroVideo({
@@ -53,6 +54,7 @@ export function GameHeroVideo({
   if (!url || failed) return null;
   return (
     <video
+      {...ambientVideoProps}
       ref={video}
       className={`games-showcase-video${loaded && playing && started ? " is-playing" : ""}`}
       src={url}

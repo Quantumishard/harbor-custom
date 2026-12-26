@@ -1,9 +1,20 @@
+import { isTvBuild } from "@/lib/platform";
 import { bpArtSweep } from "./bp-art-distance";
 
 // How long after the last move the ring counts as settled. Long enough to span
 // a held key, which Android autorepeats at roughly ninety milliseconds, short
 // enough that a single deliberate press never feels like it withheld anything.
-const QUIET_MS = 190;
+// LG remotes can deliver consecutive taps over 300ms apart. Avoid starting
+// a new batch of poster decodes between those taps.
+let previousMove = -Infinity;
+function quietDelay() {
+  if (!isTvBuild()) return 190;
+  const now = performance.now();
+  const gap = now - previousMove;
+  previousMove = now;
+  // A deliberate single press should not inherit a slow repeat cadence.
+  return gap > 660 ? 485 : Math.max(410, Math.min(680, gap * 1.35));
+}
 
 // A held direction key is the worst case Big Picture has. Traced on a Fire TV
 // Stick 4K Max over twenty two repeats: one ImageDecodeTask per press at 38.7ms,
@@ -14,8 +25,17 @@ const QUIET_MS = 190;
 // So art waits for the ring to stop. This is the whole mechanism: one flag, set
 // by applyBpFocus, cleared on a timer.
 let moving = false;
+let pausedAmbient: Element | null = null;
+let pauseAttribute = "data-bp-paused";
 let timer = 0;
 const subs = new Set<() => void>();
+
+export function subscribeBpRingMotion(fn: () => void) {
+  subs.add(fn);
+  return () => {
+    subs.delete(fn);
+  };
+}
 
 function publish(): void {
   for (const fn of subs) fn();
@@ -51,21 +71,80 @@ function publish(): void {
 // references that attribute, and measure the invalidation cost of that rule
 // before shipping it, because the cost depends entirely on what selectors read
 // the attribute, not on the attribute write itself.
-export function markBpRingMoved(): void {
+export function markBpRingMoved(target: HTMLElement): void {
+  if (isTvBuild()) warmFocusedTrack(target);
   window.clearTimeout(timer);
   // Two states, not a continuum. A per-press scaled value would be a different
   // number nearly every press, so the guard above would never hit and every
   // move would pay the invalidation it exists to avoid.
   if (!moving) {
     moving = true;
+    // webOS repaints the entire masked backdrop for each zoom frame. Keep
+    // the current scale during navigation and resume once the ring settles.
+    if (isTvBuild()) {
+      pausedAmbient = document.querySelector("[data-bp-ambient], [data-bp-mosaic]");
+      // The mosaic pause selector applies to every descendant. Sharing its
+      // attribute with the hero invalidates the entire hero on Chromium 87.
+      pauseAttribute = pausedAmbient?.hasAttribute("data-bp-mosaic")
+        ? "data-bp-mosaic-paused"
+        : "data-bp-paused";
+      pausedAmbient?.setAttribute(pauseAttribute, "");
+    }
     publish();
   }
   timer = window.setTimeout(() => {
     moving = false;
+    pausedAmbient?.removeAttribute(pauseAttribute);
+    pausedAmbient = null;
     releaseFar();
     flush();
     publish();
-  }, QUIET_MS);
+  }, quietDelay());
+}
+
+// Share the remote's quiet period across hero art, copy and section changes.
+// An independent debounce can expire between presses on a different row,
+// even though the remote is still moving.
+export function bpSettledUpdate(commit: () => void) {
+  let timer = 0;
+  let pending = false;
+  const flushPending = () => {
+    if (!pending || (isTvBuild() && moving)) return;
+    pending = false;
+    commit();
+  };
+  const unsubscribe = isTvBuild() ? subscribeBpRingMotion(flushPending) : undefined;
+  return {
+    schedule(delay: number) {
+      window.clearTimeout(timer);
+      pending = true;
+      if (!isTvBuild() || !moving) timer = window.setTimeout(flushPending, delay);
+    },
+    dispose() {
+      window.clearTimeout(timer);
+      unsubscribe?.();
+    },
+  };
+}
+
+// A decode can finish after focus has already left the title. Keep the
+// displayed layer until the shared quiet period ends, then recheck the
+// live selection before handing the image to Chromium's compositor.
+export function bpBackdropHandoff(
+  title: string,
+  selected: () => string,
+  apply: () => void,
+): (() => void) | undefined {
+  if (!isTvBuild() || !moving) {
+    apply();
+    return;
+  }
+  const off = subscribeBpRingMotion(() => {
+    if (moving) return;
+    off();
+    if (selected() === title) apply();
+  });
+  return off;
 }
 
 export function bpRingMoving(): boolean {
@@ -77,7 +156,7 @@ export function bpRingMoving(): boolean {
 // the decodes it saves. Tiles hand their img element over instead and the src
 // is assigned imperatively, so a move touches only the elements that are
 // actually waiting on art.
-const queued = new Map<HTMLImageElement, string>();
+const queued = new Set<HTMLImageElement>();
 
 // A 1x1 transparent gif, and it must be a real image rather than a cleared src.
 // removeAttribute("src") makes the selected source null, which fires `error`,
@@ -138,6 +217,49 @@ function arm(el: HTMLImageElement): void {
   el.dataset.bpArt = url;
   el.src = url;
   queued.delete(el);
+}
+
+// A slow remote repeat can restart the settle timer indefinitely. Start
+// the selected poster first, then feed its immediate neighbours one per
+// frame. The normal sweep owns everything else once the ring stops.
+let previewFrame = 0;
+function warmFocusedTrack(target: HTMLElement): void {
+  if (previewFrame) cancelAnimationFrame(previewFrame);
+  previewFrame = 0;
+  const track = target.closest("[data-bp-scroll-x]");
+  if (!track || !target.hasAttribute("data-bp-tile")) return;
+  const selected = target.querySelector("img");
+  // A ready first page can border a newly mounted page whose images are
+  // still queued. Keep working ahead even when the selected tile is ready.
+  const pending = selected && wanted.has(selected) && !selected.dataset.bpArt ? [selected] : [];
+  // Some tracks wrap each button in a width box. Home's strip instead puts the
+  // buttons alongside one another inside a single travelling container.
+  const parent = target.parentElement;
+  const cell =
+    parent && parent.parentElement === track && !parent.hasAttribute("data-bp-strip")
+      ? parent
+      : target;
+  let left = cell.previousElementSibling;
+  let right = cell.nextElementSibling;
+  for (let steps = 0; steps < 6 && (left || right) && pending.length < 7; steps++) {
+    for (const cell of [right, left]) {
+      const img = cell?.querySelector("img");
+      if (img && wanted.has(img) && !img.dataset.bpArt) pending.push(img);
+    }
+    left = left?.previousElementSibling ?? null;
+    right = right?.nextElementSibling ?? null;
+  }
+  const step = () => {
+    previewFrame = 0;
+    if (!moving || !target.isConnected) return;
+    const img = pending.shift();
+    if (img?.isConnected) {
+      img.loading = "eager";
+      arm(img);
+    }
+    if (pending.length) previewFrame = requestAnimationFrame(step);
+  };
+  if (pending.length) previewFrame = requestAnimationFrame(step);
 }
 
 declare global {
@@ -217,16 +339,46 @@ function markDirty(): void {
  */
 export function bpArtSrc(el: HTMLImageElement | null, url: string | undefined): void {
   if (!el || !url) return;
-  if (!watched.has(el) || wanted.get(el) !== url) markDirty();
+  const fresh = !watched.has(el);
+  if (fresh || wanted.get(el) !== url) markDirty();
   wanted.set(el, url);
   watched.add(el);
   if (el.dataset.bpHeld === "1") return;
   if (el.dataset.bpArt === url) return;
-  if (!moving) {
+  if (moving) {
+    queued.add(el);
+    return;
+  }
+  if (!fresh) {
     arm(el);
     return;
   }
-  queued.set(el, url);
+  firstArm.add(el);
+  if (firstArm.size === 1) queueMicrotask(armFirst);
+}
+
+// A newly mounted tile is placed before its first load: arming every tile and releasing the far ones 400ms later aborted their downloads.
+const firstArm = new Set<HTMLImageElement>();
+
+function armFirst(): void {
+  const list = [...firstArm];
+  firstArm.clear();
+  const sweep = bpArtSweep(KEEP_ROWS, KEEP_COLS);
+  // A search response can mount several rows in one commit. Give those
+  // requests the same per-frame budget as returning to a released row.
+  const pace = isTvBuild() && (list.length > PER_FRAME || flushing);
+  try {
+    for (const el of list) {
+      if (!el.isConnected || el.dataset.bpHeld === "1" || el.dataset.bpArt) continue;
+      if (moving) queued.add(el);
+      else if (sweep.distance(el) > 0) el.dataset.bpHeld = "1";
+      else if (pace) queued.add(el);
+      else arm(el);
+    }
+  } finally {
+    sweep.done();
+  }
+  if (pace && !moving) flush();
 }
 
 /**
@@ -247,6 +399,7 @@ function releaseFar(): void {
     const far: HTMLImageElement[] = [];
     for (const el of watched) {
       if (!el.isConnected) {
+        queued.delete(el);
         watched.delete(el);
         continue;
       }
@@ -254,6 +407,7 @@ function releaseFar(): void {
       // There is no distance to reason about and being wrong means a blank card.
       const over = sweep.distance(el);
       if (over > 0) {
+        if (isTvBuild()) queued.delete(el);
         far.push(el);
         continue;
       }
@@ -267,7 +421,12 @@ function releaseFar(): void {
       if (!url || el.dataset.bpArt === url) continue;
       // Already in the flush's own queue, which is paced and runs immediately
       // after this. Collecting it here as well would assign the same src twice.
-      if (queued.has(el)) continue;
+      if (queued.has(el)) {
+        // webOS mounts new rows mid-scroll. Older queued rows must not
+        // consume the decode budget before the card we actually landed on.
+        if (!isTvBuild()) continue;
+        queued.delete(el);
+      }
       // An unknown distance sorts first, for the same reason it is never
       // released: there is nothing to reason about and being wrong shows a blank.
       const d = Number.isFinite(over) ? over : NEAREST;
@@ -355,27 +514,21 @@ function rearm(list: HTMLImageElement[]): void {
 }
 
 function flush(): void {
-  if (flushing) return;
-  const pending = [...queued.entries()];
-  queued.clear();
-  if (pending.length === 0) return;
+  if (flushing || queued.size === 0) return;
   flushing = true;
-  let i = 0;
   const step = (now: number) => {
     if (moving) {
-      // The ring set off again. Hand the rest back and wait for the next settle.
-      for (; i < pending.length; i += 1) queued.set(pending[i][0], pending[i][1]);
       flushing = false;
       return;
     }
-    while (i < pending.length && spend(now)) {
-      const [el, url] = pending[i];
-      i += 1;
-      if (!el.isConnected) continue;
-      el.dataset.bpArt = url;
-      el.src = url;
+    // A new query can replace an image or append another group while this
+    // frame is pending. Read the live queue and arm only the latest URL.
+    for (const el of queued) {
+      if (!spend(now)) break;
+      queued.delete(el);
+      if (el.isConnected && el.dataset.bpHeld !== "1") arm(el);
     }
-    if (i < pending.length) requestAnimationFrame(step);
+    if (queued.size) requestAnimationFrame(step);
     else flushing = false;
   };
   requestAnimationFrame(step);

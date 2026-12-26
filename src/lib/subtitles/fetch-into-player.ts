@@ -1,3 +1,4 @@
+import { isHostResting } from "./limit-signal";
 import type { Addon } from "@/lib/addons";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import type { Settings } from "@/lib/settings";
@@ -8,6 +9,7 @@ import {
   releaseOf,
   subtitleLoadMetadataOf,
   subtitleStreamDescriptor,
+  subtitleStreamFilename,
   subtitleTitleOf,
 } from "./provider-label";
 import {
@@ -76,22 +78,30 @@ export type SubFetchParams = {
   getAudioMap?: () => string | undefined;
   deep?: boolean;
   autoSelect?: boolean;
-  shouldAutoSelect?: () => boolean;
+  shouldAutoSelect?: (language?: string) => boolean;
   /** Publish safe candidates for selection by the original-language policy. */
   deferAutoSelection?: boolean;
   providers?: {
     opensubtitles?: boolean;
     wyzie?: boolean;
     addons?: boolean;
-    extras?: boolean;
+    /** "hash-only" asks only the extra sources that search by the file's hash. */
+    extras?: boolean | "hash-only";
   };
+  /** False when a plain addon or OpenSubtitles request can only repeat an earlier search's rows. */
+  plainAddonFallback?: boolean;
   skipUrls?: Set<string>;
+  /** Found by an earlier search but not loaded; they load now only when they match the file's hash. */
+  passedOverUrls?: Set<string>;
   isActive: () => boolean;
 };
 
 export type SubFetchResult = {
   added: number;
   found: number;
+  /** Every subtitle URL the search found, whether or not it was added. */
+  foundUrls: string[];
+  addedUrls: string[];
   hints: StreamHints;
   selected: SubResult | null;
   /** Generated translation offers found in this search (e.g. "Make Hindi"). */
@@ -145,19 +155,21 @@ export function streamHintsOf(src: PlayerSrc): StreamHints {
   };
 }
 
-function extraCtx(settings: Settings, deep: boolean, hashOnly: boolean) {
+function extraCtx(settings: Settings, deep: boolean, hash: boolean, hashOnly: boolean) {
   const enabled = settings.subProvidersEnabled ?? {};
-  const wantSubdl = enabled.subdl === true && !!settings.subdlApiKey;
-  const wantSubsource = enabled.subsource === true && !!settings.subsourceApiKey;
-  if (!hashOnly && !wantSubdl && !wantSubsource) return undefined;
+  const wantSubdl = !hashOnly && enabled.subdl === true && !!settings.subdlApiKey;
+  const wantSubsource = !hashOnly && enabled.subsource === true && !!settings.subsourceApiKey;
+  if (!hash && !wantSubdl && !wantSubsource) return undefined;
   return {
     userAgent: "Harbor",
     netAllowed: true,
     subdlApiKey: settings.subdlApiKey || null,
     subsourceApiKey: settings.subsourceApiKey || null,
-    enabled: hashOnly
-      ? { podnapisi: true, gestdown: false, subdl: false, subsource: false }
-      : { subdl: wantSubdl, subsource: wantSubsource },
+    // The free sources run beside SubDL or SubSource; alone, a known hash asks only Podnapisi, which searches by it.
+    enabled:
+      wantSubdl || wantSubsource
+        ? { podnapisi: true, gestdown: true, subdl: wantSubdl, subsource: wantSubsource }
+        : { podnapisi: true, gestdown: false, subdl: false, subsource: false },
     bypassCache: deep,
     timeoutMs: deep ? DEEP_TIMEOUT_MS : BUILT_IN_TIMEOUT_MS,
   };
@@ -236,7 +248,9 @@ export async function fetchSubtitlesIntoPlayer(
   const consumed = new Set<SubResult>();
   const attemptedUrls = new Set(p.skipUrls ?? []);
   let selected: SubResult | null = null;
-  let added = 0;
+  const addedUrls: string[] = [];
+  const open = (results: SubResult[]) =>
+    results.filter((r) => r.hash === "moviehash" || !p.passedOverUrls?.has(r.url));
 
   const meta = (r: SubResult) => {
     const match = streamMatchDetail(r, hints);
@@ -273,6 +287,11 @@ export async function fetchSubtitlesIntoPlayer(
       while (p.isActive()) {
         const result = claimed[cursor++];
         if (!result) return;
+        // Once a server refuses, asking for the rest only prolongs the refusal.
+        if (isHostResting(result.url)) {
+          attemptedUrls.delete(result.url);
+          continue;
+        }
         const ok = await p.bridge.addSubtitle(
           result.url,
           result.lang,
@@ -284,7 +303,7 @@ export async function fetchSubtitlesIntoPlayer(
         if (ok !== true) continue;
         markAddedSub(result.url);
         consumed.add(result);
-        added++;
+        addedUrls.push(result.url);
       }
     };
     await Promise.all(
@@ -295,7 +314,8 @@ export async function fetchSubtitlesIntoPlayer(
   };
 
   let progressiveQueue = Promise.resolve();
-  const queuePartial = (partial: SubResult[]) => {
+  const queuePartial = (found: SubResult[]) => {
+    const partial = open(found);
     progressiveQueue = progressiveQueue.then(async () => {
       if (!p.isActive()) return;
       const reservedForSelection = deep
@@ -320,6 +340,7 @@ export async function fetchSubtitlesIntoPlayer(
     });
   };
 
+  const wyzie = p.providers?.wyzie ?? enabled.wyzie === true;
   const searchedResults = await (dependencies.search ?? searchSubtitles)(
     {
       imdbId: p.searchImdbId ?? undefined,
@@ -332,28 +353,50 @@ export async function fetchSubtitlesIntoPlayer(
       langs: p.langs,
       videoHash: p.videoHash,
       videoSize: p.videoSize,
-      filename: subtitleStreamDescriptor(p.src.streamRef),
+      filename: subtitleStreamFilename(p.src),
     },
     {
       timeoutMs: deep ? DEEP_TIMEOUT_MS : SUBTITLE_PROVIDER_TIMEOUT_MS,
       providers: {
-        wyzie: p.providers?.wyzie ?? enabled.wyzie === true,
+        wyzie,
         addons: p.providers?.addons ?? enabled.addons !== false,
         opensubtitles: p.providers?.opensubtitles ?? enabled.opensubtitles !== false,
       },
+      wyzieApiKey: wyzie ? p.settings.wyzieApiKey || null : null,
       addons: p.addons,
       preferredLangs: p.langs,
       streamHints: hints,
-      extra: p.providers?.extras === false ? undefined : extraCtx(p.settings, deep, !!p.videoHash),
+      extra:
+        p.providers?.extras === false
+          ? undefined
+          : extraCtx(
+              p.settings,
+              deep,
+              !!p.videoHash,
+              !!p.videoHash && p.providers?.extras === "hash-only",
+            ),
+      plainAddonFallback: p.plainAddonFallback,
       onPartial: queuePartial,
     },
   );
-  const results = searchedResults.filter(isAllowedSubtitleUrl);
-  const generated = collectGeneratedSubtitleGroups(results);
+  const found = searchedResults.filter(isAllowedSubtitleUrl);
+  const results = open(found);
+  const generated = collectGeneratedSubtitleGroups(found);
 
   await progressiveQueue;
 
-  if (!p.isActive()) return { added: 0, found: results.length, hints, selected: null, generated };
+  const foundUrls = found.map((result) => result.url);
+  if (!p.isActive()) {
+    return {
+      added: 0,
+      found: found.length,
+      foundUrls,
+      addedUrls,
+      hints,
+      selected: null,
+      generated,
+    };
+  }
 
   if (!deep) {
     const rankedAuto = rankSubtitleCandidates(
@@ -434,7 +477,7 @@ export async function fetchSubtitlesIntoPlayer(
       if (!p.isActive()) break;
       const autoSelectionEligible = preparedCandidateAutoSelectionEligible(item, {
         autoSelect: p.autoSelect !== false && selected == null,
-        selectionLeaseValid: p.shouldAutoSelect?.() ?? true,
+        selectionLeaseValid: p.shouldAutoSelect?.(item.candidate.lang) ?? true,
       });
       const shouldSelect =
         !p.deferAutoSelection && selected == null && preferred != null && autoSelectionEligible;
@@ -464,7 +507,7 @@ export async function fetchSubtitlesIntoPlayer(
         keep.add(item);
         markAddedSub(item.candidate.url);
         consumed.add(item.candidate);
-        added++;
+        addedUrls.push(item.candidate.url);
         if (shouldSelect) selected = item.candidate;
       } else {
         takePreparedSubtitleCleanup(item.prepared.playableUrl)?.();
@@ -490,5 +533,13 @@ export async function fetchSubtitlesIntoPlayer(
     ? spreadBySource(eagerPool, consumed, DEEP_EXTRA_TRACKS)
     : spreadBySourcePerLanguage(eagerPool, consumed, EXTRA_TRACKS_PER_LANGUAGE);
   await addCandidates(extras);
-  return { added, found: results.length, hints, selected, generated };
+  return {
+    added: addedUrls.length,
+    found: found.length,
+    foundUrls,
+    addedUrls,
+    hints,
+    selected,
+    generated,
+  };
 }

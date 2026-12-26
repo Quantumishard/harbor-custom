@@ -247,7 +247,6 @@ export default {
     "कुछ स्रोतों ने जवाब नहीं दिया। उपलब्ध इवेंट अभी भी दिख रहे हैं।",
   "Some schedules are unavailable": "कुछ शेड्यूल उपलब्ध नहीं हैं",
   "Sports navigation": "खेल नेविगेशन",
-  Standings: "अंक तालिका",
   "Start with what you love. You can explore everything else anytime.":
     "अपनी पसंद से शुरू करें। बाकी खेल कभी भी देख सकते हैं।",
   "Strong match": "मज़बूत मिलान",
@@ -303,7 +302,6 @@ export default {
   League: "लीग",
   Lineups: "लाइनअप",
   Match: "मैच",
-  Points: "अंक",
   Pos: "स्थान",
   TBD: "तय होना बाकी",
   pts: "अंक",
@@ -515,11 +513,8 @@ export default {
   "Official fight card": "आधिकारिक फाइट कार्ड",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "इवेंट के प्रमोटर द्वारा प्रकाशित कार्यक्रम। नवीनतम मुकाबलों और प्रसारण की जानकारी के लिए आधिकारिक फाइट कार्ड देखें।",
-  "Team profile": "टीम प्रोफ़ाइल",
   Overview: "अवलोकन",
   Roster: "खिलाड़ी",
-  Statistics: "आँकड़े",
-  Results: "परिणाम",
   Honors: "खिताब और पुरस्कार",
   "Loading team details…": "टीम की जानकारी लोड हो रही है…",
   "Team details could not be loaded.": "टीम की जानकारी लोड नहीं हो सकी।",

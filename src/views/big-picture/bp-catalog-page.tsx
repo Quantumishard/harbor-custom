@@ -5,7 +5,7 @@ import { useBpLayoutReflow } from "./use-bp-row-layout";
 
 export type BpPagePhase = "nav" | "hero" | "row";
 
-export type BpHeroState = { phase: BpPagePhase; activeRow: number };
+export type BpHeroState = { phase: BpPagePhase };
 
 function bpRootAboveThePage(page: HTMLElement): HTMLElement {
   return page.closest<HTMLElement>("[data-bp-root]") ?? page;
@@ -37,33 +37,52 @@ export function useBpPagePhase(ref: RefObject<HTMLElement | null>): BpPagePhase 
   return phase;
 }
 
+// Moving between rows should update the rail without rebuilding the hero
+// or the catalog's entry nodes and callbacks.
+export function BpCatalogRail({
+  routeKey,
+  signature,
+  entries,
+}: {
+  routeKey: string;
+  signature: string;
+  entries: readonly BpRailEntry[];
+}) {
+  const { railRef, activeRow, railShift } = useBpRail(signature);
+  useBpLayoutReflow({ railRef, signature, routeKey });
+  return <BpRail railRef={railRef} entries={entries} activeRow={activeRow} railShift={railShift} />;
+}
+
 export function BpCatalogPage({
   routeKey,
   signature,
   entries,
   hero,
+  renderRail,
   skeleton,
 }: {
   routeKey: string;
   signature: string;
   entries: readonly BpRailEntry[];
   hero: (state: BpHeroState) => ReactNode;
+  renderRail?: (rail: ReactNode) => ReactNode;
   skeleton?: ReactNode;
 }) {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const phase = useBpPagePhase(pageRef);
-  const { railRef, activeRow, railShift } = useBpRail(signature);
-  useBpLayoutReflow({ railRef, signature, routeKey });
+  const rail = <BpCatalogRail routeKey={routeKey} signature={signature} entries={entries} />;
 
   return (
     <div ref={pageRef} className="relative flex h-full flex-col">
       <div data-bp-hero className="relative z-20 shrink-0">
-        {hero({ phase, activeRow })}
+        {hero({ phase })}
       </div>
       {skeleton && entries.length === 0 ? (
         <div className="relative min-h-0 flex-1 overflow-hidden">{skeleton}</div>
+      ) : renderRail ? (
+        renderRail(rail)
       ) : (
-        <BpRail railRef={railRef} entries={entries} activeRow={activeRow} railShift={railShift} />
+        rail
       )}
     </div>
   );

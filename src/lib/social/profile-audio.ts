@@ -1,3 +1,6 @@
+import { recentFailures } from "@/lib/recent-failures";
+import { safeFetch } from "@/lib/safe-fetch";
+
 export type AudioProvider = "youtube" | "soundcloud" | "spotify";
 
 export type ProfileAudio = {
@@ -152,16 +155,18 @@ const OEMBED: Record<AudioProvider, (url: string) => string> = {
   spotify: (url) => `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`,
 };
 
-const metaCache = new Map<string, AudioMeta | null>();
+const metaCache = new Map<string, AudioMeta>();
+const failures = recentFailures();
 
 export async function fetchAudioMeta(
   a: ProfileAudio,
   signal?: AbortSignal,
 ): Promise<AudioMeta | null> {
   const hit = metaCache.get(a.url);
-  if (hit !== undefined) return hit;
+  if (hit) return hit;
+  if (failures.has(a.url)) return null;
   try {
-    const r = await fetch(OEMBED[a.provider](a.url), { signal });
+    const r = await safeFetch(OEMBED[a.provider](a.url), { signal });
     if (!r.ok) throw new Error("oembed");
     const d = (await r.json()) as { title?: string; thumbnail_url?: string; author_name?: string };
     const meta: AudioMeta = {
@@ -175,7 +180,7 @@ export async function fetchAudioMeta(
     metaCache.set(a.url, meta);
     return meta;
   } catch {
-    metaCache.set(a.url, null);
+    if (!signal?.aborted) failures.add(a.url);
     return null;
   }
 }

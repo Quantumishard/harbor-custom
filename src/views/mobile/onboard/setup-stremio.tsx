@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { login } from "@/lib/stremio";
+import { login, stremioLoginError } from "@/lib/stremio";
 import { SetupShell, type SetupChrome } from "./setup-shell";
 import { SetupSlipway } from "./setup-slipway";
 import {
@@ -16,12 +16,6 @@ import {
 } from "./setup-ui";
 import type { HandoffClientReject } from "@/lib/tv-handoff/handoff-client";
 import type { DeliveryState } from "./use-setup-link";
-
-function isReachFailure(e: unknown): boolean {
-  if (e instanceof TypeError) return true;
-  const msg = (e as { message?: string } | undefined)?.message ?? "";
-  return /failed to fetch|load failed|networkerror|invalid response|failed \(\d+\)/i.test(msg);
-}
 
 export function SetupStremio({
   chrome,
@@ -58,12 +52,7 @@ export function SetupStremio({
       setPassword("");
       onDeliver(res.authKey);
     } catch (e) {
-      setError(
-        isReachFailure(e)
-          ? t("Could not reach Stremio. Check your phone's connection and try again.")
-          : ((e as { message?: string })?.message ??
-              t("Stremio did not accept that email and password.")),
-      );
+      setError(stremioLoginError(e, t));
     } finally {
       setBusy(false);
     }

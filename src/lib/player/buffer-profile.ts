@@ -10,6 +10,14 @@ export const BUFFER_SIZES: readonly BufferSizeId[] = [
   "max",
 ] as const;
 
+export const BUFFER_SIZE_LABELS: Record<BufferSizeId, string> = {
+  auto: "Auto",
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+  max: "Maximum",
+};
+
 export type BufferProfile = {
   cacheSecs: number;
   readaheadSecs: number;

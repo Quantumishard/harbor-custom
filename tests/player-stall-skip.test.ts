@@ -9,23 +9,17 @@ test("paused playback is not treated as a stalled stream", () => {
     hasPlaybackStartedForStallCheck({
       status: "paused",
       positionSec: 0,
-      videoWidth: 0,
-      videoHeight: 0,
+      durationSec: 0,
+      firstFrameReady: false,
     }),
     true,
   );
 });
 
-test("a decoded frame counts as playback before the clock advances", () => {
-  assert.equal(
-    hasPlaybackStartedForStallCheck({
-      status: "loading",
-      positionSec: 0,
-      videoWidth: 1920,
-      videoHeight: 1080,
-    }),
-    true,
-  );
+test("an opened file or a drawn frame counts as playback before the clock advances", () => {
+  const nothing = { status: "loading", positionSec: 0, durationSec: 0, firstFrameReady: false };
+  assert.equal(hasPlaybackStartedForStallCheck({ ...nothing, durationSec: 60 }), true);
+  assert.equal(hasPlaybackStartedForStallCheck({ ...nothing, firstFrameReady: true }), true);
 });
 
 test("a source with no playback evidence remains eligible for stall skipping", () => {
@@ -33,8 +27,8 @@ test("a source with no playback evidence remains eligible for stall skipping", (
     hasPlaybackStartedForStallCheck({
       status: "playing",
       positionSec: 0,
-      videoWidth: 0,
-      videoHeight: 0,
+      durationSec: 0,
+      firstFrameReady: false,
     }),
     false,
   );

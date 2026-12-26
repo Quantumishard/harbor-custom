@@ -1,12 +1,24 @@
 import { fillStyle } from "@/components/slider";
 import { ChevronDown, Images } from "../icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 const CHIP =
   "absolute top-2 inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-canvas px-2 text-[13px] font-bold uppercase leading-[17px] tracking-[0.72px] text-ink";
 
-export function BeforeAfter({ demo }: { demo: { before: string; after: string; credit: string } }) {
+export function BeforeAfter({
+  demo,
+  controls,
+}: {
+  demo: {
+    before: string;
+    after: string;
+    credit: string;
+    afterLabel?: string;
+    description?: string;
+  };
+  controls?: ReactNode;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(50);
@@ -37,6 +49,7 @@ export function BeforeAfter({ demo }: { demo: { before: string; after: string; c
 
       {open && !broken && (
         <div className="animate-panel-in flex flex-col gap-2.5 rounded-[10px] bg-elevated p-3 [transform-origin:top_left] rtl:[transform-origin:top_right]">
+          {controls}
           <div className="relative aspect-video w-full overflow-hidden rounded-[8px] bg-canvas">
             <img
               src={demo.before}
@@ -52,7 +65,7 @@ export function BeforeAfter({ demo }: { demo: { before: string; after: string; c
             >
               <img
                 src={demo.after}
-                alt={t("After")}
+                alt={demo.afterLabel ?? t("After")}
                 draggable={false}
                 loading="lazy"
                 onError={() => setBroken(true)}
@@ -65,7 +78,7 @@ export function BeforeAfter({ demo }: { demo: { before: string; after: string; c
               className="absolute inset-y-0 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-canvas"
               style={{ insetInlineStart: `${pos}%` }}
             />
-            <span className={`${CHIP} start-2`}>{t("After")}</span>
+            <span className={`${CHIP} start-2`}>{demo.afterLabel ?? t("After")}</span>
             <span className={`${CHIP} end-2`}>{t("Before")}</span>
           </div>
           <div className="flex h-11 w-full items-center">
@@ -82,7 +95,7 @@ export function BeforeAfter({ demo }: { demo: { before: string; after: string; c
             />
           </div>
           <span className="max-w-[70ch] text-[15.5px] leading-[22px] text-ink-muted">
-            {t("Comparison by {credit}", { credit: demo.credit })}
+            {demo.description ?? t("Comparison by {credit}", { credit: demo.credit })}
           </span>
         </div>
       )}

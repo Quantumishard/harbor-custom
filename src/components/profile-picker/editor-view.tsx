@@ -51,6 +51,7 @@ import {
 } from "@/lib/profile-import";
 import { useT } from "@/lib/i18n";
 import { hashProfilePassword, verifyProfilePassword } from "@/lib/profile-password";
+import { rememberServiceAvatar } from "@/lib/account/service-avatar";
 import { fetchTraktAvatar } from "@/lib/trakt/profile";
 import { useTrakt } from "@/lib/trakt/provider";
 import { fetchAnilistAvatar } from "@/lib/anilist/profile";
@@ -61,7 +62,6 @@ import { useSettings } from "@/lib/settings";
 import { getSecondaryPrivileges } from "@/lib/profiles/privileges";
 import { isStremioActivePrimary, isNuvioProviderActive } from "@/lib/active-profile-id";
 import {
-  uploadNuvioCustomAvatar,
   createNuvioProfile,
   updateNuvioProfile,
   deleteNuvioProfile,
@@ -74,7 +74,6 @@ import { loadNuvioState } from "@/lib/nuvio/nuvio-client";
 import { AvatarRing } from "@/views/settings/account/avatar-ring";
 import { CatAvatar } from "@/components/icons/cat-avatar";
 import { resizeAvatar } from "@/views/settings/account/avatar-utils";
-import { pushAvatarToEcosystem } from "@/lib/account/avatar-sync";
 import { AvatarFan } from "@/components/avatar-picker/avatar-fan";
 import { AvatarCatalogModal } from "@/components/avatar-picker/avatar-catalog-modal";
 import { ColorPicker } from "@/views/settings/color-picker";
@@ -110,10 +109,14 @@ export function EditorView({
     selectProfile,
     setPrimary,
   } = useProfiles();
-  const { isConnected: traktConnected } = useTrakt();
-  const { isConnected: anilistConnected, avatar: anilistAvatar } = useAnilist();
-  const { isConnected: simklConnected } = useSimkl();
-  const { settings, update } = useSettings();
+  const { isConnected: traktConnected, username: traktName } = useTrakt();
+  const {
+    isConnected: anilistConnected,
+    avatar: anilistAvatar,
+    userName: anilistName,
+  } = useAnilist();
+  const { isConnected: simklConnected, username: simklName } = useSimkl();
+  const { settings } = useSettings();
   const t = useT();
   const [loadingTraktAvatar, setLoadingTraktAvatar] = useState(false);
   const [traktAvatarError, setTraktAvatarError] = useState<string | null>(null);
@@ -126,6 +129,7 @@ export function EditorView({
   const [nuvioState] = useState(() => loadNuvioState());
   const editing = mode.kind === "edit" ? mode.profile : null;
   const nuvioSlot = editing ? parseInt(editing.id.replace(/\D/g, ""), 10) || null : null;
+  const nuvioRow = nuvioState.profiles.find((p) => p.profile_index === nuvioSlot);
   const activeNuvioSlot = nuvioState.activeProfileIndex || 1;
   const primary = profiles.find((p) => p.isPrimary);
   const transferTargets = profiles.filter((p) => !p.isPrimary && !p.kid);
@@ -156,19 +160,15 @@ export function EditorView({
 
   const [usesPrimaryAddons, setUsesPrimaryAddons] = useState(() => {
     if (isNuvio && nuvioSlot) {
-      const found = nuvioState.profiles.find((p) => p.profile_index === nuvioSlot);
-      return found?.uses_primary_addons ?? true;
+      return nuvioRow?.uses_primary_addons ?? true;
     }
     return true;
   });
   const [tempOldPin, setTempOldPin] = useState<string | null>(null);
-  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [name, setName] = useState(editing?.name ?? "");
   const [avatar, setAvatar] = useState<string | null>(editing?.avatar ?? null);
-  const [avatarSource, setAvatarSource] = useState<
-    "trakt" | "anilist" | "simkl" | "upload" | "builtin" | "removed" | null
-  >(null);
   const [color, setColor] = useState<ProfileColor>(editing?.color ?? nextProfileColor(profiles));
+  const [opened] = useState({ name, avatar, color, usesPrimaryAddons });
   const [shareWith, setShareWith] = useState<string | null>(
     editing ? editing.shareStremioWith : (primary?.id ?? null),
   );
@@ -190,6 +190,7 @@ export function EditorView({
   const [confirmingImport, setConfirmingImport] = useState(false);
   const [confirmingShare, setConfirmingShare] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [confirmingPrimary, setConfirmingPrimary] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferTarget, setTransferTarget] = useState<string | null>(null);
@@ -352,8 +353,6 @@ export function EditorView({
     try {
       const dataUrl = await resizeAvatar(file, 320);
       setAvatar(dataUrl);
-      setAvatarSource("upload");
-      setPendingAvatarFile(file);
     } catch (err) {
       console.warn("[profile] avatar resize failed", err);
     }
@@ -370,7 +369,7 @@ export function EditorView({
         return;
       }
       setAvatar(url);
-      setAvatarSource("trakt");
+      rememberServiceAvatar("trakt", traktName, url);
     } catch {
       setTraktAvatarError(t("Couldn't reach Trakt."));
       setTimeout(() => setTraktAvatarError(null), 4000);
@@ -390,7 +389,7 @@ export function EditorView({
         return;
       }
       setAvatar(url);
-      setAvatarSource("anilist");
+      rememberServiceAvatar("anilist", anilistName, url);
     } catch {
       setAnilistAvatarError(t("Couldn't reach AniList."));
       setTimeout(() => setAnilistAvatarError(null), 4000);
@@ -410,13 +409,25 @@ export function EditorView({
         return;
       }
       setAvatar(url);
-      setAvatarSource("simkl");
+      rememberServiceAvatar("simkl", simklName, url);
     } catch {
       setSimklAvatarError(t("Couldn't reach Simkl."));
       setTimeout(() => setSimklAvatarError(null), 4000);
     } finally {
       setLoadingSimklAvatar(false);
     }
+  };
+
+  const fail = (text: string) => emitListToast(text, "error");
+  const tryAgain = t("Check your connection and try again.");
+
+  const removeNuvioProfile = async () => {
+    setDeleting(true);
+    const removed = await deleteNuvioProfile(nuvioSlot!, nuvioRow?.id ?? null);
+    setDeleting(false);
+    if (removed) return onDone();
+    setSubView({ kind: "main" });
+    fail(t("Couldn't delete the profile. {error}", { error: tryAgain }));
   };
 
   const submit = async () => {
@@ -436,96 +447,48 @@ export function EditorView({
         };
       }
       if (isNuvio) {
-        let finalAvatarUrl = avatar;
-        const targetSlot =
-          nuvioSlot ??
-          (() => {
-            const existingIndices = new Set(loadNuvioState().profiles.map((p) => p.profile_index));
-            let next = 1;
-            while (next <= 6 && existingIndices.has(next)) next++;
-            return next;
-          })();
-
-        if (avatar === null) {
-          finalAvatarUrl = null;
-          try {
-            localStorage.removeItem(`harbor.nuvio.local-avatar.${targetSlot}`);
-          } catch {}
-        } else if (pendingAvatarFile) {
-          try {
-            const uploaded = await uploadNuvioCustomAvatar(pendingAvatarFile, targetSlot);
-            if (uploaded) finalAvatarUrl = uploaded;
-          } catch (err) {
-            console.warn("[nuvio] avatar upload failed", err);
-          }
-        } else if (
-          finalAvatarUrl &&
-          (finalAvatarUrl.startsWith("data:") || finalAvatarUrl.startsWith("/"))
-        ) {
-          try {
-            const uploaded = await uploadNuvioCustomAvatar(finalAvatarUrl, targetSlot);
-            if (uploaded) finalAvatarUrl = uploaded;
-          } catch (err) {
-            console.warn("[nuvio] avatar upload failed", err);
-          }
+        // Another device may have changed the rest since the editor opened.
+        const changed = <T,>(now: T, before: T) => (now === before ? undefined : now);
+        // The account may give a new profile another place than the one that looks free here.
+        const slot = editing
+          ? (await updateNuvioProfile(
+              nuvioSlot!,
+              {
+                name: changed(trimmed, opened.name),
+                avatar_color_hex: changed(color, opened.color),
+                avatar_url: changed(avatar, opened.avatar),
+                uses_primary_addons: changed(usesPrimaryAddons, opened.usesPrimaryAddons),
+              },
+              { expectedId: nuvioRow?.id ?? null },
+            )) && nuvioSlot
+          : await createNuvioProfile({
+              name: trimmed,
+              avatarColorHex: color,
+              avatarUrl: avatar,
+              usesPrimaryAddons,
+            });
+        if (!slot) {
+          fail(
+            editing
+              ? t("Could not save. Try again.")
+              : t("Couldn't create the profile. {error}", { error: tryAgain }),
+          );
+          return;
         }
-
-        if (mode.kind === "create") {
-          await createNuvioProfile({
-            name: trimmed,
-            avatarColorHex: color,
-            avatarUrl: finalAvatarUrl,
-            usesPrimaryAddons,
-            profileIndex: targetSlot,
-          });
-          if (targetSlot === 1 && finalAvatarUrl) {
-            void pushAvatarToEcosystem(finalAvatarUrl);
-          }
-          if (draftPin) {
-            await setNuvioPin(targetSlot, draftPin);
-          }
-          if (anyTabLocked(draftLockedTabs)) {
-            localStorage.setItem(
-              `harbor.nuvio.locked-tabs.${targetSlot}`,
-              JSON.stringify(draftLockedTabs),
-            );
-          }
-          if (kidToSave) {
-            localStorage.setItem(`harbor.nuvio.kid.${targetSlot}`, JSON.stringify(kidToSave));
-          }
-          selectProfile(`nuvio-${targetSlot}`, { unlocked: true });
-        } else {
-          await updateNuvioProfile(nuvioSlot!, {
-            name: trimmed,
-            avatar_color_hex: color,
-            avatar_url: finalAvatarUrl,
-            uses_primary_addons: isPrimary ? false : usesPrimaryAddons,
-          });
-          if ((isPrimary || nuvioSlot === 1) && finalAvatarUrl) {
-            void pushAvatarToEcosystem(finalAvatarUrl);
-          }
-          if (anyTabLocked(draftLockedTabs)) {
-            localStorage.setItem(
-              `harbor.nuvio.locked-tabs.${nuvioSlot}`,
-              JSON.stringify(draftLockedTabs),
-            );
-          } else {
-            localStorage.removeItem(`harbor.nuvio.locked-tabs.${nuvioSlot}`);
-          }
-          if (kidToSave && !isPrimary) {
-            localStorage.setItem(`harbor.nuvio.kid.${nuvioSlot}`, JSON.stringify(kidToSave));
-          } else {
-            localStorage.removeItem(`harbor.nuvio.kid.${nuvioSlot}`);
-          }
+        const keep = (name: string, value: object | null) => {
+          if (value) localStorage.setItem(name, JSON.stringify(value));
+          else localStorage.removeItem(name);
+        };
+        keep(
+          `harbor.nuvio.locked-tabs.${slot}`,
+          anyTabLocked(draftLockedTabs) ? draftLockedTabs : null,
+        );
+        keep(`harbor.nuvio.kid.${slot}`, kidToSave);
+        if (!editing) {
+          if (draftPin && !(await setNuvioPin(slot, draftPin)).unlocked)
+            fail(`${t("No PIN set.")} ${tryAgain}`);
+          selectProfile(`nuvio-${slot}`, { unlocked: true });
         }
-        if (avatarSource && (isOwnProfile || mode.kind === "create")) {
-          update({
-            useAnilistAvatar: avatarSource === "anilist",
-            useTraktAvatar: avatarSource === "trakt",
-            useSimklAvatar: avatarSource === "simkl",
-          });
-        }
-        window.dispatchEvent(new CustomEvent("harbor:nuvio-profile-changed"));
         window.dispatchEvent(new CustomEvent("harbor:nuvio-profiles-updated"));
         onDone();
         return;
@@ -562,13 +525,6 @@ export function EditorView({
         // selectProfile refuses the profile they just created and Save appears to fail.
         selectProfile(p.id, { unlocked: true });
       }
-      if (avatarSource && (isOwnProfile || mode.kind === "create")) {
-        update({
-          useAnilistAvatar: avatarSource === "anilist",
-          useTraktAvatar: avatarSource === "trakt",
-          useSimklAvatar: avatarSource === "simkl",
-        });
-      }
       onDone();
     } finally {
       setSaving(false);
@@ -587,10 +543,9 @@ export function EditorView({
         onBack={() => setSubView({ kind: "security" })}
         onComplete={async (pin) => {
           if (isNuvio && editing && nuvioSlot) {
-            await setNuvioPin(nuvioSlot, pin, tempOldPin || undefined);
+            const { unlocked } = await setNuvioPin(nuvioSlot, pin, tempOldPin || undefined);
             setTempOldPin(null);
-            const hash = await hashProfilePassword(pin);
-            updateProfile(editing.id, { passwordHash: hash });
+            if (!unlocked) fail(t("Could not save. Try again."));
           } else if (editing) {
             const hash = await hashProfilePassword(pin);
             updateProfile(editing.id, { passwordHash: hash });
@@ -645,8 +600,8 @@ export function EditorView({
         }}
         onComplete={async (currentPin) => {
           if (isNuvio && nuvioSlot) {
-            await clearNuvioPin(nuvioSlot, currentPin);
-            updateProfile(editing.id, { passwordHash: null });
+            const { unlocked } = await clearNuvioPin(nuvioSlot, currentPin);
+            if (!unlocked) fail(t("Could not save. Try again."));
           } else {
             updateProfile(editing.id, { passwordHash: null });
           }
@@ -689,11 +644,7 @@ export function EditorView({
         }}
         onComplete={async () => {
           if (isNuvio && nuvioSlot) {
-            localStorage.removeItem(`harbor.nuvio.kid.${nuvioSlot}`);
-            localStorage.removeItem(`harbor.nuvio.locked-tabs.${nuvioSlot}`);
-            await deleteNuvioProfile(nuvioSlot);
-            window.dispatchEvent(new CustomEvent("harbor:nuvio-profile-changed"));
-            onDone();
+            await removeNuvioProfile();
           } else {
             deleteProfile(editing.id);
             onDone();
@@ -859,10 +810,7 @@ export function EditorView({
               {avatar && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setAvatar(null);
-                    setAvatarSource("removed");
-                  }}
+                  onClick={() => setAvatar(null)}
                   className="h-8 rounded-lg border border-edge-soft px-2.5 text-[14px] font-medium text-ink-subtle transition-colors hover:border-danger/40 hover:text-danger"
                 >
                   {t("common.remove")}
@@ -872,10 +820,7 @@ export function EditorView({
             <AvatarFan
               label={t("Choose an avatar")}
               onClick={() => setAvatarPickerOpen(true)}
-              onRandomize={(value) => {
-                setAvatar(value);
-                setAvatarSource("builtin");
-              }}
+              onRandomize={setAvatar}
             />
             {traktAvatarError && (
               <p className="text-[14px] text-amber-200/85">{traktAvatarError}</p>
@@ -898,10 +843,7 @@ export function EditorView({
       {draftKid && (
         <KidsSetupPanel
           avatar={avatar}
-          setAvatar={(v) => {
-            setAvatar(v);
-            setAvatarSource("builtin");
-          }}
+          setAvatar={setAvatar}
           kid={draftKid}
           setKid={setDraftKid}
           parentPin={draftParentPin}
@@ -1407,13 +1349,13 @@ export function EditorView({
                 </button>
                 <button
                   type="button"
+                  disabled={deleting}
                   onClick={async () => {
                     if (isNuvio) {
                       if (locked || draftKid?.parentPinHash) {
                         setSubView({ kind: "pin-delete" });
                       } else {
-                        await deleteNuvioProfile(nuvioSlot!);
-                        onDone();
+                        await removeNuvioProfile();
                       }
                     } else {
                       if (editing.passwordHash || editing.kid?.parentPinHash) {
@@ -1424,7 +1366,7 @@ export function EditorView({
                       }
                     }
                   }}
-                  className="rounded-md bg-red-400/20 px-2 py-0.5 font-semibold text-red-200 hover:bg-red-400/30"
+                  className="rounded-md bg-red-400/20 px-2 py-0.5 font-semibold text-red-200 hover:bg-red-400/30 disabled:opacity-40"
                 >
                   {t("common.confirm")}
                 </button>
@@ -1446,7 +1388,6 @@ export function EditorView({
           current={avatar}
           onPick={(value) => {
             setAvatar(value);
-            setAvatarSource("builtin");
             setAvatarPickerOpen(false);
           }}
           onClose={() => setAvatarPickerOpen(false)}

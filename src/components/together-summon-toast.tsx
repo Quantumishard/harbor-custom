@@ -1,5 +1,6 @@
 import { ArrowRight, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { playsInHarbor } from "@/lib/player/docked-navigation";
 import { useTogether } from "@/lib/together/provider";
 import { useSelfIdentity } from "@/lib/together/use-self-identity";
 import { useView, type View } from "@/lib/view";
@@ -11,7 +12,7 @@ export function TogetherSummonToast() {
   const { incomingSummon, dismissSummon, snapshot, clientId } = useTogether();
   const { avatar: selfAvatar, color: selfColor } = useSelfIdentity();
   const { openMeta, setView, openQueue, openAddonDetail, player } = useView();
-  if (player || !incomingSummon) return null;
+  if (playsInHarbor(player) || !incomingSummon) return null;
   const { from, name, target } = incomingSummon;
   const isSelf = from === clientId;
   const sender = snapshot.participants.find((p) => p.id === from);

@@ -7,9 +7,13 @@ import {
 } from "@/views/player/hooks/use-sleep-timer";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "../menu-keys";
 import { useMenuSide } from "../menu-side";
 import { Tooltip } from "./tooltip";
-import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { KeyChips } from "./hotkey-label";
+import type { HotkeyId } from "@/lib/hotkeys";
+import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
+import { PLAYBACK_RATE_MAX, stepPlaybackRate } from "@/lib/seek-step";
 
 const CURATED_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const CURATED_SLEEP_IDS = ["30", "60", "ep", "ep2"];
@@ -44,7 +48,28 @@ export function SpeedMenu({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const { measure } = useMenuSide(wrap, 400);
+  const wheelRef = useRef({ rate, onRate, up: settings.speedUpStep, down: settings.speedDownStep });
+  useEffect(() => {
+    wheelRef.current = { rate, onRate, up: settings.speedUpStep, down: settings.speedDownStep };
+  });
+  const wheelEnabled = settings.playerSpeedWheel;
+  useEffect(() => {
+    const el = btnRef.current;
+    if (!el || !wheelEnabled) return;
+    // Native non-passive listener so the wheel never also changes volume on the stage behind.
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || e.deltaY === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { rate: cur, onRate: set, up, down } = wheelRef.current;
+      const next = stepPlaybackRate(cur, e.deltaY < 0 ? up : -down);
+      if (Math.abs(next - cur) > 0.001) set(next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [wheelEnabled]);
   useEffect(() => {
     onOpenChange?.(open);
   }, [open, onOpenChange]);
@@ -53,10 +78,7 @@ export function SpeedMenu({
   }, [open]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    return watchOutsideMouseDown(close);
+    return watchMenuDismiss(wrap, () => setOpen(false));
   }, [open]);
 
   const speedList = useMemo(() => {
@@ -103,7 +125,7 @@ export function SpeedMenu({
 
   const addSpeed = (raw: number) => {
     const v = Math.round(raw * 100) / 100;
-    if (!Number.isFinite(v) || v < 0.1 || v > 4) return false;
+    if (!Number.isFinite(v) || v < 0.1 || v > PLAYBACK_RATE_MAX) return false;
     if (CURATED_SPEEDS.includes(v) || settings.customPlaybackSpeeds.includes(v)) return false;
     update({ customPlaybackSpeeds: [...settings.customPlaybackSpeeds, v] });
     return true;
@@ -122,8 +144,24 @@ export function SpeedMenu({
 
   return (
     <div ref={wrap} className="relative">
-      <Tooltip label={sleep ? t("Speed & sleep") : t("Playback speed")}>
+      <Tooltip
+        label={
+          <span className="inline-flex flex-col items-start gap-1">
+            <span className="inline-flex items-center gap-2">
+              <span>{t("Playback speed")}</span>
+              <KeyChips ids={["playerSpeedDown", "playerSpeedUp"]} tone="tip" />
+            </span>
+            {sleep && (
+              <span className="inline-flex items-center gap-2">
+                <span>{t("Sleep timer")}</span>
+                <KeyChips ids={["playerSleep"]} tone="tip" />
+              </span>
+            )}
+          </span>
+        }
+      >
         <button
+          ref={btnRef}
           onClick={() => {
             if (!open) measure();
             setOpen((o) => !o);
@@ -156,9 +194,14 @@ export function SpeedMenu({
         </button>
       </Tooltip>
       {open && (
-        <div className="fixed end-14 bottom-[150px] w-[400px] max-w-[calc(100vw-72px)] max-h-[calc(100vh-174px)] overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop">
+        <div
+          data-back-layer
+          data-tv-focus-scope
+          className="fixed end-14 bottom-[150px] w-[400px] max-w-[calc(100vw-72px)] max-h-[calc(100vh-174px)] overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <PlayerMenuKeys onClose={() => setOpen(false)} />
           <div className={`grid ${sleep ? "grid-cols-2" : "grid-cols-1"}`}>
-            <Section title={t("Playback speed")}>
+            <Section title={t("Speed")} hotkeys={["playerSpeedDown", "playerSpeedUp"]}>
               {speedList.map((s) => {
                 const isDefault = Math.abs(s.value - (settings.defaultPlaybackSpeed ?? 1)) < 0.01;
                 return (
@@ -186,7 +229,7 @@ export function SpeedMenu({
               )}
             </Section>
             {sleep && (
-              <Section title={t("Sleep timer")} leftBorder>
+              <Section title={t("Sleep timer")} hotkeys={["playerSleep"]} leftBorder>
                 {sleepList.map((p) => {
                   const isSel =
                     (sleep.mode.kind === "minutes" &&
@@ -257,16 +300,21 @@ export function SpeedMenu({
 function Section({
   title,
   leftBorder,
+  hotkeys,
   children,
 }: {
   title: string;
+  hotkeys?: HotkeyId[];
   leftBorder?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className={`p-2 ${leftBorder ? "border-s border-edge-soft" : ""}`}>
-      <div className="px-3 pb-1.5 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-        {title}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 pb-1.5 pt-1">
+        <span className="whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+          {title}
+        </span>
+        {hotkeys && <KeyChips ids={hotkeys} />}
       </div>
       <div className="flex flex-col gap-0.5">{children}</div>
     </div>
@@ -297,6 +345,7 @@ function Row({
   return (
     <div className="group relative flex items-center">
       <button
+        data-tv-initial-focus={selected || undefined}
         onClick={onClick}
         className={`flex h-10 w-full items-center justify-between rounded-lg px-3 text-start text-[14px] transition-colors ${
           selected
@@ -327,7 +376,7 @@ function Row({
           }}
           aria-label={makeDefaultLabel}
           title={makeDefaultLabel}
-          className="absolute end-2 grid h-7 w-7 place-items-center rounded-md text-ink-subtle/50 opacity-70 transition-colors hover:bg-canvas/55 hover:text-ink group-hover:opacity-100"
+          className="absolute end-2 grid h-7 w-7 place-items-center rounded-md text-ink-muted transition-colors hover:bg-canvas/55 hover:text-ink"
         >
           <Pin size={14} strokeWidth={2.2} className="rotate-45" />
         </button>

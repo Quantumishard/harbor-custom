@@ -30,6 +30,7 @@ test("failed fast lane still falls back to the full build", async () => {
 test("both failed sources settle readiness rather than leaving a pending gate", async () => {
   const result = await measureFeatured(discover, { fastFails: true, fullFails: true });
   assert.equal(result.ready, true);
+  assert.equal(result.allAsked, true);
   assert.equal(result.firstContentMs, null);
 });
 
@@ -46,12 +47,12 @@ test("unmount cancels state updates and avoids starting unneeded enrichment", as
     false,
   );
   assert.equal(
-    result.events.some((event) => event.type === "state" && event.at > 100),
+    result.events.some((event) => event.type !== "full:start" && event.at > 100),
     false,
   );
   const later = await measureFeatured(discover, { cancelAt: 1000 });
   assert.equal(
-    later.events.some((event) => event.type === "state" && event.at > 1000),
+    later.events.some((event) => event.at > 1000),
     false,
   );
 });
@@ -60,6 +61,15 @@ test("offscreen rails do not fetch until near the scroll viewport", () => {
   const fixture = railFixture(railSource);
   assert.deepEqual(fixture.requests, []);
   assert.equal(fixture.options().rootMargin, "2400px 0px");
+  fixture.intersect(true);
+  assert.deepEqual(fixture.requests, ["fixture"]);
+  fixture.cleanup();
+});
+
+test("TV requests metadata before shelves enter the mount window", () => {
+  const fixture = railFixture(railSource, true, true);
+  assert.deepEqual(fixture.requests, []);
+  assert.equal(fixture.options().rootMargin, "4400px 0px");
   fixture.intersect(true);
   assert.deepEqual(fixture.requests, ["fixture"]);
   fixture.cleanup();

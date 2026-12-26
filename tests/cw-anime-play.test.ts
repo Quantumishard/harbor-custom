@@ -6,8 +6,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { pickEpisodeTitle } from "../src/lib/providers/anizip.ts";
-import { animeCoordPairs, findAnimeEntryNumber } from "../src/lib/streams/anime-identity-core.ts";
+import { isGenericEpisodeName } from "../src/lib/providers/anime-episode-build.ts";
+import { episodeTitleMap, pickEpisodeTitle } from "../src/lib/providers/anizip.ts";
+import {
+  aniZipEntryEpisode,
+  animeCoordPairs,
+  findAnimeEntryNumber,
+} from "../src/lib/streams/anime-identity-core.ts";
 import { animeTrackerTarget } from "../src/lib/tracker-progress.ts";
 import { buildBody } from "../src/lib/simkl/scrobble-body.ts";
 
@@ -60,6 +65,7 @@ const SPY_PART_2 = {
 function mocks(overrides: Record<string, unknown> = {}) {
   const anizip = (overrides["@/lib/providers/anizip"] ?? {
     aniZipByKitsu: async () => STEEL_BALL_RUN,
+    episodeTitleMap,
     pickEpisodeTitle,
   }) as { aniZipByKitsu: (id: number) => Promise<unknown> };
   return {
@@ -70,6 +76,8 @@ function mocks(overrides: Record<string, unknown> = {}) {
       resolveAnimeIdentity: async () => ({ streamId: "kitsu:49847:2", kitsuId: 49847, number: 2 }),
     },
     "@/lib/providers/anizip": anizip,
+    "@/lib/providers/anime-episode-build": { isGenericEpisodeName },
+    "@/lib/streams/anime-identity-core": { aniZipEntryEpisode },
     "@/lib/providers/anime-mapping": {
       animeMappingByKitsu: (id: number) => anizip.aniZipByKitsu(id),
     },
@@ -88,6 +96,33 @@ test("a split-franchise row takes the cour the picker resolves", async () => {
   assert.equal(out?.name, "The Sheriff's Request to Mountain Tim");
 });
 
+test("a placeholder title gives way to the name the row or the romaji has", async () => {
+  const placeholder = (titles: Record<string, string>) =>
+    mocks({
+      "@/lib/providers/anizip": {
+        aniZipByKitsu: async () => ({
+          mappings: {},
+          episodes: { "2": { seasonNumber: 2, episodeNumber: 2, title: titles } },
+        }),
+        episodeTitleMap,
+        pickEpisodeTitle,
+      },
+    });
+  const play = async (titles: Record<string, string>, name?: string) =>
+    (
+      await load(placeholder(titles)).resolveCwAnimePlayEpisode({
+        metaId: "kitsu:1",
+        season: 2,
+        episode: 2,
+        name,
+      })
+    )?.name;
+  assert.equal(await play({ en: "Episode 2", "x-jat": "Mato" }), "Mato");
+  assert.equal(await play({ en: "Episode 2" }, "The Capital"), "The Capital");
+  assert.equal(await play({ en: "Episode 2" }), "Episode 2");
+  assert.equal(await play({ en: "The Capital", "x-jat": "Mato" }, "Other"), "The Capital");
+});
+
 test("an exact Kitsu video id never falls back to a sibling cour", async () => {
   let identityCalls = 0;
   const { resolveCwAnimePlayEpisode } = load(
@@ -100,6 +135,7 @@ test("an exact Kitsu video id never falls back to a sibling cour", async () => {
       },
       "@/lib/providers/anizip": {
         aniZipByKitsu: async (id: number) => (id === 45619 ? SPY_PART_2 : null),
+        episodeTitleMap,
         pickEpisodeTitle,
       },
     }),
@@ -131,6 +167,7 @@ test("provider coordinates keep the split-cour pair ahead of the raw pair", asyn
       },
       "@/lib/providers/anizip": {
         aniZipByKitsu: async () => SPY_PART_2,
+        episodeTitleMap,
         pickEpisodeTitle,
       },
     }),
@@ -230,6 +267,7 @@ test("a saved Bleach TYBW stream is not reinterpreted as the base show's season 
             },
           };
         },
+        episodeTitleMap,
         pickEpisodeTitle,
       },
     }),
@@ -256,7 +294,11 @@ test("a sequel without provider mappings uses the tracker franchise resolution",
           baseId: "kitsu:1",
         }),
       },
-      "@/lib/providers/anizip": { aniZipByKitsu: async () => null, pickEpisodeTitle },
+      "@/lib/providers/anizip": {
+        aniZipByKitsu: async () => null,
+        episodeTitleMap,
+        pickEpisodeTitle,
+      },
     }),
   );
   const out = await resolveCwAnimePlayEpisode({ metaId: "tt100", season: 2, episode: 4 });

@@ -1,6 +1,7 @@
 import { ArrowLeft, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { pushOverlayPin } from "@/lib/overlay-pin";
 import { useT } from "@/lib/i18n";
 import { UnderwaterScene } from "../play/underwater";
@@ -38,8 +39,17 @@ export function KidsLearnZone({ onClose }: { onClose: () => void }) {
     setTopic(null);
   };
 
+  const back = () => (topic != null ? backToHub() : onClose());
+
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex flex-col overflow-hidden animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-label={t("Learn Lagoon")}
+      data-own-ground
+      data-tv-focus-scope
+      className="fixed inset-0 z-[150] flex flex-col overflow-hidden animate-in fade-in duration-200"
+    >
+      <TvMenuKeys key={topic?.id} onClose={back} />
       <UnderwaterScene />
       <header
         data-tauri-drag-region
@@ -47,7 +57,7 @@ export function KidsLearnZone({ onClose }: { onClose: () => void }) {
       >
         <button
           type="button"
-          onClick={() => (topic != null ? backToHub() : onClose())}
+          onClick={back}
           className="flex h-14 items-center gap-2.5 rounded-full border-4 border-white/40 bg-white/90 px-6 text-[17px] font-bold text-[#123a52] shadow-[0_12px_28px_-10px_rgba(0,20,40,0.6)] transition-transform duration-150 hover:scale-[1.04] active:scale-95"
         >
           <ArrowLeft size={20} strokeWidth={2.6} className="dir-icon" />
@@ -83,6 +93,7 @@ export function KidsLearnZone({ onClose }: { onClose: () => void }) {
                   <button
                     key={topicDef.id}
                     type="button"
+                    data-tv-initial-focus={i === 0 || undefined}
                     onClick={() => setTopic(topicDef)}
                     className="kids-card group flex flex-col items-center gap-3 rounded-[26px] border-4 border-white/35 bg-white/92 px-6 py-7 text-center shadow-[0_20px_50px_-18px_rgba(0,20,40,0.6)] transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]"
                     style={{ animationDelay: `${Math.min(i, 10) * 70}ms` }}

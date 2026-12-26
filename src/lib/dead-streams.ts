@@ -1,3 +1,4 @@
+import { sourceFingerprint } from "./providers/source-fingerprint";
 import type { ScoredStream } from "./streams/types";
 
 type StreamLike = {
@@ -11,6 +12,8 @@ type StreamLike = {
 const STORAGE_KEY = "harbor.dead-streams.v1";
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const STUB_TTL_MS = 4 * 60 * 60 * 1000;
+/** For a failure that can pass by itself: a network that broke off, a provider that is too busy. */
+export const PASSING_TTL_MS = 10 * 60 * 1000;
 export const SHORT_PLAYBACK_SEC = 180;
 const SHORT_RUNTIME_FLOOR_SEC = 90;
 
@@ -35,9 +38,14 @@ function save(m: Map): void {
 
 export function streamFingerprint(s: StreamLike): string | null {
   if (s.infoHash) return `h:${s.infoHash.toLowerCase()}:${s.fileIdx ?? ""}`;
-  if (s.url) return `u:${s.url}`;
+  // Not the address itself: it can carry a key, and this list goes into every backup.
+  if (s.url) return `u:${sourceFingerprint(s.url)}`;
   if (s.addonId && s.title) return `t:${s.addonId}:${s.title}`;
   return null;
+}
+
+function expired(e: Entry): boolean {
+  return Date.now() - e.ts > (e.ttl ?? DEFAULT_TTL_MS);
 }
 
 export function isStreamDead(s: StreamLike): boolean {
@@ -50,8 +58,7 @@ export function isStreamDead(s: StreamLike): boolean {
   for (const k of keys) {
     const e = m[k];
     if (!e) continue;
-    const ttl = e.ttl ?? DEFAULT_TTL_MS;
-    if (Date.now() - e.ts > ttl) {
+    if (expired(e)) {
       delete m[k];
       save(m);
       continue;
@@ -64,8 +71,19 @@ export function isStreamDead(s: StreamLike): boolean {
 export function markStreamDead(s: StreamLike, reason: string, ttlMs?: number): void {
   const id = streamFingerprint(s);
   if (!id) return;
-  const m = load();
+  // Links change all the time, so nobody asks for an old one again and it has to go here.
+  const m = Object.fromEntries(Object.entries(load()).filter(([, e]) => e && !expired(e)));
   m[id] = { ts: Date.now(), reason, ttl: ttlMs };
+  save(m);
+}
+
+export function forgetDeadStreams(streams: StreamLike[]): void {
+  const m = load();
+  for (const s of streams) {
+    const id = streamFingerprint(s);
+    if (id) delete m[id];
+    if (s.infoHash) delete m[`h:${s.infoHash.toLowerCase()}:`];
+  }
   save(m);
 }
 

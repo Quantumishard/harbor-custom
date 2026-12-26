@@ -68,7 +68,7 @@ export function TransportKids({
     <>
       <div
         data-tauri-drag-region={fullscreen ? undefined : ""}
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/65 via-black/20 to-transparent px-7 pb-12 pt-5 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 player-scrim-top flex items-center justify-between px-7 pb-14 pt-5 transition-opacity duration-300 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -101,7 +101,7 @@ export function TransportKids({
 
       <div
         ref={controlsRef}
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-5 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-8 pb-8 pt-14 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 player-scrim-bottom flex flex-col gap-5 px-8 pb-8 pt-16 transition-opacity duration-300 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
       >

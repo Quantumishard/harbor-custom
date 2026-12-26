@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import type { Meta } from "@/lib/cinemeta";
 import type { DebridStore } from "@/lib/debrid/types";
@@ -105,6 +106,7 @@ export async function resolveBestDownload(
       hint,
       false,
       false,
+      selectionContextForMetaType(meta.type, pick, hint),
     );
     if (r.ok && r.data.url)
       return { url: r.data.url, headers: r.data.headers, label: labelFor(pick) };
@@ -117,7 +119,17 @@ export async function resolveBestDownload(
     .slice(0, MAX_P2P_TRIES);
   for (const pick of p2p) {
     if (opts.signal.aborted) return null;
-    const r = await resolveStream(pick, opts.debrids, opts.signal, true, false, hint, true, false);
+    const r = await resolveStream(
+      pick,
+      opts.debrids,
+      opts.signal,
+      true,
+      false,
+      hint,
+      true,
+      false,
+      selectionContextForMetaType(meta.type, pick, hint),
+    );
     if (r.ok && r.data.url)
       return { url: r.data.url, headers: r.data.headers, label: labelFor(pick) };
   }

@@ -1,5 +1,6 @@
 import { CalendarRange, Globe2, Tv } from "lucide-react";
 import { useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import {
   buildXtreamUrls,
@@ -97,6 +98,7 @@ export function PlaylistForm({
                     ? "border-ink bg-elevated text-ink"
                     : "border-edge-soft/60 bg-canvas/40 text-ink-muted hover:border-edge hover:text-ink"
                 }`}
+                {...chosen(selected)}
               >
                 <span className="flex items-center gap-1.5 text-[11.5px] font-semibold">
                   {k.icon}

@@ -9,19 +9,21 @@ import { useView } from "@/lib/view";
 
 export function FilmRow({
   title,
+  scrollKey,
   credits,
   showRole,
   showRating = false,
   imdbRatings,
 }: {
   title: string;
+  scrollKey: string;
   credits: PersonCredit[];
   showRole: boolean;
   showRating?: boolean;
   imdbRatings?: Map<string, string>;
 }) {
   return (
-    <Row title={title}>
+    <Row title={title} scrollKey={scrollKey}>
       {credits.map((c, i) => (
         <FilmCard
           key={`${c.mediaType}-${c.id}-${i}`}

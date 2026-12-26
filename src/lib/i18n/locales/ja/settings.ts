@@ -770,9 +770,7 @@ const settings: Record<string, string> = {
   "Open Harbor's settings outside playback.": "再生画面以外でHarborの設定を開きます。",
   "Your face in Watch Together rooms, sessions, and chat. Sits on top of your Stremio account.":
     "Watch Togetherのルーム、セッション、チャットに表示されるあなたの顔です。Stremioアカウントのプロフィールに追加されます。",
-  "Use my AniList avatar as my Harbor avatar": "AniListのアバターをHarborのアバターとして使用",
   "Use my Trakt avatar as my Harbor avatar": "TraktのアバターをHarborのアバターとして使用",
-  "Use my Simkl avatar as my Harbor avatar": "SimklのアバターをHarborのアバターとして使用",
   "Not signed in": "未ログイン",
   "addon synced": "アドオンを同期済み",
   "addons synced": "アドオンを同期済み",
@@ -816,14 +814,11 @@ const settings: Record<string, string> = {
   "About Trakt": "Traktについて",
   "Harbor will scrobble your playback to Trakt and sync your watchlist.":
     "Harborは再生状況をTraktに記録し、ウォッチリストを同期します。",
-  Authorized: "認証済み",
-  "Open profile": "プロフィールを開く",
   "Wear your Trakt profile picture across Harbor instead of the default.":
     "デフォルトの代わりに、Traktのプロフィール画像をHarbor全体で使用します。",
   "Disconnect from Trakt": "Traktとの接続を解除",
   "Disconnect Trakt? Scrobbles and syncs will stop until you reconnect.":
     "Traktとの接続を解除しますか？再接続するまで、視聴記録の送信と同期は停止します。",
-  Disconnect: "接続解除",
   "Blur comments by default": "コメントをデフォルトでぼかす",
   "Comments on episode/show pages are blurred until you reveal them, even if they are not tagged as spoilers.":
     "エピソードや番組のページでは、ネタバレに指定されていないコメントも、表示するまでぼかされます。",
@@ -832,31 +827,7 @@ const settings: Record<string, string> = {
   "Show AniList comments": "AniListのコメントを表示",
   "Show forum threads and comments from AniList on anime detail pages.":
     "アニメ詳細ページにAniListのフォーラムスレッドとコメントを表示します。",
-  today: "今日",
-  "Connect your Simkl account": "Simklアカウントを接続",
-  "Connect Simkl": "Simklに接続",
-  "About Simkl": "Simklについて",
-  "Harbor will mark what you finish as watched on Simkl and sync your plan-to-watch list.":
-    "Harborで見終えた作品をSimklで視聴済みにし、視聴予定リストを同期します。",
-  "Authorized on this device": "このデバイスで認証済み",
-  "Wear your Simkl profile picture across Harbor instead of the default.":
-    "デフォルトの代わりに、Harbor全体でSimklのプロフィール画像を使用します。",
-  "Disconnect from Simkl": "Simklとの接続を解除",
-  "Disconnect Simkl? Syncing will stop until you reconnect.":
-    "Simklとの接続を解除しますか？再接続するまで同期は停止します。",
-  "Connect your AniList account": "AniListアカウントを接続",
-  "Connect AniList": "AniListを連携",
-  "About AniList": "AniListについて",
-  "Harbor shows your AniList lists on the Anime page and keeps your progress in sync.":
-    "Harborでは、「アニメ」ページにAniListのリストを表示し、進捗を同期します。",
-  "Sync watch progress": "視聴進捗を同期",
-  "Finishing an anime episode updates your AniList progress. Forward only: it never lowers a count you already have.":
-    "アニメのエピソードを見終えると、AniListの進捗が更新されます。進捗は増える方向にのみ同期され、すでに登録されている話数が減ることはありません。",
-  "Show your AniList profile picture as your Harbor avatar.":
-    "AniListのプロフィール画像をHarborのアバターとして表示します。",
-  "Disconnect from AniList": "AniListとの接続を解除",
   "Discord webhook URL": "DiscordウェブフックURL",
-  Sources: "ソース",
   "Pick which calendars feed your webhook. Items are deduped across sources before sending.":
     "ウェブフックに反映するカレンダーを選択します。送信前にソース間の重複は除外されます。",
   "Filter by media type after the sources merge. Leave them all on to send everything.":
@@ -907,14 +878,11 @@ const settings: Record<string, string> = {
   "Open userinfobot": "userinfobotを開く",
   "Chat ID": "チャットID",
   "Send test": "テスト送信",
-  "Open Settings": "設定を開く",
   "Open Library settings": "ライブラリ設定を開く",
   "add one in settings": "設定で追加",
   "Using AIOStreams or another aggregator addon? Its own sorting and filtering happen inside the addon before Harbor ever sees the results, then Harbor applies the stream filter and result order above on top. If results look thinner than expected, keep one side permissive: either relax the addon's internal filters or set Harbor's stream filter to Balanced or Off.":
     "AIOStreamsなどのアグリゲーターアドオンを使っていますか？アドオン側の並べ替えと絞り込みは、Harborに結果が届く前にアドオン内で行われ、その後、上記のHarborのストリームフィルターと結果の並び順が適用されます。結果が予想より少ない場合は、どちらか一方の条件を緩めてください。アドオン内のフィルターを緩めるか、Harborのストリームフィルターを「バランス」または「オフ」に設定します。",
   "Easynews+": "Easynews+",
-  "{n} services need attention": "{n}件のサービスに対応が必要です",
-  "Health for {n} services below": "下記{n}件のサービスの稼働状況",
   "{n}d left": "残り{n}日",
   "Save a TMDB key in Library & metadata to turn on streaming catalogs.":
     "「ライブラリとメタデータ」にTMDBキーを保存すると、ストリーミングカタログが有効になります。",
@@ -922,13 +890,11 @@ const settings: Record<string, string> = {
     "まずStremioにログインしてください。インストール済みのアドオンはStremioから同期されます。",
   Manage: "管理",
   "Last synced {n}s ago.": "{n}秒前に同期しました。",
-  "Show {n} more addons": "アドオンをさらに{n}件表示",
   "All addons ({n})": "すべてのアドオン（{n}）",
   "Who's watching?": "どなたが視聴しますか？",
   "Pick a profile to continue.": "続行するプロフィールを選択してください。",
   "Add profile": "プロフィールを追加",
   "Profile not found.": "プロフィールが見つかりません。",
-  Back: "戻る",
   "Harbor identity": "Harborプロフィール",
   "Edit {name}": "{name}を編集",
   "New profile": "新しいプロフィール",
@@ -954,8 +920,6 @@ const settings: Record<string, string> = {
   "PIN on": "PINオン",
   "PIN off": "PINオフ",
   "no tab locks": "タブのロックなし",
-  "{n} tab locked": "{n}個のタブがロックされています",
-  "{n} tabs locked": "{n}個のタブをロック",
   "Profile security": "プロフィールのセキュリティ",
   "PIN & sidebar locks": "PINとサイドバーのロック",
   "Pick a PIN and which sidebar tabs require it.":
@@ -968,8 +932,6 @@ const settings: Record<string, string> = {
   "Sidebar access": "サイドバーへのアクセス",
   "No locks. All sidebar tabs open without a PIN.":
     "ロックはありません。すべてのサイドバータブをPINなしで開けます。",
-  "{n} tab requires this profile's PIN.": "{n}個のタブでこのプロフィールのPINが必要です。",
-  "{n} tabs require this profile's PIN.": "{n}個のタブでこのプロフィールのPINが必要です。",
   "Lock sidebar tabs": "サイドバーのタブをロック",
   "Locks only activate once a PIN is set.": "ロックはPINを設定すると有効になります。",
   "Play button behavior": "再生ボタンの動作",
@@ -1064,7 +1026,6 @@ const settings: Record<string, string> = {
   "From any browser on your Wi-Fi": "同じWi-Fi上の任意のブラウザーから",
   "Couldn't start on port {WEB_PORT}. Another app may be using it; toggle off and on to retry.":
     "ポート{WEB_PORT}で起動できませんでした。別のアプリが使用している可能性があります。オフにしてから再度オンにしてください。",
-  Connected: "接続済み",
   "Custom CSS": "カスタムCSS",
   "Live-injected into the document. Use it to retheme buttons, change spacing, recolor anything.":
     "ドキュメントにリアルタイムで挿入されます。ボタンのデザイン、間隔、色などを自由に変更できます。",
@@ -1136,7 +1097,6 @@ const settings: Record<string, string> = {
   "Run your own Harbor Relay": "独自の Harbor Relay を運用する",
   "Two paths: Harbor handles the deploy for you, or you do it yourself with wrangler.":
     "方法は2つあります。Harbor にデプロイを任せるか、wrangler を使って自分でデプロイします。",
-  Overview: "あらすじ",
   "The Harbor relay is a Cloudflare Worker that hosts WebSocket rooms for Watch Together. Each user runs their own. There is no central Harbor server.":
     "Harborリレーは、ウォッチパーティー用のWebSocketルームをホストするCloudflare Workerです。各ユーザーが自分で運用します。Harborの中央サーバーはありません。",
   "Source: {code}. About 200 lines of JavaScript, no dependencies. Read it before deploying if you want to know what runs.":
@@ -1244,10 +1204,7 @@ const settings: Record<string, string> = {
   Deploy: "デプロイ",
   "Come back here and hit {b1}. The Hello World can stay where it is. It's free and harmless.":
     "ここに戻って{b1}をクリックします。Hello Worldはそのままでかまいません。無料で、問題はありません。",
-  Close: "閉じる",
-  "Try again": "再試行",
   "Reset all ({count})": "すべてリセット（{count}）",
-  Player: "プレイヤー",
   "Inside the playback view.": "再生画面内の操作です。",
   Other: "その他",
   Navigation: "ナビゲーション",
@@ -1413,13 +1370,10 @@ const settings: Record<string, string> = {
   "Any new movie": "すべての新作映画",
   "Any new series": "すべての新作シリーズ",
   "Any new anime": "すべての新作アニメ",
-  "Any of your {n} tracked people": "フォロー中の{n}人のいずれか",
   "Tracked people": "フォロー中の人物",
   "Any genre": "すべてのジャンル",
   Series: "シリーズ",
   "Any streamer": "すべてのストリーミングサービス",
-  "Any country": "すべての国",
-  "Trakt anticipated": "Traktの期待作",
   "Your Trakt watchlist": "Traktのウォッチリスト",
   "Live TV": "ライブTV",
   favorites: "お気に入り",
@@ -1446,8 +1400,6 @@ const settings: Record<string, string> = {
   "My library": "マイライブラリ",
   Anticipated: "期待作",
   "Custom calendar": "カスタムカレンダー",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harborはharborcommunity.siteで新しいバージョンを確認し、アプリをそのまま更新します。選択するまで何もインストールされず、一度スキップした更新が再び表示されることもありません。",
   "Library, watch progress, and addon collection sync from this account.":
     "ライブラリ、視聴進捗、アドオンコレクションがこのアカウントから同期されます。",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup. Everything is included except your Stremio sign-in.":
@@ -1513,7 +1465,6 @@ const settings: Record<string, string> = {
   "Relay is up to date": "リレーは最新です",
   "Relay needs update": "リレーの更新が必要です",
   "Relay not reachable": "リレーに接続できません",
-  "Checking…": "確認中…",
   "Check relay": "リレーを確認",
   "Relay test passed": "リレーテストに合格しました",
   "Scans your Stremio library and rewrites any item whose shape doesn't match Stremio's exact schema. Safe to run anytime; only items that need fixing get touched.":
@@ -1575,6 +1526,7 @@ const settings: Record<string, string> = {
   "HDR display mode": "HDR表示モード",
   "Keeps Harbor embedded but lifts the HDR video onto its own opaque plane with the controls floating above, so Windows shows true HDR without the brightness slider dimming it. Needs HDR-to-SDR tonemapping off.":
     "Harbor内への埋め込みを維持しながら、HDR映像を独立した不透明レイヤーに表示し、その上にコントロールを重ねます。これにより、SDR輝度スライダーで暗くなることなく、Windowsで真のHDRを表示できます。「HDRからSDRへのトーンマッピング」をオフにする必要があります。",
+  "Legacy compatibility option": "旧互換性オプション",
   "Line-free video mode": "輝線除去モード",
   "Forces a compatibility present mode that removes a thin bright line some monitors show at the screen edge. Side effects: 4K playback can drop to a slideshow and HDR content looks dimmer (this mode bypasses the HDR display path). Leave OFF unless you see that line. Restart playback to apply.":
     "一部のモニターで画面端に表示される細い輝線を除去するため、互換性重視の表示モードを強制します。副作用として、4K再生がスライドショーのように重くなったり、HDRコンテンツが暗く見えたりする場合があります（このモードではHDR表示経路を使用しません）。輝線が見える場合以外はオフのままにしてください。適用するには再生をやり直してください。",
@@ -1716,7 +1668,6 @@ const settings: Record<string, string> = {
     "「視聴を続ける」の後に、インストール済みのアドオンを表示します。各カタログはインストール順に個別の行として表示され、重複除外もヒーロー表示もありません。",
   "Show every addon row": "すべてのアドオン列を表示",
   "Watchlist shows only saved titles": "保存した作品のみ表示",
-  "Advance Continue Watching to the next episode": "「視聴を続ける」を次のエピソードに進める",
   "Keep frames for": "フレームの保存期間",
   "1 week": "1週間",
   "30 days": "30日",
@@ -1724,8 +1675,6 @@ const settings: Record<string, string> = {
   "6 months": "6か月",
   "1 year": "1年",
   "Clear all saved frames": "保存済みフレームをすべて削除",
-  "{n} frame stored. Wiping rebuilds them next time you watch.":
-    "{n}フレーム保存済み。消去すると、次回の視聴時に再生成されます。",
   "{n} frames stored. Wiping rebuilds them next time you watch.":
     "保存済みフレーム: {n} 件。消去すると、次回の視聴時に再生成されます。",
   "No frames stored yet. They'll appear here as you watch things.":
@@ -1756,8 +1705,6 @@ const settings: Record<string, string> = {
   "Lead with the show name instead of the episode title at the top of the player.":
     "プレイヤー上部で、エピソード名ではなくシリーズ名を先頭に表示します。",
   "Block ads & trackers": "広告とトラッカーをブロック",
-  "{n} tracker request blocked this session. Harbor itself sends zero telemetry.":
-    "このセッションでトラッカーのリクエストを{n}件ブロックしました。Harbor自体はテレメトリを一切送信しません。",
   "{n} tracker requests blocked this session. Harbor itself sends zero telemetry.":
     "このセッションで {n} 件のトラッカーリクエストをブロックしました。Harbor 自体はテレメトリを一切送信しません。",
   "Watching for ad, analytics, and tracking requests. Harbor itself sends zero telemetry.":
@@ -1791,6 +1738,8 @@ const settings: Record<string, string> = {
   "Saved {when} from Harbor {app}.": "{when}にHarbor {app}から保存。",
   "Restoring...": "復元中...",
   "Restore and reload": "復元して再読み込み",
+  "Your logins for Harbor, Nuvio, trackers, music and media servers, and your API and debrid keys.":
+    "Harbor、Nuvio、トラッカー、音楽、メディアサーバーのログイン情報と、API キーおよび debrid キー。",
   "Xtream credentials were left out of this backup.":
     "Xtreamの認証情報はこのバックアップに含まれていません。",
   "Get beta updates": "ベータ版の更新を受け取る",
@@ -1803,8 +1752,6 @@ const settings: Record<string, string> = {
     "注意: Stremioもインストールされている場合、stremio://リンクを初めて開く際に、使用するアプリをWindowsが確認することがあります。Harborを選ぶと、以後もHarborで開きます。",
   "stremio:// links now open in the Stremio app. Harbor will only install when you trigger it from inside Harbor.":
     "stremio://リンクはStremioアプリで開くようになりました。Harborでインストールされるのは、Harbor内から実行した場合のみです。",
-  "Checking harborcommunity.site for a newer build.":
-    "harborcommunity.siteで新しいビルドを確認しています。",
   "Downloading {pct}%": "ダウンロード中 {pct}%",
   "Downloaded. Ready to install and restart.":
     "ダウンロードが完了しました。インストールして再起動できます。",
@@ -1821,8 +1768,8 @@ const settings: Record<string, string> = {
   "Show what you are listening to": "再生中の曲を表示",
   "Share the track, artist and album art while music plays, with a Listen in Harbor button.":
     "音楽の再生中に曲名、アーティスト、アルバムアートを表示し、「Listen in Harbor」ボタンを添えます。",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "視聴中の作品を、ポスターとリアルタイムの進行状況バー付きでDiscordプロフィールに表示します。Discordデスクトップアプリが起動している必要があります。",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "視聴中の作品を、ポスターとリアルタイムの進行状況バー付きでDiscordプロフィールに表示します。このコンピューターでDiscordアプリを開いているか、Discordアカウントを連携している必要があります。",
   "Hide the title": "タイトルを隠す",
   "Show 'Watching something' with no show name or poster.":
     "作品名やポスターを表示せず、「何かを視聴中」と表示します。",
@@ -1835,7 +1782,6 @@ const settings: Record<string, string> = {
   "Show poster": "ポスターを表示",
   "Reveal the show or movie artwork. Off keeps the title but hides the poster.":
     "アニメ、番組、映画のアートワークを表示します。オフにすると、タイトルはそのままでポスターだけが非表示になります。",
-  "Show elapsed time": "経過時間を表示",
   "Display the live progress bar showing how far into the title you are.":
     "作品をどこまで視聴したか、リアルタイムの進行状況バーで表示します。",
   "Watch party join button": "同時視聴の参加ボタン",
@@ -1862,16 +1808,13 @@ const settings: Record<string, string> = {
   "Repair library": "ライブラリを修復",
   "Sign in to Stremio first. The repair scans only the active profile's library.":
     "先にStremioへログインしてください。修復では、現在のプロフィールのライブラリのみをスキャンします。",
-  "Failed: {error}": "失敗: {error}",
   "Library is empty. Nothing to repair.": "ライブラリは空です。修復する項目はありません。",
   "{repaired} fixed, {clean} already clean": "{repaired}件を修復、{clean}件は修復不要",
   ", {n} unrepairable": "、{n}件は修復不可",
   "Rewrites every library item to match Stremio's exact schema. Run once if your Stremio app started crashing after Harbor synced playback.":
     "すべてのライブラリ項目をStremioの正確なスキーマに合わせて書き換えます。Harborが再生状況を同期した後にStremioアプリがクラッシュするようになった場合は、一度実行してください。",
-  "Fetching {n} items…": "{n}件を取得中…",
   "Fetching library index…": "ライブラリのインデックスを取得中…",
   "{n} items need repair.": "{n}件の項目を修復する必要があります。",
-  "Checking {n} items…": "{n}件を確認中…",
   "Pushing {pushed} of {total}…": "{total}件中{pushed}件を送信中…",
   "Done.": "完了しました。",
   "Working…": "処理中…",
@@ -1887,7 +1830,6 @@ const settings: Record<string, string> = {
   "Source code": "ソースコード",
   "Your relay is live": "リレーは稼働中です",
   "Connected to relay": "リレーに接続しました",
-  "Watch Together": "同時視聴",
   "Synchronizes playback state between participants in the same room.":
     "同じルームの参加者間で再生状態を同期します。",
   "Test connection": "接続をテスト",
@@ -2154,7 +2096,6 @@ const settings: Record<string, string> = {
     "このフォルダーを表示するには、「ライブラリとメタデータ」設定でTMDB APIキーを追加してください。",
   OK: "OK",
   "Loading...": "読み込み中...",
-  "Enable Letterboxd integration": "Letterboxd連携を有効にする",
   "Shows your Letterboxd catalogs on the home page and a Letterboxd panel on film pages.":
     "ホームにLetterboxdのカタログを、映画ページにLetterboxdパネルを表示します。",
   Mode: "モード",
@@ -2162,36 +2103,22 @@ const settings: Record<string, string> = {
   Full: "全体",
   "Public mode uses just your username: watchlist, liked films, popular and Top 250. No password needed.":
     "公開モードではユーザー名のみを使用し、ウォッチリスト、いいねした映画、人気作品、Top 250を利用できます。パスワードは不要です。",
+  "Full mode signs in with your Letterboxd password to also unlock your diary, friends activity and your personal ratings. Your password is sent only to Stremboxd to obtain a token — Harbor never stores it.":
+    "フルモードではLetterboxdのパスワードでログインし、日記、フレンドのアクティビティ、自分の評価も利用できます。パスワードはトークン取得のためにStremboxdにのみ送信され、Harborには保存されません。",
   "Letterboxd username": "Letterboxdユーザー名",
-  "Letterboxd password": "Letterboxdパスワード",
-  "Your Letterboxd password": "Letterboxdのパスワード",
-  "Two-factor authentication code": "2段階認証コード",
-  "Connect / Verify": "接続 / 確認",
-  "Verify & connect": "確認して接続",
   "Connected — {n} catalogs available": "接続済み: {n}件のカタログを利用できます",
   "Full mode — diary, friends & ratings enabled": "フルモード: 日記、フレンド、評価が有効です",
-  "Catalogs to show": "表示するカタログ",
   "Custom lists": "カスタムリスト",
   "Remove list": "リストを削除",
-  "letterboxd.com/username/list/slug": "letterboxd.com/username/list/slug",
-  "Show my rating on movie posters": "映画ポスターに自分の評価を表示",
   "Overlays your Letterboxd rating on catalog posters (when available).":
     "カタログのポスターにLetterboxdでの自分の評価を重ねて表示します（評価がある場合）。",
   "Blur reviews by default": "レビューをデフォルトでぼかす",
   "Reviews on film pages are blurred until you reveal them.":
     "映画ページのレビューは、表示するまでぼかされます。",
-  "Hidden catalogs": "非表示のカタログ",
   Watchlist: "ウォッチリスト",
   Diary: "日記",
-  "Liked Films": "いいねした映画",
   Friends: "フレンド",
-  "Recommended for You": "あなたへのおすすめ",
-  "Popular This Week": "今週の人気作品",
-  "Top 250": "Top 250",
-  "Could not resolve that Letterboxd list URL.":
-    "そのLetterboxdリストのURLを特定できませんでした。",
   "Choose an avatar": "アバターを選択",
-  "{n} avatars across film, TV, and anime.": "映画、テレビ、アニメのアバター{n}個。",
   "Rights and usage": "権利と利用について",
   "Fan-made avatars for personal use. Harbor claims no rights to these characters; they belong to their creators and studios, shown here under fair use. Every one is optimized down to a tiny WebP.":
     "個人利用向けのファンメイドアバターです。Harborはこれらのキャラクターに関する権利を主張しません。権利は各制作者およびスタジオに帰属し、ここではフェアユースの範囲で掲載しています。すべて小容量のWebPに最適化されています。",

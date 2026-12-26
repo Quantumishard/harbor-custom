@@ -21,7 +21,7 @@ export function useOnline(): boolean {
   );
 }
 
-export function OfflineBanner() {
+export function OfflineBanner({ isHidden }: { isHidden: boolean }) {
   const online = useOnline();
   const { view, setView } = useView();
   const items = useDownloads();
@@ -36,7 +36,7 @@ export function OfflineBanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (online) return null;
+  if (online || isHidden) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center">
       <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-edge-soft bg-elevated/95 py-2 ps-4 pe-2 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.55)] backdrop-blur-md">

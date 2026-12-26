@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { BackToTop } from "@/components/back-to-top";
 import { PickCard } from "@/components/pick-card";
 import { Row, usePosterRow } from "@/components/row";
@@ -11,11 +12,14 @@ import { useServiceCatalog } from "@/lib/providers/use-service-catalog";
 import { useSettings, type StreamingService } from "@/lib/settings";
 import { useScrollMemory } from "@/lib/view";
 import { useT } from "@/lib/i18n";
+import { HARBOR_CHART_MIN, HarborRankCard } from "@/themes/harbor/harbor-rank-card";
+import { useHarborRows } from "@/themes/harbor/use-harbor-rows";
 
 export function ServiceView({ service }: { service: StreamingService }) {
   const t = useT();
   const { settings } = useSettings();
   const sizing = usePosterRow();
+  const harborRows = useHarborRows();
   const minCardWidth = Math.max(72, Math.round(sizing.min * settings.posterScale));
   const meta = SERVICES[service];
   const [category, setCategory] = useState<Category>(CATEGORIES[0]);
@@ -91,15 +95,22 @@ export function ServiceView({ service }: { service: StreamingService }) {
                   <>
                     <Row
                       title={t("Top 10 Movies on {name}", { name: meta.name })}
-                      min={180}
+                      scrollKey={`service:${service}:top-movies`}
+                      min={harborRows ? HARBOR_CHART_MIN : 180}
                       shape="rank"
                     >
-                      {bucket.movies.slice(0, 10).map((m, i) => (
-                        <TopRankCard key={m.id} meta={m} rank={i + 1} />
-                      ))}
+                      {bucket.movies
+                        .slice(0, 10)
+                        .map((m, i) =>
+                          harborRows ? (
+                            <HarborRankCard key={m.id} meta={m} place={i + 1} />
+                          ) : (
+                            <TopRankCard key={m.id} meta={m} rank={i + 1} />
+                          ),
+                        )}
                     </Row>
                     {bucket.movies.length > 10 && (
-                      <Row title={t("More Movies")}>
+                      <Row title={t("More Movies")} scrollKey={`service:${service}:more-movies`}>
                         {bucket.movies.slice(10).map((m) => (
                           <PickCard key={m.id} meta={m} />
                         ))}
@@ -107,7 +118,10 @@ export function ServiceView({ service }: { service: StreamingService }) {
                     )}
                   </>
                 ) : bucket.movies.length > 0 ? (
-                  <Row title={t("Movies on {name}", { name: meta.name })}>
+                  <Row
+                    title={t("Movies on {name}", { name: meta.name })}
+                    scrollKey={`service:${service}:movies`}
+                  >
                     {bucket.movies.map((m) => (
                       <PickCard key={m.id} meta={m} />
                     ))}
@@ -117,15 +131,22 @@ export function ServiceView({ service }: { service: StreamingService }) {
                   <>
                     <Row
                       title={t("Top 10 Series on {name}", { name: meta.name })}
-                      min={180}
+                      scrollKey={`service:${service}:top-series`}
+                      min={harborRows ? HARBOR_CHART_MIN : 180}
                       shape="rank"
                     >
-                      {bucket.series.slice(0, 10).map((m, i) => (
-                        <TopRankCard key={m.id} meta={m} rank={i + 1} />
-                      ))}
+                      {bucket.series
+                        .slice(0, 10)
+                        .map((m, i) =>
+                          harborRows ? (
+                            <HarborRankCard key={m.id} meta={m} place={i + 1} />
+                          ) : (
+                            <TopRankCard key={m.id} meta={m} rank={i + 1} />
+                          ),
+                        )}
                     </Row>
                     {bucket.series.length > 10 && (
-                      <Row title={t("More Series")}>
+                      <Row title={t("More Series")} scrollKey={`service:${service}:more-series`}>
                         {bucket.series.slice(10).map((m) => (
                           <PickCard key={m.id} meta={m} />
                         ))}
@@ -133,7 +154,10 @@ export function ServiceView({ service }: { service: StreamingService }) {
                     )}
                   </>
                 ) : bucket.series.length > 0 ? (
-                  <Row title={t("Series on {name}", { name: meta.name })}>
+                  <Row
+                    title={t("Series on {name}", { name: meta.name })}
+                    scrollKey={`service:${service}:series`}
+                  >
                     {bucket.series.map((m) => (
                       <PickCard key={m.id} meta={m} />
                     ))}
@@ -167,6 +191,9 @@ export function ServiceView({ service }: { service: StreamingService }) {
     </main>
   );
 }
+
+/** Room for the arrow at either end, as in the strip's scroll padding. */
+const STRIP_EDGE = 24;
 
 function CategoryPills({
   active,
@@ -212,9 +239,14 @@ function CategoryPills({
     const el = trackRef.current;
     if (!el) return;
     const target = el.querySelector<HTMLButtonElement>(`button[data-cat="${active.id}"]`);
-    if (target) {
-      target.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-    }
+    if (!target) return;
+    // Scroll this strip only: scrollIntoView also moves the page, away from where Back has put it.
+    const strip = el.getBoundingClientRect();
+    const pill = target.getBoundingClientRect();
+    const left = strip.left + STRIP_EDGE;
+    const right = strip.right - STRIP_EDGE;
+    const delta = pill.left < left ? pill.left - left : pill.right > right ? pill.right - right : 0;
+    if (delta !== 0) el.scrollBy({ left: delta, behavior: "smooth" });
   }, [active.id]);
 
   const page = (dir: -1 | 1) => {
@@ -242,6 +274,7 @@ function CategoryPills({
                     ? "bg-ink text-canvas"
                     : "border border-edge-soft bg-canvas/40 text-ink-muted hover:bg-elevated hover:text-ink"
                 }`}
+                {...chosen(isActive)}
               >
                 {t(c.label)}
               </button>
@@ -271,6 +304,8 @@ function ScrollArrow({
     <button
       type="button"
       aria-label={side === "left" ? t("Scroll filters left") : t("Scroll filters right")}
+      data-tv-skip
+      tabIndex={-1}
       onClick={onClick}
       className={`absolute top-1/2 -translate-y-1/2 ${side === "left" ? "left-0 -translate-x-1/3" : "right-0 translate-x-1/3"} z-20 flex h-9 w-9 items-center justify-center rounded-full bg-canvas/85 text-ink shadow-[0_8px_24px_-6px_rgba(0,0,0,0.6)] backdrop-blur-md transition-all duration-200 hover:bg-canvas focus:outline-none ${
         visible

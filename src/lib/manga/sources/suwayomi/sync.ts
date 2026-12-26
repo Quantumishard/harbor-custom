@@ -1,5 +1,6 @@
 import { safeFetch } from "@/lib/safe-fetch";
-import { decodeChapterId, isDigits, makeServer, type SuwayomiServer } from "./model";
+import { decodeChapterId, isDigits, makeClient, makeServer, type SuwayomiServer } from "./model";
+import { gqlChapterIdForIndex } from "./graphql";
 
 export type SyncTarget = { server: SuwayomiServer; mangaId: string; key: string };
 
@@ -80,6 +81,10 @@ export async function pushChapterProgress(
   const server = makeServer(baseUrl);
   const finished = completed ?? (totalPages > 0 && page >= totalPages - 1);
   const lastPageRead = Math.max(0, page);
-  if (await gqlUpdate(server, parsed.key, finished, lastPageRead)) return true;
+  // The stored key is a manga-scoped source index, not a GraphQL database ID.
+  const id = await gqlChapterIdForIndex(makeClient(server), parsed.mangaId, parsed.key).catch(
+    () => null,
+  );
+  if (id && (await gqlUpdate(server, id, finished, lastPageRead))) return true;
   return restUpdate(server, parsed.mangaId, parsed.key, finished, lastPageRead);
 }

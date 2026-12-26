@@ -2,6 +2,7 @@
 // so desktop and Steam Deck lay out fewer, larger poster columns while the 607px
 // television keeps the authored floor. See bp-art BP_UP / bpBoxCss.
 export const BP_POSTER_COLUMNS = "repeat(auto-fill, minmax(clamp(122px, 9.8vw, 186px), 1fr))";
+export const BP_GRID_GAP = "clamp(10px,0.95vw,19px)";
 
 // A focused tile scales past its own box and paints a ring outside that, and a
 // scroll container cannot reach content before its origin. The headroom is on
@@ -33,7 +34,7 @@ export function BpGridScroller({ children }: { children: React.ReactNode }) {
 
 export function BpGrid({
   columns,
-  gap = "clamp(10px,0.95vw,19px)",
+  gap = BP_GRID_GAP,
   children,
 }: {
   columns: string;

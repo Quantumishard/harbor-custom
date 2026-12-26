@@ -14,5 +14,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "Sonrasında",
   "music.videos.more": "Daha fazla müzik videosu",
   "music.videos.playbackError": "Bu video yüklenemedi. Yeniden deneyin veya YouTube’da açın.",
+  "music.videos.rateLimited":
+    "YouTube video isteklerini sınırlıyor. Yeniden denemeden önce birkaç dakika bekleyin.",
+  "music.videos.browserVerification":
+    "YouTube tarayıcı doğrulaması gerektiriyor. Daha sonra tekrar deneyin veya videoyu YouTube’da açın.",
+  "music.videos.restricted":
+    "YouTube istekleri sınırlıyor veya tarayıcı doğrulaması gerektiriyor. Daha sonra tekrar deneyin.",
+  "music.videos.expand": "Mini oynatıcıyı genişlet",
+  "music.videos.collapse": "Mini oynatıcıyı daralt",
 };
 export default musicVideos;

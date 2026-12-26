@@ -37,18 +37,19 @@ FFmpeg  (ffmpeg, ffprobe)
 --------------------------------------------------------------------------------
   Version:   @FFMPEG_VERSION@
   License:   GNU General Public License, version 3 (GPLv3)
-             Static build produced with --enable-gpl and --enable-version3.
+             Built with --enable-gpl and --enable-version3.
              The upstream FFmpeg codebase is "GPLv2 or later"; as built and
              distributed here the effective license is GPLv3.
   Source:    https://ffmpeg.org/download.html
              git: https://git.ffmpeg.org/ffmpeg.git
   Binary provenance (pre-built binaries distributed with Harbor):
-             Windows:  BtbN FFmpeg-Builds (win64-gpl)
+             Windows:  gyan.dev release essentials build
+                       https://www.gyan.dev/ffmpeg/builds/
+             macOS:    Homebrew ffmpeg formula (dynamic; its libav* libraries
+                       are bundled in the app's Frameworks folder)
+                       https://formulae.brew.sh/formula/ffmpeg
+             Linux:    BtbN FFmpeg-Builds (linux64-gpl / linuxarm64-gpl)
                        https://github.com/BtbN/FFmpeg-Builds
-             macOS:    OSXExperts static build
-                       https://osxexperts.net/
-             Linux:    John Van Sickle static build
-                       https://johnvansickle.com/ffmpeg/
   Note:      GPL component. Corresponding Source offered below.
 
 --------------------------------------------------------------------------------
@@ -125,6 +126,17 @@ Anime4K (GLSL shaders)
   Source:    https://github.com/bloc97/Anime4K
 
 --------------------------------------------------------------------------------
+mpv-anime-build  (Smart picture)
+--------------------------------------------------------------------------------
+  Version:   5.6 (commit dfaf7df1305a)
+  License:   MIT License
+  Source:    https://github.com/Chinna95P/mpv-anime-build
+  Note:      Smart picture picks its shaders by this build's table. Its tuned
+             shader files are not bundled; Harbor downloads them from the
+             Source above when Smart picture is switched on, each under the
+             license in its own header.
+
+--------------------------------------------------------------------------------
 rust_cast  (vendored)
 --------------------------------------------------------------------------------
   Version:   @RUST_CAST_VERSION@
@@ -176,9 +188,9 @@ The unmodified upstream sources for these components are additionally available
 at the Source URLs listed in Section A above, and the specific pre-built
 binaries shipped with Harbor were obtained from:
 
-    FFmpeg (Windows):        https://github.com/BtbN/FFmpeg-Builds
-    FFmpeg (macOS):          https://osxexperts.net/
-    FFmpeg (Linux):          https://johnvansickle.com/ffmpeg/
+    FFmpeg (Windows):        https://www.gyan.dev/ffmpeg/builds/
+    FFmpeg (macOS):          https://formulae.brew.sh/formula/ffmpeg
+    FFmpeg (Linux):          https://github.com/BtbN/FFmpeg-Builds
     mpv / libmpv (Windows):  https://github.com/shinchiro/mpv-winbuild-cmake
 
 Harbor's own source code (MIT) is available at:

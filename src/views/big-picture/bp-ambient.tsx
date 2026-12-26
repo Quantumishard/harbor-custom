@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { isRtl, useUiLanguage } from "@/lib/i18n";
+import { isTvBuild } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { needsImageProxy } from "@/lib/remote-image-proxy";
-import { useBigPictureRoute } from "@/lib/big-picture";
-import { useBpFocusedMeta } from "./bp-focus-meta";
+import type { BigPictureRoute } from "@/lib/big-picture";
+import { bpBackdropHandoff } from "./bp-ring-motion";
+import { readBpMeta, useBpFocusedMeta } from "./bp-focus-meta";
 import { useArtGlow } from "./bp-art-color";
 import { bpHeroCandidates, type BpHeroCandidate, type BpHeroSource } from "./bp-art";
 import { reusableAnimeBackdrop } from "@/lib/providers/anime-art-quality";
@@ -32,7 +34,9 @@ import {
 
 const ENRICH_GRACE_MS = 420;
 const BAND_FLOOR_MS = 600;
-const MOSAIC_SWAP_MS = 260;
+// Keep the brand wash immediate. Mounting a new field of posters in the
+// gap between remote presses starts decodes for a service already left.
+const MOSAIC_SWAP_MS = isTvBuild() ? 460 : 260;
 const LANDSCAPE = 1.2;
 const MOSAIC_MIN = 14;
 const NO_POSTERS: readonly string[] = [];
@@ -43,17 +47,43 @@ const TITLE_ART_ROUTES = new Set(
   ),
 );
 
-export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
-  const route = useBigPictureRoute();
+export function BpAmbient({
+  pool,
+  still,
+  route,
+}: {
+  pool: Meta[];
+  still?: boolean;
+  route: BigPictureRoute;
+}) {
   const ownsTitle = TITLE_ART_ROUTES.has(route.kind);
   const meta = useBpFocusedMeta(BP_META_SETTLE_MS);
   const enrich = useBpEnrichFor(meta, ownsTitle);
-  const detail = enrich.detail;
   const metaId = meta?.id ?? "";
+  const detail = enrich.id === metaId ? enrich.detail : null;
   const { settings } = useSettings();
   const rtl = isRtl(useUiLanguage());
   const anime = route.kind === "anime";
   const art = (url: string | undefined) => (anime ? reusableAnimeBackdrop(url) : url);
+  const [resolved, setResolved] = useState<{ id: string; url?: string }>();
+  const animeBackground = anime && resolved?.id === metaId ? resolved.url : undefined;
+  useEffect(() => {
+    if (!anime || !meta || !metaId) return;
+    let live = true;
+    void import("@/lib/anime-backdrop")
+      .then(({ resolveHeroBackdrop }) =>
+        live ? resolveHeroBackdrop(settings.tmdbKey, meta) : undefined,
+      )
+      .then((url) => {
+        if (live && url) setResolved({ id: metaId, url });
+      })
+      .catch(() => {
+        // The title's own artwork remains available if the provider is offline.
+      });
+    return () => {
+      live = false;
+    };
+  }, [anime, metaId, meta, settings.tmdbKey]);
 
   const fallback = useMemo<BpHeroSource | null>(() => {
     const background = pool.map((m) => art(m.background)).find(Boolean);
@@ -69,14 +99,22 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
   const preferredBackdrop = detail?.textlessBackdrops?.[0] ?? detail?.gallery.backdrops[0];
   const candidates = useMemo(() => {
     const own: BpHeroSource[] = [
+      { url: animeBackground, portrait: false },
       { url: art(preferredBackdrop), portrait: false },
       { url: art(detail?.backdrop), portrait: false },
       { url: art(meta?.background), portrait: false },
-      ...(anime ? pool.slice(0, 6).map((m) => ({ url: art(m.background), portrait: false })) : []),
       { url: meta?.poster, portrait: true },
     ];
     return bpHeroCandidates(meta ? own : fallback ? [fallback] : [], settings.heroFullQuality);
-  }, [anime, pool, detail?.backdrop, preferredBackdrop, meta, fallback, settings.heroFullQuality]);
+  }, [
+    anime,
+    animeBackground,
+    detail?.backdrop,
+    preferredBackdrop,
+    meta,
+    fallback,
+    settings.heroFullQuality,
+  ]);
 
   const { src: trailerSrc } = useBpTrailer(ownsTitle ? meta : null);
   const [trailerReady, setTrailerReady] = useState(false);
@@ -123,7 +161,7 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
   // blown up low resolution backdrop reads as cheaper than no backdrop at all.
   // The hero falls to the void until the real art is ready. Empty and black is
   // a deliberate state; blurry is an accident that looks like a bug.
-  const tier = armed ? 1 : 2;
+  const tier = animeBackground ? 0 : armed ? 1 : 2;
   useEffect(() => {
     if (!ownsTitle || candidates.length === 0) return;
     // The grace timer flips tier 2 to 1 with no new art having arrived, and this
@@ -141,6 +179,8 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
     // The cleanup used to set `alive` and nothing else, so an abandoned walk kept
     // downloading a full backdrop for a title the ring had already left.
     let pending: HTMLImageElement | null = null;
+    let cancelHandoff: (() => void) | undefined;
+    const selected = () => readBpMeta()?.id ?? "";
 
     // Pass one rejects anything portrait, because bpHeroArt happily upscales a
     // 2:3 poster into a slot that crops two thirds of it away. Pass two re-walks
@@ -148,7 +188,7 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
     const walk = (i: number, wide: boolean) => {
       if (!alive) return;
       if (i >= candidates.length) {
-        if (wide && tier === 1) walk(0, false);
+        if (wide && tier <= 1) walk(0, false);
         return;
       }
       const candidate = candidates[i];
@@ -165,17 +205,19 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
         if (!alive || settled) return;
         settled = true;
         if (wide && img.naturalHeight > 0 && img.naturalWidth / img.naturalHeight < LANDSCAPE) {
-          walk(i + 1, true);
+          cancelHandoff = bpBackdropHandoff(metaId, selected, () => walk(i + 1, true));
           return;
         }
-        committedFor.current = metaId;
-        committedQuality.current = settings.heroFullQuality;
-        committedTier.current = tier;
-        committedList.current = candidates;
-        seq.current += 1;
-        const layer = { src, id: seq.current };
-        setLayers((prev) => bpPushLayer(prev, layer));
-        publishBpBackdropCommit(`card:${metaId}`);
+        cancelHandoff = bpBackdropHandoff(metaId, selected, () => {
+          committedFor.current = metaId;
+          committedQuality.current = settings.heroFullQuality;
+          committedTier.current = tier;
+          committedList.current = candidates;
+          seq.current += 1;
+          const layer = { src, id: seq.current };
+          setLayers((prev) => bpPushLayer(prev, layer));
+          publishBpBackdropCommit(`card:${metaId}`);
+        });
       };
       // decode(), never onload, and `img.decoding` above does not cover it.
       // onload means the bytes arrived and the header parsed; no bitmap exists
@@ -191,16 +233,17 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
       const next = () => {
         if (!alive || settled) return;
         settled = true;
-        walk(i + 1, wide);
+        cancelHandoff = bpBackdropHandoff(metaId, selected, () => walk(i + 1, wide));
       };
       img.onerror = next;
       img.src = src;
       void img.decode().then(settle, next);
     };
 
-    walk(0, true);
+    cancelHandoff = bpBackdropHandoff(metaId, selected, () => walk(0, true));
     return () => {
       alive = false;
+      cancelHandoff?.();
       if (!pending) return;
       // Empty string is the one src value the spec resolves without a fetch: it
       // aborts the outstanding request and marks the element broken. Never a
@@ -345,7 +388,7 @@ export function BpAmbient({ pool, still }: { pool: Meta[]; still?: boolean }) {
   // can introduce a colour its own artwork did not supply. A channel with no
   // picture still has its bug, and the bug-alone hero needs a hue from
   // somewhere it owns rather than an invented one.
-  const glow = useArtGlow(band?.tint ? (bandArt?.src ?? bandArt?.logo) : undefined);
+  const glow = useArtGlow(!brand && band?.tint ? (bandArt?.src ?? bandArt?.logo) : undefined);
   const rgb = brand || glow || "";
   const tintOn = Boolean(band?.tint && rgb);
   const tint = useBpPair(tintOn ? rgb : undefined);

@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 const UPDATER_KEEP: usize = 1;
@@ -120,7 +120,11 @@ fn harbor_temp_dirs() -> Vec<PathBuf> {
         if !entry.metadata().map(|m| m.is_dir()).unwrap_or(false) {
             continue;
         }
-        if is_updater_dir(&name) || is_orphan_dir(&name) || name == "harbor-trailers" {
+        if is_updater_dir(&name)
+            || is_orphan_dir(&name)
+            || name == "harbor-trailers"
+            || name == "harbor-synced-audio"
+        {
             out.push(entry.path());
         }
     }
@@ -157,6 +161,72 @@ pub fn cleanup_legacy_playback_cache(dir: String) -> Result<(), String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!("Could not remove legacy playback cache: {error}")),
     }
+}
+
+/// Folder mpv writes its opt-in disk cache to: `<custom>/harbor-playback-cache` or the app cache's `mpv-cache`.
+pub fn playback_cache_dir(
+    default_base: &Path,
+    custom_base: Option<&str>,
+) -> Result<PathBuf, String> {
+    match custom_base.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(custom) => {
+            let base = Path::new(custom);
+            if !base.is_absolute() {
+                return Err("Playback cache folder must be an absolute path".into());
+            }
+            Ok(base.join("harbor-playback-cache"))
+        }
+        None => Ok(default_base.join("mpv-cache")),
+    }
+}
+
+/// Creates the folder and proves it is writable, so an unplugged drive fails instead of falling back to the system drive.
+pub fn prepare_playback_cache_dir(dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("Cannot create playback cache folder: {e}"))?;
+    let probe = dir.join(format!(".harbor-write-check-{}", uuid::Uuid::new_v4()));
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .map_err(|e| format!("Cannot write to playback cache folder: {e}"))?;
+    std::fs::remove_file(probe)
+        .map_err(|e| format!("Cannot clean up playback cache write check: {e}"))
+}
+
+static SESSION_PLAYBACK_CACHE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+pub fn remember_playback_cache_dir(dir: &Path) {
+    if let Ok(mut slot) = SESSION_PLAYBACK_CACHE.lock() {
+        *slot = Some(dir.to_path_buf());
+    }
+}
+
+/// Empties the disk cache folder this session used; a file mpv still holds open is left for the next sweep.
+pub fn clear_session_playback_cache() {
+    let dir = SESSION_PLAYBACK_CACHE
+        .lock()
+        .ok()
+        .and_then(|mut slot| slot.take());
+    if let Some(dir) = dir {
+        sweep_mpv_cache_at(dir, SystemTime::now() + MPV_CACHE_RECENT_GRACE);
+    }
+}
+
+fn clear_playback_disk_cache_at(default_base: &Path, dir: Option<&str>) -> Result<(), String> {
+    let target = playback_cache_dir(default_base, dir)?;
+    match std::fs::remove_dir_all(&target) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("Could not remove playback cache: {error}")),
+    }
+}
+
+#[tauri::command]
+pub fn clear_playback_disk_cache(app: tauri::AppHandle, dir: Option<String>) -> Result<(), String> {
+    use tauri::Manager;
+    let base = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    clear_playback_disk_cache_at(&base, dir.as_deref())
 }
 
 #[cfg(test)]
@@ -265,6 +335,66 @@ mod tests {
                 .is_err()
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn unique_root(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!(
+            "harbor-{name}-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ))
+    }
+
+    #[test]
+    fn playback_cache_dir_uses_an_owned_subfolder() {
+        let base = unique_root("disk-cache-base");
+        for custom in [None, Some(""), Some("   ")] {
+            assert_eq!(
+                playback_cache_dir(&base, custom).unwrap(),
+                base.join("mpv-cache")
+            );
+        }
+        let custom = unique_root("disk-cache-custom");
+        assert_eq!(
+            playback_cache_dir(&base, custom.to_str()).unwrap(),
+            custom.join("harbor-playback-cache")
+        );
+        assert!(playback_cache_dir(&base, Some("relative-folder")).is_err());
+    }
+
+    #[test]
+    fn an_unwritable_cache_folder_fails_without_falling_back() {
+        let file = unique_root("disk-cache-file");
+        std::fs::write(&file, "keep").unwrap();
+        let dir = playback_cache_dir(Path::new("unused"), file.to_str()).unwrap();
+        assert!(prepare_playback_cache_dir(&dir).is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "keep");
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn turning_disk_cache_off_removes_its_folder() {
+        let base = unique_root("disk-cache-off-base");
+        let default_dir = playback_cache_dir(&base, None).unwrap();
+        prepare_playback_cache_dir(&default_dir).unwrap();
+        std::fs::write(default_dir.join("mpv-cache-a.dat"), b"cached").unwrap();
+        clear_playback_disk_cache_at(&base, None).unwrap();
+        assert!(!default_dir.exists());
+        assert!(base.exists());
+
+        let custom = unique_root("disk-cache-off-custom");
+        let custom_dir = playback_cache_dir(&base, custom.to_str()).unwrap();
+        prepare_playback_cache_dir(&custom_dir).unwrap();
+        std::fs::create_dir_all(custom.join("keep")).unwrap();
+        clear_playback_disk_cache_at(&base, custom.to_str()).unwrap();
+        assert!(!custom_dir.exists());
+        assert!(custom.join("keep").exists());
+        clear_playback_disk_cache_at(&base, custom.to_str()).unwrap();
+        std::fs::remove_dir_all(base).unwrap();
+        std::fs::remove_dir_all(custom).unwrap();
     }
 }
 

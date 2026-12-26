@@ -64,7 +64,7 @@ export function StremioRail() {
           {customMark ? (
             <img src={customMark} alt="" draggable={false} className="h-10 w-10 object-contain" />
           ) : (
-            <HarborMark className="h-10 w-10" />
+            <HarborMark bootDock className="h-10 w-10" />
           )}
         </div>
         <nav

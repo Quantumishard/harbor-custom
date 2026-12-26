@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "Открыть в Harbor",
+  "View Episode on Harbor": "Открыть серию в Harbor",
+  "Answer three questions to turn off the adult content filter.":
+    "Ответьте на три вопроса, чтобы отключить фильтр контента для взрослых.",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "Скрывает контент для взрослых и блокирует запуск дополнений и плагинов для взрослых. По умолчанию включён.",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "Чтобы установить это дополнение, отключите в настройках параметр «Скрыть контент для взрослых».",
+  "Lock controls": "Заблокировать управление",
+  "Change these in Settings.": "Измените это в настройках.",
+  "Hide shortcut in tooltip": "Скрыть сочетание клавиш в подсказке",
+  "Show shortcut in tooltip": "Показать сочетание клавиш в подсказке",
+  "Show player shortcuts in tooltips": "Показывать сочетания клавиш плеера в подсказках",
+  "Display player shortcuts in tooltips throughout the player.":
+    "Показывать сочетания клавиш во всех подсказках плеера.",
   "Prefer IMDb IDs for anime": "Предпочитать ID IMDb для аниме",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "Использовать ID IMDb для поиска потоков аниме при наличии проверенного сопоставления. Иначе использовать обычные ID аниме.",
@@ -87,7 +102,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "Обзор страниц",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "Просматривайте списки аниме в Harbor и обновляйте прогресс по мере просмотра. Для подключения войдите в AniList.",
-  "Browser details": "Сведения о браузере",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "Создайте именованный фильтр и применяйте его при выборе источника, чтобы сократить длинный список потоков до нужных вариантов.",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -440,8 +454,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "Воспроизводить трейлер в выделенной области после небольшой паузы.",
   "Play preview": "Воспроизвести предпросмотр",
-  "Playback and navigation preferences stay as they are.":
-    "Настройки воспроизведения и навигации остаются прежними.",
+  "settings.hotkeys.resetEffects":
+    "Будут восстановлены стандартные сочетания клавиш. Скрытые сочетания снова появятся во всплывающих подсказках, если они включены.",
   "Playback buffering": "Буферизация воспроизведения",
   "Playback controls": "Элементы управления воспроизведением",
   "Please check the details you entered and try again.":
@@ -509,6 +523,10 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "Сохранение: {name}…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "Ищите субтитры на разных языках в SUBDL. Нужен ключ API.",
+  "Wyzie API key": "Ключ API Wyzie",
+  "Paste your Wyzie API key": "Вставьте ключ API Wyzie",
+  "Wyzie returns nothing until a key is saved here.":
+    "Wyzie не вернёт результаты, пока вы не сохраните ключ здесь.",
   "Search the Subsource community database. Requires an API key.":
     "Ищите в базе сообщества Subsource. Нужен ключ API.",
   "Secondary copy sits here": "Здесь находится дополнительный текст",
@@ -694,6 +712,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "Неизвестные размеры также подходят. Оставьте пустым или введите 0, чтобы принимать любой размер.",
   "Unrecognized file.": "Неизвестный файл.",
+  "Translate missing text": "Переводить недостающий текст",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "Если в TMDB нет перевода, названия и описания переводятся машинно на выбранный выше язык. Harbor отправляет этот текст вашему провайдеру ИИ-поиска, а без ключа — в Google Переводчик.",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "Непереведённый текст остаётся на английском. Выберите язык, затем нажмите «Применить и перезагрузить».",
   "Unwatched episodes": "Непросмотренные серии",
@@ -756,8 +777,8 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "Срок действия сеанса истёк. Войдите снова.",
   "Your sign-in, the services that track what you watch, and your relay.":
     "Вход в аккаунт, сервисы учёта просмотренного и ваш ретранслятор.",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "Ваши настроенные сочетания клавиш ({n}) будут сброшены к значениям по умолчанию.",
+  "settings.hotkeys.resetCounts":
+    "Изменённые сочетания клавиш ({bindings}) · Скрытые подсказки ({hints})",
   code: "код",
   "each poster": "каждый постер",
   "on hover": "при наведении",
@@ -797,6 +818,190 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "В боковой панели настроек используется отдельный набор значков, нарисованный не Abiyyu.",
   "Controller button glyphs:": "Символы кнопок контроллера:",
+  "Previous season": "Предыдущий сезон",
+  "Next season": "Следующий сезон",
+  "Jump to the next unwatched episode": "Переходить к следующему непросмотренному эпизоду",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Прокручивать список к первому непросмотренному эпизоду при открытии сериала или смене сезона.",
+  "Loading releases…": "Загрузка релизов…",
+  "Checking {done} of {total} titles": "Проверено {done} из {total} тайтлов",
+  "Undo skip": "Отменить пропуск",
+  "Hide Undo skip": "Скрыть «Отменить пропуск»",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Вернуться к месту до последнего пропуска, пока видна кнопка «Отменить пропуск».",
+  "Skip intro / credits": "Пропустить заставку / титры",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Пропустить идущую сейчас заставку, пересказ, титры или рекламу.",
+  "Auto-skip": "Автопропуск",
+  Recaps: "Пересказы",
+  Credits: "Титры",
+  "Injected ads": "Вставленная реклама",
+  "Scroll over the speed button to change speed": "Прокрутка над кнопкой скорости меняет скорость",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Колёсико вверх ускоряет, вниз замедляет воспроизведение, на шаг скорости, заданный выше.",
+  Resumed: "Возобновлено",
+  "Speed pop-up": "Индикатор скорости",
+  "Speed pop-up while watching": "Индикатор скорости при просмотре",
+  "Speed pop-up position": "Положение индикатора скорости",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Показывать скорость воспроизведения при её изменении сочетанием клавиш или в меню скорости.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Обновите страницу пульта Harbor, чтобы обновить элементы управления читалкой.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Этот пульт не сопряжён. Снова отсканируйте QR-код в настройках Harbor на компьютере.",
+  "Pair {name} with this Harbor?": "Сопрячь {name} с этим Harbor?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Введите этот код на том компьютере. Сопрягайте только компьютеры, которым доверяете.",
+  "Another computer": "Другой компьютер",
+  "Paired computers": "Сопряжённые компьютеры",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Эти компьютеры сопряжены с этим Harbor и могут отправлять ему тайтлы через Play on.",
+  "No computer has paired with this Harbor yet.":
+    "С этим Harbor ещё не сопряжён ни один компьютер.",
+  "Review theme script": "Проверить скрипт темы",
+  "{name} includes JavaScript.": "{name} содержит JavaScript.",
+  "Import with script off": "Импортировать с отключённым скриптом",
+  "Import and run script": "Импортировать и запустить скрипт",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "Harbor заблокировал этот скрипт, так как тема содержит небезопасный код.",
+  "This theme's script is turned off": "Скрипт этой темы отключён",
+  "This theme's script is running": "Скрипт этой темы работает",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Скрипты тем получают полный доступ к Harbor и вашим файлам. Запускайте только скрипт темы, которой доверяете.",
+  "Run this theme's script": "Запустить скрипт этой темы",
+  "Turn off script": "Отключить скрипт",
+  "Previous channel (Live TV)": "Предыдущий канал (Прямой эфир)",
+  "Stop GIF recording": "Остановить запись GIF",
+  "Save the last {n} seconds": "Сохранить последние {n} с",
+  "Clip length": "Длина клипа",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Сколько секунд сохраняет «Сохранить видеоклип», считая назад от текущего места.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Сохраняет последние секунды видео (по длине клипа) как клип со звуком, с субтитрами или без. Сохраняет в Pictures/Harbor.",
+  "Cycle subtitles backward": "Переключать субтитры назад",
+  "Cycle through subtitle tracks in reverse order.":
+    "Переключает дорожки субтитров в обратном порядке.",
+  "Set loop start (A)": "Начало повтора (A)",
+  "Mark where the A-B loop starts.": "Отмечает, где начинается повтор A-B.",
+  "Set loop end (B)": "Конец повтора (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Отмечает, где заканчивается повтор A-B; затем воспроизведение повторяется между метками.",
+  "Clear the A-B loop and play on normally.":
+    "Сбрасывает повтор A-B и продолжает обычное воспроизведение.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Нажмите на сочетание, чтобы изменить его. Нажмите Esc во время записи для отмены. Shift учитывается, поэтому K и Shift+K могут делать разное.",
+  "A-B loop": "Повтор A-B",
+  "Looping {a} – {b}": "Повтор {a} – {b}",
+  "Start set at {a}": "Начало: {a}",
+  "Show stats": "Показать статистику",
+  "Hide stats": "Скрыть статистику",
+  "Open search": "Открыть поиск",
+  "Open or close the search overlay.": "Открывает или закрывает поиск.",
+  "Next room": "Следующий раздел",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Переход к следующему разделу боковой панели. Не работает в плеере.",
+  "Previous room": "Предыдущий раздел",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Переход к предыдущему разделу боковой панели. Не работает в плеере.",
+  "Go to room 1-9": "Перейти к разделу 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Удерживайте этот модификатор и нажмите 1-9, чтобы открыть этот раздел боковой панели. Чтобы изменить, нажмите любую цифру с нужным модификатором или Delete, чтобы отключить. Не работает в плеере.",
+  "Toggle window fullscreen": "Полноэкранный режим окна",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Растягивает окно Harbor на весь экран или возвращает его.",
+  "Toggle memory monitor": "Монитор памяти",
+  "Show or hide the memory and cache monitor.": "Показывает или скрывает монитор памяти и кэша.",
+  "Show test error page": "Тестовая страница ошибки",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Открывает страницу ошибки Harbor с примером ошибки, чтобы проверить её вид.",
+  "Jump through video 0-9": "Переход по видео 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "Нажмите 0-9, чтобы перейти к этой десятой части видео (0 — начало, 5 — середина). Чтобы изменить, нажмите любую цифру с нужным модификатором.",
+  "Write a chat message": "Написать в чат",
+  "Open the watch-party chat box (in a Together room).":
+    "Открывает поле чата совместного просмотра (в комнате Together).",
+  "Enter or exit fullscreen while reading.":
+    "Включает или выключает полноэкранный режим при чтении.",
+  "Press {key}": "Нажмите {key}",
+  "Press a modifier + digit…": "Нажмите модификатор + цифру…",
+  Developer: "Разработчик",
+  "Jump to {time}": "Перейти к {time}",
+  "Start set": "Начало задано",
+  "End set": "Конец задан",
+  "Checking GitHub for a newer build.": "Проверка GitHub на наличие новой сборки.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor проверяет GitHub на наличие новых версий и устанавливает их на месте. Ничего не устанавливается без вашего согласия, а отклонённое обновление больше не напоминает о себе.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "При следующей проверке Harbor снова предложит самую новую сборку. Отклоните это обновление, чтобы остаться на более ранней версии.",
+  "Disk cache": "Кэш на диске",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Буферизовать потоки в папке на диске, а не в памяти. Полезно на компьютерах с малым объёмом памяти или для больших ремуксов. Если выключено, буфер остаётся в памяти.",
+  "Cache streams on disk": "Кэшировать потоки на диске",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv записывает буферизованное видео в папку кэша до предела размера. Папка очищается при закрытии Harbor и удаляется, когда вы выключаете этот параметр. Применяется при перезапуске воспроизведения.",
+  "Cache size limit": "Предел размера кэша",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Максимальное место на диске для кэша одного видео, вперёд и назад.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Выберите диск с достаточным запасом места. Harbor пишет только в свою подпапку.",
+  "Disk cache folder": "Папка кэша на диске",
+  "Local subtitles": "Локальные субтитры",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Выберите папку, чтобы автоматически загружать подходящие субтитры к фильмам и сериям.",
+  "Subtitle folder": "Папка субтитров",
+  "No folder selected": "Папка не выбрана",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor не может прочитать эту папку, поэтому субтитры из неё не загружаются. Выберите её снова или другую папку.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor не нашёл файл этого эпизода в этом источнике. Выберите другой источник.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Ваш debrid-сервис не смог отдать выбранный файл из этого источника. Выберите другой источник.",
+  "Send anyway": "Всё равно отправить",
+  "Discard message": "Удалить сообщение",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Возможно, это сообщение уже доставлено. Повторная отправка может опубликовать его дважды.",
+  "Save the last": "Сохранить последние",
+  Shorter: "Короче",
+  Longer: "Длиннее",
+  "Right-click or hold for more options":
+    "Щёлкните правой кнопкой или удерживайте для других действий",
+  "Short seek": "Короткая перемотка",
+  "Change seek steps": "Изменить шаги перемотки",
+  Started: "Начато",
+  Screenshots: "Скриншоты",
+  GIFs: "GIF",
+  "Video clips": "Видеоклипы",
+  "Player captures": "Снимки плеера",
+  "Pictures/Harbor": "Изображения/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Сохраняет текущий кадр (только видео, без субтитров) в PNG в папку скриншотов.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Начинает или останавливает запись GIF из видео (без субтитров). Сохраняет в папку GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Сохраняет последние секунды видео (по длине клипа) как клип со звуком, с субтитрами или без. Сохраняет в папку видеоклипов.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Начинает загрузку текущего видео или отменяет идущую загрузку.",
+  "Open the list of devices to cast to.": "Открывает список устройств для трансляции.",
+  "Cycle audio tracks backward": "Переключать звуковые дорожки назад",
+  "Switch to the previous audio track.": "Переключает на предыдущую звуковую дорожку.",
+  "Drop here": "Перетащите сюда",
+  "Drop here to hide": "Перетащите сюда, чтобы скрыть",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Нажмите на элемент, чтобы изменить его, или перетащите его на новое место.",
+  "Show {label}, or drag it onto the player": "Показать «{label}» или перетащить на плеер",
+  "Open the layout editor over the video, without leaving playback.":
+    "Открывает редактор раскладки поверх видео, не прерывая воспроизведение.",
+  Example: "Пример",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "Войдите в аккаунт Harbor, чтобы привязать Discord один раз для всех устройств.",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "Разрешите доступ Harbor на открывшейся странице Discord. Если потребуется код, введите этот:",
+  "Discord didn't link. Try again.": "Не удалось привязать Discord. Повторите попытку.",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "Привяжите Discord один раз, и он будет работать на всех устройствах, где выполнен вход в ваш аккаунт Harbor. Сервер Harbor хранит разрешение в зашифрованном виде, пока вы не отвяжете аккаунт.",
+  "Open Discord": "Открыть Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "Отсканируйте код телефоном или откройте адрес и введите код.",
 };
 
 export default settingsRefinements;

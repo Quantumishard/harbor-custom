@@ -15,7 +15,6 @@ const manga: Record<string, string> = {
   "AI prompt": "AIプロンプト",
   "About this series": "この作品について",
   "Add a local folder": "ローカルフォルダーを追加",
-  "Add a repository": "リポジトリを追加",
   "Add chapter folders of images, or .cbz / .zip files.":
     "画像を含む章フォルダー、または.cbz / .zipファイルを追加します。",
   "Add favorite": "お気に入りに追加",
@@ -29,7 +28,6 @@ const manga: Record<string, string> = {
   "An empty selector before": "前の空のセレクター",
   "Anime Adaptation": "アニメ化",
   "Anime ends": "アニメ終了",
-  Arrows: "矢印キー",
   "Auto next chapter": "次の章へ自動移動",
   "Back to browse": "閲覧に戻る",
   "Back to details": "詳細に戻る",
@@ -190,7 +188,6 @@ const manga: Record<string, string> = {
   "Readers also recommend": "読者のおすすめ",
   "Reading mode": "閲覧モード",
   "Related series": "関連シリーズ",
-  "Remove all": "すべて削除",
   "Remove favorite": "お気に入りから削除",
   "Remove from continue reading": "「続きを読む」から削除",
   "Remove repository": "リポジトリを削除",
@@ -245,7 +242,6 @@ const manga: Record<string, string> = {
   "This only takes a moment the first time.": "初回のみ少し時間がかかります。",
   "This reads pages a browser can already load. It does not, and must not be made to, bypass a login, password, paywall, or any access control.":
     "ブラウザですでに読み込めるページを取得します。ログイン、パスワード、ペイウォールなどのアクセス制限を回避するものではなく、そのように改変してはなりません。",
-  "This repository lists no plugins.": "このリポジトリにはプラグインがありません。",
   "This source did not respond": "このソースから応答がありませんでした",
   "This source returned nothing": "このソースから何も返されませんでした",
   "This title would not open": "この作品を開けませんでした",
@@ -333,9 +329,6 @@ const manga: Record<string, string> = {
     "上の「あなたのサーバー」にあります。そこで有効にしたものはすべてここに表示されます。",
   "update to v{version}": "v{version}に更新",
   "{label} · page {page}/{total}": "{label} · {page}/{total}ページ",
-  "{n} chapter": "{n}章",
-  "{n} chapters": "{n}章",
-  "{n} pages": "{n}ページ",
   "{n}d ago": "{n}日前",
   "{n}h ago": "{n}時間前",
   "{n}m ago": "{n}分前",
@@ -345,6 +338,7 @@ const manga: Record<string, string> = {
   "{page} of {count}": "{count}ページ中{page}ページ",
   "← folder or .cbz / .zip": "← フォルダーまたは .cbz / .zip",
   "← name it like the manga": "← 漫画と同じ名前にする",
+  "This item is no longer available.": "この項目はもう利用できません。",
 };
 
 export default manga;

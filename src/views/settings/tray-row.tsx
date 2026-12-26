@@ -12,6 +12,7 @@ export function TrayRow() {
   return (
     <SettingGroup>
       <ToggleRow
+        desktopOnly
         label={t("Close to the system tray")}
         sub={t(
           "Closing the window tucks Harbor into the tray instead of quitting, so it reopens instantly. Right-click the tray icon for quick controls, or pick Quit to exit fully.",
@@ -27,6 +28,7 @@ export function TrayRow() {
         onChange={(closeToTray) => update({ closeToTray })}
       />
       <ToggleRow
+        desktopOnly
         label={t("Always on top")}
         sub={t("Keep the Harbor window above other windows.")}
         value={settings.trayAlwaysOnTop}

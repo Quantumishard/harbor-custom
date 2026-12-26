@@ -61,7 +61,6 @@ export default {
   "games.hub.findVideos": "गेमप्ले खोजें",
   "games.hub.resources": "ROM हैकिंग समुदाय",
   "games.patch.open": "पैच लागू करें",
-  "games.emulation.openLibrary": "रेट्रो लाइब्रेरी खोलें",
   "games.atlas.search": "इस संग्रह में खोजें",
   "games.catalog.showing": "{count} गेम दिखाए गए",
   "games.atlas.sort.discussed": "सबसे अधिक रेटिंग",

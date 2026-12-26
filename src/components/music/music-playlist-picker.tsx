@@ -24,7 +24,13 @@ import {
 } from "@/lib/music/library";
 import type { MusicPlaylist, MusicTrack } from "@/lib/music/types";
 import { sameMusicTrack } from "@/lib/music/track-identity";
-import { useMusicConnections } from "./music-connections";
+import {
+  useMusicConnections,
+  useOptionalMusicConnections,
+  MusicConnectionsProvider,
+  requestMusicConnection,
+} from "./music-connections";
+import { requestMusicExplore } from "@/lib/music/navigation";
 import { MusicSpotifyDestination } from "./music-spotify-destination";
 import { MusicServiceLogo } from "./music-service-logo";
 import { MusicPlaylistSearch, matchesPlaylistSearch } from "./music-playlist-search";
@@ -49,6 +55,16 @@ export function MusicPlaylistPickerProvider({
   active?: boolean;
 }) {
   const [track, setTrack] = useState<MusicTrack | null>(null);
+  const connections = useOptionalMusicConnections();
+  const openStandaloneConnections = useCallback(
+    (focusId?: string) => {
+      if (track) {
+        requestMusicExplore({ kind: "home", track });
+        requestMusicConnection(focusId ?? "spotify");
+      }
+    },
+    [track],
+  );
   const openPlaylistPicker = useCallback(
     (next: MusicTrack) => {
       if (active) setTrack(next);
@@ -63,13 +79,23 @@ export function MusicPlaylistPickerProvider({
   return (
     <Context.Provider value={value}>
       {children}
-      {active && track && (
-        <PickerModal
-          key={`${track.connectorId}:${track.id}`}
-          track={track}
-          onDismiss={() => setTrack(null)}
-        />
-      )}
+      {active &&
+        track &&
+        (connections ? (
+          <PickerModal
+            key={`${track.connectorId}:${track.id}`}
+            track={track}
+            onDismiss={() => setTrack(null)}
+          />
+        ) : (
+          <MusicConnectionsProvider onOpenConnections={openStandaloneConnections}>
+            <PickerModal
+              key={`${track.connectorId}:${track.id}`}
+              track={track}
+              onDismiss={() => setTrack(null)}
+            />
+          </MusicConnectionsProvider>
+        ))}
     </Context.Provider>
   );
 }

@@ -1,3 +1,10 @@
+import { EpisodeWindow } from "./episode-window";
+import { sceneHomeEnabled } from "@/lib/scene/scene-page";
+import {
+  HEATMAP_JUMP_EXPIRY_MS,
+  scrollToHeatmapEpisode,
+  type HeatmapJump,
+} from "./episode-heatmap-jump";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { EpisodeJumper } from "@/components/episode-jumper";
@@ -14,6 +21,7 @@ import {
 } from "@/lib/manual-watched";
 import { useHiddenEpisodes } from "@/lib/hidden-episodes";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
 import { episodeSearchVideos } from "@/lib/episode-search";
 import { getEpisodeProgress, resumeDefaultSeason } from "@/lib/episode-progress";
 import { scrollToDataEp } from "@/lib/episode-scroll";
@@ -27,6 +35,7 @@ import {
   preferredVideoName,
   preferredVideoOverview,
 } from "@/lib/meta-resource";
+import { setShownSeason } from "@/lib/season-poster-registry";
 import { useSettings } from "@/lib/settings";
 import { effectiveOrderProvider, tvdbPanelEnabled } from "@/lib/settings/episode-order";
 import { useTrakt } from "@/lib/trakt/provider";
@@ -56,9 +65,13 @@ import { useSeriesTvdbStills } from "./series-episodes/use-series-tvdb-stills";
 import { TvdbOrderPanel } from "./series-episodes/tvdb-order-panel";
 import { SeasonExplorer } from "./season-explorer";
 import { useSeasonExplorerView } from "./use-season-explorer";
+import { SeasonStepper, pickerStepKeys } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
+import { rememberRenderedEpisodeRuntimes } from "./episode-runtime-registry";
 
 export function SeriesEpisodes({
   meta,
+  pageActive,
   tvId,
   imdbId,
   seasons,
@@ -70,10 +83,13 @@ export function SeriesEpisodes({
   resumeSeason,
   resumeEpisode,
   orderProviderOverride,
+  heatmapJump,
   seasonOverviewsBySource,
   synopsisOrder,
+  onSeasonPosters,
 }: {
   meta: Meta;
+  pageActive: boolean;
   tvId: number;
   imdbId: string | null;
   seasons: Season[];
@@ -85,14 +101,18 @@ export function SeriesEpisodes({
   resumeSeason?: number;
   resumeEpisode?: number;
   orderProviderOverride?: "tmdb" | "tvdb";
+  /** A request from the episode heatmap to bring one episode into view. */
+  heatmapJump?: HeatmapJump | null;
   seasonOverviewsBySource?: Record<
     string,
     { sourceName?: string; overviews: Record<number, string> }
   >;
   synopsisOrder?: string[];
+  onSeasonPosters?: (posters: Record<number, string> | undefined) => void;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
+  const reserveList = settings.episodeLayout === "list" && sceneHomeEnabled();
   const metadataLanguage = tmdbLanguageIso();
   const seasonCacheKey = (season: number) => `${tvId}:${metadataLanguage}:${season}`;
   const { isConnected: traktConnected } = useTrakt();
@@ -147,8 +167,15 @@ export function SeriesEpisodes({
       getViewedSeason(meta.id, seasons) ??
       resumeDefaultSeason(meta.id, seasons, stremioWatched, resumeSeason),
   );
+  useEffect(() => {
+    setShownSeason(meta.id, active);
+  }, [meta.id, active]);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loading, setLoading] = useState(true);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handledHeatmapJump = useRef(heatmapJump?.nonce ?? 0);
+  const pendingHeatmapScroll = useRef<{ season: number; episode: number } | null>(null);
+  const [heatmapJumpVersion, setHeatmapJumpVersion] = useState(0);
   const { traktWatched, simklWatched, pmdbWatched } = useWatchedSets({
     traktConnected,
     simklConnected,
@@ -204,6 +231,21 @@ export function SeriesEpisodes({
   const cache = useRef<Map<string, Episode[]>>(new Map());
   const [cacheVersion, setCacheVersion] = useState(0);
 
+  useEffect(() => {
+    const pending = pendingHeatmapScroll.current;
+    if (!pending || loading || active !== pending.season) return;
+    const attempt = () => scrollToHeatmapEpisode(rootRef.current, pending.season, pending.episode);
+    if (attempt()) {
+      pendingHeatmapScroll.current = null;
+      return;
+    }
+    // The row may not be painted yet: retry once on the next frame and keep the request alive.
+    const frame = requestAnimationFrame(() => {
+      if (attempt()) pendingHeatmapScroll.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, episodes, heatmapJumpVersion, loading]);
+
   const traktKey = imdbId ?? meta.id;
 
   useEffect(() => {
@@ -251,16 +293,23 @@ export function SeriesEpisodes({
     false,
     !!settings.tvdbKey,
   );
+  const offsets = useMemo(
+    () => seasonOffsets(seasons.map((s) => [s.seasonNumber, s.episodeCount] as const)),
+    [seasons],
+  );
   const enrichedEpisodes = useMemo(() => {
-    if (Object.keys(tvdbStills).length === 0) return enrichedBase;
+    const hasStills = Object.keys(tvdbStills).length > 0;
     return enrichedBase.map((ep) => {
-      if (ep.stillPath || ep.stillUrl) return ep;
+      const absoluteNumber =
+        ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.seasonNumber, ep.episodeNumber);
+      const withAbs = absoluteNumber != null ? { ...ep, absoluteNumber } : ep;
+      if (!hasStills || ep.stillPath || ep.stillUrl) return withAbs;
       const img =
         tvdbStills[`s${ep.seasonNumber}e${ep.episodeNumber}`] ??
         tvdbStills[`abs${ep.episodeNumber}`];
-      return img ? { ...ep, stillUrl: img } : ep;
+      return img ? { ...withAbs, stillUrl: img } : withAbs;
     });
-  }, [enrichedBase, tvdbStills]);
+  }, [enrichedBase, tvdbStills, offsets]);
 
   const searchedSeasonCache = useRef<Map<number, Episode[]>>(new Map());
   const [searchedEpisodes, setSearchedEpisodes] = useState<Episode[]>([]);
@@ -543,6 +592,8 @@ export function SeriesEpisodes({
                 ? ep.overviewEnLanguage
                 : "und",
       };
+      const abs = arcActive ? undefined : ordering?.absByEpId.get(ep.id);
+      if (ep.absoluteNumber == null && abs != null) next = { ...next, absoluteNumber: abs };
       if (ep.imdbRating == null) {
         const r =
           orderedImdbRatings.get(`${ep.seasonNumber}:${ep.episodeNumber}`) ??
@@ -562,6 +613,8 @@ export function SeriesEpisodes({
     preferredVideos,
     metadataLanguage,
     tvId,
+    arcActive,
+    ordering,
   ]);
   const visibleOrderedEps = useMemo(
     () =>
@@ -570,6 +623,13 @@ export function SeriesEpisodes({
         : orderedEps,
     [orderedEps, hideActive, hiddenSet],
   );
+
+  useEffect(() => {
+    // The heatmap reads this shared in-memory data only when its coordinates
+    // match the rendered list. Alternate orders therefore never borrow a
+    // duration for a different episode.
+    rememberRenderedEpisodeRuntimes(meta.id, altActive ? visibleOrderedEps : visibleEpisodes);
+  }, [altActive, meta.id, visibleEpisodes, visibleOrderedEps]);
   const showOrderedSeason = useMemo(
     () => new Set(visibleOrderedEps.map((e) => e.orderSeason ?? e.seasonNumber)).size > 1,
     [visibleOrderedEps],
@@ -579,14 +639,22 @@ export function SeriesEpisodes({
   const activeSeason = seasons.find((s) => s.seasonNumber === active);
 
   useEffect(() => {
-    if (scrolledRef.current) return;
+    if (settings.episodeAutoScroll || scrolledRef.current) return;
     if (resumeEpisode == null || resumeSeason == null || active !== resumeSeason) return;
     if (loading || enrichedEpisodes.length === 0) return;
     scrolledRef.current = true;
     scrollToDataEp(scrollRef.current, resumeEpisode, { center: true });
-  }, [resumeEpisode, resumeSeason, active, loading, enrichedEpisodes.length, scrollRef]);
+  }, [
+    settings.episodeAutoScroll,
+    resumeEpisode,
+    resumeSeason,
+    active,
+    loading,
+    enrichedEpisodes.length,
+    scrollRef,
+  ]);
 
-  const { progressByEp, spoilerFor, allWatched } = useEpisodeProgressMap({
+  const { progressByEp, nextUpEp, spoilerFor, allWatched } = useEpisodeProgressMap({
     episodes: enrichedEpisodes,
     metaId: meta.id,
     traktKey,
@@ -595,9 +663,137 @@ export function SeriesEpisodes({
     simklWatched,
     pmdbWatched,
     mwVersion,
+    pageActive,
     settings,
   });
-  const markSeason = useMarkSeason({ meta, active, enrichedEpisodes, simklConnected });
+  const autoScrollTarget = useMemo<AutoScrollTarget>(() => {
+    // Manual watched marks live outside React; their version must recompute the target.
+    void mwVersion;
+    const list = altActive ? visibleOrderedEps : visibleEpisodes;
+    const idx = list.findIndex((ep) =>
+      altActive
+        ? !getEpisodeProgress(
+            meta.id,
+            ep.seasonNumber,
+            ep.episodeNumber,
+            ep.runtime,
+            traktKey,
+            traktWatched,
+            stremioWatched,
+            undefined,
+            simklWatched,
+            undefined,
+            undefined,
+            undefined,
+            pmdbWatched,
+          ).watched
+        : ep.episodeNumber === nextUpEp,
+    );
+    if (idx < 0) return null;
+    return {
+      episode: list[idx].episodeNumber,
+      season: altActive ? list[idx].seasonNumber : undefined,
+      first: idx === 0,
+    };
+  }, [
+    altActive,
+    visibleOrderedEps,
+    visibleEpisodes,
+    nextUpEp,
+    meta.id,
+    traktKey,
+    traktWatched,
+    stremioWatched,
+    simklWatched,
+    pmdbWatched,
+    mwVersion,
+  ]);
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: altActive ? `${source}:${picker.activeKey}` : String(active),
+    target: autoScrollTarget,
+    ready: altActive
+      ? !orderedLoading && visibleOrderedEps.length > 0
+      : !loading && visibleEpisodes.length > 0,
+  });
+  const selectSeason = useCallback(
+    (key: string) => {
+      markPicked();
+      picker.onSelect(key);
+    },
+    [markPicked, picker],
+  );
+  // Latest values for the heatmap jump effect, read through a ref so a re-render between the
+  // click and the scroll cannot cancel the jump (the nonce guard would never retry it).
+  const jumpTimers = useRef<{ raf?: number; timer?: number }>({});
+  const latestJumpDeps = useRef({ active, seasons, picker, selectSeason, markPicked });
+  useEffect(() => {
+    latestJumpDeps.current = { active, seasons, picker, selectSeason, markPicked };
+  });
+  useEffect(
+    () => () => {
+      if (jumpTimers.current.raf !== undefined) cancelAnimationFrame(jumpTimers.current.raf);
+      if (jumpTimers.current.timer !== undefined) window.clearTimeout(jumpTimers.current.timer);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!heatmapJump || heatmapJump.nonce === handledHeatmapJump.current) return;
+    handledHeatmapJump.current = heatmapJump.nonce;
+    const { active, seasons, picker, selectSeason, markPicked } = latestJumpDeps.current;
+    const { episode } = heatmapJump;
+    // A single-season show may number its only season differently from the heatmap.
+    const season =
+      seasons.length === 1 && !seasons.some((item) => item.seasonNumber === heatmapJump.season)
+        ? seasons[0].seasonNumber
+        : heatmapJump.season;
+    // Drop any earlier jump that has not finished.
+    if (jumpTimers.current.raf !== undefined) cancelAnimationFrame(jumpTimers.current.raf);
+    if (jumpTimers.current.timer !== undefined) window.clearTimeout(jumpTimers.current.timer);
+    // The season is already open: scroll directly and leave the picker untouched, so nothing
+    // re-selects it and cancels the smooth scroll.
+    if (active === season) {
+      pendingHeatmapScroll.current = null;
+      const go = () => scrollToHeatmapEpisode(rootRef.current, season, episode);
+      jumpTimers.current.raf = requestAnimationFrame(() => {
+        jumpTimers.current.raf = requestAnimationFrame(() => {
+          go();
+          // A second attempt wins over any competing scroll that starts late.
+          jumpTimers.current.timer = window.setTimeout(go, 350);
+        });
+      });
+      return;
+    }
+    const request = { season, episode };
+    pendingHeatmapScroll.current = request;
+    setHeatmapJumpVersion((version) => version + 1);
+    // A target that never shows up must not scroll the page later, after the user moved on.
+    window.setTimeout(() => {
+      if (pendingHeatmapScroll.current === request) pendingHeatmapScroll.current = null;
+    }, HEATMAP_JUMP_EXPIRY_MS);
+    const target = picker.items.find(
+      (item) => item.seasonNumber === season || item.key === String(season),
+    );
+    if (target) {
+      selectSeason(target.key);
+    } else {
+      // This is still an explicit heatmap navigation. Pin it like a picker
+      // choice so the automatic resume/default-season effect cannot undo it.
+      markPicked();
+      setActive(season);
+    }
+    // Everything else is read from latestJumpDeps on purpose; see above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heatmapJump]);
+  const markSeason = useMarkSeason({
+    meta,
+    imdbId,
+    active,
+    loading,
+    enrichedEpisodes,
+    simklConnected,
+  });
   const downloadEpisodes = useMemo(
     () =>
       enrichedEpisodes.map((ep) => ({
@@ -637,17 +833,22 @@ export function SeriesEpisodes({
   });
 
   return (
-    <div data-episodes className="flex scroll-mt-24 flex-col gap-6">
+    <div ref={rootRef} data-episodes className="flex scroll-mt-24 flex-col gap-6">
       {showExplorer && (
         <SeasonExplorer
           key={`${meta.id}:${source}:${settings.tvdbSeasonType}`}
           data={explorer}
           background={meta.background}
           activeKey={picker.activeKey}
-          onSelect={picker.onSelect}
+          onSelect={selectSeason}
+          onSeasonPosters={onSeasonPosters}
         />
       )}
-      <div data-scroll-anchor="detail-episodes" className="flex items-start justify-between gap-4">
+      <div
+        data-scroll-anchor="detail-episodes"
+        data-episodes-toolbar
+        className="flex items-start justify-between gap-4"
+      >
         <h3 className="shrink-0 pt-1 text-[22px] font-medium tracking-tight text-ink">
           {t("Episodes")}
         </h3>
@@ -701,23 +902,37 @@ export function SeriesEpisodes({
             }}
           />
           {panelActive ? (
-            <TvdbOrderPanel
-              items={explorer.items}
+            <SeasonStepper
+              keys={pickerStepKeys(picker.items)}
               activeKey={picker.activeKey}
-              onSelect={picker.onSelect}
-              orderTypes={orderTypesEff}
-              activeType={settings.tvdbSeasonType}
-              onSelectType={(v) => update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })}
-            />
-          ) : (
-            (picker.items.length > 1 || arcAvailable) && (
-              <SeasonArcPicker
+              onSelect={selectSeason}
+            >
+              <TvdbOrderPanel
                 items={explorer.items}
                 activeKey={picker.activeKey}
-                onSelect={picker.onSelect}
-                mode={arcAvailable ? mode : undefined}
-                onModeChange={arcAvailable ? setMode : undefined}
+                onSelect={selectSeason}
+                orderTypes={orderTypesEff}
+                activeType={settings.tvdbSeasonType}
+                onSelectType={(v) =>
+                  update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
+                }
               />
+            </SeasonStepper>
+          ) : (
+            (picker.items.length > 1 || arcAvailable) && (
+              <SeasonStepper
+                keys={pickerStepKeys(picker.items)}
+                activeKey={picker.activeKey}
+                onSelect={selectSeason}
+              >
+                <SeasonArcPicker
+                  items={explorer.items}
+                  activeKey={picker.activeKey}
+                  onSelect={selectSeason}
+                  mode={arcAvailable ? mode : undefined}
+                  onModeChange={arcAvailable ? setMode : undefined}
+                />
+              </SeasonStepper>
             )
           )}
         </div>
@@ -763,6 +978,7 @@ export function SeriesEpisodes({
                 orderActive && selectedRatingSeasons.lazy ? onRatingSeasonVisible : undefined
               }
               showSeason={showOrderedSeason}
+              pageActive={pageActive}
             />
           )}
 
@@ -785,6 +1001,26 @@ export function SeriesEpisodes({
               videos={cinemetaVideos}
               season={active}
               imdbRatings={imdbRatings}
+              offsets={offsets}
+              watchedFor={(ep) =>
+                getEpisodeProgress(
+                  meta.id,
+                  active,
+                  ep.episode ?? ep.number ?? 1,
+                  ep.runtime ?? null,
+                  traktKey,
+                  traktWatched,
+                  combinedWatched,
+                  undefined,
+                  simklWatched,
+                  undefined,
+                  undefined,
+                  undefined,
+                  pmdbWatched,
+                  undefined,
+                  undefined,
+                ).watched
+              }
             />
           )}
 
@@ -812,6 +1048,8 @@ export function SeriesEpisodes({
                       undefined,
                       undefined,
                       pmdbWatched,
+                      undefined,
+                      undefined,
                     )
                   }
                   thumbnailFor={(ep) =>
@@ -824,30 +1062,47 @@ export function SeriesEpisodes({
                 />
               ) : (
                 <div className="flex flex-col gap-1">
-                  {visibleEpisodes.map((ep) => (
-                    <EpisodeRow
-                      key={ep.id}
-                      meta={meta}
-                      ep={ep}
-                      cinemetaThumbnail={
-                        cinemetaVideos?.find(
-                          (v) => v.season === ep.seasonNumber && v.episode === ep.episodeNumber,
-                        )?.thumbnail
-                      }
-                      cinemetaVideos={cinemetaVideos}
-                      seriesImdbId={imdbId}
-                      progress={progressByEp.get(ep.episodeNumber)!}
-                      spoiler={spoilerFor(ep.episodeNumber)}
-                      onContextMenu={openWatchedMenu}
-                    />
-                  ))}
+                  {visibleEpisodes.map((ep, index) => {
+                    const renderRow = () => (
+                      <EpisodeRow
+                        eagerStill={reserveList && visibleEpisodes.length > 24}
+                        key={ep.id}
+                        meta={meta}
+                        ep={ep}
+                        cinemetaThumbnail={
+                          cinemetaVideos?.find(
+                            (v) => v.season === ep.seasonNumber && v.episode === ep.episodeNumber,
+                          )?.thumbnail
+                        }
+                        cinemetaVideos={cinemetaVideos}
+                        seriesImdbId={imdbId}
+                        progress={progressByEp.get(ep.episodeNumber)!}
+                        spoiler={spoilerFor(ep.episodeNumber)}
+                        onContextMenu={openWatchedMenu}
+                      />
+                    );
+                    if (visibleEpisodes.length <= 24 || !reserveList) return renderRow();
+                    return (
+                      <EpisodeWindow
+                        key={ep.id}
+                        episode={ep.episodeNumber}
+                        heatmapSeason={ep.seasonNumber}
+                        label={t("Episode {n}", { n: ep.episodeNumber })}
+                        initial={index < 10}
+                      >
+                        {renderRow}
+                      </EpisodeWindow>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
-          {!altActive && settings.episodeLayout === "list" && (
-            <EpisodeJumper scrollRef={scrollRef} totalEpisodes={visibleEpisodes.length} />
-          )}
+          {!altActive &&
+            settings.episodeLayout === "list" &&
+            settings.showEpisodeJumper !== false && (
+              <EpisodeJumper scrollRef={scrollRef} totalEpisodes={visibleEpisodes.length} />
+            )}
         </>
       )}
       {watchedMenu && (

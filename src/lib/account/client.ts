@@ -45,11 +45,19 @@ async function unwrap<T>(r: Response, isCurrent: () => boolean): Promise<T> {
 
 export async function getJson<T>(
   path: string,
-  opts?: { bearer?: boolean; signal?: AbortSignal },
+  opts?: { bearer?: boolean | string; signal?: AbortSignal },
 ): Promise<T> {
   const isCurrent = opts?.bearer ? captureSessionScope() : () => true;
-  const send = opts?.bearer ? authenticatedFetch : safeFetch;
-  const r = await send(url(path), { signal: opts?.signal });
+  // A candidate session must be checked without refreshing or replacing
+  // the account currently signed in on this device.
+  const r =
+    typeof opts?.bearer === "string"
+      ? await safeFetch(url(path), {
+          signal: opts.signal,
+          redirect: "error",
+          headers: { Authorization: "Bearer " + opts.bearer },
+        })
+      : await (opts?.bearer ? authenticatedFetch : safeFetch)(url(path), { signal: opts?.signal });
   return unwrap<T>(r, isCurrent);
 }
 

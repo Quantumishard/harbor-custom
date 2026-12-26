@@ -6,8 +6,9 @@
  *   (color) (official colored) [Full Color] (Color Version) (Color, Volume)
  *   （Color） 【Full Color】 (Colored) (Colourised)
  *
- * Only bracketed markers are removed, and only when the bracket contains
- * nothing but color words plus edition words/numbers. A title that uses
+ * Bracketed markers are removed only when the bracket contains
+ * nothing but color words plus edition words/numbers. Explicit edition suffixes
+ * after a dash or colon are also removed. A title that uses
  * "color" as a real word - with or without brackets, e.g. "Color" or
  * "My Color Life" - is left untouched, since the bare word is never stripped.
  */
@@ -25,6 +26,10 @@ const EDITION_WORDS = new Set([
   "full",
   "complete",
   "digital",
+  "comics",
+  "fan",
+  "long",
+  "strip",
   "webtoon",
   "version",
   "ver",
@@ -32,6 +37,11 @@ const EDITION_WORDS = new Set([
   "vol",
   "edition",
 ]);
+
+// Require an explicit multi-word release label outside brackets, so ordinary
+// titles ending in "Color" or containing a real subtitle are not truncated.
+const COLOR_SUFFIX =
+  /\s*(?:\s[-\u2013\u2014]\s*|:\s+)(?:digital colou?red comics|official colou?r(?:ed)?|fan colou?red|colou?red edition|long strip official colou?red)\s*$/i;
 
 function isColorQualifier(inner: string): boolean {
   const tokens = inner
@@ -52,16 +62,28 @@ function isColorQualifier(inner: string): boolean {
   return hasColor;
 }
 
-/** Removes bracketed color/edition markers from a title, or returns it as-is. */
+/** Removes color/edition qualifiers from a title, or returns it as-is. */
 export function stripColorTag(title: string): string {
   if (!title) return title;
   const stripped = title
     .replace(BRACKETED, (whole, inner: string) => (isColorQualifier(inner) ? "" : whole))
+    .replace(COLOR_SUFFIX, "")
     .replace(/\s+/g, " ")
     .replace(/\s+([,;:.!?])/g, "$1")
     .replace(/[\s\-–—]+$/, "")
     .trim();
   return stripped || title;
+}
+
+/** Search query for tracker/API lookups: color/edition tags, commas and
+ *  typographic apostrophes are normalized so they cannot make AniList's search
+ *  miss. The stored and displayed title is never rewritten. */
+export function mangaSearchTitle(title: string): string {
+  return stripColorTag(title)
+    .replace(/[\u2018\u2019\u02bc\u2032]/g, "'")
+    .replace(/[,;]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Script-agnostic title key: color tag removed, case-folded, punctuation and

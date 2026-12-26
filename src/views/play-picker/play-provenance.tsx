@@ -31,7 +31,7 @@ export function PlayProvenance({
 
   if (stream.url) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-subtle">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">
         <span>{t("via")}</span>
         {addonChip}
       </p>
@@ -44,7 +44,7 @@ export function PlayProvenance({
           <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">
             {t("Streams from peers")}
           </p>
-          <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-subtle/70">
+          <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-muted">
             <span>{t("found by")}</span>
             {addonChip}
           </p>
@@ -56,7 +56,7 @@ export function PlayProvenance({
         <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-danger/80">
           {t("No debrid configured")}
         </p>
-        <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-subtle/80">
+        <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-muted">
           <span>{t("add one in settings")}</span>
           <span aria-hidden>·</span>
           <span>{t("found by")}</span>
@@ -80,7 +80,7 @@ export function PlayProvenance({
           t("uncached on debrid")
         )}
       </p>
-      <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-subtle/70">
+      <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.18em] text-ink-muted">
         <span>{t("found by")}</span>
         {addonChip}
       </p>

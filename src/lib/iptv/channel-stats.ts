@@ -71,19 +71,32 @@ export function channelPlayCount(id: string): number {
   return load()[id]?.count ?? 0;
 }
 
-function bySource(stats: ChannelStat[], sourceId?: string): ChannelStat[] {
-  const usable = stats.filter((s) => s.url);
+/** Without an address of its own a channel counts when `isListed` knows it from its playlist. */
+function bySource(
+  stats: ChannelStat[],
+  sourceId?: string,
+  isListed?: (id: string) => boolean,
+): ChannelStat[] {
+  const usable = stats.filter((s) => s.url || isListed?.(s.id));
   return sourceId ? usable.filter((s) => s.sourceId === sourceId) : usable;
 }
 
-export function topChannels(limit: number, sourceId?: string): ChannelStat[] {
-  const all = bySource(Object.values(load()), sourceId);
+export function topChannels(
+  limit: number,
+  sourceId?: string,
+  isListed?: (id: string) => boolean,
+): ChannelStat[] {
+  const all = bySource(Object.values(load()), sourceId, isListed);
   all.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
   return all.slice(0, limit);
 }
 
-export function recentChannels(limit: number, sourceId?: string): ChannelStat[] {
-  const all = bySource(Object.values(load()), sourceId);
+export function recentChannels(
+  limit: number,
+  sourceId?: string,
+  isListed?: (id: string) => boolean,
+): ChannelStat[] {
+  const all = bySource(Object.values(load()), sourceId, isListed);
   all.sort((a, b) => b.lastAt - a.lastAt);
   return all.slice(0, limit);
 }

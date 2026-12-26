@@ -10,13 +10,20 @@ import {
   type CloudFile,
   type CloudItem,
 } from "@/lib/debrid/torbox-cloud";
+import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
 
 const formatSize = (bytes: number) => (bytes ? `${(bytes / 1024 ** 3).toFixed(2)} GB` : "");
 const SORT_KEY = "harbor.torbox.cloud.date-order.v1";
 
+function kindLabel(kind: CloudItem["kind"], t: ReturnType<typeof useT>) {
+  if (kind === "torrents") return t("Torrents");
+  return kind === "usenet" ? t("Usenet") : t("Web downloads");
+}
+
 export function TorboxTab() {
+  const t = useT();
   const { settings } = useSettings();
   const { openPlayer, openSettings } = useView();
   const [items, setItems] = useState<CloudItem[]>([]);
@@ -24,7 +31,7 @@ export function TorboxTab() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ text: string; cause: unknown } | null>(null);
   const [revision, setRevision] = useState(0);
   const [dateOrder, setDateOrder] = useState<CloudDateOrder>(() => {
     try {
@@ -40,7 +47,7 @@ export function TorboxTab() {
     setItems([]);
     setSelected(null);
     setQuery("");
-    setError("");
+    setError(null);
     setPlaying(null);
     if (!key) {
       setLoading(false);
@@ -48,14 +55,13 @@ export function TorboxTab() {
     }
     const controller = new AbortController();
     setLoading(true);
-    setError("");
+    setError(null);
     void listTorboxCloud(key, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setItems(result);
       })
       .catch((cause) => {
-        if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : "Could not load TorBox cloud");
+        if (!controller.signal.aborted) setError({ text: "Could not load TorBox cloud.", cause });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -84,7 +90,7 @@ export function TorboxTab() {
     const controller = new AbortController();
     playRequest.current = controller;
     setPlaying(id);
-    setError("");
+    setError(null);
     try {
       const url = await torboxCloudLink(key, item, file, controller.signal);
       if (controller.signal.aborted) return;
@@ -98,8 +104,7 @@ export function TorboxTab() {
         suppressCloudSync: true,
       });
     } catch (cause) {
-      if (!controller.signal.aborted)
-        setError(cause instanceof Error ? cause.message : "Could not play this file");
+      if (!controller.signal.aborted) setError({ text: "Could not play this file.", cause });
     } finally {
       if (playRequest.current === controller) {
         playRequest.current = null;
@@ -112,14 +117,16 @@ export function TorboxTab() {
     return (
       <div className="rounded-2xl bg-elevated/40 p-8 text-ink-muted">
         <p>
-          Add your TorBox API key in Streaming Sources to browse and play your cloud files here.
+          {t(
+            "Add your TorBox API key in Streaming Sources to browse and play your cloud files here.",
+          )}
         </p>
         <button
           type="button"
           onClick={() => openSettings("streaming")}
           className="mt-4 rounded-full bg-ink px-5 py-2 text-canvas"
         >
-          Connect TorBox
+          {t("Connect TorBox")}
         </button>
       </div>
     );
@@ -134,6 +141,7 @@ export function TorboxTab() {
               setSelected(null);
               setQuery("");
             }}
+            aria-label={t("Back")}
             className="rounded-full bg-elevated px-3 py-2 text-ink"
           >
             <ChevronLeft size={18} />
@@ -142,17 +150,19 @@ export function TorboxTab() {
         <img src={torboxLogo} alt="" className="h-8 w-8 rounded-lg object-contain" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-semibold text-ink">
-            {selected?.name || "TorBox cloud"}
+            {selected?.name || t("TorBox cloud")}
           </h2>
           <p className="text-sm text-ink-muted">
-            {selected ? `${files.length} playable files` : `${items.length} completed downloads`}
+            {selected
+              ? t("{n} playable files", { n: files.length })
+              : t("{n} completed downloads", { n: items.length })}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setRevision((value) => value + 1)}
           disabled={loading}
-          title="Refresh TorBox cloud"
+          title={t("Refresh TorBox cloud")}
           className="rounded-full bg-elevated p-2.5 text-ink"
         >
           <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
@@ -162,7 +172,7 @@ export function TorboxTab() {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder={selected ? "Search files" : "Search cloud downloads"}
+        placeholder={t(selected ? "Search files" : "Search cloud downloads")}
         className="w-full rounded-full bg-elevated/60 px-5 py-3 text-ink outline-none placeholder:text-ink-subtle"
       />
       {!selected && (
@@ -189,18 +199,27 @@ export function TorboxTab() {
       )}
       {error && (
         <p role="alert" className="rounded-xl bg-red-500/10 p-4 text-red-300">
-          {error}
+          {t(error.text)}
+          {error.cause instanceof Error && (
+            <span className="mt-1 block text-[12.5px] opacity-75" dir="auto">
+              {t(error.cause.message)}
+            </span>
+          )}
         </p>
       )}
       {loading && (
         <div className="flex items-center gap-2 text-ink-muted">
           <LoaderCircle size={18} className="animate-spin" />
-          Loading TorBox cloud…
+          {t("Loading TorBox cloud…")}
         </div>
       )}
-      {!loading && !visible.length && (
+      {!loading && !visible.length && !(error && !items.length) && (
         <p className="py-10 text-center text-ink-muted">
-          {selected ? "No playable video files in this download." : "No completed downloads found."}
+          {t(
+            selected
+              ? "No playable video files in this download."
+              : "No completed downloads found.",
+          )}
         </p>
       )}
       <div className="flex flex-col gap-2">
@@ -216,7 +235,7 @@ export function TorboxTab() {
               key={selected ? file!.id : `${item.kind}:${item.id}`}
               type="button"
               onClick={() => (target ? void play(item, target) : (setSelected(item), setQuery("")))}
-              className="flex items-center gap-4 rounded-xl bg-elevated/40 px-4 py-3 text-left text-ink transition-colors hover:bg-elevated"
+              className="flex items-center gap-4 rounded-xl bg-elevated/40 px-4 py-3 text-start text-ink transition-colors hover:bg-elevated"
             >
               {playing === `${item.kind}:${item.id}:${target?.id}` ? (
                 <LoaderCircle size={20} className="shrink-0 animate-spin" />
@@ -227,7 +246,9 @@ export function TorboxTab() {
               )}
               <span className="min-w-0 flex-1 truncate">{entry.name}</span>
               <span className="shrink-0 text-xs text-ink-muted">
-                {file ? formatSize(file.size) : `${item.kind} · ${playable.length} videos`}
+                {file
+                  ? formatSize(file.size)
+                  : `${kindLabel(item.kind, t)} · ${t("{n} videos", { n: playable.length })}`}
               </span>
             </button>
           );

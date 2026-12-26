@@ -39,11 +39,13 @@ import speedDaycore from "@/assets/ui-icons/speed-daycore.svg?raw";
 // swap the hardcoded white for currentColor so they tint like the lucide icons
 // they replaced (accent, muted, hover). Size comes from the wrapper span; the
 // svg's own width/height are overridden by [&>svg]:h-full/w-full.
-function prep(raw: string): string {
-  return raw
+function prep(raw: string) {
+  // Reuse the prop object too. A new one reparses the SVG on each parent render.
+  const __html = raw
     .replace(/<\?xml[^>]*\?>/i, "")
     .replace(/<!DOCTYPE[^>]*>/i, "")
     .replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, '$1="currentColor"');
+  return { __html };
 }
 
 const ICONS = {
@@ -101,7 +103,7 @@ export function UiIcon({
       aria-hidden
       className={`inline-flex shrink-0 select-none items-center justify-center [&>svg]:h-full [&>svg]:w-full ${className ?? ""}`}
       style={style}
-      dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+      dangerouslySetInnerHTML={ICONS[name]}
     />
   );
 }

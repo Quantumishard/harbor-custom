@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Check, Download, Loader2, Star, Upload } from "../../icons";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { browseThemes, downloadTheme, rateTheme, type StoreTheme } from "@/lib/theme-store";
 import { useT } from "@/lib/i18n";
@@ -54,6 +55,7 @@ export function CommunityPane() {
                 ? "border-ink bg-ink text-canvas"
                 : "border-edge-soft bg-elevated text-ink-muted hover:border-edge hover:text-ink"
             }`}
+            {...chosen(sort === s.id)}
           >
             {t(s.label)}
           </button>

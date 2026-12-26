@@ -39,8 +39,9 @@ const NOUN: Record<string, string> = {
 
 export type ClassicWin = { type: string; wins: number };
 
-function labelFor(win: ClassicWin): string {
-  const noun = NOUN[win.type] ?? "Award";
+export function labelFor(win: ClassicWin, t: ReturnType<typeof useT>): string {
+  const noun = NOUN[win.type];
+  if (!noun) return win.wins > 1 ? `${win.wins} ${t("Awards")}` : t("Award");
   if (win.wins > 1) return `${win.wins} ${noun.endsWith("s") ? noun : `${noun}s`}`;
   return noun;
 }
@@ -70,6 +71,7 @@ export function ClassicAwardTab({
   top?: boolean;
   topClass?: string;
 }) {
+  const t = useT();
   if (!win) return null;
   return (
     <span
@@ -77,7 +79,7 @@ export function ClassicAwardTab({
         topClassOverride ?? (top ? "top-1.5" : below ? "bottom-1.5" : "bottom-7")
       }`}
     >
-      <AwardTab label={labelFor(win)} />
+      <AwardTab label={labelFor(win, t)} />
     </span>
   );
 }
@@ -99,6 +101,7 @@ export function ClassicAwardBadge({
   topClass?: string;
   side?: "start" | "end";
 }) {
+  const t = useT();
   if (!win) return null;
   const above = (dubShift ? 1 : 0) + (stacked ? 1 : 0);
   const topClass = topClassOverride ?? stackTop(above, ribbonShift, layout);
@@ -108,7 +111,7 @@ export function ClassicAwardBadge({
       className={`pointer-events-none absolute ${horizontalClass} inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-md bg-canvas/95 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink ring-1 ring-edge-soft/60 ${topClass}`}
     >
       <AwardLogo type={win.type} size={11} />
-      <span className="truncate">{labelFor(win)}</span>
+      <span className="truncate">{labelFor(win, t)}</span>
     </span>
   );
 }
@@ -136,6 +139,7 @@ export function AnimeAwardTab({
   top?: boolean;
   topClass?: string;
 }) {
+  const t = useT();
   const primary = findTopAward(name, year);
   const win = primary ?? (fallbackName ? findTopAward(fallbackName, year) : null);
   if (!win) return null;
@@ -144,7 +148,7 @@ export function AnimeAwardTab({
   if (win.source === "crunchyroll") {
     const count =
       findAnyAwardWins(lookupName, year).filter((w) => w.source === "crunchyroll").length || 1;
-    label = `${count} ${count === 1 ? "Award" : "Awards"}`;
+    label = `${count} ${t(count === 1 ? "Award" : "Awards")}`;
   } else {
     label = AWARD_TAB_LABEL[win.source] ?? awardSourceMeta(win.source).shortName;
   }

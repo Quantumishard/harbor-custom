@@ -371,7 +371,6 @@ const player: Record<string, string> = {
   "Zoom {pct}%": "Zoom {pct}%",
   "Search audio language": "Buscar idioma de audio",
   "No audio track in that language.": "No hay pista de audio en ese idioma.",
-  Clear: "Borrar",
   "Largest first": "Más grandes primero",
   "Smallest first": "Más pequeñas primero",
   "Default order": "Orden predeterminado",

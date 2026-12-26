@@ -22,7 +22,12 @@ function searchHarness() {
   };
   const TopMatch = () => null;
   const mocks = {
+    "@/lib/scene/scene-page": { useFrozenBackdrop: () => {} },
+    "@/lib/platform": { isMobilePhoneLayout: () => false, isTvBuild: () => false },
+    "./use-held-results": { useHeldResults: (r) => r },
     react: {
+      useCallback: (fn) => fn,
+      useMemo: (fn) => fn(),
       lazy: () => () => null,
       useEffect: () => {},
       useLayoutEffect: (run, next) => {
@@ -98,7 +103,10 @@ function searchHarness() {
           : { currentResults: null },
     },
     "@/lib/torrent/magnet": { isMagnetInput: () => false, isDirectVideoUrl: () => false },
-    "@/lib/features/install": { useInstallFeatures: () => ({ games: false }) },
+    "@/lib/features/install": {
+      useInstallFeaturesReady: () => true,
+      useInstallFeatures: () => ({ games: false }),
+    },
   };
   const source = readFileSync(
     new URL("../src/components/search/search-overlay.tsx", import.meta.url),
@@ -112,8 +120,13 @@ function searchHarness() {
     },
   }).outputText;
   const exports = {};
-  new Function("require", "exports", "document", code)((name) => mocks[name] ?? {}, exports, {
-    body: {},
+  new Function(
+    "require",
+    "exports",
+    "document",
+    "const HTMLElement = class {}; const window={setTimeout:()=>1,clearTimeout:()=>{}};\n" + code,
+  )((name) => mocks[name] ?? {}, exports, {
+    body: { style: {} },
   });
   function find(node, predicate) {
     if (!node || typeof node !== "object") return null;

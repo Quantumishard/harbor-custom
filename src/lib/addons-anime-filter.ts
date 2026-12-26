@@ -53,16 +53,18 @@ async function fetchAnimeRows(tasks: CatalogTask[]): Promise<AddonRow[]> {
 // throws away everything that is not anime, so the cold path pays for catalogs nobody on
 // this page will ever see. Split the work: catalogs the manifest already proves are anime
 // go out immediately, the rest are swept at idle so an addon that only reveals itself
-// through kitsu:/mal: ids is still picked up, just not ahead of first paint.
+// through kitsu:/mal: ids is still picked up, just not ahead of first paint. A page that shows
+// its rows already gets the new ones `inOneGo`, or the swept ones would go and come back.
 export function loadAnimeAddonRows(
   authKey: string | null,
   onRows: (rows: AddonRow[]) => void,
+  inOneGo = false,
 ): () => void {
   let cancelled = false;
   let cancelIdle: (() => void) | null = null;
 
   void (async () => {
-    const addons = await gatherCatalogAddons(authKey).catch(() => [] as Addon[]);
+    const addons = await gatherCatalogAddons(authKey);
     if (cancelled) return;
 
     const fast: CatalogTask[] = [];
@@ -75,18 +77,18 @@ export function loadAnimeAddonRows(
 
     const first = await fetchAnimeRows(fast);
     if (cancelled) return;
-    onRows(dedupeAddonRows(first, ANIME_ROW_CAP));
+    if (!inOneGo || rest.length === 0) onRows(dedupeAddonRows(first, ANIME_ROW_CAP));
     if (rest.length === 0) return;
 
     cancelIdle = whenIdle(() => {
       void (async () => {
         const swept = await fetchAnimeRows(rest);
-        if (cancelled || swept.length === 0) return;
+        if (cancelled || (!inOneGo && swept.length === 0)) return;
         onRows(dedupeAddonRows([...first, ...swept], ANIME_ROW_CAP));
       })().catch(() => {});
     });
   })().catch(() => {
-    if (!cancelled) onRows([]);
+    if (!cancelled && !inOneGo) onRows([]);
   });
 
   return () => {

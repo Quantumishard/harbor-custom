@@ -8,10 +8,11 @@ let dbPromise: Promise<IDBDatabase | null> | null = null;
 function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve) => {
-    if (typeof indexedDB === "undefined") {
+    // A database that did not open now may open the next time it is asked for.
+    const fail = () => {
+      dbPromise = null;
       resolve(null);
-      return;
-    }
+    };
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE)) {
@@ -19,13 +20,16 @@ function openDb(): Promise<IDBDatabase | null> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
+    request.onerror = fail;
+    request.onblocked = fail;
   });
   return dbPromise;
 }
 
+/** The stored entries, or null when they are out of reach. Not the same as none: a library written
+ *  then would replace them all. */
 export async function loadLocalLibraryStore<T>(): Promise<T[] | null> {
+  if (typeof indexedDB === "undefined") return [];
   const db = await openDb();
   if (!db) return null;
   return new Promise((resolve) => {
@@ -41,6 +45,7 @@ export async function loadLocalLibraryStore<T>(): Promise<T[] | null> {
 }
 
 export async function saveLocalLibraryStore<T>(entries: T[]): Promise<boolean> {
+  if (typeof indexedDB === "undefined") return false;
   const db = await openDb();
   if (!db) return false;
   return new Promise((resolve) => {

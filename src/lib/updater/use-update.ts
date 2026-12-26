@@ -17,11 +17,7 @@ import {
   sameExperimentalRelease,
   type ExperimentalRelease,
 } from "./experimental";
-import {
-  currentExperimentalAccess,
-  subscribeExperimentalAccess,
-  verifyExperimentalAccess,
-} from "./experimental-access";
+import { currentExperimentalAccess, verifyExperimentalAccess } from "./experimental-access";
 import {
   betaReturnSupported,
   discoverBetaReturnContext,
@@ -30,7 +26,14 @@ import {
   returnedToExactVersion,
   saveBetaReturnContext,
 } from "./beta-return";
-import { launchHandoff, probeHandoff, stageHandoff, type HandoffPlan } from "./handoff";
+import {
+  launchHandoff,
+  probeHandoff,
+  stageHandoff,
+  type HandoffPlan,
+  type HandoffProbe,
+} from "./handoff";
+import { readLatestRelease, type LatestRelease } from "./latest-release";
 import { RELEASES_URL } from "./release-links";
 
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -232,6 +235,33 @@ async function readExperimentalManifest(path = "latest-experimental.json"): Prom
   }
 }
 
+// tauri-plugin-updater's Error::ReleaseNotFound, which it returns when the newest release has no latest.json (a 404).
+const RELEASE_NOT_FOUND = "Could not fetch a valid release JSON from the remote";
+
+// tauri-plugin-updater's Error::TargetsNotFound: no build for this platform (macOS Intel, or a Linux build that failed).
+const NO_BUILD_FOR_PLATFORM =
+  /^None of the fallback platforms `\[.*\]` were found in the response `platforms` object$/;
+
+// One feed for every build: the latest.json of the newest published GitHub release.
+async function checkLatestRelease(
+  probe: HandoffProbe | null,
+): Promise<{ candidate: UpdateHandle; release: LatestRelease } | null> {
+  let candidate: UpdateHandle | null;
+  try {
+    candidate = (await check({ timeout: 15_000 })) as UpdateHandle | null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message === RELEASE_NOT_FOUND || NO_BUILD_FOR_PLATFORM.test(message)) return null;
+    throw error;
+  }
+  if (!candidate) return null;
+  const notes = typeof candidate.body === "string" ? candidate.body : null;
+  return {
+    candidate,
+    release: readLatestRelease(candidate.rawJson, candidate.version, notes, probe),
+  };
+}
+
 export async function checkForUpdate(manual = false): Promise<void> {
   if (isContextReview()) return;
   if (!IS_TAURI) return;
@@ -341,24 +371,29 @@ export async function checkForUpdate(manual = false): Promise<void> {
       });
       return;
     }
-    const { discoverGithubUpdate } = await import("./github-update");
-    const { getVersion } = await import("@tauri-apps/api/app");
-    const release = await discoverGithubUpdate(await getVersion(), await probeHandoff(), selected);
+    const found = await checkLatestRelease(await probeHandoff());
+    candidate = found?.candidate ?? null;
     if (!currentRequest(request, selected)) return;
-    if (!release) {
+    if (!found) {
       set({ status: "uptodate", version: null, notes: null, handoff: null });
       return;
     }
+    const { release } = found;
+    const version = found.candidate.version;
     const dismissed = readDismissed();
     releaseDownloadUrl = release.url;
+    if (release.inPlace) {
+      handle = found.candidate;
+      candidate = null;
+    }
     set({
       status: "available",
-      version: release.version,
+      version,
       channel: release.channel,
-      notes: release.notes,
+      notes: found.candidate.body ?? null,
       handoff: release.handoff,
       dismissed,
-      panelOpen: manual || dismissed !== release.version,
+      panelOpen: manual || dismissed !== version,
     });
   } catch (e) {
     if (currentRequest(request, selected)) {
@@ -451,12 +486,11 @@ export async function prepareBetaReturn(version: string): Promise<void> {
 }
 
 async function saveTransitionBackup(): Promise<void> {
-  const [{ buildBackup }, { invoke }] = await Promise.all([
+  const [{ buildSafetyCopy }, { invoke }] = await Promise.all([
     import("@/lib/backup"),
     import("@tauri-apps/api/core"),
   ]);
-  const backup = await buildBackup();
-  await invoke("handoff_save_backup", { content: JSON.stringify(backup) });
+  await invoke("handoff_save_backup", { content: await buildSafetyCopy() });
 }
 
 export async function downloadUpdate(): Promise<void> {
@@ -731,21 +765,10 @@ async function detectFailedHandoff(pending: {
   let plan: HandoffPlan | null = null;
   if (!experimental) {
     try {
-      const [{ discoverGithubUpdate }, { getVersion }] = await Promise.all([
-        import("./github-update"),
-        import("@tauri-apps/api/app"),
-      ]);
-      const release = await discoverGithubUpdate(
-        await getVersion(),
-        probe,
-        pending.channel === "beta"
-          ? "beta"
-          : pending.channel === "stable"
-            ? "stable"
-            : normalUpdateChannel(),
-      );
-      plan = release?.handoff ?? null;
-      releaseDownloadUrl = release?.url ?? null;
+      const found = await checkLatestRelease(probe);
+      if (found) void found.candidate.close().catch(() => {});
+      plan = found?.release.handoff ?? null;
+      releaseDownloadUrl = found?.release.url ?? null;
     } catch {
       // The error card still offers the GitHub releases page when discovery is offline.
     }
@@ -865,25 +888,12 @@ let started = false;
 export async function simulateUpdate(channel: "stable" | "beta" = "stable"): Promise<void> {
   if (!import.meta.env.DEV || updateChannelLocked()) return;
   clearStagedUpdate();
-  const { selectGithubUpdate } = await import("./github-update");
   const parts = __APP_VERSION__.split(".").map(Number);
-  const version = `${parts[0]}.${parts[1]}.${parts[2] + 1}`;
-  const release = selectGithubUpdate(
-    [
-      {
-        tag_name: `v${version}-${channel}`,
-        body: "Simulated GitHub release. Downloads and installation are disabled in development.",
-      },
-    ],
-    __APP_VERSION__,
-    channel,
-  );
-  if (!release) return;
   set({
     status: "available",
-    version: release.version,
-    notes: release.raw.body ?? null,
-    channel: release.channel,
+    version: `${parts[0]}.${parts[1]}.${parts[2] + 1}`,
+    notes: "Simulated GitHub release. Downloads and installation are disabled in development.",
+    channel,
     dismissed: null,
     panelOpen: true,
   });
@@ -904,11 +914,8 @@ export function startUpdateWatcher(): void {
   if (import.meta.env.DEV || isContextReview()) return;
   if (started || !IS_TAURI) return;
   started = true;
-  void refreshBetaReturnContext();
-  subscribeExperimentalAccess(() => {
-    if (!currentExperimentalAccess()) revokeExperimentalAccess();
-  });
-  if (!currentExperimentalAccess()) revokeExperimentalAccess();
+  // Experimental builds have no feed, so a saved experimental channel falls back to the normal one.
+  revokeExperimentalAccess();
   window.addEventListener("storage", (event) => {
     if (event.key !== UPDATE_CHANNEL_KEY && event.key !== null) return;
     // An auxiliary window may change consent while a native download is in

@@ -35,7 +35,7 @@ export function stackTop(
   return values[Math.min(Math.max(0, slots), values.length - 1)];
 }
 
-export function StatusBadge({
+export function statusBadgeFace({
   label,
   tone = "default",
   kids = false,
@@ -43,7 +43,9 @@ export function StatusBadge({
   ribbonShift = false,
   side = "start",
   layout = "poster",
+  intrinsic,
 }: {
+  intrinsic?: boolean;
   label: string;
   tone?: BadgeTone;
   kids?: boolean;
@@ -59,12 +61,15 @@ export function StatusBadge({
       : "border border-edge-soft bg-canvas/95 text-ink";
   return (
     <span
+      data-scene-intrinsic={intrinsic && side === "start" ? "badge" : intrinsic}
       className={`absolute ${side === "end" ? "end-2" : "start-2"} ${stackTop(dubShift ? 1 : 0, ribbonShift, layout)} rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${styles}`}
     >
       {label}
     </span>
   );
 }
+
+export const StatusBadge = statusBadgeFace;
 
 export function CinemaBadge({
   dubShift = false,

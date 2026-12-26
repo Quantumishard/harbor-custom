@@ -29,7 +29,6 @@ export function usePlayerInteractionBlocker({
   onToggle: () => void;
   onLockedActivity?: () => void;
 }): void {
-  // The HDR overlay receives a fresh payload object on each playback update.
   const hotkeysRef = useRef(hotkeys);
   hotkeysRef.current = hotkeys;
 
@@ -153,5 +152,5 @@ export function usePlayerInteractionLock() {
     [clearIdleTimer],
   );
 
-  return { enabled, locked, controlsVisible, binding, lock, unlock, wakeControls };
+  return { enabled, locked, controlsVisible, binding, lock, unlock };
 }

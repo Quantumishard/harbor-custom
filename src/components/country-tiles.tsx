@@ -67,7 +67,12 @@ export function CountryTiles({ title }: { title?: string }) {
     }
   }, [uiLang]);
   return (
-    <Row title={title ?? t("Browse by Country")} min={210} shape="tile">
+    <Row
+      title={title ?? t("Browse by Country")}
+      min={210}
+      shape="tile"
+      scrollKey="discover:countries"
+    >
       {ISO.map((iso) => (
         <CountryTile key={iso} iso={iso} name={regionName(iso)} />
       ))}

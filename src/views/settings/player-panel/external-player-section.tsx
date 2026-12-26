@@ -1,3 +1,4 @@
+import { isAndroidSettings } from "../desktop-only";
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useSettings } from "@/lib/settings";
@@ -69,6 +70,7 @@ export function ExternalPlayerSection() {
   return (
     <SettingGroup label={t("External player")}>
       <ToggleRow
+        desktopOnly
         label={t("Play in my own mpv")}
         badge={<Tag text={t("Experimental")} />}
         sub={t(
@@ -77,10 +79,11 @@ export function ExternalPlayerSection() {
         value={settings.playerExternalMpv}
         onChange={(v) => update({ playerExternalMpv: v })}
       />
-      {settings.playerExternalMpv && (
+      {(isAndroidSettings() || settings.playerExternalMpv) && (
         <>
           <SettingRow
             wide
+            desktopOnly
             label={t("mpv location")}
             desc={t("The mpv program to open. Leave empty to use mpv from your PATH.")}
           >
@@ -106,6 +109,7 @@ export function ExternalPlayerSection() {
           </SettingRow>
           <SettingRow
             wide
+            desktopOnly
             label={t("mpv options")}
             desc={t("Extra command line options passed to mpv. Optional.")}
           >

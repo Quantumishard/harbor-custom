@@ -1,29 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useT } from "@/lib/i18n";
 import { fetchFriends, type Friend } from "@/lib/social/friends";
 import { mentionToken } from "@/lib/social/mentions";
+import { currentAuthor, subscribeAuthor } from "@/lib/theme-auth";
+import { useStateOf } from "@/lib/use-state-of";
 import { Avatar } from "./profile-bits";
 
 const MAX_OPTIONS = 6;
 const TTL = 60000;
 
-let cache: { at: number; data: Friend[] } | null = null;
-let inflight: Promise<Friend[]> | null = null;
+let cache: { whose: string | null; at: number; friends: Promise<Friend[]> } | null = null;
 
-function loadFriends(): Promise<Friend[]> {
-  if (cache && Date.now() - cache.at < TTL) return Promise.resolve(cache.data);
-  if (inflight) return inflight;
-  inflight = fetchFriends()
-    .then((friends) => {
-      cache = { at: Date.now(), data: friends };
-      inflight = null;
-      return friends;
-    })
-    .catch(() => {
-      inflight = null;
-      return [] as Friend[];
-    });
-  return inflight;
+const account = () => currentAuthor()?.id ?? null;
+
+function loadFriends(whose: string | null): Promise<Friend[]> {
+  if (cache?.whose === whose && Date.now() - cache.at < TTL) return cache.friends;
+  const friends: Promise<Friend[]> = fetchFriends().catch(() => {
+    if (cache?.friends === friends) cache = null;
+    return [];
+  });
+  cache = { whose, at: Date.now(), friends };
+  return friends;
 }
 
 function rank(friends: Friend[], query: string): Friend[] {
@@ -40,7 +37,8 @@ export type MentionSuggest = ReturnType<typeof useMentionSuggest>;
 
 export function useMentionSuggest(text: string, caret: number) {
   const token = useMemo(() => mentionToken(text, caret), [text, caret]);
-  const [friends, setFriends] = useState<Friend[]>([]);
+  const whose = useSyncExternalStore(subscribeAuthor, account);
+  const [friends, setFriends] = useStateOf<Friend[]>(whose, []);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
 
@@ -50,11 +48,11 @@ export function useMentionSuggest(text: string, caret: number) {
       return;
     }
     let live = true;
-    void loadFriends().then((f) => live && setFriends(f));
+    void loadFriends(whose).then((f) => live && setFriends(f));
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, whose, setFriends]);
 
   const options = useMemo(() => (token ? rank(friends, token.query) : []), [friends, token]);
   const open = !!token && options.length > 0 && dismissedAt !== token.start;

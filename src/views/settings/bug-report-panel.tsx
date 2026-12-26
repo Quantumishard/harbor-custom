@@ -1,3 +1,4 @@
+import { usesAndroidMpv } from "@/lib/platform";
 import { AlertTriangle, AtSign, Award, FileText, User } from "./icons";
 import { GitHubIcon } from "@/components/github-icon";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -356,6 +357,14 @@ function ExportLogButton() {
     setState("exporting");
     setDetail(null);
     try {
+      if (usesAndroidMpv()) {
+        const text = await invoke<string>("mpv_android_log");
+        if (!text) throw Error(t("No logs available"));
+        await navigator.clipboard.writeText(text);
+        setState("done");
+        setDetail(t("Copied"));
+        return;
+      }
       await invoke<string>("mpv_export_log");
       setState("done");
       setDetail(t("Saved to Downloads as harbor-mpv-log.txt. Attach it above."));

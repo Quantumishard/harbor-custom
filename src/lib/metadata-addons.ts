@@ -9,8 +9,18 @@ export function providesMetadata(addon: Addon): boolean {
   );
 }
 
+// Sorting and incremental search both revisit the same installed instances.
+// Limit the lifetime of configuration data to that of its owning add-on.
+const keys = new WeakMap<Addon, { url: string; key: string | undefined }>();
+
 export function metadataAddonKey(addon: Addon): string {
-  return addonConfigurationKey(addon.transportUrl) ?? addon.manifest.id;
+  const url = addon.transportUrl;
+  let entry = keys.get(addon);
+  if (!entry || entry.url !== url) {
+    entry = { url, key: addonConfigurationKey(url) };
+    keys.set(addon, entry);
+  }
+  return entry.key ?? addon.manifest.id;
 }
 
 export function readMetadataAddonOrder(): string[] {

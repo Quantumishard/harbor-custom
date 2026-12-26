@@ -43,7 +43,7 @@ test("selecting a torrent file starts discovery and prefetch while the player bo
 });
 
 test("starting playback reuses the prewarmed magnet add", () => {
-  assert.match(resolve, /prewarmP2pStream\(stream\)/);
+  assert.match(resolve, /prewarmP2pStream\(stream(?:,|\))/);
   assert.match(resolve, /prewarmed\s*\?\s*await prewarmed/);
 });
 
@@ -195,10 +195,7 @@ test("torrent file selection has a bounded recoverable wait", () => {
   assert.match(engine, /const FILE_SELECTION_TIMEOUT_SECS: u64 = 12/);
   assert.match(engine, /async fn update_only_files_bounded/);
   assert.match(engine, /"torrent file selection timed out"/);
-  assert.match(
-    resolve,
-    /if \(!\(await torrentEngineSelect\(added\.info_hash, chosenIdx\)\)\) return null/,
-  );
+  assert.match(resolve, /if \(!\(await torrentEngineSelect\(added\.info_hash, chosenIdx\)\)\) \{/);
 });
 
 test("local P2P streaming supports media-player byte ranges and completed-file recovery", () => {
@@ -208,6 +205,36 @@ test("local P2P streaming supports media-player byte ranges and completed-file r
   assert.match(streamRoute, /bytes \*\/\{len\}/);
   assert.match(autoRetry, /completed P2P file produced no frame — reloading local stream/);
   assert.match(autoRetry, /completed P2P file produced no video frame/);
+});
+
+test("a picked torrent reopens only while its file grows, within a budget", () => {
+  assert.match(streamRoute, /const FIRST_BYTE_WAIT: Duration = Duration::from_secs\(12\)/);
+  assert.match(autoRetry, /const ENGINE_REOPEN_BUDGET_MS = 120_000/);
+  const start = autoRetry.indexOf("const reopenSlowSwarm = () => {");
+  const end = autoRetry.indexOf("return true;\n    };", start);
+  assert.ok(start > 0 && end > start, "reopenSlowSwarm is missing");
+  const guard = autoRetry.slice(start, end);
+  assert.match(
+    guard,
+    /!isP2pEngine \|\| engineFailure \|\| instantPlay \|\| inRoom\) return false/,
+  );
+  assert.match(guard, /now - urlAtRef\.current >= ENGINE_REOPEN_BUDGET_MS\) return false/);
+  assert.match(guard, /fileProgress <= p2pReopenedProgressRef\.current\) return false/);
+  assert.match(guard, /engineStatsRef\.current\?\.streamProgress/);
+  assert.doesNotMatch(guard, /downloadSpeed/);
+  // A failed debrid failover gets the same chance before giving up, unless an
+  // exact file was requested: that surfaces the failure instead of changing scope.
+  assert.match(
+    autoRetry,
+    /\} else if \(!reopenSlowSwarm\(\)\) \{\n\s*if \(exactFileRetry\) surfaceExactFileFailure\(\);\n\s*else retry\(\);/,
+  );
+  assert.match(
+    autoRetry,
+    /\.catch\(\(\) => \{\n\s*if \(!reopenSlowSwarm\(\)\) \{\n\s*if \(exactFileRetry\) surfaceExactFileFailure\(\);\n\s*else retry\(\);/,
+  );
+  const reopen = autoRetry.indexOf("if (reopenSlowSwarm()) return;");
+  const giveUp = autoRetry.lastIndexOf('triggerAutoRetry(`playback error "${snap.errorCode}"`)');
+  assert.ok(reopen > 0 && giveUp > reopen, "the reopen must come before the give-up path");
 });
 
 test("unused torrent cleanup retries after the player releases its local stream", () => {
@@ -250,13 +277,10 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
   assert.match(downloads, /torrentInfoHash\?: string \| null/);
   assert.match(downloads, /torrentFileIdx\?: number \| null/);
   assert.match(downloads, /export async function completedTorrentDownloadFor/);
-  assert.match(downloads, /ref\?\.infoHash === key/);
-  assert.match(downloads, /fileIdx == null \|\| ref\.fileIdx === fileIdx/);
-  assert.match(downloads, /fileIdx != null\s+\? \(candidates\[0\] \?\? null\)/);
-  assert.match(downloads, /hint\?\.season != null && hint\.episode != null/);
+  assert.match(downloads, /pickCompletedTorrentDownload\(/);
   assert.match(downloads, /await exists\(match\.path\)/);
   assert.match(resolve, /allowCompletedDownload = true/);
-  assert.match(resolve, /if \(allowCompletedDownload && stream\.infoHash\)/);
+  assert.match(resolve, /if \(allowCompletedDownload && stream\.infoHash && !exactFileIntent\)/);
   const lookup = resolve.indexOf("completedTorrentDownloadFor(stream.infoHash");
   const add = resolve.indexOf("torrentEngineAdd(");
   assert.ok(lookup >= 0 && add > lookup, "completed download lookup must run before torrent add");
@@ -265,9 +289,12 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
   assert.match(pickHandler, /r\.via === "local-download"/);
   assert.match(pickHandler, /intent !== "download"/);
   assert.match(episodePanel, /r\.via === "local-download"/);
-  assert.match(autoDownload, /hint, true, false\)/);
-  assert.match(seasonDownload, /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?true,\s*\)\.catch/);
-  assert.match(castResolve, /undefined, true, false\)/);
+  assert.match(autoDownload, /hint,\s*false,\s*false,\s*selectionContextForMetaType\(/);
+  assert.match(
+    seasonDownload,
+    /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?selectionContextForMetaType\([\s\S]*?\)\.catch/,
+  );
+  assert.match(castResolve, /undefined,\s*true,\s*false,\s*selection,?\s*\)/);
 });
 
 test("full-file P2P downloading starts only after the player owns the torrent", () => {

@@ -1,3 +1,4 @@
+import { createTrackerWriteQueue } from "../src/lib/tracker-write-queue.ts";
 // AniList splits a franchise into per-cour entries while Kitsu/MAL keep one
 // entry. JoJo's provider season 6 is Kitsu entry 49847, which AniList maps to
 // "Steel Ball Run - 1st STAGE" (1 episode). Episode 2 must land on the sequel
@@ -64,6 +65,7 @@ function harness({
   new Function("require", "exports", "localStorage", code)(
     (id) => {
       const deps = {
+        "@/lib/tracker-write-queue": { createTrackerWriteQueue },
         "@/lib/active-profile-id": { activeProfileId: () => profile },
         "@/lib/providers/anime-mapping": { kitsuToAnilist: async () => STAGE_1 },
         "./client": { anilistRequest: request, AnilistApiError: class extends Error {} },

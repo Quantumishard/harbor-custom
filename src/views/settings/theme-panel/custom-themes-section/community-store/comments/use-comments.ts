@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { listComments, postComment, type ThemeComment } from "@/lib/theme-store";
 import { deleteThemeCommentAcknowledged } from "@/lib/theme-comment-actions";
-import { captureMembershipProfile, isMembershipProfileCurrent } from "@/lib/membership-operations";
+import { captureMembershipProfile, isSharedProfileCurrent } from "@/lib/membership-operations";
 import { authToken } from "@/lib/theme-auth";
 
 export function useComments(themeId: string) {
@@ -45,7 +45,7 @@ export function useComments(themeId: string) {
       await deleteThemeCommentAcknowledged({ themeId, commentId: id, profile, token });
       if (
         currentTheme.current === themeId &&
-        isMembershipProfileCurrent(profile) &&
+        isSharedProfileCurrent(profile) &&
         authToken() === token
       )
         setComments((cur) => cur.filter((c) => c.id !== id));

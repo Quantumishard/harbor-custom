@@ -4,6 +4,7 @@ import { AWARD_CATALOG, type AwardMeta } from "@/lib/awards-catalog";
 import {
   bundledAwardsVersion,
   readAwardHistory,
+  readAwardTotals,
   subscribeBundledAwards,
   type CategoryHistory,
 } from "@/lib/awards-history";
@@ -23,6 +24,8 @@ export type BpAwardSummary = {
   title: string;
   shorthand: string;
   tint: string;
+  first: number;
+  last: number;
   wins: number;
   span: string;
 };
@@ -99,14 +102,15 @@ export function bpAwardSummaries(): BpAwardSummary[] {
   if (summaryMemo && summaryMemoVersion === v) return summaryMemo;
   summaryMemoVersion = v;
   summaryMemo = ORDER.map((type) => {
-    const d = bpAwardDetail(type);
+    const meta = AWARD_CATALOG[type];
+    const totals = readAwardTotals(type, meta.categories);
     return {
       type,
-      title: d.meta.title,
-      shorthand: d.meta.shorthand,
+      title: meta.title,
+      shorthand: meta.shorthand,
       tint: bpAwardTint(type),
-      wins: d.wins,
-      span: d.span,
+      ...totals,
+      span: spanOf([totals.first, totals.last]),
     };
   }).filter((s) => s.wins > 0);
   return summaryMemo;
@@ -125,15 +129,10 @@ export function bpAwardsOverview(): BpAwardsOverview {
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
   for (const summary of bpAwardSummaries()) {
-    const d = bpAwardDetail(summary.type);
     bodies += 1;
-    wins += d.wins;
-    for (const group of d.groups) {
-      for (const entry of group.entries) {
-        if (entry.year < lo) lo = entry.year;
-        if (entry.year > hi) hi = entry.year;
-      }
-    }
+    wins += summary.wins;
+    if (summary.first < lo) lo = summary.first;
+    if (summary.last > hi) hi = summary.last;
   }
   overviewMemoVersion = v;
   overviewMemo = {
@@ -170,6 +169,22 @@ export const BP_GENRES: string[] = [
   "Music",
 ];
 
+export async function genreSample(
+  tmdbKey: string,
+  genre: string,
+  key: string,
+  cancelled: () => boolean,
+) {
+  const list = await fetchGenreSample(tmdbKey, genre);
+  if (cancelled()) return [];
+  return claimUniqueArt(
+    key,
+    list.filter((m) => m.background),
+    (m) => m.id,
+    3,
+  );
+}
+
 export function useBpGenreArt(genre: string, enabled: boolean): Meta[] {
   const { settings } = useSettings();
   const [art, setArt] = useState<Meta[]>([]);
@@ -178,17 +193,9 @@ export function useBpGenreArt(genre: string, enabled: boolean): Meta[] {
     if (!enabled) return;
     let dead = false;
     const key = `bp-genre:${genre}`;
-    fetchGenreSample(settings.tmdbKey, genre)
+    genreSample(settings.tmdbKey, genre, key, () => dead)
       .then((list) => {
-        if (dead) return;
-        setArt(
-          claimUniqueArt(
-            key,
-            list.filter((m) => m.background),
-            (m) => m.id,
-            3,
-          ),
-        );
+        if (!dead) setArt(list);
       })
       .catch(() => {});
     return () => {

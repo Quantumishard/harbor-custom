@@ -32,7 +32,6 @@ const plugins: Record<string, string> = {
   "Add a repository": "Repository hinzufügen",
   "Movies and series": "Filme und Serien",
   Script: "Skript",
-  Verified: "Verifiziert",
   "v{version} available": "v{version} verfügbar",
   "Paused after {n} failures. Turn it back on to try again.":
     "Nach {n} Fehlern pausiert. Schalte es wieder ein, um es erneut zu versuchen.",

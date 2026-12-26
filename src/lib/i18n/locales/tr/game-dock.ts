@@ -66,7 +66,7 @@ export default {
   "games.dock.empty": "Oyunların elinin altında",
   "games.dock.emptyNote": "Yüklü, yerel ve kaydedilmiş oyunlar burada görünür.",
   "games.dock.tryFilters": "Başka bir arama dene veya filtreleri sıfırla.",
-  "games.badge.shown": "Listede göster",
+  "games.badge.shown": "Durum rozetleri",
   "games.badge.downloading": "İndiriliyor",
   "games.badge.paused": "Güncelleme duraklatıldı",
   "games.badge.validating": "Dosyalar doğrulanıyor",

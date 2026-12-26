@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { useSettings } from "@/lib/settings";
 import { HANDOFF_STEPS, type HandoffStepId } from "@/lib/tv-handoff/handoff-protocol";
 import type { BpOnboardStepProps } from "../../bp-onboarding-frame";
 import { useBpT } from "../../bp-i18n";
@@ -15,7 +14,6 @@ import { useBpOnboardFacts } from "../use-bp-onboard-facts";
  */
 export function BpStepPhone({ setSatisfied }: BpOnboardStepProps) {
   const t = useBpT();
-  const { update } = useSettings();
   const facts = useBpOnboardFacts();
   const handoff = useBpHandoff();
 
@@ -61,20 +59,11 @@ export function BpStepPhone({ setSatisfied }: BpOnboardStepProps) {
       </div>
 
       <BpDecisionNote
-        text={handoffNote(t, handoff.phase)}
-        alert={handoff.phase === "stalled" || handoff.phase === "noAddress"}
+        text={handoff.bringing ? t("Bringing your things over") : handoffNote(t, handoff.phase)}
+        alert={handoff.phase === "stalled" || handoff.phase === "offline"}
       />
 
-      {handoff.phase === "servingOff" && (
-        <BpOnboardAux>
-          <BpDecisionAction
-            label={t("Turn on phone setup")}
-            onSelect={() => update({ serveWebUi: true, remoteControlEnabled: true })}
-          />
-        </BpOnboardAux>
-      )}
-
-      {handoff.phase !== "complete" && handoff.phase !== "servingOff" && (
+      {handoff.code && (
         <BpOnboardAux>
           <BpDecisionAction label={t("Show a new code")} tone="quiet" onSelect={handoff.restart} />
         </BpOnboardAux>

@@ -1,5 +1,7 @@
 import { traktRequest, TraktApiError } from "./client";
-import type { ScrobbleAction, TraktTarget } from "./types";
+import type { ScrobbleAction, ScrobbleResponse, TraktTarget } from "./types";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { getSession } from "./session";
 
 export type ScrobbleOutcome = "recorded" | "already-recorded" | "failed";
 
@@ -30,14 +32,34 @@ async function send(
   progress: number,
 ): Promise<ScrobbleOutcome> {
   if (target.kind === "show") return "failed";
+  const profile = activeProfileId();
+  const owner = getSession();
+  const owned = () => {
+    const current = getSession();
+    return (
+      owner != null &&
+      current != null &&
+      activeProfileId() === profile &&
+      (owner.username ? current.username === owner.username : current === owner)
+    );
+  };
+  const assertCurrent = () => {
+    if (!owned()) throw new Error("Trakt scrobble owner changed");
+  };
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (!owned()) return "failed";
     try {
-      await traktRequest(`/scrobble/${action}`, {
+      const response = await traktRequest<ScrobbleResponse>(`/scrobble/${action}`, {
         method: "POST",
         body: scrobbleBody(target, progress),
+        assertCurrent,
       });
+      if (!owned()) return "failed";
+      // The stop endpoint may acknowledge a pause instead of a history write.
+      if (action === "stop" && response?.action !== "scrobble") return "failed";
       return "recorded";
     } catch (error) {
+      if (!owned()) return "failed";
       if (action === "stop" && error instanceof TraktApiError && error.status === 409) {
         return "already-recorded";
       }

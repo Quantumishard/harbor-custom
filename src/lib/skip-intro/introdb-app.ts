@@ -1,6 +1,6 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import type { SkipKind, SkipSegment } from "./types";
-import { warnProviderFailure } from "./provider-log";
+import { failureCooldownMs, warnProviderFailure } from "./provider-log";
 
 type RawSeg = {
   start_ms?: number | null;
@@ -17,7 +17,6 @@ type RawResponse = {
 const cache = new Map<string, SkipSegment[]>();
 const inflight = new Map<string, Promise<SkipSegment[]>>();
 
-const FAILURE_COOLDOWN_MS = 10 * 60 * 1000;
 let coolingUntil = 0;
 
 function toSegment(raw: RawSeg | null | undefined, kind: SkipKind): SkipSegment | null {
@@ -48,7 +47,7 @@ export function fetchIntroDbAppSegments(
       if (res.status === 404) {
         cache.set(key, []);
       } else {
-        coolingUntil = Date.now() + FAILURE_COOLDOWN_MS;
+        coolingUntil = Date.now() + failureCooldownMs(res.status);
         warnProviderFailure("introdb-app", res.status, key);
       }
       return [];

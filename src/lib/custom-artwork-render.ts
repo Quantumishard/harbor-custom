@@ -1,6 +1,7 @@
 import type { AnimationItem } from "lottie-web";
 import { validateArtworkLottie, type ArtworkChoice } from "./custom-artwork-data";
 import { loadArtworkBlob } from "./custom-artwork-store";
+import { isPageVisible, onPageVisibleChange } from "./visibility";
 
 /** Shared by the pre-React splash and every in-app artwork surface. */
 export function mountCustomArtwork(host: HTMLElement, choice: ArtworkChoice, onError: () => void) {
@@ -20,7 +21,7 @@ export function mountCustomArtwork(host: HTMLElement, choice: ArtworkChoice, onE
   let image: HTMLImageElement | undefined;
   const update = () => {
     if (disposed) return;
-    const play = ready && visible && !document.hidden && !motion.matches;
+    const play = ready && visible && isPageVisible() && !motion.matches;
     content.style.visibility = play ? "visible" : "hidden";
     poster.style.visibility = play ? "hidden" : "visible";
     if (animation) {
@@ -37,7 +38,7 @@ export function mountCustomArtwork(host: HTMLElement, choice: ArtworkChoice, onE
     update();
   });
   observer.observe(host);
-  document.addEventListener("visibilitychange", update);
+  const stopPageVisible = onPageVisibleChange(update);
   motion.addEventListener("change", update);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const fail = () => {
@@ -91,7 +92,7 @@ export function mountCustomArtwork(host: HTMLElement, choice: ArtworkChoice, onE
     disposed = true;
     clearTimeout(timer);
     observer.disconnect();
-    document.removeEventListener("visibilitychange", update);
+    stopPageVisible();
     motion.removeEventListener("change", update);
     if (image) {
       image.onload = image.onerror = null;

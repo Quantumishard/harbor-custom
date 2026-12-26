@@ -10,7 +10,8 @@ import { openUrl } from "@/lib/window";
 import { RowNote, Segmented, ToggleRow } from "../shared";
 import { Nested, ROW_ACTION, ROW_ACTION_PRIMARY, SettingRow } from "../kit";
 import { BeforeAfter } from "./before-after";
-import { appliesLabel, segmentedWide, TIER_LOAD } from "./stages";
+import { segmentedWide } from "../segmented-wide";
+import { appliesLabel, TIER_LOAD } from "./stage-labels";
 import amdLogo from "@/assets/shader-logos/amd.svg?url";
 import nvidiaLogo from "@/assets/shader-logos/nvidia.svg?url";
 import qualcommLogo from "@/assets/shader-logos/qualcomm.svg?url";
@@ -180,7 +181,7 @@ export function ShaderCard({ entry }: { entry: ShaderCatalogEntry }) {
           <SettingRow
             label={t("Variant")}
             desc={t(activeVariant.sub)}
-            wide={segmentedWide(variants.map((v) => v.label))}
+            wide={segmentedWide(variants.map((v) => t(v.label)))}
           >
             <Segmented
               value={activeVariant.id}

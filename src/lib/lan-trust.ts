@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { REMOTE_PROTO, REMOTE_WS_PATH } from "@/lib/remote/protocol";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { codeProof, codeToken, pairExchange } from "@/lib/devices/key-agreement";
+import { notePaired } from "@/lib/devices/unpaired";
+import { hostTrustStore } from "./lan-trust-host";
 
 export const LAN_TRUST_PROTO = REMOTE_PROTO;
 export const PAIR_CODE_LEN = 8;
@@ -18,6 +21,7 @@ export type LanSelf = { id: string; name: string; platform: string; version: str
 export type TrustPeerRef = { id: string; host: string; port: number };
 
 export type PairedHarbor = {
+  streamingOnly?: boolean;
   peerId: string;
   token: string;
   name: string;
@@ -25,18 +29,31 @@ export type PairedHarbor = {
   version: string;
   host: string;
   pairedAt: number;
+  /** Came from the Harbor account instead of a code. */
+  synced?: boolean;
+  /** Takes a proof instead of the token (`playOnProof`), so the token is never sent to it again. */
+  proofs?: boolean;
 };
 
-export type LanTrustHello = { t: "hello"; proto: number; server: string; trust?: string };
+export type LanTrustHello = {
+  t: "hello";
+  proto: number;
+  server: string;
+  trust?: string;
+  challenge?: string;
+};
 
 export type LanTrustAck = {
+  streamingOnly?: boolean;
   t: "ack";
   id: string;
   ok: boolean;
   code?: string | null;
   token?: string;
+  adopted?: boolean;
   expiresAt?: number;
   len?: number;
+  pub?: string;
   peer?: Partial<LanSelf>;
 };
 
@@ -58,12 +75,15 @@ function sane(row: unknown): PairedHarbor | null {
   if (!peerId || !validToken(token)) return null;
   return {
     peerId,
+    ...(r.streamingOnly === true ? { streamingOnly: true } : {}),
     token,
     name: typeof r.name === "string" ? r.name : "",
     platform: typeof r.platform === "string" ? r.platform : "",
     version: typeof r.version === "string" ? r.version : "",
     host: typeof r.host === "string" ? r.host : "",
     pairedAt: typeof r.pairedAt === "number" ? r.pairedAt : 0,
+    ...(r.synced === true ? { synced: true } : {}),
+    ...(r.proofs === true ? { proofs: true } : {}),
   };
 }
 
@@ -116,13 +136,15 @@ export function pairedHarbor(peerId: string): PairedHarbor | null {
 }
 
 export function trustTokenFor(peerId: string): string | null {
-  return pairedHarbor(peerId)?.token ?? null;
+  const peer = pairedHarbor(peerId);
+  return peer?.streamingOnly ? null : (peer?.token ?? null);
 }
 
 export function rememberPairing(record: PairedHarbor): void {
   load();
   const clean = sane(record);
   if (!clean) return;
+  if (!clean.synced) notePaired(clean.peerId);
   paired.set(clean.peerId, clean);
   persist();
 }
@@ -147,7 +169,7 @@ export function usePairedHarbors(): PairedHarbor[] {
 
 export function useIsPaired(peerId: string): boolean {
   const rows = usePairedHarbors();
-  return rows.some((row) => row.peerId === peerId);
+  return rows.some((row) => !row.streamingOnly && row.peerId === peerId);
 }
 
 export function normalizePairCode(input: string): string {
@@ -173,22 +195,39 @@ export function readTrustFrame(raw: string): LanTrustServerFrame | null {
   }
 }
 
+export function validChallenge(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+}
+
+// The sender proposes its token inside the inbound pair frame, which only the host reads, so it never rides a broadcast ack.
+function proposeToken(): string {
+  const buf = new Uint8Array(24);
+  crypto.getRandomValues(buf);
+  return [...buf].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The token a successful pair ack grants: a host-issued one wins, `adopted` confirms the proposed one. */
+export function pairTokenFromAck(ack: LanTrustAck, proposed: string): string {
+  if (typeof ack.token === "string" && ack.token) return ack.token;
+  return ack.adopted === true ? proposed : "";
+}
+
 export function speaksTrust(hello: LanTrustHello): boolean {
   return typeof hello.trust === "string" && hello.trust.length > 0;
 }
 
 const PAIR_TEXT: Record<string, string> = {
-  badCode: "That code did not match. Read it off the television again.",
-  expired: "That code has expired. Ask the television for a fresh one.",
-  alreadyPaired:
-    "That Harbor already trusts a computer under this name. Forget it on the television, then pair again.",
-  busy: "That Harbor is already pairing with something else. Finish that first.",
-  gone: "That Harbor dropped off mid-pair. Wake it and make sure it is on this network.",
+  badCode: "That code did not match. Check it and try again.",
+  expired: "That code has expired. Start again for a new one.",
+  alreadyPaired: "That Harbor already trusts this device. Forget it there, then pair again.",
+  busy: "That Harbor is already pairing with something else. Try again in a few minutes.",
+  gone: "The connection to that Harbor was lost. Keep both awake and on the same network.",
   "no-response": "That Harbor did not answer.",
-  unreachable: "Could not reach that Harbor.",
-  "too-old": "That Harbor does not know how to pair yet. Update Harbor on it first.",
-  mismatch: "That Harbor answered with a different identity. Scan again before pairing.",
-  off: "Remote control is switched off on that Harbor.",
+  unreachable:
+    "Could not reach that Harbor. Check the address and that both are on the same network.",
+  "too-old": "Update Harbor on the other device first.",
+  mismatch: "A different Harbor answered. Scan again before pairing.",
+  off: "Pairing is switched off on that Harbor.",
 };
 
 export function pairFailureText(code: string): string {
@@ -213,11 +252,16 @@ export class LanPairSession {
   private readonly waiting = new Map<string, Waiter>();
   private dead = false;
   private hello: LanTrustHello | null = null;
+  private readonly target: TrustPeerRef;
+  private readonly self: LanSelf | null;
 
-  constructor(
-    private readonly target: TrustPeerRef,
-    private readonly self: LanSelf | null,
-  ) {}
+  private readonly streamingOnly: boolean;
+  private secret: string | null = null;
+  constructor(target: TrustPeerRef, self: LanSelf | null, streamingOnly = false) {
+    this.streamingOnly = streamingOnly;
+    this.target = target;
+    this.self = self;
+  }
 
   close(): void {
     this.kill("gone");
@@ -228,16 +272,24 @@ export class LanPairSession {
     const connected = await this.connect();
     if (connected) return { ok: false, code: connected };
     try {
+      const own = await pairExchange();
       const ack = await this.ask(
         {
           t: "pair",
           proto: LAN_TRUST_PROTO,
           step: "begin",
+          ...(this.streamingOnly ? { streamingOnly: true } : {}),
           peer: this.identity(),
+          ...(own ? { pub: own.publicKey } : {}),
         },
         BEGIN_MS,
       );
       if (!ack.ok) return { ok: false, code: ack.code || "refused" };
+      if (this.streamingOnly && ack.streamingOnly !== true) {
+        this.close();
+        return { ok: false, code: "refused" };
+      }
+      this.secret = (await own?.agree(ack.pub)) ?? null;
       const expiresAt = typeof ack.expiresAt === "number" ? ack.expiresAt : 0;
       const asked = typeof ack.len === "number" ? Math.round(ack.len) : PAIR_CODE_LEN;
       const len = asked >= 4 && asked <= 16 ? asked : PAIR_CODE_LEN;
@@ -251,32 +303,49 @@ export class LanPairSession {
     const clean = normalizePairCode(code);
     if (!clean) return { ok: false, code: "badCode" };
     if (this.dead || !this.socket) return { ok: false, code: "gone" };
+    const { secret } = this;
     try {
+      const proposed = secret ? await codeToken(secret, clean) : proposeToken();
+      const answer = secret
+        ? { proof: await codeProof(secret, clean) }
+        : { code: clean, token: proposed };
       const ack = await this.ask(
         {
           t: "pair",
           proto: LAN_TRUST_PROTO,
           step: "code",
-          code: clean,
+          ...answer,
           peer: this.identity(),
         },
         SUBMIT_MS,
       );
       if (!ack.ok) return { ok: false, code: ack.code || "refused" };
       const claimed = typeof ack.peer?.id === "string" ? ack.peer.id : "";
-      if (claimed && claimed !== this.target.id) return { ok: false, code: "mismatch" };
-      const token = typeof ack.token === "string" ? ack.token : "";
+      if (
+        this.target.id
+          ? claimed && claimed !== this.target.id
+          : !claimed ||
+            claimed.length > 128 ||
+            (pairedHarbor(claimed) && pairedHarbor(claimed)?.host !== this.target.host)
+      )
+        return { ok: false, code: "mismatch" };
+      const token = pairTokenFromAck(ack, proposed);
       if (!validToken(token)) return { ok: false, code: "refused" };
       const record: PairedHarbor = {
-        peerId: this.target.id,
+        ...(this.streamingOnly ? { streamingOnly: true } : {}),
+        peerId: this.target.id || claimed,
         token,
         name: typeof ack.peer?.name === "string" ? ack.peer.name : "",
         platform: typeof ack.peer?.platform === "string" ? ack.peer.platform : "",
         version: typeof ack.peer?.version === "string" ? ack.peer.version : "",
         host: this.target.host,
         pairedAt: Date.now(),
+        ...(validChallenge(this.hello?.challenge) ? { proofs: true } : {}),
       };
-      rememberPairing(record);
+      // An LG TV cannot be dialled, so it connects here and this side only has to trust it.
+      if (record.platform === "webos")
+        await hostTrustStore().remember({ ...record, id: record.peerId }, token, record.pairedAt);
+      else rememberPairing(record);
       return { ok: true, peer: record };
     } catch (thrown) {
       return { ok: false, code: typeof thrown === "string" ? thrown : "refused" };

@@ -34,7 +34,7 @@ export function useCardSharedState({
   cardRef?: RefObject<HTMLElement | null>;
 }): CardSharedState {
   const isAnime = isCardAnimeId(meta.id);
-  useTop10Version();
+  useTop10Version(settings.top10Ribbon);
   const hasDub = useAnimeDub(meta.id, settings.showDubBadge && isAnime, cardRef, meta.malId);
 
   const alternateIds = useMemo(() => [imdbId], [imdbId]);

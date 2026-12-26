@@ -4,6 +4,7 @@ import { acquireMusicMeter, type MusicAudioMeterState } from "@/lib/music/audio-
 import type { MusicTrack } from "@/lib/music/types";
 import { DOCK_VISUALIZER_BARS, musicDockSpectrum } from "@/lib/music/dock-visualizer";
 import "./music-dock-visualizer.css";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 /** Acquires the native meter and streams it. The returned function releases both. */
 export type MusicMeterStream = (listener: (state: MusicAudioMeterState) => void) => () => void;
@@ -65,7 +66,7 @@ export function MusicDockVisualizer({
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     // Hidden, paused, and compact docks must not hold native analysis open.
     const visibility = () => {
-      if (!live || !playing || document.hidden || motion.matches || !root.current?.offsetWidth) {
+      if (!live || !playing || !isPageVisible() || motion.matches || !root.current?.offsetWidth) {
         release?.();
         release = undefined;
         levels = musicDockSpectrum(undefined, false);
@@ -79,10 +80,10 @@ export function MusicDockVisualizer({
     visibility();
     const size = new ResizeObserver(visibility);
     if (root.current) size.observe(root.current);
-    document.addEventListener("visibilitychange", visibility);
+    const stopPageVisible = onPageVisibleChange(visibility);
     motion.addEventListener("change", visibility);
     return () => {
-      document.removeEventListener("visibilitychange", visibility);
+      stopPageVisible();
       motion.removeEventListener("change", visibility);
       size.disconnect();
       release?.();

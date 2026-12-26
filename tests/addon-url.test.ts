@@ -52,6 +52,11 @@ test("real stream, metadata and catalog callers preserve the manifest query", as
   const transportUrl = "https://addon.example/myapi/manifest.json?v=version&c=1";
   const requests: URL[] = [];
   const original = globalThis.fetch;
+  const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => null },
+  });
   globalThis.fetch = async (input) => {
     requests.push(
       new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url),
@@ -84,6 +89,8 @@ test("real stream, metadata and catalog callers preserve the manifest query", as
     for (const url of requests) assert.equal(url.search, "?v=version&c=1");
   } finally {
     globalThis.fetch = original;
+    if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+    else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
 

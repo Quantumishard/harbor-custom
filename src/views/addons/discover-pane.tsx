@@ -5,12 +5,14 @@ import { LazyReveal } from "./lazy-reveal";
 import { SyncNudge } from "./sync-nudge";
 
 export function DiscoverPane({
+  active,
   onOpen,
   onCategorySelect,
   installedIds,
   authKey,
   onRefetch,
 }: {
+  active: boolean;
   onOpen: (id: string) => void;
   onCategorySelect: (cat: string) => void;
   installedIds: Set<string>;
@@ -19,7 +21,8 @@ export function DiscoverPane({
 }) {
   return (
     <div className="flex flex-col gap-12">
-      <SyncNudge authKey={authKey} />
+      {/* It draws into the body, so it would stay on screen when this kept page is hidden. */}
+      {active && <SyncNudge authKey={authKey} />}
       <AddonSpotlight installedIds={installedIds} onOpen={onOpen} onChange={onRefetch} />
       <CommunityAddonsRail installedIds={installedIds} onChange={onRefetch} onOpen={onOpen} />
       <LazyReveal minHeight={220}>

@@ -16,6 +16,8 @@ import {
   type ThemeId,
 } from "./player-chrome";
 import { t } from "@/lib/i18n";
+import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { LOCAL_STORAGE_CHARS } from "@/lib/storage-quota";
 
 export type LayoutProfile = {
   id: string;
@@ -35,22 +37,36 @@ export const PROFILE_DB_KEY = "harbor.player.chrome.profiles.v1";
 const LEGACY_KEY_DEFAULT = "harbor.player.chrome.default.v1";
 const LEGACY_KEY_STREMIO = "harbor.player.chrome.stremio.v1";
 
-const ASSUMED_QUOTA_BYTES = 5 * 1024 * 1024;
-const SAFE_PAYLOAD_BYTES = 4_800_000;
+// A list that would leave under a tenth of the store for everything else is refused before trying.
+const MAX_LIST_CHARS = Math.floor(LOCAL_STORAGE_CHARS * 0.9);
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 
 let migratedThisSession = false;
+// Only the first try of the move may spend caches and frames; retries on later reads write plainly.
+let legacyMoveTried = false;
+// A failed move is retried on the next read, under the same id, so the active profile stays put.
+const legacyIds: Partial<Record<ThemeId, string>> = {};
+// Old keys whose layout so far lives only in the in-memory list. Every list read carries the moved
+// profiles, so the first write that lands, the move's own or the user's next save, makes them safe
+// to drop.
+let pendingLegacyKeys: string[] = [];
+
+function dropPendingLegacyKeys(): void {
+  for (const key of pendingLegacyKeys) {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  }
+  pendingLegacyKeys = [];
+}
 
 function emptyDb(): ProfileDb {
   return { profiles: [], active: {} };
 }
 
 function isValidIconDataUrl(s: unknown): s is string {
-  return (
-    typeof s === "string" &&
-    /^data:image\/(png|jpe?g|webp|gif|svg\+xml);(?:base64,|[^,]*,)/i.test(s)
-  );
+  return typeof s === "string" && /^data:image\/(png|jpe?g|webp|gif|svg\+xml)(?:;[^,]*)?,/i.test(s);
 }
 
 function baselineFor(theme: ThemeId): PlayerChromeConfig {
@@ -61,7 +77,7 @@ function newId(): string {
   return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
+export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
   const baseline = baselineFor(theme);
   if (!input || typeof input !== "object") return baseline;
   const partial = input as Partial<PlayerChromeConfig>;
@@ -96,6 +112,7 @@ function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
     panels[pid] = { corner, hidden: !!stored?.hidden };
   }
   return {
+    ...(partial.phoneLayout === true ? { phoneLayout: true } : {}),
     controls: merged,
     customIcons,
     panels,
@@ -106,21 +123,76 @@ function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
   };
 }
 
+// Older versions preserve extra fields on the database and profiles, but may edit or
+// delete any profile. Shared pictures therefore live independently of their slots.
+type StoredProfile = LayoutProfile & { iconRefs?: Record<string, IconRef> };
+type IconRef = string | { profile: string; slot: string };
+type StoredDb = ProfileDb & { icons?: Record<string, string> };
+
+function packIcons(db: StoredDb): StoredDb {
+  const previous = new Map(Object.entries(db.icons ?? {}).map(([id, url]) => [url, id]));
+  const seen = new Set<string>();
+  const shared = new Map<string, string>();
+  for (const p of db.profiles) {
+    for (const url of Object.values(p.config.customIcons ?? {})) {
+      if (seen.has(url) && !shared.has(url)) shared.set(url, previous.get(url) ?? newId());
+      seen.add(url);
+    }
+  }
+  const icons = Object.fromEntries(Array.from(shared, ([url, id]) => [id, url]));
+  const profiles = db.profiles.map((p): StoredProfile => {
+    const inline: CustomIconMap = {};
+    const iconRefs: Record<string, string> = {};
+    for (const [slot, url] of Object.entries(p.config.customIcons ?? {})) {
+      const id = shared.get(url);
+      if (id) iconRefs[slot] = id;
+      else inline[slot] = url;
+    }
+    if (Object.keys(iconRefs).length === 0) return p;
+    return { ...p, config: { ...p.config, customIcons: inline }, iconRefs };
+  });
+  return { ...db, profiles, icons: shared.size ? icons : undefined };
+}
+
+/** Puts the icons that `iconRefs` point at back inline. An icon already inline for a slot wins. */
+function unpackIcons(profiles: StoredProfile[], icons?: Record<string, string>): LayoutProfile[] {
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  return profiles.map(({ iconRefs, ...p }) => {
+    if (!iconRefs || typeof iconRefs !== "object") return p;
+    const resolved: Record<string, unknown> = {};
+    for (const [slot, ref] of Object.entries(iconRefs)) {
+      if (typeof ref === "string") {
+        resolved[slot] = icons?.[ref];
+        continue;
+      }
+      // Read the original owner/slot format until the next save.
+      const owner = ref && typeof ref === "object" ? byId.get(ref.profile) : undefined;
+      const url = owner?.config?.customIcons?.[ref.slot as keyof CustomIconMap];
+      if (url !== undefined) resolved[slot] = url;
+    }
+    const config: Partial<PlayerChromeConfig> =
+      p.config && typeof p.config === "object" ? p.config : {};
+    const inline =
+      config.customIcons && typeof config.customIcons === "object" ? config.customIcons : {};
+    const customIcons = { ...resolved, ...inline };
+    return { ...p, config: { ...config, customIcons } as PlayerChromeConfig };
+  });
+}
+
 function readDbRaw(): ProfileDb {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(PROFILE_DB_KEY) : null;
     if (!raw) return emptyDb();
-    const parsed = JSON.parse(raw) as ProfileDb;
+    const parsed = JSON.parse(raw) as StoredDb;
     if (!parsed || !Array.isArray(parsed.profiles)) return emptyDb();
-    parsed.profiles = parsed.profiles
-      .filter(
-        (p): p is LayoutProfile => !!p && typeof p.id === "string" && typeof p.name === "string",
-      )
-      .map((p) => ({
-        ...p,
-        themeId: p.themeId === "stremio" ? "stremio" : "default",
-        config: sanitizeConfig(p.config, p.themeId === "stremio" ? "stremio" : "default"),
-      }));
+    const stored = parsed.profiles.filter(
+      (p): p is StoredProfile => !!p && typeof p.id === "string" && typeof p.name === "string",
+    );
+    parsed.profiles = unpackIcons(stored, parsed.icons).map((p) => ({
+      ...p,
+      themeId: p.themeId === "stremio" ? "stremio" : "default",
+      config: sanitizeConfig(p.config, p.themeId === "stremio" ? "stremio" : "default"),
+    }));
     parsed.active = parsed.active ?? {};
     return parsed;
   } catch {
@@ -128,31 +200,25 @@ function readDbRaw(): ProfileDb {
   }
 }
 
-function estimateStorageBytes(): number {
+function setItemPlain(key: string, value: string): boolean {
   try {
-    let total = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      const v = localStorage.getItem(k) ?? "";
-      total += (k.length + v.length) * 2;
-    }
-    return total;
+    localStorage.setItem(key, value);
+    return true;
   } catch {
-    return 0;
+    return false;
   }
 }
 
-function writeDb(db: ProfileDb): SaveResult {
+function writeDb(db: ProfileDb, rescue = true): SaveResult {
   let json: string;
   try {
-    json = JSON.stringify(db);
-  } catch (err) {
+    json = JSON.stringify(packIcons(db));
+  } catch {
     return { ok: false, error: t("Could not serialize profile (a value may be circular).") };
   }
-  const bytes = json.length * 2;
-  if (bytes > SAFE_PAYLOAD_BYTES) {
-    const mb = (bytes / 1024 / 1024).toFixed(2);
+  if (json.length > MAX_LIST_CHARS) {
+    // Characters, which is about what the same text takes as a file.
+    const mb = (json.length / 1024 / 1024).toFixed(2);
     return {
       ok: false,
       error: t(
@@ -162,18 +228,20 @@ function writeDb(db: ProfileDb): SaveResult {
     };
   }
   try {
-    localStorage.setItem(PROFILE_DB_KEY, json);
-    return { ok: true };
-  } catch (err) {
-    const name = err instanceof DOMException ? err.name : "";
-    if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED") {
-      return {
-        ok: false,
-        error: t(
-          "Your browser's storage is full. Remove custom icons or delete profiles to free up space, then try again.",
-        ),
-      };
+    const stored = rescue
+      ? setItemWithRecovery(PROFILE_DB_KEY, json)
+      : setItemPlain(PROFILE_DB_KEY, json);
+    if (stored) {
+      dropPendingLegacyKeys();
+      return { ok: true };
     }
+    return {
+      ok: false,
+      error: t(
+        "Your browser's storage is full. Remove custom icons or delete profiles to free up space, then try again.",
+      ),
+    };
+  } catch (err) {
     return {
       ok: false,
       error:
@@ -188,7 +256,7 @@ function migrateLegacyOnce(db: ProfileDb): ProfileDb {
   if (migratedThisSession) return db;
   migratedThisSession = true;
   const now = Date.now();
-  let changed = false;
+  const moved: string[] = [];
   for (const [legacyKey, themeId] of [
     [LEGACY_KEY_DEFAULT, "default" as const],
     [LEGACY_KEY_STREMIO, "stremio" as const],
@@ -196,23 +264,25 @@ function migrateLegacyOnce(db: ProfileDb): ProfileDb {
     try {
       const raw = localStorage.getItem(legacyKey);
       if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      const cfg = sanitizeConfig(parsed, themeId);
-      const profile: LayoutProfile = {
-        id: newId(),
+      const id = (legacyIds[themeId] ??= newId());
+      db.profiles.push({
+        id,
         name: t("My layout"),
         themeId,
-        config: cfg,
+        config: sanitizeConfig(JSON.parse(raw), themeId),
         createdAt: now,
         modifiedAt: now,
-      };
-      db.profiles.push(profile);
-      db.active[themeId] = profile.id;
-      localStorage.removeItem(legacyKey);
-      changed = true;
+      });
+      db.active[themeId] = id;
+      moved.push(legacyKey);
     } catch {}
   }
-  if (changed) writeDb(db);
+  if (moved.length === 0) return db;
+  // The old key is the only copy until the list is stored, so it goes only after a write lands.
+  pendingLegacyKeys = moved;
+  const rescue = !legacyMoveTried;
+  legacyMoveTried = true;
+  if (!writeDb(db, rescue).ok) migratedThisSession = false;
   return db;
 }
 
@@ -324,11 +394,6 @@ export function deleteProfile(profileId: string): SaveResult {
     else delete db.active[removed.themeId];
   }
   return writeDb(db);
-}
-
-export function storageUsageBytes(): { used: number; quota: number; pct: number } {
-  const used = estimateStorageBytes();
-  return { used, quota: ASSUMED_QUOTA_BYTES, pct: Math.min(1, used / ASSUMED_QUOTA_BYTES) };
 }
 
 export function exportProfileJson(profileId: string): string | null {

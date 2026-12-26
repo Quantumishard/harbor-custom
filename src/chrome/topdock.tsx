@@ -1,3 +1,4 @@
+import { isAndroid } from "@/lib/platform";
 import { useState } from "react";
 import { usePreviewNavCustomization } from "@/lib/theme-preview";
 import { Monitor } from "lucide-react";
@@ -97,12 +98,13 @@ export function TopDock() {
             data-tv-skip="true"
             onClick={() => setView("home")}
             className="flex shrink-0 items-center gap-2 text-ink"
+            data-harbor-home
             aria-label={t("chrome.harborHome")}
           >
             {customMark ? (
               <img src={customMark} alt="" draggable={false} className="h-7 w-7 object-contain" />
             ) : (
-              <HarborMark className="h-7 w-7" />
+              <HarborMark bootDock className="h-7 w-7" />
             )}
             {themePreset?.id === "crunch" && (
               <span className="font-display text-[22px] font-bold leading-none text-ink">
@@ -140,60 +142,63 @@ export function TopDock() {
               onOpenSettings={() => setView("settings")}
               settingsActive={view === "settings"}
             />
-            {IS_TAURI && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
-              <div className="ms-1 flex items-center gap-0.5">
-                <WinBtn onClick={minimize} label={t("chrome.minimize")}>
-                  <path
-                    d="M3 6.5h7"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </WinBtn>
-                <WinBtn
-                  onClick={toggleMaximize}
-                  label={maxed ? t("chrome.restore") : t("chrome.maximize")}
-                >
-                  {maxed ? (
-                    <>
-                      <rect
-                        x="2.5"
-                        y="4.5"
-                        width="6"
-                        height="6"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        rx="1"
-                      />
-                      <path
-                        d="M5 4.5V3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5H9"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        fill="none"
-                      />
-                    </>
-                  ) : (
-                    <rect
-                      x="3"
-                      y="3"
-                      width="7"
-                      height="7"
+            {IS_TAURI &&
+              !isAndroid() &&
+              !settings.useNativeTitleBar &&
+              !settings.hybridTitleBar && (
+                <div className="ms-1 flex items-center gap-0.5">
+                  <WinBtn onClick={minimize} label={t("chrome.minimize")}>
+                    <path
+                      d="M3 6.5h7"
                       stroke="currentColor"
                       strokeWidth="1.4"
-                      rx="1.2"
+                      strokeLinecap="round"
                     />
-                  )}
-                </WinBtn>
-                <WinBtn onClick={close} label={t("common.close")}>
-                  <path
-                    d="M3.5 3.5l6 6M9.5 3.5l-6 6"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </WinBtn>
-              </div>
-            )}
+                  </WinBtn>
+                  <WinBtn
+                    onClick={toggleMaximize}
+                    label={maxed ? t("chrome.restore") : t("chrome.maximize")}
+                  >
+                    {maxed ? (
+                      <>
+                        <rect
+                          x="2.5"
+                          y="4.5"
+                          width="6"
+                          height="6"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          rx="1"
+                        />
+                        <path
+                          d="M5 4.5V3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5H9"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          fill="none"
+                        />
+                      </>
+                    ) : (
+                      <rect
+                        x="3"
+                        y="3"
+                        width="7"
+                        height="7"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        rx="1.2"
+                      />
+                    )}
+                  </WinBtn>
+                  <WinBtn onClick={close} label={t("common.close")}>
+                    <path
+                      d="M3.5 3.5l6 6M9.5 3.5l-6 6"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </WinBtn>
+                </div>
+              )}
           </div>
         </div>
         {editing && <NavEditClose />}

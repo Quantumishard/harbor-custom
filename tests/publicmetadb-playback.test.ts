@@ -131,6 +131,42 @@ test("PMDB resume ids map to IMDb and keep the TMDB id as an alias", async () =>
   assert.equal(h.resumeWrites[0]?.[0], "tt3032476");
 });
 
+test("PMDB keeps a finished series resume point as an advancement input", async () => {
+  const h = harness([
+    resumePoint({ id: "rp-finished", position_ms: 2_640_000, progress: 100 }),
+    resumePoint({
+      id: "rp-nearly",
+      tmdb_id: 1399,
+      season: 2,
+      episode: 6,
+      position_ms: 2_508_000,
+      progress: 95,
+    }),
+    resumePoint({
+      id: "rp-movie",
+      tmdb_id: 550,
+      media_type: "movie",
+      season: undefined,
+      episode: undefined,
+      position_ms: 6_300_000,
+      runtime_ms: 6_300_000,
+      progress: 100,
+    }),
+  ]);
+
+  const items = await h.fetch();
+
+  assert.deepEqual(
+    items.filter((item) => item.type === "series").map((item) => item.state?.episode),
+    [1, 6],
+    "finished series stay for advancement",
+  );
+  assert.ok(
+    items.some((item) => item.type === "movie"),
+    "a finished movie stays as completion evidence",
+  );
+});
+
 test("an unavailable mapping keeps the TMDB item instead of dropping it", async () => {
   const h = harness([resumePoint()], { "tv:1396": null });
 

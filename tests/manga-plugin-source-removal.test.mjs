@@ -1,4 +1,5 @@
-﻿import assert from "node:assert/strict";
+﻿import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
@@ -11,9 +12,13 @@ function load(file, dependencies, globals = {}) {
   const module = { exports: {} };
   new Function("require", "module", "exports", ...Object.keys(globals), js)(
     (id) => {
+      if (id === "@/lib/addons-store/adult-filter") return adultFilter;
       assert.ok(id in dependencies, "Unexpected dependency " + id);
       return dependencies[id];
-    }, module, module.exports, ...Object.values(globals),
+    },
+    module,
+    module.exports,
+    ...Object.values(globals),
   );
   return module.exports;
 }
@@ -57,7 +62,8 @@ function fakeDatabase() {
     },
   };
   return {
-    db, records,
+    db,
+    records,
     indexedDB: {
       open: () => {
         const req = { result: db };
@@ -88,33 +94,56 @@ function sourceHarness(store) {
     },
   });
   const noopSub = () => () => {};
-  const source = load("src/lib/manga/sources.ts", {
-    "@/lib/storage-recovery": {
-      setItemWithRecovery: (key, value) => { localStorage.setItem(key, value); return true; },
+  const source = load(
+    "src/lib/manga/sources.ts",
+    {
+      "@/lib/storage-recovery": {
+        setItemWithRecovery: (key, value) => {
+          localStorage.setItem(key, value);
+          return true;
+        },
+      },
+      "@/lib/platform": { isMobileDesktopPreview: () => false },
+      "./sources/mobile-preview": {
+        mobilePreviewMangaProvider: { id: "mobile-preview-catalog", name: "Preview" },
+      },
+      "./sources/aggregate": { aggregateProvider: {} },
+      "./sources/suwayomi/provider": { makeSuwayomiProvider: () => ({ id: "suwayomi" }) },
+      "./sources/local": { makeLocalProvider: () => ({ id: "local" }) },
+      "./sources/html": { makeHtmlProvider: () => ({ id: "html" }) },
+      "./community": {
+        communityCatalog: () => [],
+        refreshCommunityCatalog: async () => [],
+        subscribeCommunity: noopSub,
+      },
+      "./plugins/store": {
+        installedPluginsSync: store.pluginsSync,
+        subscribePlugins: store.subscribe,
+        loadInstalledPlugins: store.loadPlugins,
+      },
+      "./plugins/lifecycle": lifecycle,
+      "./plugins/runtime": { pluginProvider: (p) => ({ id: p.id }) },
+      "./plugins/repos": { loadRepos: async () => [] },
+      "./sources/mangayomi": {
+        makeMangayomiProvider: () => ({}),
+        removeMangayomiRecord: async () => {},
+      },
+      "./sources/mangayomi/store": {
+        mangayomiSourcesSync: () => [],
+        subscribeMangayomiSources: noopSub,
+        loadMangayomiSources: async () => [],
+      },
+      "./sources/suwayomi/base-url": {
+        credentialFreeBase: (s) => s,
+        normalizeSuwayomiBase: (s) => s,
+      },
+      "./sources/suwayomi/server-link": { reconcileSuwayomiServers: () => {} },
+      "./sources/suwayomi/progress-bridge": { setSuwayomiBaseResolver: () => {} },
+      "./sources/suwayomi/model": { makeServer: () => ({}) },
+      "./sources/suwayomi/source-events": { subscribeSuwayomiSourcesChanged: noopSub },
     },
-    "./sources/aggregate": { aggregateProvider: {} },
-    "./sources/suwayomi/provider": { makeSuwayomiProvider: () => ({ id: "suwayomi" }) },
-    "./sources/local": { makeLocalProvider: () => ({ id: "local" }) },
-    "./sources/html": { makeHtmlProvider: () => ({ id: "html" }) },
-    "./community": { communityCatalog: () => [], refreshCommunityCatalog: async () => [], subscribeCommunity: noopSub },
-    "./plugins/store": {
-      installedPluginsSync: store.pluginsSync,
-      subscribePlugins: store.subscribe,
-      loadInstalledPlugins: store.loadPlugins,
-    },
-    "./plugins/lifecycle": lifecycle,
-    "./plugins/runtime": { pluginProvider: (p) => ({ id: p.id }) },
-    "./plugins/repos": { loadRepos: async () => [] },
-    "./sources/mangayomi": { makeMangayomiProvider: () => ({}), removeMangayomiRecord: async () => {} },
-    "./sources/mangayomi/store": {
-      mangayomiSourcesSync: () => [], subscribeMangayomiSources: noopSub, loadMangayomiSources: async () => [],
-    },
-    "./sources/suwayomi/base-url": { credentialFreeBase: (s) => s, normalizeSuwayomiBase: (s) => s },
-    "./sources/suwayomi/server-link": { reconcileSuwayomiServers: () => {} },
-    "./sources/suwayomi/progress-bridge": { setSuwayomiBaseResolver: () => {} },
-    "./sources/suwayomi/model": { makeServer: () => ({}) },
-    "./sources/suwayomi/source-events": { subscribeSuwayomiSourcesChanged: noopSub },
-  }, { localStorage });
+    { localStorage },
+  );
   return { source, disposed, localStorage };
 }
 
@@ -127,16 +156,27 @@ test("removing a Plugin source uninstalls it persistently and updates the active
     await store.savePlugin({ id: "atsumaru", name: "Atsumaru", enabled: true });
     await store.savePlugin({ id: "batcave", name: "Batcave", enabled: true });
     const { source, disposed, localStorage } = sourceHarness(store);
-    assert.deepEqual(source.listMangaSources().filter((s) => s.kind === "plugin").map((s) => s.id),
-      ["atsumaru", "batcave"]);
+    assert.deepEqual(
+      source
+        .listMangaSources()
+        .filter((s) => s.kind === "plugin")
+        .map((s) => s.id),
+      ["atsumaru", "batcave"],
+    );
     source.setActiveMangaSource("atsumaru");
     await source.removeMangaSource("atsumaru");
     assert.deepEqual(disposed, ["atsumaru"]);
     assert.equal(records.has("atsumaru"), false, "plugin must be removed from IndexedDB");
     assert.equal(localStorage.getItem("harbor.manga.activesource.v2"), "batcave");
     await store.loadPlugins();
-    assert.deepEqual(source.listMangaSources().filter((s) => s.kind === "plugin").map((s) => s.id),
-      ["batcave"], "reopening/reloading the list must not resurrect the plugin");
+    assert.deepEqual(
+      source
+        .listMangaSources()
+        .filter((s) => s.kind === "plugin")
+        .map((s) => s.id),
+      ["batcave"],
+      "reopening/reloading the list must not resurrect the plugin",
+    );
     await store.savePlugin({ id: "new-extension", name: "New extension", enabled: true });
     assert.ok(source.listMangaSources().some((s) => s.id === "new-extension"));
     assert.equal(db.failDelete, false);

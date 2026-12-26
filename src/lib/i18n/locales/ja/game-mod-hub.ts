@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "制作者のページ",
   "games.modHub.filesPending": "プロジェクトのファイルを読み込み中…",
   "games.modHub.picked": "MTSのおすすめ",
+  "common.refresh": "更新",
 };

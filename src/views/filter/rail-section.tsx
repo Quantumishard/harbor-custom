@@ -1,12 +1,14 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { PickCard } from "@/components/pick-card";
-import { Row, usePosterRow } from "@/components/row";
+import { Row, RowSkeletonCard, usePosterRow } from "@/components/row";
 import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import { useClaimSeenIds, useDedupOnSeenIds } from "@/lib/feed/seen-ids";
 import { tmdbDiscover } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { useViewActions, type MetaFilter } from "@/lib/view";
+
+import { filterKey } from "./filter-key";
 import type { StandardRail } from "./rails-config";
 import { MAX_PAGES, MIN_INITIAL_FILL, SpotlightGateContext } from "./spotlight-gate";
 
@@ -83,7 +85,7 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
     if (page >= MAX_PAGES) return;
     const next = page + 1;
     loadingRef.current = true;
-    tmdbDiscover(settings.tmdbKey, mediaType, { ...rail.params, page: String(next) })
+    return tmdbDiscover(settings.tmdbKey, mediaType, { ...rail.params, page: String(next) })
       .then((res) => {
         const filtered = language ? res : res.filter((m) => m.poster);
         let fresh: typeof filtered;
@@ -124,7 +126,9 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
 
   const title = (
     <span className="flex flex-col">
-      <span className="text-[20px] font-medium tracking-tight text-ink">{t(rail.title)}</span>
+      <span className="harbor-row-heading text-[20px] font-medium tracking-tight text-ink">
+        {t(rail.title)}
+      </span>
       <span className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-subtle">
         {t(rail.kicker)}
       </span>
@@ -138,14 +142,13 @@ export function RailSection({ filter, rail }: { filter: MetaFilter; rail: Standa
       onEndReached={onEndReached}
       onViewAll={language && visible ? seeAll : undefined}
       viewAllLabel="See all"
+      // The loading boxes would use the remembered place up before the titles are there.
+      scrollKey={visible ? `${filterKey(filter)}:${rail.id}` : undefined}
     >
       {visible
         ? visible.map((m) => <PickCard key={m.id} meta={m} />)
         : Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className={`${posterRow.shape === "landscape" ? "aspect-[16/9]" : "aspect-[2/3]"} animate-pulse rounded-xl bg-elevated/40`}
-            />
+            <RowSkeletonCard key={i} shape={posterRow.shape} />
           ))}
     </Row>
   );

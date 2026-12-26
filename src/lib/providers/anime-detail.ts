@@ -160,6 +160,7 @@ function makeFranchiseMeta(id: number, anime: import("./kitsu").KitsuAnimeDetail
     id: `kitsu:${id}`,
     type: anime.subtype === "movie" ? "movie" : "series",
     name: anime.title,
+    alternateTitles: anime.altTitles,
     poster: anime.poster,
     background: anime.backdrop,
     description: anime.synopsis,
@@ -599,8 +600,12 @@ async function applyAnilistAiringDates(episodes: KitsuEpisode[], kitsuId: number
     // Season-zero specials are outside the regular AniList episode sequence.
     // Anime episode enrichment may retain native season 1 while mapping the
     // same special to IMDb season 0, so both coordinates must be checked.
-    if (!Number.isInteger(episode.seasonNumber) || episode.seasonNumber <= 0 ||
-        episode.imdbSeason === 0) continue;
+    if (
+      !Number.isInteger(episode.seasonNumber) ||
+      episode.seasonNumber <= 0 ||
+      episode.imdbSeason === 0
+    )
+      continue;
     const airingAt = schedule[episode.number];
     if (Number.isFinite(airingAt) && airingAt > 0) {
       episode.airdate = new Date(airingAt * 1000).toISOString();
@@ -846,12 +851,13 @@ async function loadAnimeDetails(
     imdbId: seriesImdb ?? addonMeta?.imdb_id ?? null,
     title: anime.title,
     originalTitle: anime.title,
+    altTitles: anime.altTitles,
     overview: anime.synopsis,
     poster: anime.poster,
     backdrop: anime.backdrop,
     year: anime.year,
     rating: meta.imdbRating ?? anime.rating,
-    voteCount: anime.popularityRank ?? 0,
+    voteCount: 0,
     runtime: anime.episodeLength ? `${anime.episodeLength}m` : undefined,
     status: anime.status ? (STATUS_LABELS[anime.status] ?? anime.status) : "",
     genres: anime.genres,

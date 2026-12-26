@@ -3,6 +3,7 @@ import type { Meta } from "./cinemeta";
 import { registerEvictable } from "./maintenance";
 import type { PipelineResult } from "./streams/pipeline";
 import type { PlayEpisode } from "./view";
+import { onAnotherPerson } from "./who-is-there";
 
 const MAX_ENTRIES = 80;
 const STALE_MS = 30 * 60 * 1000;
@@ -94,6 +95,8 @@ export function unpinPickerCache(meta: Meta, episode?: PlayEpisode): void {
   pinned.delete(entryKey(meta, episode));
 }
 
+if (typeof window !== "undefined") onAnotherPerson(clearPickerCache);
+
 registerEvictable("picker-cache", (aggressive) => {
   const now = Date.now();
   let changed = false;
@@ -166,7 +169,8 @@ const TRUST_LOGIC_VERSION = "trust-2026-05-31-early-leak-rescue";
 
 export function buildPickerConfigHash(parts: {
   addonTransportUrls: string[];
-  debridSlugs: string[];
+  /** Which account of which service: every one has other things ready. */
+  debridAccounts: string[];
   scraperKeys: string[];
   filterMode: string;
   animePreferImdbStreams?: boolean;
@@ -181,7 +185,7 @@ export function buildPickerConfigHash(parts: {
       ? [`anime-imdb:${parts.animePreferImdbStreams}:${parts.preferredAnimeImdbId ?? ""}`]
       : []),
     ...parts.addonTransportUrls.slice().sort(),
-    ...parts.debridSlugs.slice().sort(),
+    ...parts.debridAccounts.slice().sort(),
     ...parts.scraperKeys.slice().sort(),
   ].join("|");
   let h = 0x811c9dc5;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import {
@@ -357,6 +358,7 @@ export function SimklTab() {
                   ? "bg-ink text-canvas font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
                   : "bg-canvas/50 border border-edge-soft text-ink-muted hover:border-edge hover:text-ink"
               }`}
+              {...chosen(isActive)}
             >
               {tr(STATUS_LABELS[statusKey])}
               <span className="ms-1.5 text-[11px] opacity-70">({count})</span>

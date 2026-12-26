@@ -1,6 +1,5 @@
 use harbor_core::{
-    parser, scoring, trust, ParsedStream, RankedPicker, Rejection, ScoreOptions, ScoredStream,
-    Stream, TrustOptions,
+    scoring, trust, ParsedStream, RankedPicker, Rejection, ScoreOptions, ScoredStream, TrustOptions,
 };
 use serde::{Deserialize, Serialize};
 
@@ -44,16 +43,4 @@ pub async fn streams_run_pipeline(
     })
     .await
     .map_err(|e| format!("join: {e}"))
-}
-
-#[tauri::command]
-pub async fn streams_parse(streams: Vec<Stream>) -> Result<Vec<ParsedStream>, String> {
-    tokio::task::spawn_blocking(move || streams.into_iter().map(parser::parse_stream).collect())
-        .await
-        .map_err(|e| format!("join: {e}"))
-}
-
-#[tauri::command]
-pub fn streams_core_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
 }

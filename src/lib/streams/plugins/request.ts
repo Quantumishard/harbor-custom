@@ -1,5 +1,6 @@
 import { meta as cinemetaMeta } from "@/lib/cinemeta";
 import { tmdbIdFromImdb } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
+import { recentFailures } from "@/lib/recent-failures";
 import type { StreamRequest } from "../addons";
 import { parseCapstanId } from "./extension/detail";
 import { settingsValuesFor } from "./source";
@@ -7,8 +8,8 @@ import type { InstalledStreamPlugin, StreamPluginRequest } from "./types";
 
 const MAP_KEY = "harbor.plugins.tmdb.v1";
 const MAP_MAX = 500;
-const MISS_TTL_MS = 10 * 60_000;
-const misses = new Map<string, number>();
+// A miss is also what an outage of TMDB and Cinemeta looks like.
+const misses = recentFailures(MAP_MAX);
 
 type TmdbRef = { id: number; kind: "movie" | "tv" };
 
@@ -61,8 +62,7 @@ export async function resolveTmdb(
   const cache = loadMap();
   const hit = cache.get(cacheKey);
   if (hit) return hit;
-  const missedAt = misses.get(cacheKey);
-  if (missedAt && Date.now() - missedAt < MISS_TTL_MS) return null;
+  if (misses.has(cacheKey)) return null;
   const pending = inflight.get(cacheKey);
   if (pending) return pending;
   const p = (async () => {
@@ -80,9 +80,8 @@ export async function resolveTmdb(
     if (ref) {
       cache.set(cacheKey, ref);
       persistMap();
-      misses.delete(cacheKey);
     } else {
-      misses.set(cacheKey, Date.now());
+      misses.add(cacheKey);
     }
     return ref;
   })().finally(() => inflight.delete(cacheKey));

@@ -1,9 +1,10 @@
 import { withMetaCache } from "@/lib/cinemeta-cache";
 import { addonOnlyMetadata, readMetadataSettings } from "./metadata-policy";
 import { safeFetch as fetch } from "@/lib/safe-fetch";
+import { rememberTmdbImdbPair } from "./providers/tmdb/tmdb-imdb-resolve";
 export { persistableAddonOrigin } from "./addon-configuration-key";
 
-const CINEMETA = "https://v3-cinemeta.strem.io";
+export const CINEMETA = "https://v3-cinemeta.strem.io";
 
 export type MetaType = "movie" | "series" | "channel" | "tv" | "anime" | "other" | "manga";
 
@@ -40,6 +41,8 @@ export type MetaSeason = {
 
 export type Meta = {
   id: string;
+  imdb_id?: string;
+  moviedb_id?: number;
   type: MetaType;
   name: string;
   /** Verified alternative titles from the same metadata record for stream matching. */
@@ -158,18 +161,13 @@ async function catalog(path: string): Promise<Meta[]> {
   return json.metas ?? [];
 }
 
-function cinemetaTopPath(type: "movie" | "series", genre?: string, skip = 0): string {
-  const parts = [`${type}/top`];
-  if (genre) parts.push(`genre=${encodeURIComponent(genre)}`);
-  if (skip > 0) parts.push(`skip=${skip}`);
-  return parts.join("/");
+function cinemetaTopPath(type: "movie" | "series", genre?: string): string {
+  return genre ? `${type}/top/genre=${encodeURIComponent(genre)}` : `${type}/top`;
 }
 
-export const topMovies = (genre?: string, skip = 0) =>
-  catalog(cinemetaTopPath("movie", genre, skip));
+export const topMovies = (genre?: string) => catalog(cinemetaTopPath("movie", genre));
 
-export const topSeries = (genre?: string, skip = 0) =>
-  catalog(cinemetaTopPath("series", genre, skip));
+export const topSeries = (genre?: string) => catalog(cinemetaTopPath("series", genre));
 
 export function cinemetaEnabled(): boolean {
   const settings = readMetadataSettings();
@@ -184,7 +182,7 @@ export async function meta(
   if (addonOnlyMetadata() || (!force && !cinemetaEnabled())) return null;
   const cleanId = id.replace(/^(series|movie):/, "");
   if (!cleanId.startsWith("tt")) return null;
-  return withMetaCache(type, cleanId, async () => {
+  const result = await withMetaCache(type, cleanId, async () => {
     const res = await fetch(`${CINEMETA}/meta/${type}/${cleanId}.json`);
     if (!res.ok) {
       const definitive = res.status >= 400 && res.status < 500 && res.status !== 429;
@@ -193,4 +191,14 @@ export async function meta(
     const json = await res.json();
     return { value: json.meta ?? null, cacheable: true };
   });
+  const tmdbId = Number(result?.moviedb_id);
+  if (
+    result?.id === cleanId &&
+    result.type === type &&
+    Number.isSafeInteger(tmdbId) &&
+    tmdbId > 0
+  ) {
+    rememberTmdbImdbPair(`tmdb:${type === "series" ? "tv" : "movie"}:${tmdbId}`, cleanId);
+  }
+  return result;
 }

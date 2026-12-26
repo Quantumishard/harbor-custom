@@ -8,8 +8,14 @@ import type { KitsuEpisode } from "@/lib/providers/kitsu";
 import { spoilerMaskFor, type SpoilerMask } from "@/lib/spoilers";
 import { airedOnly } from "../helpers";
 import { animeSeasonKey } from "./anime-season-key";
+import { watchedThreshold } from "@/lib/watched-threshold";
+import type { Settings } from "@/lib/settings/types";
 
 const NO_PROGRESS: EpisodeProgress = { ratio: 0, watched: false, startedAt: 0 };
+
+// An episode id is only unique inside its entry: rows built without Kitsu's
+// episode list are numbered from 1 in every entry.
+const rowKey = (ep: KitsuEpisode): string => `${ep.sourceMetaId ?? ""}|${ep.id}`;
 
 export function useAnimeProgressMap({
   episodes,
@@ -23,7 +29,11 @@ export function useAnimeProgressMap({
   entrySourceId,
   entryAnilistWatched,
   entryMalWatched,
+  entryAnilistBySource,
+  entryMalBySource,
+  simklBySource,
   mwVersion,
+  pageActive,
   settings,
 }: {
   episodes: KitsuEpisode[];
@@ -37,28 +47,37 @@ export function useAnimeProgressMap({
   entrySourceId?: string | null;
   entryAnilistWatched?: Set<string>;
   entryMalWatched?: Set<string>;
+  entryAnilistBySource?: ReadonlyMap<string, Set<string>>;
+  entryMalBySource?: ReadonlyMap<string, Set<string>>;
+  /** Simkl watched keys per source entry; "" holds the page's own rows. */
+  simklBySource?: ReadonlyMap<string, Set<string>>;
   mwVersion: number;
-  settings: Parameters<typeof spoilerMaskFor>[0];
+  /** The player saves the position without a signal, so it is read again when the page is back. */
+  pageActive: boolean;
+  settings: Parameters<typeof spoilerMaskFor>[0] &
+    Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
-  const sourceById = useMemo(() => {
-    const byId = new Map<number, KitsuEpisode>();
+  const watchedThresholdValue = watchedThreshold(settings, true, 85);
+  const sourceByKey = useMemo(() => {
+    const byKey = new Map<string, KitsuEpisode>();
     for (const ep of episodes) {
-      if (!byId.has(ep.id)) byId.set(ep.id, ep);
+      if (!byKey.has(rowKey(ep))) byKey.set(rowKey(ep), ep);
     }
-    return byId;
+    return byKey;
   }, [episodes]);
   const progressFor = useMemo(() => {
     const local = createEpisodeProgressSnapshot();
-    const progressById = new Map<number, EpisodeProgress>();
-    const displayById = new Map<number, KitsuEpisode>();
+    const progressByKey = new Map<string, EpisodeProgress>();
+    const displayByKey = new Map<string, KitsuEpisode>();
     for (const ep of displayEpisodes) {
-      if (!displayById.has(ep.id)) displayById.set(ep.id, ep);
+      if (!displayByKey.has(rowKey(ep))) displayByKey.set(rowKey(ep), ep);
     }
     return (episode: KitsuEpisode): EpisodeProgress => {
-      const cached = progressById.get(episode.id);
+      const key = rowKey(episode);
+      const cached = progressByKey.get(key);
       if (cached) return cached;
       // Prefer the source row's coordinates when a season view reuses its episode ID.
-      const ep = sourceById.get(episode.id) ?? displayById.get(episode.id);
+      const ep = sourceByKey.get(key) ?? displayByKey.get(key);
       if (!ep) return NO_PROGRESS;
       const isCurrent = ep.sourceMetaId == null;
       const isEntry = entrySourceId != null && ep.sourceMetaId === entrySourceId;
@@ -71,9 +90,17 @@ export function useAnimeProgressMap({
         ep.imdbId ?? null,
         traktWatched,
         undefined,
-        isCurrent ? anilistWatched : isEntry ? entryAnilistWatched : undefined,
-        undefined,
-        isCurrent ? malWatched : isEntry ? entryMalWatched : undefined,
+        isCurrent
+          ? anilistWatched
+          : isEntry
+            ? entryAnilistWatched
+            : entryAnilistBySource?.get(ep.sourceMetaId ?? ""),
+        simklBySource?.get(ep.sourceMetaId ?? ""),
+        isCurrent
+          ? malWatched
+          : isEntry
+            ? entryMalWatched
+            : entryMalBySource?.get(ep.sourceMetaId ?? ""),
         ep.imdbSeason,
         ep.imdbEpisode,
         pmdbWatched,
@@ -96,7 +123,7 @@ export function useAnimeProgressMap({
           traktWatched,
           undefined,
           anilistWatched,
-          undefined,
+          simklBySource?.get(""),
           malWatched,
           ep.imdbSeason,
           ep.imdbEpisode,
@@ -106,11 +133,11 @@ export function useAnimeProgressMap({
         );
         if (alt.watched || alt.ratio > prog.ratio) prog = alt;
       }
-      progressById.set(ep.id, prog);
+      progressByKey.set(key, prog);
       return prog;
     };
   }, [
-    sourceById,
+    sourceByKey,
     displayEpisodes,
     metaId,
     trackId,
@@ -121,7 +148,12 @@ export function useAnimeProgressMap({
     entrySourceId,
     entryAnilistWatched,
     entryMalWatched,
+    entryAnilistBySource,
+    entryMalBySource,
+    simklBySource,
     mwVersion,
+    pageActive,
+    watchedThresholdValue,
   ]);
 
   const nextUpEp = useMemo(() => {

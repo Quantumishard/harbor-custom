@@ -1,15 +1,39 @@
 import { useMemo } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
-import { EmptyState, FilteredOutState, NoSourcesState, TheatresEmptyState } from "./empty-states";
+import { titleMatches } from "@/lib/streams/trust";
+import type { ScoredStream } from "@/lib/streams/types";
+import {
+  EmptyState,
+  FilteredOutState,
+  NoSourcesState,
+  TheatresEmptyState,
+  UnansweredState,
+} from "./empty-states";
+import { HiddenSources } from "./hidden-sources";
+import { groupRejections } from "./picker-utils";
 import { SourceOutages } from "./source-outages";
 import type { usePipelineResult } from "./use-pipeline-result";
 
 type PipelineResult = ReturnType<typeof usePipelineResult>["result"];
 
+/** Whether a file may be of another title than the one that is open. */
+function mayBeAnother(s: ScoredStream, meta: Meta, otherTitles: string[] | null): boolean {
+  const year = parseInt(meta.releaseInfo ?? "", 10) || null;
+  return (
+    !!s.parsedTitle &&
+    ![meta.name, ...(otherTitles ?? [])].some((title) =>
+      titleMatches(title, s.parsedTitle!, s.year, year),
+    )
+  );
+}
+
 export function PickerEmptyLadder({
   meta,
+  otherTitles,
   result,
+  streams,
+  silent,
   addonsSettled,
   pipelineDone,
   streamIds,
@@ -25,7 +49,11 @@ export function PickerEmptyLadder({
   onSearchWider,
 }: {
   meta: Meta;
+  otherTitles: string[] | null;
   result: PipelineResult;
+  streams: ScoredStream[];
+  /** Add-ons that have not answered yet. */
+  silent: string[];
   addonsSettled: boolean;
   pipelineDone: boolean;
   streamIds: string[] | null;
@@ -68,9 +96,18 @@ export function PickerEmptyLadder({
     return trashRejections >= Math.max(3, Math.floor(rawCount * 0.5));
   }, [result, meta.type, meta.inTheaters, meta.releaseDate, allCount, rawCount]);
 
+  const down = [...new Set(result?.addonErrors?.map((e) => e.name))];
+  const unanswered = rawCount === 0 && down.length + silent.length > 0;
+  const doubted = allCount <= 2 && streams.some((s) => mayBeAnother(s, meta, otherTitles));
+  const rejected = result?.rejected ?? [];
+  const hidden = groupRejections(rejected).reduce((sum, group) => sum + group.count, 0);
+
   return (
     <>
       {addonsSettled && allCount === 0 && <SourceOutages />}
+      {addonsSettled && !!streamIds?.length && allCount === 0 && unanswered && (
+        <UnansweredState down={down} silent={silent} />
+      )}
       {addonsSettled && (!streamIds || streamIds.length === 0) && (
         <EmptyState
           message={t(
@@ -83,6 +120,7 @@ export function PickerEmptyLadder({
         streamIds &&
         streamIds.length > 0 &&
         debridCount === 0 &&
+        !unanswered &&
         allCount === 0 && (
           <EmptyState
             message={t(
@@ -96,7 +134,8 @@ export function PickerEmptyLadder({
         streamIds.length > 0 &&
         allCount === 0 &&
         debridCount > 0 &&
-        rawCount === 0 && (
+        rawCount === 0 &&
+        !unanswered && (
           <NoSourcesState
             addonCount={addonCount}
             streamIds={streamIds}
@@ -121,13 +160,16 @@ export function PickerEmptyLadder({
         !isStillInTheatres && (
           <FilteredOutState
             rawCount={rawCount}
-            rejected={result?.rejected ?? []}
+            rejected={rejected}
             strictMode={strictMode || !forceShowAll}
             onSearchWider={onSearchWider}
           />
         )}
 
-      {pipelineDone && allCount > 0 && allCount <= 2 && (
+      {pipelineDone && allCount > 0 && !doubted && !forceShowAll && (
+        <HiddenSources rejected={rejected} onShowAll={onShowAll} />
+      )}
+      {pipelineDone && allCount > 0 && doubted && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/30 bg-amber-300/[0.06] px-5 py-3.5 text-[13px] text-ink">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="font-semibold text-amber-200">
@@ -143,21 +185,21 @@ export function PickerEmptyLadder({
                 : t(
                     "Clean releases for this title are still scarce. Confirm the filename and size before playing.",
                   )}
-              {rawCount - allCount > 0 && !forceShowAll && (
+              {hidden > 0 && !forceShowAll && (
                 <>
                   {" "}
-                  {rawCount - allCount === 1
+                  {hidden === 1
                     ? t("Harbor dropped {n} suspicious or mismatched result.", {
-                        n: rawCount - allCount,
+                        n: hidden,
                       })
                     : t("Harbor dropped {n} suspicious or mismatched results.", {
-                        n: rawCount - allCount,
+                        n: hidden,
                       })}
                 </>
               )}
             </p>
           </div>
-          {rawCount - allCount > 0 && !forceShowAll && (
+          {hidden > 0 && !forceShowAll && (
             <button
               onClick={onShowAll}
               className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/10 px-4 py-2 text-[12.5px] font-semibold text-amber-100 transition-[transform,background-color] hover:scale-[1.02] hover:bg-amber-300/20 active:scale-[0.98]"

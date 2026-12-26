@@ -36,6 +36,7 @@ import {
   type SortDir,
 } from "./local-tab/toolbar";
 import { useSettings } from "@/lib/settings";
+import { ofEachPerson } from "@/lib/who-is-there";
 import { FoldersModal } from "./local-tab/folders-modal";
 import { useLocalExport } from "./local-tab/use-local-export";
 import { useLocalScan } from "./local-tab/use-local-scan";
@@ -45,9 +46,7 @@ import { readLibraryFilterPreferences, writeLibraryFilterPreferences } from "./f
 
 type Tr = (key: string, vars?: Record<string, string | number>) => string;
 
-/** `scrollRef` is the scroll container the grid virtualizes against. The cast
- *  modal has no scroller of its own, so it renders the plain grid instead. */
-export function LocalTab({ scrollRef }: { scrollRef?: RefObject<HTMLElement | null> }) {
+function LocalTabPage({ scrollRef }: { scrollRef?: RefObject<HTMLElement | null> }) {
   const t = useT();
   const { openMeta } = useView();
   const items = useLocalLibrary();
@@ -587,3 +586,7 @@ function EmptyOwned({
     </div>
   );
 }
+
+/** `scrollRef` is the scroll container the grid virtualizes against. The cast
+ *  modal has no scroller of its own, so it renders the plain grid instead. */
+export const LocalTab = ofEachPerson(LocalTabPage);

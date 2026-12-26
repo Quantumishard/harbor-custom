@@ -1,8 +1,12 @@
+import { usesAndroidMpv } from "@/lib/platform";
 import { memo } from "react";
 import { Anime4kIndicator } from "@/components/player/anime4k-indicator";
 import { SvpIndicator } from "@/components/player/svp-indicator";
+import { KeybindStatsOverlay } from "@/components/player/keybind-stats-overlay";
 import { StatsOverlay } from "@/components/player/stats-overlay";
 import { ShortcutsOverlay } from "@/components/player/shortcuts-overlay";
+import { ConsoleOverlay } from "@/components/player/console-overlay";
+import { OsdBanner } from "@/components/player/osd-banner";
 import { SubtitleOffsetIndicator } from "@/components/player/subtitle-offset-indicator";
 import { SubStyleBar } from "@/components/player/sub-style-bar";
 import { PictureBar } from "@/components/player/picture-bar";
@@ -13,6 +17,8 @@ import {
   type VolumeHudPosition,
   type VolumeIndicatorState,
 } from "@/components/player/volume-indicator";
+import { ActionIndicator, type ActionIndicatorState } from "@/components/player/action-indicator";
+import { SpeedIndicator, type SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import type { ParentalCategory } from "@/lib/providers/harbor-imdb";
 import {
@@ -30,19 +36,28 @@ export const StageOverlays = memo(function StageOverlays({
   subShowInPip,
   subAssNative,
   showStats,
+  mpvDetailedStats,
+  statsPage,
+  onStatsPageChange,
+  onCloseStats,
+  showConsole,
+  onCloseConsole,
   showShortcuts,
   onCloseShortcuts,
   subtitleOffsetSec,
   holdSpeedActive,
   volumeIndicator,
   volumeHudPosition,
-  videoFillPill,
+  speedIndicator,
+  speedHudPosition,
+  actionIndicator,
   subDropToast,
   contentAdvisory,
   contentAdvisoryPosition,
   onSubDelay,
   onEnterSync,
   chromeVisible,
+  avoidTopLock = false,
 }: {
   snap: PlayerSnapshot;
   engine: "html5" | "mpv";
@@ -50,13 +65,21 @@ export const StageOverlays = memo(function StageOverlays({
   subShowInPip: boolean;
   subAssNative: boolean;
   showStats: boolean;
+  mpvDetailedStats?: boolean;
+  statsPage?: 0 | 1 | 2 | 3 | 4 | 5;
+  onStatsPageChange?: (page: 0 | 1 | 2 | 3 | 4 | 5) => void;
+  onCloseStats?: () => void;
+  showConsole?: boolean;
+  onCloseConsole?: () => void;
   showShortcuts: boolean;
   onCloseShortcuts: () => void;
   subtitleOffsetSec: number | null;
   holdSpeedActive: boolean;
   volumeIndicator: VolumeIndicatorState;
   volumeHudPosition: VolumeHudPosition;
-  videoFillPill: string | null;
+  speedIndicator: SpeedIndicatorState;
+  speedHudPosition: VolumeHudPosition;
+  actionIndicator: ActionIndicatorState;
   subDropToast: string | null;
   contentAdvisory: {
     categories: ParentalCategory[];
@@ -68,11 +91,18 @@ export const StageOverlays = memo(function StageOverlays({
   onSubDelay: (sec: number) => void;
   onEnterSync?: () => void;
   chromeVisible: boolean;
+  avoidTopLock?: boolean;
 }) {
   const t = useT();
   const captionsPopout = useCaptionsPopoutOpen();
   const showVolumeIndicator = volumeIndicator.visible;
-  const topVolumeShowing = showVolumeIndicator && volumeHudPosition === "top";
+  const showActionIndicator = actionIndicator.visible && !holdSpeedActive;
+  const showSpeedIndicator = speedIndicator.visible && !holdSpeedActive;
+  // Any card in the top slot hides the badges that share it.
+  const topVolumeShowing =
+    ((showVolumeIndicator || showActionIndicator) && volumeHudPosition === "top") ||
+    (showSpeedIndicator && speedHudPosition === "top");
+  const phone = usesAndroidMpv();
   const primarySubtitleVisible =
     !subAssNative && snap.subtitleTracks.some((track) => track.selected);
   return (
@@ -85,10 +115,30 @@ export const StageOverlays = memo(function StageOverlays({
             startSec={primarySubtitleVisible ? snap.subStartSec : 0}
             scale={pipMode ? 0.45 : 1}
             secondaryText={snap.secondarySubText}
+            videoAspect={
+              phone && snap.videoHeight > 0 ? snap.videoWidth / snap.videoHeight : undefined
+            }
           />
         )}
-      {showStats && !pipMode && <StatsOverlay snap={snap} engine={engine} />}
+      {!pipMode &&
+        showStats &&
+        (!phone && mpvDetailedStats && engine === "mpv" ? (
+          <KeybindStatsOverlay
+            snap={snap}
+            engine={engine}
+            showStats={showStats}
+            page={statsPage}
+            onPageChange={onStatsPageChange}
+            onClose={onCloseStats}
+          />
+        ) : (
+          <StatsOverlay snap={snap} engine={engine} phone={phone} onClose={onCloseStats} />
+        ))}
       {showShortcuts && !pipMode && <ShortcutsOverlay onClose={onCloseShortcuts} />}
+      {showConsole && !pipMode && engine === "mpv" && (
+        <ConsoleOverlay onClose={onCloseConsole ?? (() => {})} />
+      )}
+      {!pipMode && <OsdBanner position={volumeHudPosition} />}
       {!pipMode && <SubtitleOffsetIndicator delaySec={subtitleOffsetSec} />}
       {!pipMode && (
         <Anime4kIndicator
@@ -110,16 +160,23 @@ export const StageOverlays = memo(function StageOverlays({
           state={{ ...volumeIndicator, visible: showVolumeIndicator }}
           allowBoost={engine === "mpv"}
           position={volumeHudPosition}
+          avoidTopLock={avoidTopLock}
         />
       )}
-      {videoFillPill &&
-        !holdSpeedActive &&
-        !pipMode &&
-        !(showVolumeIndicator && volumeHudPosition === "top") && (
-          <div className="pointer-events-none absolute left-1/2 top-8 z-30 -translate-x-1/2 rounded-full bg-canvas/85 px-3.5 py-1.5 text-[13px] font-semibold text-ink backdrop-blur-md">
-            {videoFillPill}
-          </div>
-        )}
+      {!holdSpeedActive && !pipMode && (
+        <ActionIndicator
+          state={{ ...actionIndicator, visible: showActionIndicator }}
+          position={volumeHudPosition}
+          avoidTopLock={avoidTopLock}
+        />
+      )}
+      {!holdSpeedActive && !pipMode && (
+        <SpeedIndicator
+          state={{ ...speedIndicator, visible: showSpeedIndicator }}
+          position={speedHudPosition}
+          avoidTopLock={avoidTopLock}
+        />
+      )}
       {subDropToast && !pipMode && (
         <div className="pointer-events-none absolute bottom-28 left-1/2 z-30 -translate-x-1/2 rounded-full bg-canvas/90 px-4 py-2 text-[13px] font-medium text-ink backdrop-blur-md">
           {subDropToast}

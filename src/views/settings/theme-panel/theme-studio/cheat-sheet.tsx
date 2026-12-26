@@ -1,4 +1,5 @@
 import { BookOpen, X } from "../../icons";
+import { Facts } from "@/components/facts";
 import { useModalExit } from "@/components/modal-shell";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -207,9 +208,8 @@ export function CheatSheet({ onClose }: { onClose: () => void }) {
               <div className="flex flex-col gap-2.5">
                 {ROOT_DATA_ATTRS.map((d) => (
                   <div key={d.attr} className="rounded-md bg-canvas p-4">
-                    <div className="flex flex-wrap items-baseline gap-2">
+                    <Facts baseline className="gap-y-2">
                       <CopyName text={d.attr} />
-                      <span className="text-[15.5px] leading-[22px] text-ink-subtle">·</span>
                       <span className="flex flex-wrap gap-1">
                         {d.values.map((v) => (
                           <code
@@ -220,7 +220,7 @@ export function CheatSheet({ onClose }: { onClose: () => void }) {
                           </code>
                         ))}
                       </span>
-                    </div>
+                    </Facts>
                     <p className="mt-1.5 max-w-[66ch] text-[15.5px] leading-[22px] text-ink-muted">
                       {t(d.desc)}
                     </p>

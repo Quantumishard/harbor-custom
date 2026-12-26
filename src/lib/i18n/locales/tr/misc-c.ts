@@ -70,6 +70,10 @@ const miscC: Record<string, string> = {
   "Share a theme": "Tema paylaş",
   "Share an icon pack": "Bir simge paketi paylaş",
   "Share collection": "Koleksiyonu paylaş",
+  "Needs Share watch activity on and a public profile.":
+    '"İzleme etkinliğini paylaş" açık ve herkese açık bir profil gerekir.',
+  "Save your profile to apply the Share watch activity change.":
+    '"İzleme etkinliğini paylaş" değişikliğini uygulamak için profilinizi kaydedin.',
   "Share live watching status": "Anlık izleme durumunu paylaş",
   "Share to the community": "Toplulukla paylaş",
   "Share watch activity": "İzleme etkinliğini paylaş",
@@ -400,7 +404,6 @@ const miscC: Record<string, string> = {
     "Debrid ayarlamadığınızda veya bir torrent önbellekte olmadığında torrentleri doğrudan Harbor'ın yerleşik motoruyla yayınlayın. Bu, kendi bağlantınız üzerinden eşlere bağlanır. Yalnızca debrid ve doğrudan bağlantıları oynatmak için kapatın.",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Yayın katalogları (Netflix, Disney+ vb.)",
   "Streaming quality": "Yayın kalitesi",
-  "Streaming server": "Yayın sunucusu",
   "Streaming services on the TV": "TV'deki yayın hizmetleri",
   "Streams from peers": "Eşlerden gelen yayınlar",
   "Stremio account (email / sign out)": "Stremio hesabı (e-posta / oturumu kapat)",
@@ -602,7 +605,6 @@ const miscC: Record<string, string> = {
   "The full annual amount upfront": "Yıllık tutarın tamamını peşin olarak",
   "The generated audio could not be played": "Oluşturulan ses oynatılamadı",
   "The hourly rate": "Saatlik ücret",
-  "The key is saved on this device only.": "Anahtar yalnızca bu cihaza kaydedilir.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "Etiket yüksek kalite (1080p / 4K) gösteriyor ancak beklenen dosya boyutuyla veya yayın dönemiyle uyuşmuyor. Genellikle yeniden etiketlenmiş bir CAM ya da TS'dir. Bir Sinema Çekimi yayını deneyin veya başlamadan önce kaynak listesini kontrol edin.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
@@ -699,7 +701,6 @@ const miscC: Record<string, string> = {
   "This instance of Harbor is made for desktop. Our standalone iOS and Android apps are coming soon, each with a bespoke, mobile-first experience built for its native platform.":
     "Harbor'ın bu sürümü masaüstü için tasarlandı. Her biri kendi platformuna özel, mobil öncelikli bir deneyim sunan bağımsız iOS ve Android uygulamalarımız yakında geliyor.",
   "This is how a subtitle will look.": "Bir altyazı böyle görünecek.",
-  "This is how your subtitles will look.": "Altyazılarınız böyle görünecek.",
   "This is in your local library": "Bu içerik yerel kitaplığınızda bulunuyor.",
   "This is the only time you'll see it. If you ever forget your password, this code is the only way back into your account. Store it somewhere safe.":
     "Bu kodu yalnızca şimdi göreceksiniz. Parolanızı unutursanız hesabınıza yeniden erişmenin tek yolu bu koddur. Güvenli bir yerde saklayın.",
@@ -930,7 +931,6 @@ const miscC: Record<string, string> = {
   "Unknown author": "Bilinmeyen yazar",
   "Unknown release": "Bilinmeyen sürüm",
   Unlimited: "Sınırsız",
-  Unlink: "Bağlantıyı kaldır",
   "Unlock controls": "Kontrollerin kilidini aç",
   "Unlock player controls ({binding})": "Oynatıcı kontrollerinin kilidini aç ({binding})",
   "Unmute trailer": "Fragmanın sesini aç",
@@ -954,7 +954,6 @@ const miscC: Record<string, string> = {
   "Upconverts SDR video to HDR on an Nvidia RTX GPU (turn on RTX Video HDR in the Nvidia app; needs GPU decode). Experimental. Unavailable while SVP is active for the current video.":
     "Nvidia RTX GPU'da SDR videoyu HDR'ye dönüştürür (Nvidia uygulamasında RTX Video HDR'yi açın; GPU kod çözme gerekir). Deneyseldir. Geçerli videoda SVP etkinken kullanılamaz.",
   Update: "Güncelle",
-  "Update all": "Tümünü güncelle",
   "Update password": "Parolayı güncelle",
   "Update photo": "Fotoğrafı güncelle",
   "Update queued.": "Güncelleme sıraya alındı.",
@@ -964,7 +963,6 @@ const miscC: Record<string, string> = {
     "Görünümü istediğiniz zaman güncelleyin veya yayından kaldırın.",
   "Update the pack or take it down whenever you want.":
     "Paketi istediğiniz zaman güncelleyin veya yayından kaldırın.",
-  Updated: "Güncellendi",
   "Updates & backup": "Güncellemeler ve yedekleme",
   "Updates & rollback": "Güncellemeler ve geri alma",
   Updating: "Güncelleniyor",
@@ -1014,7 +1012,6 @@ const miscC: Record<string, string> = {
   "Verify key": "Anahtarı doğrula",
   Version: "Sürüm",
   Vertical: "Dikey",
-  Video: "Video",
   "Video files": "Video dosyaları",
   "Video links need to start with https.": "Video bağlantıları https ile başlamalıdır.",
   "Video tuning": "Video ayarları",
@@ -1249,7 +1246,6 @@ const miscC: Record<string, string> = {
   "You were mentioned": "Sizden bahsedildi",
   "You will get a one-time recovery code right after this.":
     "Bundan hemen sonra tek kullanımlık bir kurtarma kodu alacaksınız.",
-  "You ★ {rating}": "Siz ★ {rating}",
   "You'll compete with peers for it": "Bunu almak için meslektaşlarınızla rekabet edeceğinizi",
   "You'll need this to access settings while controls are on.":
     "Denetimler açıkken ayarlara erişmek için bu PIN'e ihtiyacınız olacak.",
@@ -1592,6 +1588,7 @@ const miscC: Record<string, string> = {
   "{n} min left": "{n} dk kaldı",
   "{n} month ago": "{n} ay önce",
   "{n} months ago": "{n} ay önce",
+  "1 more detail": "1 ayrıntı daha",
   "{n} more details": "{n} ayrıntı daha",
   "{n} ms round trip": "{n} ms gidiş dönüş",
   "{n} new episodes since you last watched": "Son izlediğinizden beri {n} yeni bölüm",
@@ -1667,12 +1664,6 @@ const miscC: Record<string, string> = {
   "دوري MLS": "MLS Ligi",
   "≈{count}m left": "≈{count} dk kaldı",
   "≈{count}s left": "≈{count} sn kaldı",
-  "○ Mark watched": "○ İzlendi olarak işaretle",
-  "★ Rate": "★ Puan ver",
-  "★ {rating} — Change": "★ {rating} · Değiştir",
-  "♡ Like": "♡ Beğen",
-  "♥ Liked": "♥ Beğenildi",
-  "✓ Watched": "✓ İzlendi",
 };
 
 export default miscC;

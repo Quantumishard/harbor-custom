@@ -5,6 +5,7 @@ import { useFilmSoundtrack } from "@/lib/providers/musicbrainz-soundtrack";
 import { tmdbCompanyIdByName, type TmdbDetail } from "@/lib/providers/tmdb";
 import { useCriticism } from "@/lib/providers/podcast-criticism";
 import { useAdaptationFamily } from "@/lib/providers/wikidata-graph";
+import { ratingWithVotes } from "@/lib/rating-with-votes";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
 import { useT } from "@/lib/i18n";
@@ -123,6 +124,7 @@ export function InfoBlock({ detail, isAnime = false }: { detail: TmdbDetail; isA
     | { kind: "node"; node: ReactNode }
   );
 
+  const rating = ratingWithVotes(detail, t);
   const rows: Array<Row | null> = [
     detail.status ? { label: t("Status"), kind: "text", value: detail.status } : null,
     detail.kind === "tv" && detail.numberOfSeasons > 0
@@ -172,13 +174,7 @@ export function InfoBlock({ detail, isAnime = false }: { detail: TmdbDetail; isA
           node: <CriticismRow title={detail.title} episodes={criticism} />,
         }
       : null,
-    detail.rating
-      ? {
-          label: t("Rating"),
-          kind: "text",
-          value: `${detail.rating} · ${t("{n} votes", { n: detail.voteCount.toLocaleString() })}`,
-        }
-      : null,
+    rating ? { label: t("Rating"), kind: "text", value: rating } : null,
   ];
   const filtered = rows.filter((r): r is Row => r !== null);
 

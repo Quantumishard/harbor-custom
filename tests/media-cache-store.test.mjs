@@ -21,7 +21,7 @@ function fixture() {
           get: request,
           clear: request,
           delete: request,
-          getAll: request,
+          getAll: (range, count) => Object.assign(request(), { range, count }),
           index: () => ({ getAllKeys: request }),
         }),
         requests,
@@ -49,7 +49,10 @@ function fixture() {
     module,
     exports: module.exports,
     indexedDB,
-    IDBKeyRange: { upperBound: (value) => ({ upper: value }) },
+    IDBKeyRange: {
+      lowerBound: (value, open) => ({ lower: value, open }),
+      upperBound: (value) => ({ upper: value }),
+    },
   });
   return { store: module.exports.mediaCacheStore, transactions };
 }
@@ -117,4 +120,44 @@ test("expired index keys are removed from both stores", async () => {
   assert.equal(remove.requests.length, 4);
   remove.oncomplete();
   assert.deepEqual(await working, ["a", "b"]);
+});
+
+test("cache scans page the index in one snapshot without repeating boundary keys", async () => {
+  const f = fixture();
+  const scanning = f.store.list();
+  await tick();
+  const tx = f.transactions[0];
+  const { count } = tx.requests[0];
+  assert.ok(count > 0 && count <= 128);
+  const rows = Array.from({ length: count * 2 }, (_, i) => ({
+    key: String(i).padStart(4, "0"),
+    bytes: i,
+  }));
+  for (let i = 0; i <= rows.length; i += count) {
+    const request = tx.requests[i / count];
+    assert.equal(request.count, count);
+    assert.equal(request.range?.lower, rows[i - 1]?.key);
+    if (i) assert.equal(request.range.open, true);
+    request.result = rows.slice(i, i + count);
+    request.onsuccess();
+  }
+  assert.equal(tx.requests.length, 3);
+  assert.equal(f.transactions.length, 1);
+  tx.oncomplete();
+  assert.deepEqual(Array.from(await scanning), rows);
+});
+
+test("a failed cache scan cannot publish a partial size or eviction list", async () => {
+  const f = fixture();
+  const scanning = f.store.list();
+  await tick();
+  const tx = f.transactions[0];
+  const first = tx.requests[0];
+  first.result = Array.from({ length: first.count }, (_, i) => ({ key: String(i) }));
+  first.onsuccess();
+  assert.equal(tx.requests.length, 2);
+  tx.requests[1].result = [{ key: "last" }];
+  tx.requests[1].onsuccess();
+  tx.onabort();
+  assert.equal((await scanning).length, 0);
 });

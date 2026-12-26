@@ -196,8 +196,10 @@ export function useLiveHome(params: {
     const { byId, byGroup, themeCh, topGroups } = index;
     const item = (ch: IptvChannel) => buildNowItem(ch, epg, tvgCounts, nowMs);
 
-    const recentCh = recentChannels(20, sourceId).map((s) => byId.get(s.id) ?? statToChannel(s));
-    const topCh = topChannels(20, sourceId).map((s) => byId.get(s.id) ?? statToChannel(s));
+    const isListed = (id: string) => byId.has(id);
+    const shown = (s: ChannelStat) => byId.get(s.id) ?? statToChannel(s);
+    const recentCh = recentChannels(20, sourceId, isListed).map(shown);
+    const topCh = topChannels(20, sourceId, isListed).map(shown);
     const favCh = [...favorites.items.values()]
       .filter((f) => (f.sourceId === sourceId || byId.has(f.id)) && (byId.get(f.id)?.url || f.url))
       .map((f) => byId.get(f.id) ?? favToChannel(f));

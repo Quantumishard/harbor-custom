@@ -84,7 +84,6 @@ const catalog11: Record<string, string> = {
     "Działa w oparciu o Cinemeta. Klucz TMDB możesz w dowolnej chwili dodać w Ustawieniach.",
   "Running self-test": "Trwa autotest",
   "Running the latest Watch Together protocol.": "Działa najnowszy protokół Watch Together.",
-  Runs: "Obiegi",
   "Runs after an upscaler to recover the detail and sharpness a doubler softens. Best paired with FSRCNNX or RAVU, not used alone.":
     "Uruchamia się po module skalującym, aby odzyskać szczegóły i ostrość zmiękczone przez podwojenie rozdzielczości. Najlepiej łączyć z FSRCNNX lub RAVU, nie używać samodzielnie.",
   "Runs in the app's WebView. You're modding your own client. No sandbox, no safety net. Errors land in the console.":
@@ -294,7 +293,6 @@ const catalog11: Record<string, string> = {
     "Skanuje bibliotekę Stremio i poprawia każdy element, którego struktura nie odpowiada dokładnie schematowi Stremio. Można bezpiecznie uruchomić w dowolnym momencie, zmieniane są tylko elementy wymagające naprawy.",
   "Schedule & options": "Harmonogram i opcje",
   "Sci-fi, fantasy & horror": "Science fiction, fantasy i horror",
-  Score: "Muzyka",
   "Score /10": "Wynik /10",
   "Scale TV score badges": "Skaluj odznaki ocen na kartach TV",
   "Shrink the score stack when several ratings are enabled.":
@@ -567,7 +565,6 @@ const catalog11: Record<string, string> = {
   "Set up": "Skonfiguruj",
   "Set up Anime4K": "Skonfiguruj Anime4K",
   "Set up Harbor": "Skonfiguruj Harbor",
-  "Set up Live TV": "Skonfiguruj telewizję na żywo",
   "Set up a Cloudflare relay for Watch Together":
     "Skonfiguruj przekaźnik Cloudflare dla Watch Together",
   "Set up a debrid": "Skonfiguruj usługę debrid",
@@ -625,6 +622,10 @@ const catalog11: Record<string, string> = {
   "Share collection": "Udostępnij kolekcję",
   "Share diagnostics": "Udostępnij dane diagnostyczne",
   "Share list": "Udostępnij listę",
+  "Needs Share watch activity on and a public profile.":
+    "Wymaga włączonej opcji „Udostępniaj aktywność oglądania” i publicznego profilu.",
+  "Save your profile to apply the Share watch activity change.":
+    "Zapisz profil, aby zastosować zmianę opcji „Udostępniaj aktywność oglądania”.",
   "Share live watching status": "Udostępniaj bieżący stan oglądania",
   "Share profile": "Udostępnij profil",
   "Share something with {group}": "Udostępnij coś w grupie {group}",
@@ -698,6 +699,7 @@ const catalog11: Record<string, string> = {
   "Show MDBList score on cards": "Pokazuj ocenę MDBList na kartach",
   "Show Metacritic score on cards": "Pokazuj ocenę Metacritic na kartach",
   "Show More info button": "Pokaż przycisk „Więcej informacji”",
+  "Show addon names": "Pokazuj nazwy dodatków",
   "Show P2P status chip": "Pokazuj znacznik stanu P2P",
   "Show P2P status overlay": "Pokaż nakładkę stanu P2P",
   "Show Playlists tab": "Pokaż kartę Playlisty",

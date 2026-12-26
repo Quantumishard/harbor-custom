@@ -1,0 +1,18 @@
+diff --git a/video/out/opengl/egl_helpers.c b/video/out/opengl/egl_helpers.c
+index 91a6480..7b49ed5 100644
+--- a/video/out/opengl/egl_helpers.c
++++ b/video/out/opengl/egl_helpers.c
+@@ -325,6 +325,13 @@ bool mpegl_create_context_cb(struct ra_ctx *ctx, EGLDisplay display,
+     if (!r && (mode == GLES_YES || mode == GLES_AUTO))
+         r = create_context(ctx, display, true, cb, opts, out_context, out_config);
+ 
++    // Android HDR displays can lack a window-compatible RGB10_A2 config.
++    // Fall back to the normal GLES config and let EGL negotiate the surface.
++    if (!r && mode == GLES_YES && opts->output_format == RGBA_FORMAT(10, 10, 10, 2)) {
++        opts->output_format = 0;
++        r = create_context(ctx, display, true, cb, opts, out_context, out_config);
++    }
++
+     talloc_free(tmp);
+ 
+     if (!r) {

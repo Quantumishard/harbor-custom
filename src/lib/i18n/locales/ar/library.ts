@@ -3,12 +3,10 @@ const library: Record<string, string> = {
   "Your collection.": "مجموعتك.",
   "Watchlist is what you've saved for later. History is everything you've watched. Local is files on your computer.":
     "قائمة المشاهدة هي ما حفظته لوقت لاحق. السجل هو كل ما شاهدته. المحلّي هي الملفات الموجودة على جهازك.",
-  History: "السجل",
   Local: "المحلّي",
   Watchlist: "قائمة المشاهدة",
   "Watchlist only": "قائمة المشاهدة فقط",
   "Watchlist shows only saved titles": "تعرض قائمة المشاهدة العناوين المحفوظة فقط",
-  "In Watchlist": "في قائمة المشاهدة",
   "Add to Watchlist": "إضافة إلى قائمة المشاهدة",
   "Add to favorites": "إضافة إلى المفضّلة",
   "Remove from favorites": "إزالة من المفضّلة",
@@ -16,7 +14,6 @@ const library: Record<string, string> = {
   "Remove from library": "إزالة من المكتبة",
   "Confirm remove from library": "تأكيد الإزالة من المكتبة",
   "Confirm remove": "تأكيد الإزالة",
-  Watched: "تمت المشاهدة",
   "Watched {ago}": "تمت المشاهدة {ago}",
 
   "No history yet": "لا يوجد سجلّ بعد",
@@ -38,7 +35,6 @@ const library: Record<string, string> = {
   "Open in TV Shows": "فتح في المسلسلات",
   "Open in Anime": "فتح في الأنمي",
 
-  Calendar: "التقويم",
   "Custom calendar": "تقويم مخصّص",
   "Couldn't load the calendar": "تعذّر تحميل التقويم",
   "Previous month": "الشهر السابق",
@@ -70,7 +66,6 @@ const library: Record<string, string> = {
 
   Watching: "قيد المشاهدة",
   "Plan to Watch": "خطة للمشاهدة",
-  Completed: "مكتمل",
   Rewatching: "إعادة مشاهدة",
   "On Hold": "متوقّف مؤقتًا",
   Dropped: "مهجور",
@@ -98,14 +93,6 @@ const library: Record<string, string> = {
   "No Simkl history yet.": "لا يوجد سجلّ Simkl بعد.",
   "Couldn't reach Simkl. Try refreshing.": "تعذّر الوصول إلى Simkl. حاول التحديث.",
 
-  Sun: "أحد",
-  Mon: "إثنين",
-  Tue: "ثلاثاء",
-  Wed: "أربعاء",
-  Thu: "خميس",
-  Fri: "جمعة",
-  Sat: "سبت",
-
   "All upcoming": "كل القادم",
   "My Trakt": "Trakt الخاص بي",
   "My Simkl": "Simkl الخاص بي",
@@ -124,7 +111,6 @@ const library: Record<string, string> = {
     "ابنِ موجزك الخاص من الممثلين والمخرجين وقوائم Trakt",
 
   "Discovery Queue": "قائمة الاكتشاف",
-  Queue: "القائمة",
   "Building tonight's queue…": "جارٍ بناء قائمة الليلة…",
   "Add a TMDB key in Settings to unlock the full discovery feed.":
     "أضف مفتاح TMDB في الإعدادات لفتح موجز الاكتشاف الكامل.",

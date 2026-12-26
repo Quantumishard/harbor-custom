@@ -11,7 +11,11 @@ import * as translationJobs from "../../src/lib/subtitles/translation-jobs.ts";
 import * as addedSubs from "../../src/lib/subtitles/added-subs.ts";
 import * as language from "../../src/lib/subtitles/language.ts";
 import * as pauseTrace from "../../src/lib/player/pause-trace.ts";
-import { SubtitlePreparationError as RealSubtitlePreparationError } from "../../src/lib/subtitles/prepare.ts";
+import * as tuning from "../../src/lib/player/mpv-tuning.ts";
+import {
+  subtitleFailureDetail,
+  SubtitlePreparationError as RealSubtitlePreparationError,
+} from "../../src/lib/subtitles/prepare.ts";
 import type { PlayerBridge, PlayerSnapshot } from "../../src/lib/player/bridge.ts";
 import type { MpvOptions } from "../../src/lib/player/mpv.ts";
 
@@ -47,7 +51,11 @@ export function playerSnapshotChanged() {
   )() as (a: PlayerSnapshot, b: PlayerSnapshot) => boolean;
 }
 
-export function mpvBridgeHarness(prefs = { volume: 0.35, muted: false }, options?: MpvOptions) {
+export function mpvBridgeHarness(
+  prefs = { volume: 0.35, muted: false },
+  options?: MpvOptions,
+  platform: "windows" | "linux" | "macos" = "windows",
+) {
   const source = readFileSync(new URL("../../src/lib/player/mpv.ts", import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -103,8 +111,10 @@ export function mpvBridgeHarness(prefs = { volume: 0.35, muted: false }, options
       formatMpvBytes,
       isBlockedDiskCacheOptionLine: () => false,
     },
+    "./mpv-tuning": tuning,
     "@/lib/native-memory": { getTotalPhysBytes: () => totalPhysBytes },
     "@/lib/subtitles/prepare": {
+      subtitleFailureDetail,
       prepareSubtitle: (input: { url: string }) => prepare(input),
       SubtitlePreparationError: RealSubtitlePreparationError,
     },
@@ -123,9 +133,9 @@ export function mpvBridgeHarness(prefs = { volume: 0.35, muted: false }, options
     "./mpv-failure": failures,
     "./pause-trace": pauseTrace,
     "@/lib/platform": {
-      isWindowsDesktop: () => true,
-      isLinuxDesktop: () => false,
-      isMacDesktop: () => false,
+      isWindowsDesktop: () => platform === "windows",
+      isLinuxDesktop: () => platform === "linux",
+      isMacDesktop: () => platform === "macos",
     },
     "@/lib/tauri-unlisten": { makeSafeTauriUnlisten: (fn: unknown) => fn },
     "./mpv-properties": {

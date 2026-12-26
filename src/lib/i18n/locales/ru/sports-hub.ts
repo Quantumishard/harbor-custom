@@ -254,7 +254,6 @@ export default {
     "Некоторые источники не ответили. Доступные события по-прежнему показаны.",
   "Some schedules are unavailable": "Некоторые расписания недоступны",
   "Sports navigation": "Навигация по спорту",
-  Standings: "Турнирная таблица",
   "Start with what you love. You can explore everything else anytime.":
     "Начните с любимого. Остальное можно изучить в любой момент.",
   "Strong match": "Точное совпадение",
@@ -310,7 +309,6 @@ export default {
   League: "Лига",
   Lineups: "Составы",
   Match: "Матч",
-  Points: "Очки",
   Pos: "Поз.",
   pts: "очк.",
   vs: "против",
@@ -521,11 +519,8 @@ export default {
   "Official fight card": "Официальный кард боёв",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "Расписание опубликовано промоутером события. Актуальный состав боёв и сведения о трансляции смотрите в официальном карде.",
-  "Team profile": "Профиль команды",
   Overview: "Обзор",
   Roster: "Состав",
-  Statistics: "Статистика",
-  Results: "Результаты",
   Honors: "Титулы и награды",
   "Loading team details…": "Загрузка данных команды…",
   "Team details could not be loaded.": "Не удалось загрузить данные команды.",

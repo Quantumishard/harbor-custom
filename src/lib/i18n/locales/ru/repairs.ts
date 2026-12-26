@@ -7,13 +7,6 @@ const repairs: Record<string, string> = {
   "Harbor Relay": "Ретранслятор Harbor",
   "{n} ms": "{n} мс",
   "{n} px/s": "{n} пикс./с",
-  "{n} titles need review — help us identify them.":
-    "{n} названий требуют проверки – помогите их определить.",
-  "{n} titles need review — help us identify them.#few":
-    "{n} названия требуют проверки – помогите их определить.",
-  "{n} titles need review — help us identify them.#one":
-    "{n} название требует проверки – помогите его определить.",
-  "★ {rating} — Change": "★ {rating} – изменить",
   "1 title needs review — help us identify it.":
     "1 название требует проверки – помогите его определить.",
   "10s": "10 с",
@@ -73,7 +66,6 @@ const repairs: Record<string, string> = {
     "Перетащите угол для изменения размера. Стрелки влево и вправо меняют ширину, вверх и вниз – высоту, а Home сбрасывает размер.",
   "Drag to resize. Use arrow keys to adjust, or Home to reset.":
     "Перетащите для изменения размера. Используйте клавиши со стрелками для настройки, а Home – для сброса.",
-  Edge: "Край",
   "Edge-aware sharpening that lifts soft detail without the halos of a naive sharpen. An alternative to CAS, run one or the other, not both.":
     "Резкость с учётом краёв: проявляет мягкие детали без ореолов, свойственных обычному повышению резкости. Альтернатива CAS – включайте что-то одно.",
   Email: "Эл. почта",

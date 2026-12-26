@@ -265,8 +265,6 @@ const wiringSweep2: Record<string, string> = {
   Soon: "Em breve",
   "MAL Score": "Pontuação no MAL",
   "AniList Favorites": "Favoritos no AniList",
-  Win: "Vitória",
-  Wins: "Vitórias",
   Nomination: "Indicação",
   Nominations: "Indicações",
   "Recognized at the {award}.": "Recebeu reconhecimento no {award}.",

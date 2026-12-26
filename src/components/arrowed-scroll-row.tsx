@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 import { horizontalScrollState } from "@/lib/horizontal-scroll";
+import { FIND_ROW_PLACES, KEEP_ROW_PLACES, useViewActions } from "@/lib/view";
 import { NavArrow } from "./nav-arrow";
+import { isCovered } from "./row";
 
 type DragState = {
   active: boolean;
@@ -15,9 +24,12 @@ const DRAG_THRESHOLD = 6;
 
 export function ArrowedScrollRow({
   children,
+  scrollKey,
   className = "",
 }: {
   children: ReactNode;
+  /** The name under which the app remembers how far the row was moved sideways. */
+  scrollKey: string;
   className?: string;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -33,6 +45,30 @@ export function ArrowedScrollRow({
   const [grabbing, setGrabbing] = useState(false);
   const language = useUiLanguage();
   const rtl = isRtl(language);
+  const { rememberRowScroll, recallRowScroll } = useViewActions();
+
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const find = () => {
+      if (isCovered(el)) return;
+      const place = recallRowScroll(scrollKey) ?? 0;
+      const { position, rtl } = horizontalScrollState(el);
+      if (Math.abs(place - position) >= 1) el.scrollLeft = place && rtl ? -place : place;
+    };
+    const keep = (e: Event) => {
+      if (isCovered(el)) return;
+      const place = horizontalScrollState(el).position;
+      (e as CustomEvent<Map<string, number>>).detail.set(scrollKey, place);
+    };
+    find();
+    window.addEventListener(FIND_ROW_PLACES, find);
+    window.addEventListener(KEEP_ROW_PLACES, keep);
+    return () => {
+      window.removeEventListener(FIND_ROW_PLACES, find);
+      window.removeEventListener(KEEP_ROW_PLACES, keep);
+    };
+  }, [scrollKey, recallRowScroll]);
 
   useEffect(() => {
     const el = trackRef.current;
@@ -42,15 +78,20 @@ export function ArrowedScrollRow({
       setCanPrev(position > 2);
       setCanNext(max - position > 2);
     };
+    const onScroll = () => {
+      if (isCovered(el)) return;
+      update();
+      rememberRowScroll(scrollKey, horizontalScrollState(el).position);
+    };
     update();
-    el.addEventListener("scroll", update, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => {
-      el.removeEventListener("scroll", update);
+      el.removeEventListener("scroll", onScroll);
       ro.disconnect();
     };
-  }, [language]);
+  }, [language, scrollKey, rememberRowScroll]);
 
   const scroll = (dir: -1 | 1) => {
     const el = trackRef.current;
@@ -151,12 +192,12 @@ function Arrow({
   onClick: () => void;
 }) {
   const t = useT();
-  const direction = rtl ? (side === "left" ? "right" : "left") : side;
   return (
     <NavArrow
-      dir={direction}
+      scrollsRow
+      dir={side}
       onClick={onClick}
-      label={t(direction === "left" ? "Scroll left" : "Scroll right")}
+      label={t((side === "left") !== rtl ? "Scroll left" : "Scroll right")}
       tabIndex={visible ? 0 : -1}
       size={28}
       className={`absolute top-1/2 z-20 h-11 w-11 -translate-y-1/2 transition-opacity ${

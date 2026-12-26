@@ -46,3 +46,10 @@
     display: none;
   }
 }
+
+/* Preserve room for the dedicated lyrics control at regular desktop widths. */
+@container (max-width:1349px) {
+  [data-music-dock][data-lyrics-shortcuts] [data-dock-wide="1"] {
+    display: none;
+  }
+}

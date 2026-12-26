@@ -6,9 +6,6 @@ import { SetupButton, SetupCard, SetupHeading } from "./setup-ui";
 
 type CopyResult = "copied" | "failed" | null;
 
-/** The phone page is served over plain http, so it is not a secure context and
-    navigator.clipboard is undefined on most browsers. execCommand is the only
-    copy path left, and it still fails on some of them. */
 async function copyText(value: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {

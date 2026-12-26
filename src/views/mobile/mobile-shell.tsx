@@ -1,8 +1,7 @@
+import { useT } from "@/lib/i18n";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { isMangaReaderRoute } from "@/lib/platform";
-import { isSetupRoute } from "@/lib/platform";
-import { hasSetupToken } from "./onboard/setup-wire";
 import { HarborLoader } from "@/components/harbor-loader";
 import { MobileBrowse } from "./mobile-browse";
 import { MobileProfile } from "./mobile-profile";
@@ -23,28 +22,12 @@ const MangaRemote = lazy(() =>
 const MangaLocalReader = lazy(() =>
   import("./manga-read/manga-local-reader").then((m) => ({ default: m.MangaLocalReader })),
 );
-const MobileOnboard = lazy(() => import("./onboard").then((m) => ({ default: m.MobileOnboard })));
 
 export function MobileShell() {
-  // Held in state rather than re-read per render. Leaving setup strips the
-  // query parameter, and a page that decided what to render straight from the
-  // URL would have no way to tell "user finished" from "URL still says setup".
-  // /setup is the onboarding surface and /remote is the bridge. The token is
-  // still honoured so an already-issued QR keeps working, but the path is what
-  // decides, so onboarding can never take over the remote again.
-  const [setup, setSetup] = useState(() => isSetupRoute() || hasSetupToken());
   return (
     <MobileRemoteProvider>
       <SheetLockProvider>
-        {setup ? (
-          <Suspense fallback={<HarborLoader />}>
-            <MobileOnboard onExit={() => setSetup(false)} />
-          </Suspense>
-        ) : isMangaReaderRoute() ? (
-          <MangaReaderShell />
-        ) : (
-          <ShellBody />
-        )}
+        {isMangaReaderRoute() ? <MangaReaderShell /> : <ShellBody />}
       </SheetLockProvider>
     </MobileRemoteProvider>
   );
@@ -116,7 +99,9 @@ function ShellBody() {
             </BrowseScroll>
           )}
         </TabLayer>
-        <TabLayer active={tab === "remote"}>{seen.has("remote") && <RemoteSurface />}</TabLayer>
+        <TabLayer active={tab === "remote"}>
+          {seen.has("remote") && <RemoteSurface active={tab === "remote"} />}
+        </TabLayer>
       </div>
       {showNowPlaying && <NowPlayingBar onExpand={() => selectTab("remote")} />}
       <BottomTabBar active={tab} onSelect={selectTab} />
@@ -132,6 +117,11 @@ const TAB_TRANSITION_CSS = `
   transform: translate3d(0, 8px, 0);
   pointer-events: none;
   transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+}
+.harbor-tab-layer.is-active:has([data-manga-fullscreen]) {
+  transform: none;
+  transition: none;
+  z-index: 100;
 }
 .harbor-tab-layer.is-active {
   opacity: 1;
@@ -226,6 +216,7 @@ const NOW_PLAYING_CSS = `
 `;
 
 function NowPlayingBar({ onExpand }: { onExpand: () => void }) {
+  const t = useT();
   const { connected, snapshot } = useMobileRemote();
   const { sheetOpen } = useSheetLock();
   const active = connected && !snapshot.idle && !!snapshot.mediaId;
@@ -272,10 +263,10 @@ function NowPlayingBar({ onExpand }: { onExpand: () => void }) {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-[13.5px] font-semibold text-ink">
-              {snap.mediaTitle || "Now playing"}
+              {snap.mediaTitle || t("Now playing")}
             </span>
             <span className="truncate text-[11.5px] text-ink-muted">
-              {ep ? `${ep} · on your computer` : "on your computer"}
+              {ep ? t("{ep} · on your computer", { ep }) : t("on your computer")}
             </span>
           </span>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-canvas">
@@ -291,12 +282,12 @@ function NowPlayingBar({ onExpand }: { onExpand: () => void }) {
   );
 }
 
-function RemoteSurface() {
+function RemoteSurface({ active }: { active: boolean }) {
   const { snapshot } = useMobileRemote();
   const style = useMobileRemoteStyle();
   const content = snapshot.manga?.open ? (
     <Suspense fallback={<FullLoader />}>
-      <MangaRemote />
+      <MangaRemote active={active} />
     </Suspense>
   ) : style === "dpad" ? (
     <DpadRemote />

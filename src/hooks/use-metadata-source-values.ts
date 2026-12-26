@@ -51,6 +51,7 @@ type Loaded = MetadataSourceValues & {
 };
 
 type ScopedValues = { key: string; values: MetadataSourceValues };
+const EMPTY_SOURCES: ScopedValues = { key: "", values: {} };
 
 function addonSeasonPosters(meta: Meta | null): Record<number, string> | undefined {
   if (!meta) return undefined;
@@ -135,36 +136,43 @@ export function useMetadataSourceValues({
   detail: TmdbDetail | null;
   settings: Settings;
 }): MetadataSourceValues {
-  const identityKey = JSON.stringify([
-    authKey,
-    meta.id,
-    meta.type,
-    meta.name,
-    detail?.id,
-    detail?.kind,
-    detail?.tmdbTvId,
-    detail?.tvdbTvId,
-    settings.addonOnlyMetadata,
-    settings.fanartKey,
-    settings.mdblistKey,
-    settings.metadataSources,
-    settings.omdbKey,
-    settings.posterBaseUrl,
-    settings.rpdbKey,
-    settings.tmdbImageLangs,
-    settings.tmdbKey,
-    settings.tmdbLanguage,
-    settings.translateDescriptions,
-    settings.translateTitles,
-    settings.tvdbKey,
-  ]);
-  const [state, setState] = useState<ScopedValues>({ key: "", values: {} });
-  const values = state.key === identityKey ? state.values : {};
+  const identityKey = !settings.addonOnlyMetadata
+    ? ""
+    : JSON.stringify([
+        authKey,
+        meta.id,
+        meta.type,
+        meta.name,
+        detail?.id,
+        detail?.kind,
+        detail?.tmdbTvId,
+        detail?.tvdbTvId,
+        settings.addonOnlyMetadata,
+        settings.fanartKey,
+        settings.mdblistKey,
+        settings.metadataSources,
+        settings.omdbKey,
+        settings.posterBaseUrl,
+        settings.rpdbKey,
+        settings.tmdbImageLangs,
+        settings.tmdbKey,
+        settings.tmdbLanguage,
+        settings.translateDescriptions,
+        settings.translateTitles,
+        settings.tvdbKey,
+      ]);
+  const [state, setState] = useState(EMPTY_SOURCES);
+  const values = state.key === identityKey ? state.values : EMPTY_SOURCES.values;
 
   useEffect(() => {
     const key = identityKey;
-    setState({ key, values: {} });
-    if (!settings.addonOnlyMetadata) return;
+    // Clearing a disabled source on each new title used to invalidate the
+    // entire detail page, even when no add-on could publish metadata.
+    if (!settings.addonOnlyMetadata) {
+      if (state !== EMPTY_SOURCES) setState(EMPTY_SOURCES);
+      return;
+    }
+    setState({ key, values: EMPTY_SOURCES.values });
     let cancelled = false;
     let current: MetadataSourceValues = {};
     const publish = (patch: MetadataSourceValues) => {

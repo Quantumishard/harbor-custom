@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { STREAMING_ROW } from "@/lib/home-customization";
 import { useSettings } from "@/lib/settings";
-import { readBpRowPosition, restoreKeyOf, rowKeyOf } from "./bp-restore";
+import { findByRestoreKey, readBpRowPosition, restoreKeyOf, rowKeyOf } from "./bp-restore";
 import { revealBpRows } from "./bp-focus-core";
-import { bpFocusables, bpOverlayOpen, recoverBpFocus, setBpFocus } from "./use-bp-focus";
+import { bpFirstFocusable, bpOverlayOpen, recoverBpFocus, setBpFocus } from "./use-bp-focus";
 
-export type BpPinnedRows = { cwHidden: boolean; collectionsHidden: boolean };
+export type BpPinnedRows = {
+  cwHidden: boolean;
+  collectionsHidden: boolean;
+  servicesHidden: boolean;
+};
 
-// Desktop keeps four home blocks out of homeRows.order and gates them by key in
-// homeRows.hidden instead: cw, hero, top10, collections. Only two of those are
-// Big Picture bands. `hero` is the spotlight, which is the whole backdrop
+// Desktop gates its home blocks by key in homeRows.hidden: cw, hero, top10,
+// collections and streaming. Only cw, collections and streaming are Big
+// Picture bands. `hero` is the spotlight, which is the whole backdrop
 // system rather than a row, and `top10` has no band here at all, so neither is
 // mapped. A TV has no customize page, so honouring a key whose surface Big
 // Picture cannot offer back would blank a band with no way to restore it.
@@ -26,6 +31,7 @@ export function useBpPinnedRows(): BpPinnedRows {
     return {
       cwHidden: hidden.includes("cw"),
       collectionsHidden: hidden.includes("collections"),
+      servicesHidden: hidden.includes(STREAMING_ROW),
     };
   }, [raw]);
 }
@@ -91,14 +97,14 @@ export function useBpLayoutReflow({ railRef, signature, routeKey }: BpReflow): v
     // content-visibility: auto on every row that does not contain the ring. Skipped
     // content reports a zero rect and refuses focus(), so without revealing first the
     // last two fallbacks are measured against rows the browser is not laying out:
-    // firstCellOf returns null for anything off screen and bpFocusables(rail)[0] is the
+    // firstCellOf returns null for anything off screen and bpFirstFocusable(rail) is the
     // first cell that happens to be in frame rather than the first cell in the rail.
     const revert = revealBpRows(rail);
     const target =
       cellOf(rail, cell) ??
       cellOf(rail, remembered ?? "") ??
       firstCellOf(rail, row) ??
-      bpFocusables(rail)[0] ??
+      bpFirstFocusable(rail) ??
       null;
     // setBpFocus(null) returns false WITHOUT scheduling recovery, so an empty rail left
     // the ring nowhere and the next D-pad press teleported to the autofocus seed.
@@ -108,12 +114,11 @@ export function useBpLayoutReflow({ railRef, signature, routeKey }: BpReflow): v
 }
 
 function cellOf(rail: HTMLElement, key: string): HTMLElement | null {
-  if (!key) return null;
-  return rail.querySelector<HTMLElement>(`[data-bp-restore-key="${CSS.escape(key)}"]`);
+  return key ? findByRestoreKey(rail, key) : null;
 }
 
 function firstCellOf(rail: HTMLElement, rowKey: string): HTMLElement | null {
   if (!rowKey) return null;
   const row = rail.querySelector<HTMLElement>(`[data-bp-row-key="${CSS.escape(rowKey)}"]`);
-  return row ? (bpFocusables(row)[0] ?? null) : null;
+  return bpFirstFocusable(row);
 }

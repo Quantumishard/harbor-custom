@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { cacheParts } from "./helpers/flaky-service.ts";
 
 const KITSU_TITLES: Record<number, Record<string, string>> = {
   12: { en: "One Piece", en_jp: "One Piece", ja_jp: "ONE PIECE" },
@@ -54,6 +55,7 @@ function load({
     titles: ANIZIP[key] ?? null,
   });
   const mocks: Record<string, unknown> = {
+    ...cacheParts,
     "@/lib/providers/anizip": {
       aniZipByKitsu: (id: number) => anizip(`kitsu:${id}`)(),
       aniZipByMal: (id: number) => anizip(`mal:${id}`)(),
@@ -106,19 +108,16 @@ function load({
     const titles = KITSU_TITLES[id];
     return { ok: !!titles, json: async () => ({ data: { attributes: { titles } } }) };
   };
+  mocks["@/lib/safe-fetch"] = { safeFetch: fetchStub };
   const source = readFileSync("src/lib/anime-title.ts", "utf8");
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports: Record<string, (...args: never[]) => unknown> = {};
-  new Function("require", "exports", "fetch", code)(
-    (id: string) => {
-      assert.ok(id in mocks, `unexpected import ${id}`);
-      return mocks[id];
-    },
-    exports,
-    fetchStub,
-  );
+  new Function("require", "exports", code)((id: string) => {
+    assert.ok(id in mocks, `unexpected import ${id}`);
+    return mocks[id];
+  }, exports);
   return exports as unknown as {
     resolvePreferredAnimeTitle: (
       id: string,

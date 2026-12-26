@@ -4,12 +4,9 @@ const common: Record<string, string> = {
   "A quick age check before adult add-ons unlock. Answer three everyday questions any adult would know, and you're in.":
     "Eine kurze Altersprüfung, bevor Add-ons für Erwachsene freigeschaltet werden. Beantworte drei alltägliche Fragen, die jeder Erwachsene kennen sollte, und du erhältst Zugang.",
   Add: "Hinzufügen",
-  Back: "Zurück",
-  Cancel: "Abbrechen",
   Change: "Ändern",
   Clear: "Leeren",
   "Clear search": "Suche löschen",
-  Close: "Schließen",
   Continue: "Fortsetzen",
   "Copied to clipboard": "In die Zwischenablage kopiert",
   "Copy URL": "URL kopieren",

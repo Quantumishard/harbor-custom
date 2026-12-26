@@ -1,5 +1,6 @@
 import { ArrowLeft, Lock, RefreshCw, UserX } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { useView } from "@/lib/view";
 
 function Shell({
   icon,
@@ -81,5 +82,27 @@ export function ProfilePrivate({ alias }: { alias: string }) {
       title={t("{alias} keeps this private", { alias })}
       body={t("This member has hidden their showcase, activity and friends from public view.")}
     />
+  );
+}
+
+/** Stands where friends, lists and favorites are for somebody with a Harbor account. */
+export function ProfileWithoutAccount() {
+  const t = useT();
+  const { openSettings } = useView();
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-edge-soft pt-5">
+      <p className="min-w-0 flex-1 basis-64 text-[14px] leading-relaxed text-ink-muted">
+        <span className="font-medium text-ink">{t("No Harbor account yet")}</span>
+        <br />
+        {t("Themes, lists and friends follow this account.")}
+      </p>
+      <button
+        type="button"
+        onClick={() => openSettings("account", "harbor")}
+        className="inline-flex min-h-11 items-center rounded-md bg-surface px-4 text-[14px] font-medium text-ink ring-1 ring-edge transition-colors hover:bg-raised"
+      >
+        {t("Sign in, or make an account")}
+      </button>
+    </div>
   );
 }

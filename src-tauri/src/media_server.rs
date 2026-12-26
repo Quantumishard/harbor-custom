@@ -6,6 +6,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct MediaServerRequestArgs {
     origin: String,
@@ -13,10 +14,12 @@ pub struct MediaServerRequestArgs {
     method: Option<String>,
     headers: Option<HashMap<String, String>>,
     body: Option<String>,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     timeout_ms: Option<u64>,
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MediaServerResponse {
     status: u16,
     headers: HashMap<String, String>,
@@ -233,5 +236,21 @@ mod tests {
         assert_eq!(response.status, 200);
         let body: serde_json::Value = serde_json::from_str(&response.body).expect("json body");
         assert_eq!(body["AccessToken"], "token");
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{MediaServerRequestArgs, MediaServerResponse};
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            MediaServerRequestArgs::decl(&cfg),
+            MediaServerResponse::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("media-server-ipc.ts", "src/media_server.rs", &decls);
     }
 }

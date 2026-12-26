@@ -1,14 +1,17 @@
+import { CatalogArtworkImage, catalogLookahead } from "./catalog-artwork";
 import { Layers } from "lucide-react";
 import { UiIcon } from "@/components/ui-icon";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { qualityMultiplier } from "@/lib/img-size";
+import { isTvBuild } from "@/lib/platform";
 import {
   collectionNameMatches,
   tmdbCollection,
   tmdbSearchCollectionId,
 } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
-import { useView } from "@/lib/view";
+import { useViewActions } from "@/lib/view";
 import { useContextMenu } from "@/lib/context-menu";
 
 export function CollectionCard({
@@ -23,11 +26,12 @@ export function CollectionCard({
   knownCount?: number | null;
 }) {
   const { settings } = useSettings();
-  const { openCollection } = useView();
+  const { openCollection } = useViewActions();
   const { open } = useContextMenu();
   const t = useT();
   const ref = useRef<HTMLButtonElement>(null);
-  const [inView, setInView] = useState(false);
+  const [cardWidth, setCardWidth] = useState<number | null>(null);
+  const inView = cardWidth !== null;
   const [backdrop, setBackdrop] = useState<string | null>(knownBackdrop ?? null);
   const [count, setCount] = useState<number | null>(knownCount ?? null);
   const [resolvedId, setResolvedId] = useState<number>(id);
@@ -37,12 +41,13 @@ export function CollectionCard({
     if (!el) return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setInView(true);
+        const visible = entries.find((e) => e.isIntersecting);
+        if (visible) {
+          setCardWidth(visible.boundingClientRect.width);
           io.disconnect();
         }
       },
-      { rootMargin: "250px" },
+      catalogLookahead(el, "250px"),
     );
     io.observe(el);
     return () => io.disconnect();
@@ -71,6 +76,13 @@ export function CollectionCard({
   }, [inView, id, name, settings.tmdbKey, knownBackdrop, knownCount]);
 
   const hue = ((id || name.length * 37) * 47) % 360;
+  const preview = backdrop?.replace("/t/p/original/", "/t/p/w780/");
+  // Reuse the lookahead measurement. Known backdrops are already loading
+  // before it arrives, so changing their URL would fetch the same art twice.
+  const quality = qualityMultiplier(settings.posterQuality);
+  const compact =
+    !knownBackdrop && cardWidth && quality && cardWidth * quality <= 500 && isTvBuild();
+  const thumbnail = compact ? preview?.replace("/t/p/w780/", "/t/p/w500/") : preview;
   const from = `oklch(0.42 0.13 ${hue})`;
   const to = `oklch(0.15 0.06 ${hue})`;
 
@@ -105,12 +117,19 @@ export function CollectionCard({
       onClick={() => {
         if (resolvedId > 0) openCollection(resolvedId);
       }}
+      data-collection-card
       className="group/card relative aspect-[16/9] w-full cursor-pointer overflow-hidden rounded-2xl border border-edge-soft text-start shadow-[0_4px_18px_-10px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-white/0 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-edge hover:ring-white/15"
       style={{ background: `linear-gradient(140deg, ${from}, ${to})` }}
     >
-      {backdrop && (
-        <img
-          src={backdrop.replace("/t/p/original/", "/t/p/w780/")}
+      {thumbnail && (
+        <CatalogArtworkImage
+          decoding="async"
+          src={thumbnail}
+          onError={(event) => {
+            const image = event.currentTarget;
+            if (preview && thumbnail !== preview && image.getAttribute("src") === thumbnail)
+              image.src = preview;
+          }}
           alt=""
           loading="lazy"
           draggable={false}
@@ -130,7 +149,7 @@ export function CollectionCard({
         <Layers size={11} strokeWidth={2.4} />
         {count != null ? t("{count} films", { count }) : t("Collection")}
       </span>
-      <h3 className="absolute inset-x-4 bottom-3.5 font-display text-[21px] font-medium leading-[1.08] tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.7)]">
+      <h3 className="absolute inset-x-4 bottom-3.5 line-clamp-3 font-display text-[21px] font-medium leading-[1.08] tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.7)]">
         {name}
       </h3>
     </button>

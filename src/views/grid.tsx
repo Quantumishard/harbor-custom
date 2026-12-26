@@ -47,11 +47,13 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
   const [sortFailed, setSortFailed] = useState(false);
   const [sortRetry, setSortRetry] = useState(0);
   const preparing = sort !== activeSort;
-  const sortedFetcher = useMemo(() => activeSort && catalog
-    ? browseFetcher(catalog, filterValue || null, activeSort)
-    : undefined, [catalog, filterValue, activeSort]);
+  const sortedFetcher = useMemo(
+    () =>
+      activeSort && catalog ? browseFetcher(catalog, filterValue || null, activeSort) : undefined,
+    [catalog, filterValue, activeSort],
+  );
   const fetcher = naturalFetcher ?? sortedFetcher ?? filterOption?.fetcher ?? grid.fetcher;
-  const selection = catalogSorts.find(option => option.value === sort);
+  const selection = catalogSorts.find((option) => option.value === sort);
   const pageLimit = grid.pageLimit ?? (naturalFetcher || sortable ? 1000 : PAGE_CAP);
 
   const initialPage =
@@ -77,8 +79,8 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
     setChecked(0);
     setSortFailed(false);
     const option = grid.filter?.options.find((candidate) => candidate.value === value);
-    const initial = nextSort ? [] : option?.initial ?? [];
-    const nextInitialPage = nextSort ? 0 : option?.initialPage ?? (initial.length > 0 ? 1 : 0);
+    const initial = nextSort ? [] : (option?.initial ?? []);
+    const nextInitialPage = nextSort ? 0 : (option?.initialPage ?? (initial.length > 0 ? 1 : 0));
 
     loadingRef.current = false;
     loadedRef.current = nextInitialPage === 0 ? 0 : initial.length;
@@ -114,11 +116,14 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
         setDone(!batch.length);
         setLoadError(false);
         setSortFailed(false);
-        scrollRef.current?.scrollTo({top: 0});
+        scrollRef.current?.scrollTo({ top: 0 });
       } catch (error) {
         if (cancelled) return;
         const count = rankingProgress(error);
-        if (count === undefined) { setSortFailed(true); return; }
+        if (count === undefined) {
+          setSortFailed(true);
+          return;
+        }
         setChecked(count);
         timer = window.setTimeout(first, 1800);
       }
@@ -148,7 +153,7 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
             } catch (error) {
               if (cancelled) throw error;
               if (rankingProgress(error) !== undefined) {
-                await new Promise(resolve => window.setTimeout(resolve, 1800));
+                await new Promise((resolve) => window.setTimeout(resolve, 1800));
                 if (cancelled) throw error;
                 attempt--;
                 continue;
@@ -193,16 +198,13 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
   const hero = grid.kidsHero;
   const bgArt = metas.find((m) => m.background)?.background?.replace("/t/p/w780/", "/t/p/w1280/");
 
+  const gridTemplateColumns = `repeat(auto-fill, minmax(${
+    settings.rowCardStyle === "tv" && !hero ? TV_CARD_MIN : 150
+  }px, 1fr))`;
+  const gridClass = "grid gap-x-4 gap-y-8";
   const body = (
     <>
-      <div
-        className="grid gap-x-4 gap-y-8"
-        style={{
-          gridTemplateColumns: `repeat(auto-fill, minmax(${
-            settings.rowCardStyle === "tv" && !hero ? TV_CARD_MIN : 150
-          }px, 1fr))`,
-        }}
-      >
+      <div data-mobile-grid-posters className={gridClass} style={{ gridTemplateColumns }}>
         {visible.map((m, i) => (
           <PickCard key={`${m.id}-${i}`} meta={m} kids={!!hero} />
         ))}
@@ -282,8 +284,8 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
           <div className="flex w-full flex-col gap-8 px-12 pb-24 pt-6">{body}</div>
         </>
       ) : (
-        <div className="flex w-full flex-col gap-8 px-12 pb-24 pt-24">
-          <div className="flex flex-wrap items-center gap-4">
+        <div data-mobile-grid-content className="flex w-full flex-col gap-8 px-12 pb-24 pt-24">
+          <div className="flex items-center gap-4">
             {!layoutHasGlobalBack() && (
               <button
                 onClick={goBack}
@@ -319,19 +321,30 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
                 />
                 <Dropdown
                   value={sort || genre}
-                  selectionLabel={selection ? [genre, selection.label].filter(Boolean).join(" · ") : undefined}
+                  selectionLabel={
+                    selection ? [genre, selection.label].filter(Boolean).join(" · ") : undefined
+                  }
                   selectedValues={sortable ? [sort || "default", genre] : undefined}
                   options={[
-                    ...(sortable ? [{ value: "default", label: "Default order" }, ...catalogSorts] : []),
+                    ...(sortable
+                      ? [{ value: "default", label: "Default order" }, ...catalogSorts]
+                      : []),
                     { value: "", label: t("All genres") },
                     ...choices.map((value) => ({ value, label: value })),
                   ]}
                   onChange={(value) => {
-                    if (sortable && (value === "default" || catalogSorts.some(o => o.value === value))) {
+                    if (
+                      sortable &&
+                      (value === "default" || catalogSorts.some((o) => o.value === value))
+                    ) {
                       const next = value === "default" ? "" : value;
                       if (next === sort) return;
                       if (!next) changeFilter(filterValue, "");
-                      else { setSortFailed(false); setChecked(0); setSort(next); }
+                      else {
+                        setSortFailed(false);
+                        setChecked(0);
+                        setSort(next);
+                      }
                       return;
                     }
                     setGenre(value);
@@ -367,15 +380,26 @@ export function GridView({ grid, active = true }: { grid: GridSpec; active?: boo
               {sortFailed ? (
                 <>
                   Couldn’t load this order.
-                  <button className="text-ink underline" onClick={() => {
-                    setSortFailed(false);
-                    setSortRetry(n => n + 1);
-                  }}>Retry</button>
+                  <button
+                    className="text-ink underline"
+                    onClick={() => {
+                      setSortFailed(false);
+                      setSortRetry((n) => n + 1);
+                    }}
+                  >
+                    Retry
+                  </button>
                 </>
               ) : (
-                <span>Preparing {selection?.label}… {checked ? checked.toLocaleString() + " titles checked. " : ""}You can keep browsing the current order.</span>
+                <span>
+                  Preparing {selection?.label}…{" "}
+                  {checked ? checked.toLocaleString() + " titles checked. " : ""}You can keep
+                  browsing the current order.
+                </span>
               )}
-              <button className="text-ink underline" onClick={() => setSort(activeSort)}>Cancel</button>
+              <button className="text-ink underline" onClick={() => setSort(activeSort)}>
+                Cancel
+              </button>
             </div>
           )}
           {body}

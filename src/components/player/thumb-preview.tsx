@@ -14,13 +14,15 @@ import { useSkipSegmentsView } from "@/lib/skip-intro/segment-store";
 import { useT } from "@/lib/i18n";
 
 const SEG_LABEL = { intro: "OP", outro: "ED", recap: "Recap", ad: "Ad" } as const;
-const BUCKET_SECONDS = 2;
-const CARD_WIDTH = 192;
-const CARD_HEIGHT = 108;
+export const BUCKET_SECONDS = 2;
+export const CARD_WIDTH = 192;
+export const CARD_HEIGHT = 108;
 const REQUEST_TIMEOUT_MS = 15000;
 const SETTLE_MS = 70;
-// A sparse timeline frame is provisional; the timestamp remains the exact seek target.
-const NEAREST_WINDOW = 15;
+// A sparse timeline frame up to this far away is a provisional fallback and renders dimmed.
+const NEAR_WINDOW = 15;
+// Within this window a cached frame is a better match than a Seekr sprite, which may trail the hover time.
+export const NEAREST_WINDOW = 5;
 
 function traceThumbnail(stage: string, details: Record<string, number | boolean>): void {
   if (import.meta.env.DEV) {
@@ -32,10 +34,12 @@ export function ThumbPreview({
   time,
   dur,
   canFetch = true,
+  chapter = null,
 }: {
   time: number;
   dur: number;
   canFetch?: boolean;
+  chapter?: string | null;
 }) {
   const bucket = Math.round(time / BUCKET_SECONDS);
   const liveBucketRef = useRef(bucket);
@@ -66,7 +70,7 @@ export function ThumbPreview({
     let timeout = 0;
     const unsubscribe = subscribeThumbnails((readyBucket) => {
       if (cancelled || liveBucketRef.current !== bucket) return;
-      if (Math.abs(readyBucket - bucket) <= NEAREST_WINDOW) refresh((value) => value + 1);
+      if (Math.abs(readyBucket - bucket) <= NEAR_WINDOW) refresh((value) => value + 1);
       if (readyBucket === bucket) {
         if (import.meta.env.DEV)
           traceThumbnail("received", {
@@ -115,15 +119,14 @@ export function ThumbPreview({
   const segLabel = seg ? t(SEG_LABEL[seg.kind]) : null;
   const pct = (time / dur) * 100;
   const label = fmtTime(time);
-  const exact = thumbCacheGet(bucket);
-  const nearest = exact ? null : thumbCacheNearest(bucket, NEAREST_WINDOW);
-  const src = exact ?? nearest ?? null;
-  const approx = !exact && !!nearest;
+  const nearest = thumbCacheNearest(bucket, NEAREST_WINDOW);
+  const near = nearest ? null : thumbCacheNearest(bucket, NEAR_WINDOW);
+  const displayedPreviewFrame = nearest ?? seekrTile ?? near ?? null;
 
-  if (!seekrTile && !src && !loading) {
+  if (!displayedPreviewFrame && !loading) {
     return (
       <div
-        className="pointer-events-none absolute -top-9 flex -translate-x-1/2 items-center gap-1 rounded-md border border-white/10 bg-black/90 px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-white shadow-lg backdrop-blur-md"
+        className="pointer-events-none absolute -top-9 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/10 bg-black/90 px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-white shadow-lg backdrop-blur-md"
         style={{ left: `${pct}%` }}
       >
         {segLabel && (
@@ -131,6 +134,7 @@ export function ThumbPreview({
             {segLabel}
           </span>
         )}
+        {chapter && <ChapterLabel title={chapter} />}
         {label}
       </div>
     );
@@ -145,15 +149,15 @@ export function ThumbPreview({
         className="relative overflow-hidden rounded-lg border border-white/10 bg-black/85 shadow-[0_18px_40px_-15px_rgba(0,0,0,0.7)] backdrop-blur-md"
         style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}
       >
-        {seekrTile ? (
-          <SeekrSprite tile={seekrTile} width={CARD_WIDTH} height={CARD_HEIGHT} />
-        ) : src ? (
+        {displayedPreviewFrame && typeof displayedPreviewFrame !== "string" ? (
+          <SeekrSprite tile={displayedPreviewFrame} width={CARD_WIDTH} height={CARD_HEIGHT} />
+        ) : displayedPreviewFrame ? (
           <img
-            src={src}
+            src={displayedPreviewFrame}
             alt=""
             draggable={false}
             onLoad={() => {
-              if (!import.meta.env.DEV || !exact) return;
+              if (!import.meta.env.DEV || !nearest) return;
               const timing = timingRef.current;
               const received = thumbCacheReceivedAt(bucket);
               if (timing.bucket !== bucket || timing.session !== session || received === undefined)
@@ -181,7 +185,7 @@ export function ThumbPreview({
                 });
             }}
             className={`h-full w-full object-cover transition-opacity duration-100 ${
-              approx ? "opacity-60" : "opacity-100"
+              near ? "opacity-60" : "opacity-100"
             }`}
           />
         ) : (
@@ -189,11 +193,16 @@ export function ThumbPreview({
         )}
         <div
           className={`absolute inset-0 flex items-center justify-center transition-opacity duration-150 ${
-            loading && !seekrTile && !src ? "opacity-100" : "opacity-0"
+            loading && !displayedPreviewFrame ? "opacity-100" : "opacity-0"
           }`}
         >
           <Spinner size={20} className="text-white/70" />
         </div>
+        {chapter && (
+          <div className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-medium text-white">
+            {chapter}
+          </div>
+        )}
       </div>
       <div className="mt-1 flex items-center justify-center gap-1">
         {segLabel && (
@@ -209,7 +218,26 @@ export function ThumbPreview({
   );
 }
 
-function SeekrSprite({ tile, width, height }: { tile: SeekrTile; width: number; height: number }) {
+export function ChapterLabel({ title }: { title: string }) {
+  return (
+    <>
+      <span className="max-w-[220px] truncate font-sans font-medium text-white/80">{title}</span>
+      <span aria-hidden className="text-white/30">
+        ·
+      </span>
+    </>
+  );
+}
+
+export function SeekrSprite({
+  tile,
+  width,
+  height,
+}: {
+  tile: SeekrTile;
+  width: number;
+  height: number;
+}) {
   const scale = width / tile.w;
   return (
     <div className="relative overflow-hidden" style={{ width, height }}>

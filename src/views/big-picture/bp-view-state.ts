@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
+import { getBigPictureState, type BigPictureRoute } from "@/lib/big-picture";
 
 // Search deliberately keeps nothing here. Its filter is derived from the live
 // query, because a chip persisted across queries collapses the next result set
@@ -21,7 +22,36 @@ const store: Store = {
   sportsMode: "for-you",
 };
 
+// A pushed detail page unmounts the current screen. Popping it keeps the
+// original route object, while a fresh tab has a different identity.
+let entries = new WeakMap<BigPictureRoute, Map<string, unknown>>();
+
+export function useBpEntryState<T>(slot: string, initial: T | (() => T)) {
+  const [entry] = useState(() => {
+    const { stack } = getBigPictureState();
+    const route = stack[stack.length - 1];
+    const saved = entries.get(route);
+    if (saved) return saved;
+    const values = new Map<string, unknown>();
+    entries.set(route, values);
+    return values;
+  });
+  const state = useState<T>(() =>
+    entry.has(slot)
+      ? (entry.get(slot) as T)
+      : typeof initial === "function"
+        ? (initial as () => T)()
+        : initial,
+  );
+  const [value] = state;
+  useLayoutEffect(() => {
+    entry.set(slot, value);
+  }, [entry, slot, value]);
+  return state;
+}
+
 export function resetBpViewState(): void {
+  entries = new WeakMap();
   store.libraryTab = "saved";
   store.liveCategory = "all";
   store.serviceCategory = "all";

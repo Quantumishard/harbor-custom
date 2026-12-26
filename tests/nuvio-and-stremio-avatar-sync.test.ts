@@ -59,6 +59,18 @@ const { resolveNuvioAvatar, updateNuvioProfile } =
 const { saveNuvioState, loadNuvioState } = await import("../src/lib/nuvio/nuvio-client.ts");
 import type { NuvioProfile } from "../src/lib/nuvio/nuvio-types.ts";
 
+/** An account that holds these profiles and takes every change to them. */
+function accountWith(profiles: NuvioProfile[]) {
+  globalThis.fetch = (async (address: string, init?: RequestInit) => {
+    if (address.endsWith("/sync_push_profiles"))
+      profiles = JSON.parse(String(init?.body)).p_profiles.map((p: NuvioProfile) => ({
+        ...profiles.find((row) => row.profile_index === p.profile_index),
+        ...p,
+      }));
+    return Response.json(address.endsWith("/sync_pull_profiles") ? profiles : []);
+  }) as typeof fetch;
+}
+
 test("Nuvio profile avatar resolution and persistence", async (t) => {
   localStorage.clear();
 
@@ -117,6 +129,7 @@ test("Nuvio profile avatar resolution and persistence", async (t) => {
         activeProfileIndex: 1,
         lastSyncedAt: Date.now(),
       });
+      accountWith(initialProfiles);
 
       // Update avatar with an HTTP CDN URL
       const newAvatar = "https://example.com/avatar.png";
@@ -124,7 +137,7 @@ test("Nuvio profile avatar resolution and persistence", async (t) => {
 
       const updated = loadNuvioState().profiles.find((p) => p.profile_index === 1);
       assert.equal(updated?.avatar_url, newAvatar);
-      assert.equal(localStorage.getItem("harbor.nuvio.local-avatar.1"), newAvatar);
+      assert.equal(localStorage.getItem("harbor.nuvio.local-avatar.1"), null);
       assert.equal(resolveNuvioAvatar(updated), newAvatar);
     },
   );

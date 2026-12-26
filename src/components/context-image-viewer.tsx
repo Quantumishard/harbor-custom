@@ -19,10 +19,12 @@ export function ContextImageViewer({
   image,
   onClose,
   returnFocus,
+  showZoomCursor = true,
 }: {
   image: ContextImage;
   onClose: () => void;
   returnFocus?: HTMLElement | null;
+  showZoomCursor?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -293,7 +295,7 @@ export function ContextImageViewer({
             className="max-h-full max-w-full touch-none select-none rounded-xl object-contain shadow-2xl"
             style={{
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
-              cursor: scale > 1 ? "grab" : "zoom-in",
+              cursor: scale > 1 ? "grab" : showZoomCursor ? "zoom-in" : "default",
             }}
             onError={() => setError(t("This image could not be decoded."))}
             onDoubleClick={reset}

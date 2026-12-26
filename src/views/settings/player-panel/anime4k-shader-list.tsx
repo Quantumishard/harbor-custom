@@ -16,7 +16,7 @@ import { ROW_ACTION, ROW_ACTION_PRIMARY, ROW_DESC, SettingGroup } from "../kit";
 import { Segmented } from "../shared";
 import { ChoiceBlock } from "./choice";
 
-export function Anime4kShaderList() {
+export function Anime4kShaderList({ paired = false }: { paired?: boolean } = {}) {
   const { settings, update } = useSettings();
   const t = useT();
   const folder = settings.playerAnime4kFolder;
@@ -30,7 +30,7 @@ export function Anime4kShaderList() {
   const handOff = useRef(false);
 
   useEffect(() => {
-    if (folder) return;
+    if (folder || paired) return;
     let cancelled = false;
     anime4kDir()
       .then((dir) => {
@@ -45,7 +45,7 @@ export function Anime4kShaderList() {
   }, []);
 
   useEffect(() => {
-    if (!folder) return;
+    if (!folder || paired) return;
     let cancelled = false;
     // A pack upgrade adds kernels the current chain can reference. `anime4k_dir`
     // reports None while anything is missing, and `downloadAnime4k(false)`
@@ -60,7 +60,7 @@ export function Anime4kShaderList() {
     return () => {
       cancelled = true;
     };
-  }, [folder]);
+  }, [folder, paired]);
 
   useEffect(() => {
     if (!folder || !handOff.current) return;
@@ -127,7 +127,7 @@ export function Anime4kShaderList() {
         </div>
       )}
 
-      {!folder ? (
+      {!folder && !paired ? (
         <div className="flex flex-col gap-3">
           <p className={`max-w-[70ch] ${ROW_DESC}`}>
             {t(
@@ -172,37 +172,39 @@ export function Anime4kShaderList() {
             />
           ))}
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-[15.5px] leading-[22px] text-ink-muted">
-              <Check size={17} className="text-success" strokeWidth={2.6} />
-              {t("Shaders installed")}
-            </span>
-            <button
-              type="button"
-              onClick={busy ? undefined : () => setup(true)}
-              aria-disabled={busy}
-              className={`${ROW_ACTION} ${justUpdated ? "text-success" : ""}${
-                busy ? " pointer-events-none opacity-45" : ""
-              }`}
-            >
-              {busy ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" strokeWidth={2.6} />
-                  {t("Updating…")}
-                </>
-              ) : justUpdated ? (
-                <>
-                  <Check size={16} strokeWidth={3} />
-                  {t("Updated")}
-                </>
-              ) : (
-                <>
-                  <RefreshCw size={16} strokeWidth={2.4} />
-                  {t("Re-download")}
-                </>
-              )}
-            </button>
-          </div>
+          {!paired && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-[15.5px] leading-[22px] text-ink-muted">
+                <Check size={17} className="text-success" strokeWidth={2.6} />
+                {t("Shaders installed")}
+              </span>
+              <button
+                type="button"
+                onClick={busy ? undefined : () => setup(true)}
+                aria-disabled={busy}
+                className={`${ROW_ACTION} ${justUpdated ? "text-success" : ""}${
+                  busy ? " pointer-events-none opacity-45" : ""
+                }`}
+              >
+                {busy ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" strokeWidth={2.6} />
+                    {t("Updating…")}
+                  </>
+                ) : justUpdated ? (
+                  <>
+                    <Check size={16} strokeWidth={3} />
+                    {t("Updated")}
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw size={16} strokeWidth={2.4} />
+                    {t("Re-download")}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </>
       )}
     </SettingGroup>

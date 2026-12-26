@@ -93,7 +93,7 @@ pub fn available_byte_spans(bytes: &[u8], geo: &Geometry) -> Vec<(u64, u64)> {
         .collect()
 }
 
-fn safe_intervals(spans: &[(u64, u64)], file_len: u64, duration: f32) -> Vec<(f32, f32)> {
+pub fn safe_intervals(spans: &[(u64, u64)], file_len: u64, duration: f32) -> Vec<(f32, f32)> {
     if file_len == 0 || duration <= 0.0 {
         return Vec::new();
     }

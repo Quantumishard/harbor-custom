@@ -5,6 +5,7 @@ import { publishedPortraitUrl } from "./athlete-portraits";
 
 const BASE = "https://site.web.api.espn.com/apis/v2/sports";
 const TTL = 300_000;
+const FAILED_TTL = 60_000;
 
 export type StandingsCell = {
   name: string;
@@ -249,7 +250,7 @@ function parseTable(data: Raw, def: LeagueDef): StandingsTable | null {
 
 export { parseTable as parseStandingsTable };
 
-const cache = new Map<string, { at: number; table: StandingsTable | null }>();
+const cache = new Map<string, { until: number; table: StandingsTable | null }>();
 const inflight = new Map<string, Promise<StandingsTable | null>>();
 
 async function fetchStandingsRaw(
@@ -260,7 +261,7 @@ async function fetchStandingsRaw(
   if (!def) return null;
   const query = season ? `?season=${season}` : "";
   const res = await safeFetch(`${BASE}/${def.path}/standings${query}`);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`ESPN standings: ${res.status}`);
   const data = (await res.json()) as Raw;
   return parseTable(data, def);
 }
@@ -268,15 +269,19 @@ async function fetchStandingsRaw(
 export function fetchStandings(leagueTag: string, season?: number): Promise<StandingsTable | null> {
   const key = season ? `${leagueTag}@${season}` : leagueTag;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < TTL) return Promise.resolve(cached.table);
+  if (cached && Date.now() < cached.until) return Promise.resolve(cached.table);
   const existing = inflight.get(key);
   if (existing) return existing;
   const p = fetchStandingsRaw(leagueTag, season)
     .then((table) => {
-      cache.set(key, { at: Date.now(), table });
+      cache.set(key, { until: Date.now() + TTL, table });
       return table;
     })
-    .catch(() => cache.get(key)?.table ?? null)
+    .catch(() => {
+      const table = cached?.table ?? null;
+      cache.set(key, { until: Date.now() + FAILED_TTL, table });
+      return table;
+    })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;

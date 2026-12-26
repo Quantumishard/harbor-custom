@@ -3,6 +3,7 @@ __pycache__/
 /public/pdfjs/
 dist
 dist-ssr
+dist-webos/
 *.local
 *.bak
 *.bak-orig
@@ -40,6 +41,7 @@ pnpm-debug.log*
 /src-tauri/binaries/ffprobe*
 /src-tauri/binaries/mpv-*
 /src-tauri/libmpv/libmpv-2.dll
+/src-tauri/vcruntime/
 /src-tauri/resources/capstan/
 /src-tauri/fonts/*.otf
 /src-tauri/fonts/*.ttf
@@ -48,6 +50,7 @@ local_docs/
 # Agent and dev scratch: lab harnesses, generated signal fixtures, working notes.
 # 174MB and none of it is product code.
 scratchpad/
+.omo/
 # Working notes, triage ledgers and local dev logs. Only *.md and *.log were
 # keeping this out of the tree by accident; make it explicit.
 _private/
@@ -96,6 +99,9 @@ audit-routing.txt
 docs/TV-OPEN-BACKLOG.md
 audit-rest.txt
 *.md
+!docs/webos.md
+!docs/android/dual-mode.md
+!**/AGENTS.md
 
 installer/src-tauri/payload/
 installer/payload-stage/
@@ -151,3 +157,7 @@ src-tauri/resources/music-module/
 /src-tauri/libmpv/mpv-force-render-cache.patch
 /src-tauri/libmpv/Copyright
 /src-tauri/libmpv/LICENSE*
+/src-tauri/android-tools/
+/src-tauri/android-python/
+/src-tauri/android-mpv/
+/src-tauri/android-discord/

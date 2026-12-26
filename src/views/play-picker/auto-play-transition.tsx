@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { HarborLoader } from "@/components/harbor-loader";
+import { TvModalClose } from "@/components/tv-modal-close";
 import type { Meta } from "@/lib/cinemeta";
 import { consumeRecentStubEvent } from "@/lib/dead-streams";
 import { useActiveKid } from "@/lib/profiles";
@@ -11,6 +12,8 @@ import { useT } from "@/lib/i18n";
 
 const P2P_SEARCHING_DELAY_MS = 6000;
 const P2P_SLOW_DELAY_MS = 25000;
+/** Most add-ons answer sooner, and then these words would only flash. */
+const WAITING_DELAY_MS = 800;
 
 export function AutoPlayTransition({
   meta,
@@ -20,7 +23,7 @@ export function AutoPlayTransition({
   attemptIdx,
   onCancel,
   download = false,
-  waitingFor = null,
+  waitingFor: wantedFrom = null,
 }: {
   meta: Meta;
   episode?: PlayEpisode;
@@ -36,6 +39,16 @@ export function AutoPlayTransition({
   const backdrop = episode?.still || meta.background || meta.poster;
   const [stubNotice, setStubNotice] = useState<string | null>(null);
   const [p2pStage, setP2pStage] = useState<0 | 1 | 2>(0);
+  const [waitedFor, setWaitedFor] = useState<string | null>(null);
+  const waitingFor = wantedFrom && waitedFor === wantedFrom ? wantedFrom : null;
+  useEffect(() => {
+    if (!wantedFrom) return;
+    const timer = window.setTimeout(() => setWaitedFor(wantedFrom), WAITING_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setWaitedFor(null);
+    };
+  }, [wantedFrom]);
   useEffect(() => {
     const ev = consumeRecentStubEvent(8000);
     if (!ev) return;
@@ -79,8 +92,10 @@ export function AutoPlayTransition({
       : null;
   return (
     <main
+      data-tv-focus-scope
       className={`harbor-connecting fixed inset-0 z-[120] overflow-hidden ${kid ? "bg-[#0c4a6e]" : "bg-black"}`}
     >
+      <TvModalClose onClose={onCancel} label={t("Cancel")} />
       <div data-tauri-drag-region className="absolute inset-x-0 top-0 z-20 h-16" />
       {backdrop && (
         <img
@@ -139,6 +154,7 @@ export function AutoPlayTransition({
       <div className="harbor-connecting-body relative flex h-full flex-col items-center justify-center gap-7 px-8 text-center">
         <LogoOrText
           logo={meta.logo ?? null}
+          onDark
           fallbackText={meta.name}
           imgClass="harbor-functional-pulse max-h-44 w-auto max-w-[72%] object-contain drop-shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
           textClass="harbor-functional-pulse font-display text-[64px] font-medium leading-[0.96] tracking-tight text-white drop-shadow-[0_18px_45px_rgba(0,0,0,0.7)]"

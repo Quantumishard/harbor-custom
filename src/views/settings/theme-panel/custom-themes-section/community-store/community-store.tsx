@@ -71,12 +71,12 @@ export function CommunityStore({ initialTab = "discover" }: { initialTab?: Store
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ps-[9px] pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <StoreTabs active={tab} onSelect={onTab} />
         {themeTab && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5 @max-xl:w-full">
             <div
-              className={`flex h-11 items-center gap-2 rounded-full bg-elevated px-4 transition-opacity ${
+              className={`flex h-11 max-w-full min-w-0 grow items-center gap-2 rounded-md bg-elevated px-4 transition-opacity ${
                 interactive ? "" : "pointer-events-none opacity-40"
               }`}
             >
@@ -85,13 +85,14 @@ export function CommunityStore({ initialTab = "discover" }: { initialTab?: Store
                 value={query}
                 onChange={(e) => onSearch(e.target.value)}
                 placeholder={t("Search themes")}
-                className="w-48 bg-transparent text-[15.5px] leading-[22px] text-ink placeholder:text-ink-subtle focus:outline-none"
+                aria-label={t("Search themes")}
+                className="w-48 min-w-0 grow bg-transparent text-[15.5px] leading-[22px] text-ink placeholder:text-ink-subtle focus:outline-none"
               />
             </div>
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-ink px-5 @max-xl:grow text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
             >
               <Upload size={16} strokeWidth={2.2} /> {t("Share a theme")}
             </button>
@@ -99,11 +100,11 @@ export function CommunityStore({ initialTab = "discover" }: { initialTab?: Store
           </div>
         )}
         {bundleKind && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5 @max-xl:w-full">
             <button
               type="button"
               onClick={() => setBundleUpload(bundleKind)}
-              className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-ink px-5 @max-xl:grow text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
             >
               <Upload size={16} strokeWidth={2.2} /> {t("Share a pack")}
             </button>
@@ -159,7 +160,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
       <button
         type="button"
         onClick={onRetry}
-        className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
+        className="flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-ink px-5 @max-xl:grow text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
       >
         <RefreshCw size={16} strokeWidth={2.2} /> {t("Try again")}
       </button>
@@ -185,7 +186,7 @@ function EmptyState({ onShare }: { onShare: () => void }) {
       <button
         type="button"
         onClick={onShare}
-        className="flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
+        className="flex min-h-11 items-center gap-2 rounded-[8px] bg-ink px-6 text-[15.5px] font-semibold text-canvas transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100"
       >
         <Upload size={16} strokeWidth={2.2} /> {t("Share a theme")}
       </button>

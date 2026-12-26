@@ -12,6 +12,7 @@ import type {
   RatingsSource,
 } from "@/lib/ratings/import/types";
 import type { RatingTarget } from "@/lib/ratings/types";
+import { captureSessionScope, currentAuthor } from "@/lib/theme-auth";
 
 export type BulkItem = RatingTarget & { score: number; review?: string };
 
@@ -161,16 +162,20 @@ export function useRatingsImport(): RatingsImport {
       setStatus("running");
 
       const stale = () => !live.current || ctrl.current !== ac;
+      const by = currentAuthor()?.id;
+      const isCurrent = captureSessionScope();
+      const over = () => ac.signal.aborted || !isCurrent();
       const startedAt = Date.now();
       let saved = 0;
 
       try {
         const rows = await source.fetchRatings(input, (p) => push(p), ac.signal);
-        if (ac.signal.aborted) throw abortError();
+        if (over()) throw abortError();
         const scanned = Math.max(snap.current.total ?? 0, snap.current.fetched, rows.length);
         push({ phase: "fetch", fetched: rows.length, total: rows.length }, true);
 
         const found = await resolveAll(rows, push, ac.signal, settings.tmdbKey ?? "");
+        if (over()) throw abortError();
         push(
           {
             phase: "write",
@@ -197,7 +202,7 @@ export function useRatingsImport(): RatingsImport {
             )
           : { written: 0, failed: 0 };
         saved = write.written;
-        if (ac.signal.aborted) throw abortError();
+        if (over()) throw abortError();
         push(
           { phase: "done", written: write.written, failed: found.unmatched + write.failed },
           true,
@@ -234,6 +239,7 @@ export function useRatingsImport(): RatingsImport {
             count: saved,
             startedAt,
             finishedAt: Date.now(),
+            by,
           });
         }
       }

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, ImagePlus, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ImagePlus,
+  MonitorCheck,
+  MonitorX,
+  X,
+} from "lucide-react";
 import { HoverTooltip } from "@/components/hover-tooltip";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { t } from "@/lib/i18n";
 
 export function MediaLightbox({
@@ -9,12 +18,16 @@ export function MediaLightbox({
   onClose,
   onDownload,
   onSetBackdrop,
+  isScreensaverSaved,
+  onToggleScreensaver,
 }: {
   images: string[];
   index: number;
   onClose: () => void;
   onDownload?: (url: string, index: number) => void;
   onSetBackdrop?: (url: string) => void;
+  isScreensaverSaved?: (url: string) => boolean;
+  onToggleScreensaver?: (url: string, index: number) => void;
 }) {
   const [i, setI] = useState(index);
   const [open, setOpen] = useState(false);
@@ -43,6 +56,9 @@ export function MediaLightbox({
 
   return (
     <div
+      role="dialog"
+      aria-label={t("Media")}
+      data-tv-focus-scope
       onClick={onClose}
       className="fixed inset-0 z-[120] flex cursor-zoom-out items-center justify-center"
       style={{
@@ -53,6 +69,7 @@ export function MediaLightbox({
           "background-color 320ms cubic-bezier(0.32,0.72,0.24,1), backdrop-filter 320ms cubic-bezier(0.32,0.72,0.24,1)",
       }}
     >
+      <TvMenuKeys onClose={onClose} />
       <button
         type="button"
         onClick={(e) => {
@@ -65,7 +82,7 @@ export function MediaLightbox({
         <X size={18} strokeWidth={2.4} />
       </button>
 
-      {(onDownload || onSetBackdrop) && (
+      {(onDownload || onSetBackdrop || onToggleScreensaver) && (
         <div className="absolute start-7 top-16 z-10 flex items-center gap-2">
           {onSetBackdrop && (
             <HoverTooltip label={t("Set as theme backdrop")} align="center">
@@ -79,6 +96,36 @@ export function MediaLightbox({
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas/90 text-ink shadow-[0_8px_22px_rgba(0,0,0,0.4)] transition-colors hover:bg-canvas active:scale-[0.94]"
               >
                 <ImagePlus size={18} strokeWidth={2.2} />
+              </button>
+            </HoverTooltip>
+          )}
+          {onToggleScreensaver && (
+            <HoverTooltip
+              label={
+                isScreensaverSaved?.(images[i])
+                  ? t("Remove from screensaver")
+                  : t("Add to screensaver (Custom)")
+              }
+              align="center"
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleScreensaver(images[i], i);
+                }}
+                aria-label={
+                  isScreensaverSaved?.(images[i])
+                    ? t("Remove from screensaver")
+                    : t("Add to screensaver (Custom)")
+                }
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas/90 text-ink shadow-[0_8px_22px_rgba(0,0,0,0.4)] transition-colors hover:bg-canvas active:scale-[0.94]"
+              >
+                {isScreensaverSaved?.(images[i]) ? (
+                  <MonitorX size={18} strokeWidth={2.2} />
+                ) : (
+                  <MonitorCheck size={18} strokeWidth={2.2} />
+                )}
               </button>
             </HoverTooltip>
           )}
@@ -129,6 +176,7 @@ export function MediaLightbox({
 
       {multi && (
         <button
+          data-tv-initial-focus
           type="button"
           onClick={(e) => {
             e.stopPropagation();

@@ -248,6 +248,7 @@ export function GameHackHeading({
         {choices.length > 1 && (
           <>
             <NavArrow
+              physical
               dir="left"
               size={32}
               label={t("Previous")}
@@ -255,6 +256,7 @@ export function GameHackHeading({
               onClick={() => setSelection((value) => (value - 1 + choices.length) % choices.length)}
             />
             <NavArrow
+              physical
               dir="right"
               size={32}
               label={t("Next")}

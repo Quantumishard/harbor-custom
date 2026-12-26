@@ -2,6 +2,7 @@ import { ArrowDownToLine, Check, ImageOff, LoaderCircle, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HoverTooltip } from "@/components/hover-tooltip";
+import { TitleLogo } from "@/components/title-logo";
 import { Poster } from "@/components/poster";
 import { toggleAutoDownload, useIsAutoDownloaded } from "@/lib/auto-download";
 import type { Meta } from "@/lib/cinemeta";
@@ -273,12 +274,14 @@ export function ManualDownloadPicker({
               {title.meta.name}
             </h2>
             {logo && (
-              <img
+              <TitleLogo
+                keep={meta.id}
                 src={logo}
                 alt=""
                 aria-hidden
                 className="context-download-logo"
                 decoding="async"
+                onDark
                 onError={() => setFailedLogo(logo)}
               />
             )}

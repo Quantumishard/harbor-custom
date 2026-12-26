@@ -14,6 +14,12 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "After that",
   "music.videos.more": "More music videos",
   "music.videos.playbackError": "This video could not load. Try again or open it on YouTube.",
+  "music.videos.rateLimited":
+    "YouTube is rate limiting video requests. Wait a few minutes before trying again.",
+  "music.videos.browserVerification":
+    "YouTube requires browser verification. Try again later or open the video on YouTube.",
+  "music.videos.restricted":
+    "YouTube is limiting requests or requires browser verification. Try again later or open the video on YouTube.",
   "music.videos.mini": "Mini player",
   "music.videos.miniHint": "Keep the video playing in the corner when you leave this page.",
   "music.videos.collapse": "Collapse mini player",

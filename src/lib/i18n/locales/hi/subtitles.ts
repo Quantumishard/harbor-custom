@@ -7,6 +7,8 @@ const subtitles: Record<string, string> = {
     "Harbor अपने सबटाइटल आपके mpv को भेजता है। mpv के अपने सबटाइटल मेनू में से कोई एक चुनें।",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "स्टाइल वाले (ASS) सबटाइटल अपने रंग, आकार और स्क्रीन पर लिखे टेक्स्ट की जगह बनाए रखते हैं, लेकिन आपका फ़ॉन्ट इस्तेमाल करते हैं।",
+  "{count} hidden by Subtitle languages in Settings": "सेटिंग्स की «सबटाइटल भाषाएँ» ने {count} छिपाए",
+  "No subtitles in your languages right now.": "अभी आपकी भाषाओं में कोई सबटाइटल नहीं है।",
 };
 
 export default subtitles;

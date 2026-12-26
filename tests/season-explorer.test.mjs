@@ -1673,7 +1673,10 @@ test("TMDB English season names survive both default and TVDB-fallback picker pa
       },
       "@/lib/settings/load": { loadStoredSettings: () => ({}) },
       "./tmdb-images": { pickLogo: () => undefined, textlessTmdbBackdrops: () => [] },
-      "./tmdb-image-lang": { imageLangParam: () => "en", imageLangRank: () => 0 },
+      "./tmdb-image-lang": {
+        imageLangParam: () => "en",
+        preferredImagePath: (items) => items[0]?.file_path,
+      },
       "./tmdb-trailers": {
         pickTrailers: () => [],
         pickTrailerVideos: () => [],
@@ -1682,8 +1685,21 @@ test("TMDB English season names survive both default and TVDB-fallback picker pa
       },
       "./tmdb-meta-mappers": { isAnimeItem: () => false },
       "./tmdb-title-fallback": tmdbTitleFallback,
+      "@/lib/metadata-ai-translation": {
+        aiPickTmdbTitle: async (args) => tmdbTitleFallback.pickTmdbTitle(args),
+        aiTranslateTitle: async (text) => text,
+        aiTranslateOverview: async (text) => text,
+        aiTranslateTitles: async (entries) => entries.map((entry) => entry.text),
+        aiTranslateOverviews: async (entries) => entries.map((entry) => entry.text),
+      },
       "@/lib/storage-recovery": {},
       "@/lib/episode-text-language": episodeTextLanguage,
+      "../anime-episode-build": {
+        isGenericEpisodeName: (text) =>
+          !text ||
+          /^(?:episode|ep|folge|épisode|capítulo|episodio)\s*\d+$/i.test(text.trim()) ||
+          /^الحلقة\s*\d+$/.test(text.trim()),
+      },
       "@/lib/season-name": seasonNames,
     });
     const detail = await tmdbDetails("test-key", { id: "tmdb:tv:42", type: "series" });
@@ -2446,7 +2462,14 @@ async function scrollFixture({ reducedMotion = false } = {}) {
       return job.promise;
     },
   });
-  const visibility = load("src/lib/visibility.ts", { react: React }, globals);
+  const visibility = load(
+    "src/lib/visibility.ts",
+    {
+      react: React,
+      "./window-away": { isWindowAway: () => false, onWindowAwayChange: () => () => {} },
+    },
+    globals,
+  );
   const coordinates = load("src/lib/horizontal-scroll.ts", {}, globals);
   const SeasonExplorer = seasonExplorerComponent({
     artworkHook: provider.hook.useSeasonExplorerArtwork,

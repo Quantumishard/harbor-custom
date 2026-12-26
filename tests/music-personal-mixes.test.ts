@@ -29,6 +29,7 @@ function api(roster: string[] = ["Rap Artist"]) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const mocks: Record<string, unknown> = {
+    "@/lib/recent-failures": { recentFailures: () => ({ has: () => false, add: () => {} }) },
     "./source-version": { backingTrackVersion },
     "./artist-authority": {
       resolveArtist: async (name: string) => ({

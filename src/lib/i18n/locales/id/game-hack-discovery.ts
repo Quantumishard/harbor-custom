@@ -68,7 +68,6 @@ export default {
   "games.hub.findVideos": "Cari gameplay",
   "games.hub.resources": "Komunitas ROM hacking",
   "games.patch.open": "Terapkan patch",
-  "games.emulation.openLibrary": "Buka pustaka retro",
   "games.atlas.search": "Cari dalam koleksi ini",
   "games.catalog.showing": "{count} game ditampilkan",
   "games.atlas.sort.discussed": "Paling banyak dinilai",

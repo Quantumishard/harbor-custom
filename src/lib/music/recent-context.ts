@@ -4,6 +4,7 @@ import { hydrateJsonStore, readJsonStore, readLocalJson, writeLocalJson } from "
 import { musicTrackKeys } from "./playlist-membership";
 import { dedupeMusicTracks } from "./track-identity";
 import type { MusicTrack } from "./types";
+import { inOwnName } from "./whose-library";
 
 export type MusicTrackIdentity = Pick<MusicTrack, "id" | "connectorId" | "title" | "artist">;
 
@@ -39,20 +40,35 @@ const HELD_LIMIT = 24;
 const SURPRISE_TRACK_LIMIT = 100;
 const heldTracks = new Map<string, MusicTrack[]>();
 const trackListeners = new Set<() => void>();
+/** The name of the open list of mixes. */
+let openedMixes = inOwnName(MIX_STORE);
 let hydration: Promise<void> | undefined;
 const persistentMix = (key: string) => key.startsWith("similar:mix:surprise:");
 const publishTracks = () => {
   for (const listener of trackListeners) listener();
 };
 
+/** Puts away the mixes of whoever was there before. */
+function ownMixes(): Map<string, MusicTrack[]> {
+  const name = inOwnName(MIX_STORE);
+  if (name !== openedMixes) {
+    openedMixes = name;
+    hydration = undefined;
+    heldTracks.clear();
+  }
+  return heldTracks;
+}
+
 function persistHeld(): void {
-  writeLocalJson(MIX_STORE, Object.fromEntries(heldTracks));
+  writeLocalJson(openedMixes, Object.fromEntries(heldTracks));
 }
 
 export function hydrateMusicContextTracks(): Promise<void> {
+  ownMixes();
+  const name = openedMixes;
   return (hydration ??= (async () => {
-    const saved = await readLocalJson<Record<string, MusicTrack[]>>(MIX_STORE);
-    if (!saved) return;
+    const saved = await readLocalJson<Record<string, MusicTrack[]>>(name);
+    if (!saved || name !== openedMixes) return;
     let merged = false;
     for (const [key, tracks] of Object.entries(saved)) {
       if (!Array.isArray(tracks) || !tracks.length) continue;
@@ -77,7 +93,7 @@ export function rememberMusicContextTracks(
 ): void {
   if (!tracks.length) return;
   const key = contextKey(kind, id);
-  const current = heldTracks.get(key);
+  const current = ownMixes().get(key);
   // Keep one rolling Surprise mix per profile without evicting it with ordinary snapshots.
   const next = persistentMix(key)
     ? dedupeMusicTracks([...(current ?? []), ...tracks]).slice(-SURPRISE_TRACK_LIMIT)
@@ -101,7 +117,7 @@ export function heldMusicContextTracks(
   kind: MusicRecentContextKind,
   id: string,
 ): MusicTrack[] | null {
-  return heldTracks.get(contextKey(kind, id)) ?? null;
+  return ownMixes().get(contextKey(kind, id)) ?? null;
 }
 
 export function useMusicContextTracks(
@@ -166,15 +182,18 @@ function parseLink(value: unknown): MusicRecentLink | null {
 const CONTEXT_STORE = "recent-contexts";
 
 export async function hydrateMusicRecentContexts(): Promise<void> {
-  await hydrateJsonStore(CONTEXT_STORE, KEY);
-  store = read();
-  index = buildIndex(store);
+  await hydrateJsonStore(inOwnName(CONTEXT_STORE), inOwnName(KEY));
+  openContexts();
   for (const listener of listeners) listener();
 }
 
 function read(): MusicRecentContextStore {
   try {
-    const parsed = readJsonStore<Record<string, unknown> | null>(CONTEXT_STORE, KEY, null);
+    const parsed = readJsonStore<Record<string, unknown> | null>(
+      openedContexts,
+      inOwnName(KEY),
+      null,
+    );
     if (!parsed) return EMPTY;
     const contexts = Array.isArray(parsed?.contexts)
       ? parsed.contexts
@@ -206,8 +225,21 @@ function buildIndex(store: MusicRecentContextStore): Map<string, MusicRecentCont
   return index;
 }
 
+let openedContexts = inOwnName(CONTEXT_STORE);
 let store = read();
 let index = buildIndex(store);
+
+function openContexts(): void {
+  openedContexts = inOwnName(CONTEXT_STORE);
+  store = read();
+  index = buildIndex(store);
+}
+
+/** What whoever is there listened to, also right after somebody else was. */
+function ownContexts(): MusicRecentContextStore {
+  if (openedContexts !== inOwnName(CONTEXT_STORE)) openContexts();
+  return store;
+}
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -220,7 +252,7 @@ function subscribe(listener: () => void): () => void {
 function commit(next: MusicRecentContextStore): void {
   store = next;
   index = buildIndex(next);
-  writeLocalJson(CONTEXT_STORE, next);
+  writeLocalJson(openedContexts, next);
   for (const listener of listeners) listener();
 }
 
@@ -232,6 +264,7 @@ export function recordMusicRecentContext(
   const name = entry.name.trim();
   if (!id || !name) return;
   if (entry.kind === "similar" && !entry.seed) return;
+  ownContexts();
   const key = contextKey(entry.kind, id);
   const context: MusicRecentContext = {
     ...entry,
@@ -263,7 +296,7 @@ export function recordMusicRecentContext(
 
 export function refreshMusicRecentContextArtwork(updates: Map<string, string[]>): void {
   let changed = false;
-  const contexts = store.contexts.map((context) => {
+  const contexts = ownContexts().contexts.map((context) => {
     const next = updates.get(context.id);
     if (!next?.length || next.join("|") === context.artwork.join("|")) return context;
     changed = true;
@@ -286,7 +319,7 @@ export function musicContextArtwork(tracks: readonly MusicTrack[]): string[] {
 }
 
 export function getMusicRecentContexts(): MusicRecentContext[] {
-  return store.contexts;
+  return ownContexts().contexts;
 }
 
 export function useMusicRecentContexts(): MusicRecentContext[] {
@@ -297,6 +330,7 @@ export function getMusicTrackContext(
   track: MusicTrackIdentity | null | undefined,
 ): MusicRecentContext | null {
   if (!track) return null;
+  ownContexts();
   for (const key of musicTrackKeys(track)) {
     const found = index.get(key);
     if (found) return found;

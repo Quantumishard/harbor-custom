@@ -1,4 +1,22 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name}: utracono połączenie. Czekamy na powrót…",
+  "When someone drops": "Gdy ktoś się rozłączy",
+  "Keep playing": "Odtwarzaj dalej",
+  "Always wait": "Zawsze czekaj",
+  "Everyone else carries on": "Pozostali oglądają dalej",
+  "Pauses and waits in rooms of up to 3 people": "Wstrzymuje i czeka w pokojach do 3 osób",
+  "Pauses and waits up to 2 minutes for them to rejoin": "Wstrzymuje i czeka do 2 minut na powrót",
+  "Waiting for {names} to reconnect…": "Czekamy, aż {names} połączą się ponownie…",
+  "Rejoin watch party": "Wróć do wspólnego oglądania",
+  Rejoin: "Wróć",
+  "Update your relay to use this": "Zaktualizuj przekaźnik, aby z tego korzystać",
+  "Waiting for {names} to load…": "Czekamy, aż {names} się wczytają…",
+  "Start when everyone is ready": "Zacznij, gdy wszyscy będą gotowi",
+  "Counts down, then plays for the room": "Odlicza, a potem odtwarza dla pokoju",
+  "Starting in {n}… Cancel": "Start za {n}… Anuluj",
+  "Starting together in {n}…": "Wspólny start za {n}…",
+  "Waiting for {name} to load…": "Czekamy, aż {name} się wczyta…",
   "Waiting for {name}…": "Oczekiwanie na {name}…",
   "Keeping the source you were watching.": "Zachowuję źródło, które właśnie oglądasz.",
   "Sound descriptions": "Opisy dźwięków",
@@ -80,7 +98,6 @@ const coverage: Record<string, string> = {
   Stills: "Kadry",
   "Guest Stars": "Występy gościnne",
   "Guest Stars · {n}": "Występy gościnne · {n}",
-  Overview: "Opis",
   "Go Back": "Wróć",
   Retry: "Spróbuj ponownie",
   "Loading episode details...": "Ładowanie szczegółów odcinka...",
@@ -287,8 +304,6 @@ const coverage: Record<string, string> = {
   "6-digit code": "6-cyfrowy kod",
   "Addons ({n})": "Dodatki ({n})",
   "All selected": "Wybrano wszystkie",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Apply and reload": "Zastosuj i wczytaj ponownie",
   "Changing the metadata language reloads Harbor so the new language takes effect. Apply when you're done with the options above.":
     "Zmiana języka metadanych powoduje ponowne wczytanie Harbor, aby nowy język zaczął obowiązywać. Po skonfigurowaniu powyższych opcji wybierz Zastosuj.",
@@ -325,7 +340,6 @@ const coverage: Record<string, string> = {
   "Instant playback preparation": "Natychmiastowe przygotowanie odtwarzania",
   "Keyboard size": "Rozmiar klawiatury",
   "Latest chapters": "Najnowsze rozdziały",
-  "Link Discord": "Połącz z Discordem",
   "Linked as {username}": "Połączono jako {username}",
   "Linked to your Harbor account.": "Połączono z twoim kontem Harbor.",
   "Loads a backup file and restores exactly what it contains, without touching the rest of your setup. Your Stremio sign-in on this device stays as is.":
@@ -354,7 +368,6 @@ const coverage: Record<string, string> = {
     "Przełączyć na udostępnianie? Ten profil będzie korzystać z biblioteki, listy do obejrzenia i dodatków użytkownika {name}. Jego własne dane zostaną zachowane, ale będą ukryte do czasu ponownego przełączenia.",
   "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
     "Ten plik przywraca {n} zapisanych wpisów i zastępuje tylko odpowiadające im części konfiguracji. Wszystko, czego nie zawiera, pozostanie bez zmian.",
-  Unlink: "Odłącz",
   "Use color to distinguish severity, or keep every advisory monochrome.":
     "Użyj kolorów, aby rozróżnić poziomy zagrożenia, albo pozostaw wszystkie ostrzeżenia monochromatyczne.",
   "Watched history": "Historia oglądania",
@@ -1080,18 +1093,35 @@ const coverage: Record<string, string> = {
   "Increase the subtitle text size.": "Zwiększa rozmiar tekstu napisów.",
   "Audio: {name}": "Audio: {name}",
   "Subtitle size: {size}": "Rozmiar napisów: {size}",
-  "Save to library": "Save to library",
   "In library": "In library",
-  "In your library": "In your library",
-  'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.':
-    'Right-click any title in Harbor or hit "Save to library" on its detail page to add it here.',
-  "Add to all trackers": "Add to all trackers",
-  "Remove from all trackers": "Remove from all trackers",
-  "Remove from all trackers?": "Remove from all trackers?",
-  "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.":
-    "This removes the title from every connected tracker. Simkl completed or watching titles stay unchanged; AniList and MyAnimeList list progress may be removed.",
-  "Updated: {providers}.": "Updated: {providers}.",
-  "No changes were made.": "No changes were made.",
+  "Maps HDR sources to SDR. Works with embedded playback and SDR displays.":
+    "Konwertuje źródła HDR na SDR. Działa z osadzonym odtwarzaniem i ekranami SDR.",
+  "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
+    "Używa natywnego okna mpv i automatycznego zarządzania kolorami Wayland (zalecany mpv 0.41 lub nowszy). Wymaga zgodnego sterownika GPU, kompozytora i ekranu z włączonym HDR. W X11 następuje powrót do SDR. Uruchom ponownie odtwarzanie, aby zastosować zmianę.",
+  "Watched status": "Stan obejrzenia",
+  "Anime watched threshold": "Próg obejrzenia anime",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Oznacz odcinki anime jako obejrzane i synchronizuj postęp trackerów po odtworzeniu tej części odcinka.",
+  "Movies and series watched threshold": "Próg obejrzenia filmów i seriali",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Oznacz odcinki filmów i seriali jako obejrzane i synchronizuj postęp trackerów po odtworzeniu tej części odcinka.",
+  "Only I control playback": "Tylko ja steruję odtwarzaniem",
+  "Guests can't play, pause or skip": "Goście nie mogą odtwarzać, wstrzymywać ani przewijać",
+  "{name} locked playback": "{name}: odtwarzanie zablokowane",
+  "{name} unlocked playback": "{name}: odtwarzanie odblokowane",
+  "Only {name} can control playback": "Tylko {name} może sterować odtwarzaniem",
+  "{name} paused": "{name}: pauza",
+  "{name} resumed": "{name}: wznowiono",
+  "{name} skipped to {time}": "{name}: przewinięto do {time}",
+  "{name} skipped": "{name}: przewinięto",
+  React: "Zareaguj",
+  Reactions: "Reakcje",
+  " · loading": " · wczytywanie",
+  " · {n}s behind": " · {n} s z tyłu",
+  " · {n}s ahead": " · {n} s do przodu",
+  "−{n}s": "−{n} s",
+  "+{n}s": "+{n} s",
+  "This item is no longer available.": "Ten element nie jest już dostępny.",
 };
 
 export default coverage;

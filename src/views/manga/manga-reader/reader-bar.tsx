@@ -7,14 +7,18 @@ import {
   Info,
   Maximize2,
   Minimize2,
+  Moon,
   Settings2,
+  ShieldCheck,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { Tooltip } from "@/views/detail/tooltip";
 import { t, useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import { listMangaSources } from "@/lib/manga/sources";
+import { isMobilePhoneLayout } from "@/lib/platform";
 import {
   chapterSourceOf,
   loadChapterSource,
@@ -52,6 +56,7 @@ export function ReaderBar({
   chapters,
   index,
   onJumpChapter,
+  onChapterMenuOpenChange,
   fullscreen,
   onToggleFullscreen,
   onOpenSettings,
@@ -59,11 +64,16 @@ export function ReaderBar({
   onOpenDetail,
   flipSound,
   onToggleFlipSound,
+  privateReading,
+  onTogglePrivateReading,
+  nightReading,
+  onToggleNightReading,
 }: {
   visible: boolean;
   chapters: MangaChapter[];
   index: number;
   onJumpChapter: (i: number) => void;
+  onChapterMenuOpenChange?: (open: boolean) => void;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   onOpenSettings: () => void;
@@ -71,10 +81,15 @@ export function ReaderBar({
   onOpenDetail: () => void;
   flipSound?: boolean | null;
   onToggleFlipSound?: () => void;
+  privateReading?: boolean;
+  onTogglePrivateReading?: () => void;
+  nightReading: boolean;
+  onToggleNightReading: () => void;
 }) {
   const t = useT();
   return (
     <div
+      data-manga-reader-bar
       data-tauri-drag-region
       className={`flex h-14 shrink-0 items-center gap-3 border-b border-edge-soft bg-canvas/70 px-3 text-ink backdrop-blur-xl transition-opacity duration-300 ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
     >
@@ -92,10 +107,29 @@ export function ReaderBar({
 
       <div className="flex flex-1" data-tauri-drag-region />
 
-      <ChapterMenu chapters={chapters} index={index} onJump={onJumpChapter} />
+      <ChapterMenu
+        chapters={chapters}
+        index={index}
+        onJump={onJumpChapter}
+        onOpenChange={onChapterMenuOpenChange}
+      />
 
       <div className="flex flex-1" data-tauri-drag-region />
 
+      {onTogglePrivateReading && (
+        <Tooltip label={t("Private reading")} side="bottom">
+          <button
+            type="button"
+            aria-label={t("Private reading")}
+            aria-pressed={!!privateReading}
+            onClick={onTogglePrivateReading}
+            onMouseDown={(e) => e.preventDefault()}
+            className={ICON_BTN + (privateReading ? " bg-accent/15 !text-accent" : "")}
+          >
+            <ShieldCheck size={19} />
+          </button>
+        </Tooltip>
+      )}
       <Tooltip label={t("View details")} side="bottom">
         <button
           type="button"
@@ -128,7 +162,19 @@ export function ReaderBar({
           </button>
         </Tooltip>
       )}
-      <PhoneRemoteButton />
+      <Tooltip label={t("Night reading")} side="bottom">
+        <button
+          type="button"
+          aria-label={t("Night reading")}
+          aria-pressed={nightReading}
+          onClick={onToggleNightReading}
+          onMouseDown={(e) => e.preventDefault()}
+          className={ICON_BTN + (nightReading ? " bg-accent/15 !text-accent" : "")}
+        >
+          <Moon size={19} />
+        </button>
+      </Tooltip>
+      {!isMobilePhoneLayout() && <PhoneRemoteButton />}
       <Tooltip label={fullscreen ? t("Exit fullscreen") : t("Fullscreen")} side="bottom">
         <button
           type="button"
@@ -163,16 +209,25 @@ function ChapterMenu({
   chapters,
   index,
   onJump,
+  onOpenChange,
 }: {
   chapters: MangaChapter[];
   index: number;
   onJump: (i: number) => void;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
+  useListDismiss(open, () => setOpen(false), ref);
+
+  useEffect(() => {
+    if (!open) return;
+    onOpenChange?.(true);
+    return () => onOpenChange?.(false);
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     if (!open) {
@@ -183,17 +238,15 @@ function ChapterMenu({
       setShown(true);
       activeRef.current?.scrollIntoView({ block: "center" });
     });
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      // The reader closes on an Escape nobody took.
+      e.preventDefault();
+      setOpen(false);
     };
-    document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -240,7 +293,11 @@ function ChapterMenu({
   const current = chapters[index];
 
   return (
-    <div ref={ref} className="relative flex shrink-0 flex-col items-center">
+    <div
+      ref={ref}
+      data-manga-reader-chapters
+      className="relative flex shrink-0 flex-col items-center"
+    >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -259,6 +316,8 @@ function ChapterMenu({
       </span>
       {open && (
         <div
+          data-reader-keyboard-overlay
+          data-manga-reader-chapter-menu
           className={`absolute top-[calc(100%+10px)] z-50 w-72 origin-top overflow-hidden rounded-2xl border border-edge bg-surface/95 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-all duration-200 ${shown ? "scale-100 opacity-100" : "scale-[0.97] opacity-0"}`}
         >
           <div className="relative flex items-center justify-between gap-2 border-b border-edge-soft/70 px-3.5 py-2.5">

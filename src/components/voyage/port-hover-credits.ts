@@ -6,12 +6,14 @@ import {
   tmdbTitleCreditsCached,
   type TitleCredits,
 } from "@/lib/providers/tmdb/tmdb-title-credits";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type PortPerson = { id: number; name: string; profilePath: string | null };
 export type PortCredits = { cast: PortPerson[]; director: string | null };
 
 const CAST_MAX = 9;
 const held = new Map<string, PortCredits | null>();
+const failures = recentFailures();
 
 export function parseTmdbRef(ref: string | null): { kind: "movie" | "tv"; id: number } | null {
   const m = /^tmdb:(movie|tv):(\d+)$/.exec(ref ?? "");
@@ -47,21 +49,22 @@ export function usePortCredits(meta: Meta | null, key: string): PortCredits | nu
       setOut(known);
       return;
     }
+    if (failures.has(id)) {
+      setOut(null);
+      return;
+    }
     setOut(undefined);
     let live = true;
     (async () => {
       const ref = parseTmdbRef(await tmdbIdFromImdb(key, id, type));
-      if (!ref) {
-        held.set(id, null);
-        if (live) setOut(null);
-        return;
-      }
-      const cached = tmdbTitleCreditsCached(ref.kind, ref.id);
-      const raw = cached !== undefined ? cached : await tmdbTitleCredits(key, ref.kind, ref.id);
+      const cached = ref && tmdbTitleCreditsCached(ref.kind, ref.id);
+      const raw = ref && (cached ?? (await tmdbTitleCredits(key, ref.kind, ref.id)));
+      if (!raw) throw new Error("no answer");
       const shaped = shapeCredits(raw);
       held.set(id, shaped);
       if (live) setOut(shaped);
     })().catch(() => {
+      failures.add(id);
       if (live) setOut(null);
     });
     return () => {

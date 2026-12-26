@@ -58,6 +58,7 @@ const PLURAL_RULES: Partial<Record<UiLanguage, (n: number) => PluralForm>> = {
     return mod100 >= 2 && mod100 <= 10 ? "few" : "many";
   },
   de: oneForOne,
+  en: oneForOne,
   es: oneForOne,
   fr: oneForZeroOrOne,
   hi: oneForZeroOrOne,

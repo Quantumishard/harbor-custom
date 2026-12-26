@@ -14,7 +14,7 @@
 // after a horizontal step has already dead-ended costs one querySelector on the
 // presses that were going to shake the card anyway, and nothing at all on the
 // ninety percent that land normally.
-import { focusFirstOf, measureFocusables, type BpDir } from "./bp-focus-core";
+import { bpRowEntry, focusFirstOf, measureFocusables, type BpDir } from "./bp-focus-core";
 
 const LINK = "[data-bp-row-see-all]";
 const ROW = "[data-bp-row]";
@@ -54,12 +54,20 @@ export function bpSeeAllEnter(from: HTMLElement, dir: BpDir, rtl = false): HTMLE
  *
  * Reversed and offered whole rather than picked, so a cell that refuses focus
  * falls through to its neighbour instead of dropping the press.
+ *
+ * Down goes to the card the row was left on. The see-all sits above its own cards, and the
+ * numbered rail would step past them to the next row.
  */
 export function bpSeeAllExit(link: HTMLElement, dir: BpDir, rtl = false): HTMLElement | null {
   const exitDir = rtl ? "right" : "left";
-  if (dir !== exitDir) return null;
-  const track = link.closest<HTMLElement>(ROW)?.querySelector<HTMLElement>(TRACK);
-  if (!track) return null;
+  if (dir !== exitDir && dir !== "down") return null;
+  const row = link.closest<HTMLElement>(ROW);
+  const track = row?.querySelector<HTMLElement>(TRACK);
+  if (!row || !track) return null;
+  if (dir === "down") {
+    const cell = bpRowEntry(row, measureFocusables(track));
+    return cell ? focusFirstOf([cell.el], { dir }) : null;
+  }
   const cells = measureFocusables(track).map((m) => m.el);
   cells.reverse();
   return focusFirstOf(cells, { dir });

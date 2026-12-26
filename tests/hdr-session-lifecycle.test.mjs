@@ -26,7 +26,7 @@ test("Windows start and stop serialize lifecycle changes separately from propert
     const session = operation.indexOf("state.inner.lock().await");
     assert.ok(lifecycle >= 0 && lifecycle < session);
     const restoreAt = operation.search(
-      /restore_display_sdr_if_flipped\(&app, was_off, (?:prev|session)_monitor\)\.await/,
+      /restore_display_sdr_if_flipped\(&app, flipped, (?:prev|session)_monitor\)\.await/,
     );
     assert.ok(restoreAt >= 0, "restore uses the previous session's display");
     assert.ok(operation.indexOf("drop(g)") < restoreAt);
@@ -35,7 +35,7 @@ test("Windows start and stop serialize lifecycle changes separately from propert
 
 test("Windows startup reacquires the session only after SDR restoration", () => {
   const restoreAt = start.indexOf(
-    "restore_display_sdr_if_flipped(&app, was_off, prev_monitor).await",
+    "restore_display_sdr_if_flipped(&app, flipped, prev_monitor).await",
   );
   assert.ok(restoreAt >= 0);
   assert.ok(start.indexOf("state.inner.lock().await", restoreAt) > restoreAt);
@@ -46,4 +46,26 @@ test("display-mode restoration does not sleep or run DisplayConfig on the async 
   assert.match(body, /tokio::time::sleep/);
   assert.match(body, /tokio::task::spawn_blocking/);
   assert.doesNotMatch(body, /std::thread::sleep/);
+});
+
+test("HDR the user turned on in Windows is not switched off when a session ends", () => {
+  // Harbor never turns Windows HDR on itself: only a session a display script
+  // reported to can have flipped the display, so only that one restores SDR.
+  assert.match(
+    native,
+    /fn script_flipped_display\([^)]*\) -> bool \{\s*!baseline_on && script_seen\.load\(/,
+  );
+  assert.match(
+    native,
+    /if matches!\(change, PropertyData::Str\(value\) if !value\.is_empty\(\)\) \{\s*hdr_script_seen\s*\.store\(true, std::sync::atomic::Ordering::Relaxed\);/,
+  );
+  assert.match(
+    start,
+    /let flipped = script_flipped_display\(prev\.hdr_baseline_on, &prev\.hdr_script_seen\);/,
+  );
+  assert.match(
+    stop,
+    /let flipped = script_flipped_display\(session\.hdr_baseline_on, &session\.hdr_script_seen\);/,
+  );
+  assert.match(restore, /if !flipped \{\s*eprintln!\(.*\);\s*return;/);
 });

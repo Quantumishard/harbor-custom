@@ -17,7 +17,7 @@ import { bpBoxCss, bpBoxPx, bpCardArt, type BpArtBox } from "./bp-art";
 import { BpAwardMark } from "./bp-award-mark";
 import { BpCollaboratorRow } from "./bp-collaborators";
 import { BpEmptyState } from "./bp-empty";
-import { BpCreditRow, BpCreditRowSkeleton, BpFilterRow } from "./bp-person-credits";
+import { personRails, BpCreditRow, BpCreditRowSkeleton, BpFilterRow } from "./bp-person-credits";
 import { useBpPerson, type BpFilmSectionId, type BpPersonAward } from "./use-bp-person";
 import { useBpT } from "./bp-i18n";
 import { BP_DETAIL_HEADING } from "./detail/bp-detail-chrome";
@@ -285,7 +285,7 @@ export function BpPerson({
             message={t("Filmographies come from TMDB. Add a key in Setup to fill this page.")}
             action={t("Open Setup")}
             icon="setup"
-            onAction={() => pushBigPicture({ kind: "settings" })}
+            onAction={() => pushBigPicture({ kind: "settings", pane: "connect" })}
           />
         ),
     });
@@ -294,7 +294,8 @@ export function BpPerson({
   return (
     <div
       data-bp-scroll-y
-      className="h-full overflow-y-auto pb-[var(--bp-hint-h)] pt-[var(--bp-page-top)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      data-bp-detail-scroll
+      className="relative h-full overflow-y-auto pb-[var(--bp-hint-h)] pt-[var(--bp-page-top)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="flex flex-col gap-[clamp(9px,1.15vh,18px)] px-[var(--bp-gutter)] [animation:bp-rise_var(--bp-dur-slow)_var(--bp-ease)_both] motion-reduce:[animation:none]">
         <div className="flex items-end gap-[clamp(16px,1.8vw,34px)]">
@@ -402,11 +403,7 @@ export function BpPerson({
         {/* empty:hidden, not omission: a row that resolves to nothing keeps its
             index and is stepped over, but an empty flex item still eats a
             --bp-row-gap, which is up to 52px of dead band per silent row. */}
-        {rows.map((r, i) => (
-          <div key={r.key} data-bp-rail-row={i} className="empty:hidden">
-            {r.node}
-          </div>
-        ))}
+        {personRails(rows, personId)}
       </div>
     </div>
   );

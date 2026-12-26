@@ -230,6 +230,7 @@ function CollectionArt({
         game?.hero ??
         `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${collection.feature}/library_hero.jpg`
       }
+      thumbnail={!eager}
       fallback={game?.screenshots[0] ?? game?.capsule}
       eager={eager}
     />

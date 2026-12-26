@@ -50,6 +50,13 @@ function write(pid: string, list: MangaBookmark[]): void {
   persistCritical(keyFor(pid), JSON.stringify(list.slice(0, MAX)));
 }
 
+/** Replaces a profile's bookmarks with the account's. */
+export function replaceMangaBookmarks(pid: string, list: MangaBookmark[]): void {
+  if (JSON.stringify(list) === JSON.stringify(listMangaBookmarks(pid))) return;
+  write(pid, list);
+  notify();
+}
+
 function makeId(): string {
   return `bm${Date.now().toString(36)}${Math.floor(performance.now() % 1000).toString(36)}`;
 }

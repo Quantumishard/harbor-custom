@@ -3,6 +3,7 @@ import { lastPlayedEpisode, readResumeEntry } from "../resume";
 import { isMovieWatchedLocal } from "../movie-watched";
 import { tmdbImdbCached } from "../providers/tmdb";
 import { episodeFromVideoId, type LibraryItem } from "../stremio";
+import { whoIsThere } from "../active-profile-id";
 import { FRESH_FRACTION, RESUME_MEMO_TTL_MS } from "./timing";
 
 export type PreviewResume = {
@@ -17,7 +18,19 @@ export type PreviewResume = {
 const index = new Map<string, PreviewResume>();
 const fallbackMemo = new Map<string, { at: number; value: PreviewResume | null }>();
 
+let owner: string | null = null;
+
+/** Where somebody is in a title is not for the next one. */
+function forgetTheLast(): void {
+  const person = whoIsThere();
+  if (person === owner) return;
+  owner = person;
+  index.clear();
+  fallbackMemo.clear();
+}
+
 export function publishResumeStates(items: LibraryItem[]): void {
+  forgetTheLast();
   for (const item of items) {
     const dur = item.state?.duration ?? 0;
     const off = item.state?.timeOffset ?? 0;
@@ -114,6 +127,7 @@ function fallbackLookup(meta: Meta): PreviewResume | null {
 }
 
 export function resolveResume(meta: Meta): PreviewResume | null {
+  forgetTheLast();
   if (meta.type === "movie") {
     const alt = tmdbImdbCached(meta.id);
     if (isMovieWatchedLocal(meta.id) || (alt && isMovieWatchedLocal(alt))) {

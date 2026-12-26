@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 import type { MusicTrack } from "./types";
 
 export type MusicMeterChannel = { rmsDb: number; peakDb: number };
@@ -197,15 +198,15 @@ export function useMusicAudioMeter(
     if (!allowed) return;
     let release: (() => void) | undefined;
     const visibility = () => {
-      if (document.hidden) {
+      if (!isPageVisible()) {
         release?.();
         release = undefined;
       } else if (!release) release = monitor.acquire();
     };
     visibility();
-    document.addEventListener("visibilitychange", visibility);
+    const stopPageVisible = onPageVisibleChange(visibility);
     return () => {
-      document.removeEventListener("visibilitychange", visibility);
+      stopPageVisible();
       release?.();
     };
   }, [allowed]);

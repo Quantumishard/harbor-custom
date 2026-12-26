@@ -1,4 +1,4 @@
-use super::MusicStream;
+use super::{MusicStream, MusicVideoStream};
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -28,7 +28,12 @@ async fn stream_status(stream: &MusicStream) -> Result<reqwest::StatusCode, Stri
         .header(reqwest::header::RANGE, "bytes=0-")
         .send()
         .await
-        .map_err(|_| "Music could not verify the stream. Please retry.".to_string())?;
+        .map_err(|error| {
+            let category = if error.is_timeout() { "timeout" } else if error.is_connect() { "connection" } else if error.is_builder() { "invalid-request" } else { "request" };
+            crate::music::trace::log(format!("stream probe error category={category}"));
+            "Music could not verify the stream. Please retry.".to_string()
+        })?;
+    crate::music::trace::log(format!("stream probe HTTP {}", response.status().as_u16()));
     Ok(response.status())
 }
 
@@ -58,6 +63,44 @@ pub(super) async fn validate_stream(stream: MusicStream) -> Result<MusicStream, 
             "YouTube rejected the audio stream (HTTP {}). Please retry or choose another source.",
             status.as_u16()
         ));
+    }
+    Ok(stream)
+}
+
+/// An extracted URL is not evidence that the CDN will serve it. Validate
+/// both split renditions using the same opening range as the player.
+pub(super) async fn validate_video_stream(stream: MusicVideoStream) -> Result<MusicVideoStream, String> {
+    let check = |url: String| MusicStream {
+        url,
+        mime_type: String::new(),
+        bitrate: 0,
+        http_headers: stream.http_headers.clone(),
+    };
+    let video = check(stream.url.clone());
+    let audio = stream.audio_url.clone().map(check);
+    let (picture_status, audio_status) = tokio::join!(
+        stream_status(&video),
+        async {
+            match audio.as_ref() {
+                Some(audio) => stream_status(audio).await.map(Some),
+                None => Ok(None),
+            }
+        },
+    );
+    // Prefer reporting an explicit provider-wide restriction if either request
+    // observed it, even when the other request failed with another error.
+    if matches!(&picture_status, Ok(status) if status.as_u16() == 429)
+        || matches!(&audio_status, Ok(Some(status)) if status.as_u16() == 429)
+    {
+        return Err("YouTube rejected the video stream (HTTP 429).".into());
+    }
+    for status in std::iter::once(picture_status?).chain(audio_status?) {
+        if !matches!(status.as_u16(), 200 | 206) {
+            return Err(format!(
+                "YouTube rejected the video stream (HTTP {}). Please retry or choose another source.",
+                status.as_u16()
+            ));
+        }
     }
     Ok(stream)
 }
@@ -172,4 +215,38 @@ mod tests {
                 .unwrap();
         }
     }
+
+    #[tokio::test]
+    async fn video_validation_requires_both_split_streams_to_be_playable() {
+        let (video, video_server) = fixture("206 Partial Content").await;
+        let (audio, audio_server) = fixture("403 Forbidden").await;
+        let stream = MusicVideoStream {
+            url: video.url,
+            audio_url: Some(audio.url),
+            http_headers: video.http_headers,
+            available_heights: vec![1080],
+        };
+        let error = validate_video_stream(stream).await.err().expect("rejected stream");
+        assert!(error.contains("HTTP 403"));
+        for server in [video_server, audio_server] {
+            let request = server.await.unwrap().to_ascii_lowercase();
+            assert!(request.contains("range: bytes=0-"));
+        }
+    }
+
+    #[tokio::test]
+    async fn video_validation_accepts_a_playable_split_pair() {
+        let (video, video_server) = fixture("206 Partial Content").await;
+        let (audio, audio_server) = fixture("206 Partial Content").await;
+        let stream = MusicVideoStream {
+            url: video.url,
+            audio_url: Some(audio.url),
+            http_headers: video.http_headers,
+            available_heights: vec![1080],
+        };
+        assert!(validate_video_stream(stream).await.is_ok());
+        video_server.await.unwrap();
+        audio_server.await.unwrap();
+    }
+
 }

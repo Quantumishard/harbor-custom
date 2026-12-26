@@ -23,6 +23,8 @@ function storageHarness() {
       "./cinemeta": { persistableAddonOrigin: () => undefined, persistableVideos: () => undefined },
       "./membership-operations": {
         captureMembershipProfile: () => ({ activeId: null, settingsLinked: true }),
+        isSharedProfileCurrent: (expected: { activeId: unknown; settingsLinked: unknown }) =>
+          expected.activeId === null && expected.settingsLinked === true,
         isMembershipItemInput: (input: { id: unknown }) => typeof input.id === "string",
       },
       "@/lib/cinemeta": {
@@ -38,6 +40,14 @@ function storageHarness() {
       },
       "@/lib/storage-recovery": {
         persistCritical: (key: string, value: string) => storage.setItem(key, value),
+      },
+      "@/lib/durable-store": {
+        durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+        syncDurableStore: () => {},
+      },
+      "./durable-store": {
+        durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+        syncDurableStore: () => {},
       },
       "@/lib/nuvio/nuvio-sync": {
         isNuvioProviderActive: () => false,

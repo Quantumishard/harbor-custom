@@ -93,7 +93,7 @@ test("Issue 1: Player scrobble hook is mounted in use-player-media pipeline and 
   );
   assert.match(
     playerMediaSrc,
-    /useNuvioScrobble\(\{\s*src,\s*snap,\s*season,\s*episode\s*\}\)/,
+    /useNuvioScrobble\(\{\s*src,\s*snap: progressSnap,\s*season,\s*episode\s*\}\)/,
     "useNuvioScrobble must be mounted alongside Trakt, Simkl, and PMDB",
   );
 
@@ -336,14 +336,6 @@ test("Review 2 Issue 1: Private resume strictly isolates owner writes, reads, an
   );
 
   // 2. An explicit owner write lands in both shared and private scopes
-  saveResumeMs("tt101", 90000, 1, 1, undefined, undefined, undefined, "alice");
-  const privateAlice = mockStorage.get("harbor.resume.private.v1.alice");
-  assert.ok(
-    privateAlice && privateAlice.includes("tt101|s1e1"),
-    "Owner write must enter private profile",
-  );
-
-  // 3. Clear with acknowledged option clears only active private scope without deleting shared progress
   mockStorage.set(
     "harbor.profiles.v1",
     JSON.stringify({
@@ -355,6 +347,14 @@ test("Review 2 Issue 1: Private resume strictly isolates owner writes, reads, an
     }),
   );
   mockStorage.set("harbor.settings.shared", JSON.stringify({ cwPerProfile: true }));
+  saveResumeMs("tt101", 90000, 1, 1, undefined, undefined, undefined, "alice");
+  const privateAlice = mockStorage.get("harbor.resume.private.v1.alice");
+  assert.ok(
+    privateAlice && privateAlice.includes("tt101|s1e1"),
+    "Owner write must enter private profile",
+  );
+
+  // 3. Clear with acknowledged option clears only active private scope without deleting shared progress
   clearResume("tt101", 1, 1, { acknowledged: true });
   assert.equal(
     mockStorage.get("harbor.resume.private.v1.alice")?.includes("tt101|s1e1"),
@@ -362,7 +362,7 @@ test("Review 2 Issue 1: Private resume strictly isolates owner writes, reads, an
     "Private clear must remove from private scope",
   );
   assert.ok(
-    mockStorage.get("harbor.resume")?.includes("tt101|s1e1"),
+    mockStorage.get("harbor.resume.v1.main")?.includes("tt101|s1e1"),
     "Private clear must not delete from shared progress",
   );
 });
@@ -813,7 +813,7 @@ test("Review 3 Issue 3: Playback deletion updates account-scoped cache key", asy
 // Review 4 Follow-Up Regression Checks (2 Critical Production Gates)
 // ============================================================================
 
-test("Review 4 Issue 1: Player resume autosave uses effective Nuvio profile, isolates accounts, and survives sign-out cleanup", async () => {
+test("Review 4 Issue 1: Player resume autosave uses effective Nuvio profile, isolates accounts, and survives a sign-out", async () => {
   mockStorage.clear();
 
   // Set account provider to Nuvio
@@ -857,8 +857,9 @@ test("Review 4 Issue 1: Player resume autosave uses effective Nuvio profile, iso
   // Account A signs out
   await signOutNuvio();
 
-  // Verify that Account A's Nuvio resume cache is wiped
-  assert.equal(mockStorage.has(accAKey), false, "Sign-out must purge Nuvio resume data");
+  // Account A finds the position at the next sign-in, and nobody sees it until then
+  assert.ok(mockStorage.has(accAKey), "Only this PC has the position");
+  assert.equal(readResumeEntry("tt-movie-a"), null);
 
   // Account B signs in
   mockStorage.set("harbor.account-provider", "nuvio");

@@ -1,30 +1,14 @@
 const sync: Record<string, string> = {
-  "Watch together": "المشاهدة معًا",
-  "Invite via link": "الدعوة عبر رابط",
-  Back: "رجوع",
   "Open invite link panel": "فتح لوحة رابط الدعوة",
   "Close invite link panel": "إغلاق لوحة رابط الدعوة",
-  Invite: "دعوة",
-  "Watch Together needs a relay.": "تحتاج المشاهدة معًا إلى مُرحِّل.",
-  "A relay is a tiny Cloudflare Worker that passes play/pause/seek messages between you and your friends. No video data ever touches it. Deploy your own in one click (free tier is plenty), or paste a friend's invite link to use theirs.":
-    "المُرحِّل عبارة عن Cloudflare Worker صغير يمرّر رسائل التشغيل/الإيقاف/التقديم بينك وبين أصدقائك. لا تمرّ به أي بيانات فيديو إطلاقًا. انشر مُرحِّلك الخاص بنقرة واحدة (الباقة المجانية تكفي)، أو ألصق رابط دعوة صديق لاستخدام مُرحِّله.",
-  "Paste invite link": "ألصق رابط الدعوة",
-  Join: "انضمام",
-  "Your name": "اسمك",
-  "Starting…": "جارٍ البدء…",
-  "Start a new room": "بدء غرفة جديدة",
-  "or join": "أو انضم",
-  "or paste an invite link": "أو ألصق رابط دعوة",
-  "Room code": "رمز الغرفة",
   "Copy room code": "نسخ رمز الغرفة",
-  "{n} watching": "{n} يشاهدون",
-  "Show cursors": "إظهار المؤشرات",
-  "Leave room": "مغادرة الغرفة",
-  Chat: "الدردشة",
   "Say hi.": "ألقِ التحية.",
   Message: "رسالة",
   Send: "إرسال",
   "Guests pick their own source": "يختار الضيوف مصدرهم الخاص",
+  "Chat history": "سجل الدردشة",
+  "Keep chat history open": "إبقاء سجل الدردشة مفتوحًا",
+  "Shows earlier messages over the video": "يعرض الرسائل السابقة فوق الفيديو",
   "Prompts guests to choose instead of auto-matching":
     "يطلب من الضيوف الاختيار بدلًا من المطابقة التلقائية",
   "Harbor's public relay has not rolled out the latest protocol yet.":
@@ -35,7 +19,6 @@ const sync: Record<string, string> = {
   "Redeploy it to get the latest Watch Together fixes. Harbor's public relay updates on its own.":
     "أعد نشره للحصول على أحدث إصلاحات المشاهدة معًا. يتحدّث مُرحِّل Harbor العام من تلقاء نفسه.",
   "Open relay settings": "فتح إعدادات المُرحِّل",
-  Dismiss: "تجاهل",
   "Start a room first.": "ابدأ غرفة أولًا.",
   "Once you're in a room you can copy a link that joins anyone instantly: it sets the relay URL and the room code in one click.":
     "بمجرد أن تكون في غرفة يمكنك نسخ رابط ينضمّ به أي شخص فورًا: فهو يضبط عنوان المُرحِّل ورمز الغرفة بنقرة واحدة.",
@@ -126,7 +109,6 @@ const sync: Record<string, string> = {
   MDBList: "MDBList",
   "My list": "قائمتي",
   "One list": "قائمة واحدة",
-  "Every collection": "كل المجموعات",
 
   "Sign in to": "سجّل الدخول إلى",
   "Sign in to filter by your library": "سجّل الدخول للتصفية حسب مكتبتك",
@@ -140,9 +122,7 @@ const sync: Record<string, string> = {
   "Connect your AniList account": "ربط حسابك على AniList",
   "Show your AniList lists as rails on the Anime page, keep your watch progress in sync as you finish episodes, and use your AniList avatar as your Harbor photo. Free at anilist.co.":
     "اعرض قوائم AniList الخاصة بك كصفوف في صفحة الأنمي، واحتفظ بمزامنة تقدم المشاهدة عند إكمالك للحلقات، واستخدم صورتك الشخصية على AniList كصورة في Harbor. مجانًا على anilist.co.",
-  "Connect AniList": "ربط AniList",
   "About AniList": "حول AniList",
-  Connected: "متصل",
   "Harbor shows your AniList lists on the Anime page and keeps your progress in sync.":
     "يعرض Harbor قوائم AniList الخاصة بك في صفحة الأنمي ويُبقي تقدمك متزامنًا.",
   Authorized: "مُصرّح",
@@ -156,7 +136,6 @@ const sync: Record<string, string> = {
   "Disconnect from AniList": "إلغاء الارتباط بـ AniList",
   "Disconnect AniList? Your lists will stop showing on the Anime page until you reconnect.":
     "هل تريد إلغاء ربط AniList؟ ستتوقف قوائمك عن الظهور في صفحة الأنمي حتى تقوم بإعادة الربط.",
-  Cancel: "إلغاء",
   Disconnect: "إلغاء الارتباط",
   today: "اليوم",
   "1 day ago": "قبل يوم واحد",

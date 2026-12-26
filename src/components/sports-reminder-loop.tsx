@@ -2,7 +2,13 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useSettings } from "@/lib/settings";
 import { fireWebhook } from "@/lib/calendar";
 import { getUiLanguage } from "@/lib/i18n/store";
-import { readSportsReminders, saveSportsReminder } from "@/lib/sports/reminders";
+import { usesAndroidMpv } from "@/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
+import {
+  useSportsReminders,
+  readSportsReminders,
+  saveSportsReminder,
+} from "@/lib/sports/reminders";
 import { dueReminderChannels, reminderMessage } from "@/lib/sports/reminder-state";
 import {
   getSportsConsentSnapshot,
@@ -21,6 +27,28 @@ export function SportsReminderLoop() {
     getSportsConsentSnapshot,
     getSportsConsentServerSnapshot,
   );
+  const reminders = useSportsReminders();
+  useEffect(() => {
+    if (!usesAndroidMpv()) return;
+    const enabled = settings.androidBackground && consent.status === "accepted";
+    const events = enabled
+      ? reminders
+          .filter((r) => !r.awaitingStartTime)
+          .map((r) => {
+            const at = r.startMs - r.leadMinutes * 60000;
+            return {
+              at,
+              title: r.league,
+              body: r.name + " · " + new Date(r.startMs).toLocaleString(getUiLanguage()),
+            };
+          })
+          .filter((event) => event.at > Date.now())
+          .sort((a, b) => a.at - b.at)
+      : [];
+    void invoke("android_system", {
+      request: { action: "alarms", group: "sports", enabled, events },
+    }).catch(() => console.warn("Android sports alerts unavailable"));
+  }, [settings.androidBackground, reminders, consent.status]);
   useEffect(() => {
     if (consent.status !== "accepted") return;
     const controller = new AbortController();

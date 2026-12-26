@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useProfiles, useActiveKid, type Profile } from "@/lib/profiles";
 import type { NuvioProfile } from "@/lib/nuvio/nuvio-types";
-import { setActiveNuvioProfile } from "@/lib/nuvio/nuvio-profiles";
+import { useSectionBack } from "@/lib/section-back";
 import { currentAuthor, logoutAuthor, subscribeAuthor, type Author } from "@/lib/theme-auth";
 import {
   currentStatus,
@@ -27,8 +27,6 @@ export function useAccountMenu() {
   const [authOpen, setAuthOpen] = useState(false);
   const [harborAuthOpen, setHarborAuthOpen] = useState(false);
   const [pendingSwitch, setPendingSwitch] = useState<Profile | null>(null);
-  const [pendingNuvioSwitch, setPendingNuvioSwitch] = useState<NuvioProfile | null>(null);
-  const [nuvioPinTarget, setNuvioPinTarget] = useState<NuvioProfile | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const authReturnFocus = useRef<HTMLElement | null>(null);
 
@@ -58,6 +56,16 @@ export function useAccountMenu() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen, statusOpen]);
 
+  // The keys and a gamepad close the open part itself; Back on a mouse asks only here.
+  useSectionBack(
+    () => {
+      setMenuOpen(false);
+      setStatusOpen(false);
+    },
+    menuOpen || statusOpen,
+    true,
+  );
+
   const doSwitch = (p: Profile) => {
     if (p.passwordHash) openPicker({ kind: "unlock", profileId: p.id });
     else selectProfile(p.id);
@@ -73,16 +81,8 @@ export function useAccountMenu() {
   };
 
   const requestNuvioSwitch = (p: NuvioProfile) => {
-    setMenuOpen(false);
-    if (activeKid?.parentPinHash) {
-      setPendingNuvioSwitch(p);
-      return;
-    }
-    if (p.pin_enabled) {
-      openPicker({ kind: "unlock", profileId: String(p.profile_index) });
-    } else {
-      setActiveNuvioProfile(p.profile_index);
-    }
+    const own = profiles.find((profile) => profile.id === `nuvio-${p.profile_index}`);
+    if (own) requestSwitch(own);
   };
 
   const viewMyProfile = async () => {
@@ -150,10 +150,6 @@ export function useAccountMenu() {
     setHarborAuthOpen,
     pendingSwitch,
     setPendingSwitch,
-    pendingNuvioSwitch,
-    setPendingNuvioSwitch,
-    nuvioPinTarget,
-    setNuvioPinTarget,
     activeKid,
     selectProfile,
     requestSwitch,

@@ -21,6 +21,7 @@ import { SERVICES } from "@/lib/providers/streaming";
 import {
   cometKeyFromUrl,
   installAddon,
+  installedAtHostOf,
   isInstalled,
   transportUrlFor,
   uninstallAddon,
@@ -101,9 +102,14 @@ export function RecommendedAddonCard({
     }
   };
 
-  const onUninstall = () => {
-    void uninstallAddon(id);
-    setInstalled(false);
+  const onUninstall = async () => {
+    setError(null);
+    try {
+      await uninstallAddon(id);
+      setInstalled(false);
+    } catch {
+      setError(t("Couldn't remove. Try again."));
+    }
   };
 
   return (
@@ -176,12 +182,7 @@ export function ManualAddonCard({
   configureUrl: string;
 }) {
   const t = useT();
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const localId = `harbor-manual-${slug}`;
-  const [installedId, setInstalledId] = useState<string | null>(() => {
-    const fromAlias = transportUrlFor(localId) ? localId : null;
-    return fromAlias;
-  });
+  const [installed, setInstalled] = useState(() => installedAtHostOf(configureUrl));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -193,8 +194,8 @@ export function ManualAddonCard({
     setError(null);
     try {
       const manifestUrl = normalizeManifestUrl(url);
-      const installed = await installAddon(localId, manifestUrl);
-      setInstalledId(installed.manifest.id || localId);
+      const { manifest, transportUrl } = await installAddon(title, manifestUrl);
+      setInstalled({ id: manifest.id, transportUrl, installedAt: Date.now() });
       setDraft("");
     } catch (e: any) {
       setError(e?.message ?? t("Couldn't install. Double-check the URL and try again."));
@@ -203,37 +204,47 @@ export function ManualAddonCard({
     }
   };
 
-  const onUninstall = () => {
-    void uninstallAddon(localId);
-    setInstalledId(null);
+  const onUninstall = async () => {
+    if (!installed) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await uninstallAddon(installed.id, installed.transportUrl);
+      setInstalled(null);
+    } catch {
+      setError(t("Couldn't remove. Try again."));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <>
       <SettingRow
-        icon={<AddonLogo addonId={localId} addonName={title} size="md" />}
+        icon={<AddonLogo addonId={title} addonName={title} size="md" />}
         label={
           <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
             <span className="min-w-0">{title}</span>
-            {installedId && (
+            {installed && (
               <span className={`${QUAL} bg-accent-soft text-accent`}>{t("Installed")}</span>
             )}
           </span>
         }
         desc={blurb}
+        warn={(installed && error) || undefined}
       >
         <button type="button" onClick={() => openUrl(configureUrl)} className={ROW_ACTION}>
           <ExternalLink size={16} strokeWidth={2.2} />
           {t("Configure")}
         </button>
-        {installedId && (
-          <button type="button" onClick={onUninstall} className={ROW_ACTION_DANGER}>
+        {installed && (
+          <button type="button" onClick={onUninstall} disabled={busy} className={ROW_ACTION_DANGER}>
             <Trash2 size={16} strokeWidth={2.2} />
             {t("Remove")}
           </button>
         )}
       </SettingRow>
-      {!installedId && (
+      {!installed && (
         <SettingRow
           wide
           icon={<Key size={18} strokeWidth={2} />}

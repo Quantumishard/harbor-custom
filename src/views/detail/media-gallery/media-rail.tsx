@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavChevron } from "@/components/nav-arrow";
-import { useT } from "@/lib/i18n";
+import { isRtl as isRtlLanguage, useT, useUiLanguage } from "@/lib/i18n";
 
 const GAP = 16;
 
@@ -203,8 +203,9 @@ function RailArrow({
   onClick: () => void;
 }) {
   const t = useT();
+  const rtl = isRtlLanguage(useUiLanguage());
   const isStart = side === "start";
-  const label = t(isStart ? "Scroll left" : "Scroll right");
+  const label = t(isStart !== rtl ? "Scroll left" : "Scroll right");
   const enter = isStart ? "-translate-x-2.5" : "translate-x-2.5";
   const chev = !visible
     ? "opacity-0"
@@ -220,6 +221,7 @@ function RailArrow({
         onClick={onClick}
         aria-label={label}
         tabIndex={visible ? 0 : -1}
+        data-tv-skip="true"
         className={`group/edge grid h-full w-full place-items-center ${
           visible ? "pointer-events-auto" : "pointer-events-none"
         }`}

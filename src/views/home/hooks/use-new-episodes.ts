@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { dismissEpisodes, isDismissed, newEpisodesFor, type NewEpisode } from "@/lib/new-episodes";
+import { publishNewEpisodes } from "@/lib/new-episode-notices";
 import { useSettings } from "@/lib/settings";
 import { useProfiles } from "@/lib/profiles";
 import { resolveNuvioProfileIndex } from "@/lib/nuvio/nuvio-sync";
@@ -63,6 +64,8 @@ export function useNewEpisodes(items: LibraryItem[], enabled: boolean) {
     void dismissedVer;
     return found.filter((ep) => !isDismissed(ep.key, scopeKey));
   }, [found, dismissedVer, scopeKey]);
+
+  useEffect(() => publishNewEpisodes(episodes), [episodes]);
 
   const dismissOne = useCallback(
     (key: string) => {

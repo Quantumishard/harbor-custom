@@ -20,7 +20,6 @@ const library: Record<string, string> = {
   "Discovery Queue": "Cola de descubrimiento",
   "Everything releasing this month from TMDB": "Todos los estrenos de este mes según TMDB",
   "Failed to load": "No se pudo cargar",
-  "In Watchlist": "En la lista para ver",
   "My Library shows upcoming episodes from the shows you've saved on Stremio. Sign in to wire it up.":
     "Mi biblioteca muestra los próximos episodios de las series que guardaste en Stremio. Inicia sesión para conectarla.",
   "My Simkl": "Mi Simkl",

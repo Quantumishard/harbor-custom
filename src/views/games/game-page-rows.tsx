@@ -9,6 +9,7 @@ import {
   togglePageRowHidden,
   usePageRows,
 } from "@/lib/page-rows";
+import { isTvBuild } from "@/lib/platform";
 import { LazyMount } from "@/components/lazy-mount";
 import "./game-page-rows.css";
 
@@ -84,7 +85,14 @@ function SavedRows({
                 />
               </div>
             )}
-            {!hidden && (index < EAGER_ROWS ? row : <LazyMount minHeight={340}>{row}</LazyMount>)}
+            {!hidden &&
+              (index < EAGER_ROWS ? (
+                row
+              ) : (
+                <LazyMount minHeight={340} rootMargin={isTvBuild() ? "1080px 0px" : undefined}>
+                  {row}
+                </LazyMount>
+              ))}
           </div>
         );
       })}

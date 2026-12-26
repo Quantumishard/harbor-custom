@@ -12,7 +12,8 @@ import { useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "@/lib/use-media-query";
 
-import { useInViewport, usePageVisible } from "@/lib/visibility";
+import { usePageInSight } from "@/lib/page-in-sight";
+import { useInViewport } from "@/lib/visibility";
 
 import type { SportsGame } from "@/lib/sports/espn";
 
@@ -65,7 +66,7 @@ export function HubCarousel({
 
   const root = useRef<HTMLDivElement>(null);
 
-  const visible = usePageVisible();
+  const pageInSight = usePageInSight();
 
   const inView = useInViewport(root, true);
 
@@ -93,13 +94,13 @@ export function HubCarousel({
 
   const next = games.length > 1 ? games[(index + 1) % games.length] : undefined;
 
-  const nextVenuePhoto = useEventVenuePhoto(next, active && visible && inView);
+  const nextVenuePhoto = useEventVenuePhoto(next, active && pageInSight && inView);
   const nextArt = useSportsArtwork(
-    active && visible && inView && !nextVenuePhoto ? next : undefined,
+    active && pageInSight && inView && !nextVenuePhoto ? next : undefined,
   );
 
   useEffect(() => {
-    if (!active || !visible || !inView || !next) return;
+    if (!active || !pageInSight || !inView || !next) return;
 
     const urls = [
       nextVenuePhoto?.photo,
@@ -131,7 +132,7 @@ export function HubCarousel({
   }, [
     active,
 
-    visible,
+    pageInSight,
 
     inView,
 
@@ -193,7 +194,14 @@ export function HubCarousel({
   }, [currentKey, signature, active, reduce, picksRef]);
 
   const playing =
-    active && visible && inView && !reduce && !paused && !hovered && !focused && games.length > 1;
+    active &&
+    pageInSight &&
+    inView &&
+    !reduce &&
+    !paused &&
+    !hovered &&
+    !focused &&
+    games.length > 1;
 
   useEffect(() => {
     if (!playing) return;

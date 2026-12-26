@@ -3,13 +3,14 @@ import { Plus } from "lucide-react";
 import { HarborMark } from "@/components/icons/harbor-mark";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { useSectionBack } from "@/lib/section-back";
 import { randomUuid } from "@/lib/uuid";
 import { moveGroupItem, type LibraryGroup } from "@/lib/library-groups";
 import { GroupEditor, groupButtonClass } from "./groups/group-editor";
 import { GroupDetail } from "./groups/group-detail";
 import { GroupSections } from "./groups/group-sections";
 
-export function MyGroupsTab() {
+export function MyGroupsTab({ active }: { active: boolean }) {
   const t = useT();
   const { settings, update } = useSettings();
   const groups = settings.libraryGroups;
@@ -27,6 +28,7 @@ export function MyGroupsTab() {
     return () => window.removeEventListener("harbor:open-library-group", selectRequested);
   }, []);
   const group = groups.find((entry) => entry.id === selected);
+  useSectionBack(() => setSelected(null), active && !!group, true);
   const save = (next: LibraryGroup) =>
     update({ libraryGroups: groups.map((entry) => (entry.id === next.id ? next : entry)) });
   if (group)

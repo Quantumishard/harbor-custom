@@ -1,24 +1,28 @@
 import { useEffect, useState } from "react";
-import { Check, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
+import { Check, Maximize, Minus, Moon, Plus, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
+import { READER_PAPER_LABEL } from "@/lib/reader-paper";
 import { useSettings } from "@/lib/settings";
 import { mangaUpscaleStatus } from "@/lib/manga/upscale";
-import { bestModelInstalled, preferredBestHeight } from "@/lib/manga/upscale/best";
+import { bestModelStatus } from "@/lib/manga/upscale/best";
 import type { ReaderNavPos, ReaderPrefs } from "./reader-types";
-import { ReaderSettingsFrame } from "./reader-settings-frame";
+import { ReaderSettingsFrame, type ReaderSettingsCategory } from "./reader-settings-frame";
+import { NightReadingSettings } from "./night-reading-settings";
+import type { NightReadingState } from "@/lib/manga/use-night-reading";
 
 const ICON = "/reader-icons";
 
-type Cat = "mode" | "direction" | "fit" | "nav" | "background" | "zoom";
+type Cat = "mode" | "direction" | "fit" | "nav" | "background" | "zoom" | "night";
 
-const CATS: Array<{ id: Cat; label: string; icon: string }> = [
+const CATS: ReaderSettingsCategory<Cat>[] = [
   { id: "mode", label: "Reading mode", icon: "reading-mode" },
   { id: "direction", label: "Direction", icon: "flip-direction" },
   { id: "fit", label: "Fit", icon: "image-position" },
   { id: "nav", label: "Arrows", icon: "arrows" },
   { id: "background", label: "Background", icon: "brightness" },
   { id: "zoom", label: "Zoom & sharpness", icon: "zoom" },
+  { id: "night", label: "Night reading", glyph: <Moon size={24} /> },
 ];
 
 const NAV_POS: Array<{ v: ReaderNavPos; label: string }> = [
@@ -48,9 +52,9 @@ const DIRECTIONS: Array<{ v: boolean; label: string; icon: string }> = [
 ];
 
 const BGS: Array<{ v: ReaderPrefs["bg"]; label: string; color: string }> = [
-  { v: "dark", label: "Dark", color: "#0b0b0d" },
-  { v: "gray", label: "Dim", color: "#404040" },
-  { v: "light", label: "Light", color: "#f5f5f5" },
+  { v: "dark", label: READER_PAPER_LABEL.dark, color: "#0b0b0d" },
+  { v: "gray", label: READER_PAPER_LABEL.dim, color: "#404040" },
+  { v: "light", label: READER_PAPER_LABEL.light, color: "#f5f5f5" },
 ];
 
 export function ReaderSettings({
@@ -59,12 +63,14 @@ export function ReaderSettings({
   onClose,
   backgroundControls,
   backgroundError,
+  night,
 }: {
   prefs: ReaderPrefs;
   onChange: (patch: Partial<ReaderPrefs>) => void;
   onClose: () => void;
   backgroundControls?: ReactNode;
   backgroundError?: ReactNode;
+  night: NightReadingState;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
@@ -79,9 +85,9 @@ export function ReaderSettings({
         if (alive) setUpscaleInstalled(status.installed);
       })
       .catch(() => {});
-    void bestModelInstalled(preferredBestHeight())
-      .then((installed) => {
-        if (alive) setBestAvailable(installed);
+    void bestModelStatus()
+      .then((status) => {
+        if (alive) setBestAvailable(status.heights.length > 0);
       })
       .catch(() => {});
     return () => {
@@ -110,8 +116,22 @@ export function ReaderSettings({
               />
             ))}
           </CardRow>
-          {prefs.mode === "double" && (
-            <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+          {(prefs.mode === "double" || prefs.mode === "book") && (
+            <>
+              {prefs.mode === "double" && (
+                <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+              )}
+              <ToggleRow
+                label={t("Intelligent double-page detection")}
+                on={prefs.smartSpreads}
+                onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })}
+              />
+              <ToggleRow
+                label={t("Show first page alone")}
+                on={prefs.singleCover}
+                onToggle={() => onChange({ singleCover: !prefs.singleCover })}
+              />
+            </>
           )}
         </div>
       )}
@@ -138,29 +158,48 @@ export function ReaderSettings({
             on={!prefs.hideChapterEndHint}
             onToggle={() => onChange({ hideChapterEndHint: !prefs.hideChapterEndHint })}
           />
+          <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+            <ToggleRow
+              label={t("Private reading")}
+              on={prefs.privateReading}
+              onToggle={() => onChange({ privateReading: !prefs.privateReading })}
+            />
+            <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+              {t(
+                "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+              )}
+            </p>
+          </div>
         </div>
       )}
       {cat === "fit" && (
-        <CardRow>
-          <IconCard
-            icon="fit-width"
-            label={t("Fit width")}
-            selected={prefs.fit === "width"}
-            onClick={() => onChange({ fit: "width" })}
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            <IconCard
+              icon="fit-width"
+              label={t("Fit width")}
+              selected={prefs.fit === "width"}
+              onClick={() => onChange({ fit: "width" })}
+            />
+            <IconCard
+              icon="fit-height"
+              label={t("Fit height")}
+              selected={prefs.fit === "height"}
+              onClick={() => onChange({ fit: "height" })}
+            />
+            <IconCard
+              glyph={<Maximize size={30} strokeWidth={1.6} />}
+              label={t("Original")}
+              selected={prefs.fit === "original"}
+              onClick={() => onChange({ fit: "original" })}
+            />
+          </CardRow>
+          <ToggleRow
+            label={t("Crop blank borders")}
+            on={prefs.cropBorders}
+            onToggle={() => onChange({ cropBorders: !prefs.cropBorders })}
           />
-          <IconCard
-            icon="fit-height"
-            label={t("Fit height")}
-            selected={prefs.fit === "height"}
-            onClick={() => onChange({ fit: "height" })}
-          />
-          <IconCard
-            glyph={<Maximize size={30} strokeWidth={1.6} />}
-            label={t("Original")}
-            selected={prefs.fit === "original"}
-            onClick={() => onChange({ fit: "original" })}
-          />
-        </CardRow>
+        </div>
       )}
       {cat === "nav" && (
         <div className="flex flex-col gap-4">
@@ -203,7 +242,7 @@ export function ReaderSettings({
                 type="button"
                 onClick={() => onChange({ bg: b.v })}
                 aria-label={t(b.label)}
-                className={`flex w-24 flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] ${prefs.bg === b.v ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
+                className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] sm:w-24 sm:flex-none ${prefs.bg === b.v ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
               >
                 <span
                   className="grid h-12 w-12 place-items-center rounded-full ring-1 ring-black/20"
@@ -223,6 +262,7 @@ export function ReaderSettings({
           </div>
         </div>
       )}
+      {cat === "night" && <NightReadingSettings night={night} />}
       {cat === "zoom" && (
         <div className="flex w-full flex-col gap-4 py-1">
           <div className="flex items-center justify-between">
@@ -290,45 +330,66 @@ export function ReaderSettings({
               />
               <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
                 {t(
-                  "Sharpens pages that are smaller than the screen. Runs locally and is cached after the first read.",
+                  "Enhances eligible pages locally and caches the result. Page color is detected automatically.",
                 )}
               </p>
               {settings.mangaUpscaleEnabled && (
                 <>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["fast", "best"] as const).map((quality) => (
-                      <button
-                        key={quality}
-                        type="button"
-                        onClick={() => {
-                          if (quality === "fast" || bestAvailable)
-                            update({ mangaUpscaleQuality: quality });
-                        }}
-                        disabled={quality === "best" && !bestAvailable}
-                        className={`rounded-xl py-2 text-[12.5px] font-semibold transition duration-150 active:scale-95 ${
-                          settings.mangaUpscaleQuality === quality
-                            ? "bg-accent/15 text-accent ring-1 ring-accent/40"
-                            : "bg-elevated/50 text-ink-muted ring-1 ring-edge-soft hover:bg-elevated hover:text-ink"
-                        } ${quality === "best" && !bestAvailable ? "opacity-45" : ""}`}
-                      >
-                        {quality === "fast" ? t("Fast") : t("MangaJaNai")}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
-                    {settings.mangaUpscaleQuality === "best"
-                      ? t(
-                          "Best quality: a few seconds per page, with the next page pre-upscaled. Color pages use the fast model.",
-                        )
-                      : t("Instant: a quick pass on the page you are reading.")}
-                  </p>
-                  {!bestAvailable && (
-                    <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+                  {prefs.mode !== "book" && (
+                    <ToggleRow
+                      label={t("Adaptive enhancement")}
+                      on={settings.mangaAdaptiveEnhancement}
+                      onToggle={() =>
+                        update({ mangaAdaptiveEnhancement: !settings.mangaAdaptiveEnhancement })
+                      }
+                    />
+                  )}
+                  {prefs.mode !== "book" && settings.mangaAdaptiveEnhancement && (
+                    <p className="text-[11.5px] leading-snug text-ink-subtle">
                       {t(
-                        "Download the MangaJaNai model in Settings → Shaders → Manga Shaders to unlock it.",
+                        "Adapts to screen pixel density and page softness. Manual models remain available for book mode and phone remote.",
                       )}
                     </p>
                   )}
+                  <div
+                    className={
+                      prefs.mode !== "book" && settings.mangaAdaptiveEnhancement
+                        ? "hidden"
+                        : "flex flex-col gap-2 pt-2"
+                    }
+                  >
+                    <span className="text-xs font-semibold text-ink-subtle">
+                      {t("Black & white")}
+                    </span>
+                    <div
+                      role="group"
+                      aria-label={t("Black & white")}
+                      className="grid grid-cols-2 gap-2"
+                    >
+                      {(["fast", "best"] as const).map((quality) => (
+                        <button
+                          key={quality}
+                          type="button"
+                          aria-pressed={settings.mangaUpscaleQuality === quality}
+                          onClick={() => update({ mangaUpscaleQuality: quality })}
+                          disabled={quality === "best" && !bestAvailable}
+                          className={readerModelClass(settings.mangaUpscaleQuality === quality)}
+                        >
+                          {quality === "fast" ? t("Fast") : "MangaJaNai"}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11.5px] leading-snug text-ink-subtle">
+                      {t(
+                        "Color pages and smoothly shaded monochrome pages use Fast to preserve their artwork.",
+                      )}
+                    </p>
+                    {!bestAvailable && (
+                      <p className="text-[11.5px] leading-snug text-ink-subtle">
+                        {t("Download missing models in Manga Shaders settings.")}
+                      </p>
+                    )}
+                  </div>
                 </>
               )}
             </div>
@@ -340,7 +401,7 @@ export function ReaderSettings({
 }
 
 function CardRow({ children }: { children: ReactNode }) {
-  return <div className="flex items-stretch gap-3">{children}</div>;
+  return <div className="grid grid-cols-3 gap-2 sm:flex sm:items-stretch sm:gap-3">{children}</div>;
 }
 
 function IconCard({
@@ -361,7 +422,7 @@ function IconCard({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`relative flex w-[104px] flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] ${selected ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
+      className={`relative flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] sm:w-[104px] ${selected ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
     >
       <span
         className={`absolute start-2.5 top-2.5 grid h-[18px] w-[18px] place-items-center rounded-md border transition ${selected ? "border-accent bg-accent" : "border-edge"}`}
@@ -471,4 +532,8 @@ function GapRow({ value, onChange }: { value: number; onChange: (v: number) => v
       />
     </div>
   );
+}
+
+function readerModelClass(selected: boolean) {
+  return `min-w-0 rounded-xl px-2 py-2 text-[12.5px] font-semibold transition duration-150 active:scale-95 disabled:opacity-45 ${selected ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "bg-elevated/50 text-ink-muted ring-1 ring-edge-soft hover:bg-elevated hover:text-ink"}`;
 }

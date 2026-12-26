@@ -85,6 +85,13 @@ pub async fn pcm_window(
     len_sec: f32,
     map_spec: &str,
 ) -> Result<Vec<f32>, String> {
+    pcm_window_with_limits(url, headers, start_sec, len_sec, map_spec, &[]).await
+}
+
+pub(crate) async fn pcm_window_with_limits(
+    url: &str, headers: &HashMap<String, String>, start_sec: f32, len_sec: f32,
+    map_spec: &str, limits: &[&str],
+) -> Result<Vec<f32>, String> {
     let ff = crate::transcode::locate_ffmpeg().ok_or("ffmpeg not found")?;
     let mut cmd = Command::new(&ff);
     cmd.arg("-hide_banner")
@@ -100,7 +107,7 @@ pub async fn pcm_window(
             cmd.arg("-headers").arg(blob);
         }
     }
-    cmd.arg("-ss")
+    cmd.args(limits).arg("-ss")
         .arg(start_sec.to_string())
         .arg("-t")
         .arg(len_sec.to_string())
@@ -124,7 +131,7 @@ pub async fn pcm_window(
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000 | 0x0000_4000);
 
-    let output = tokio::time::timeout(Duration::from_secs(PCM_TIMEOUT_SECS), cmd.output())
+    let output = tokio::time::timeout(Duration::from_secs(PCM_TIMEOUT_SECS), crate::child_pipe::output(&mut cmd))
         .await
         .map_err(|_| "ffmpeg-timeout".to_string())?
         .map_err(|error| format!("run ffmpeg: {}", error))?;
@@ -276,7 +283,7 @@ pub async fn generate(
     Ok(out)
 }
 
-#[cfg(feature = "asr-whisper")]
+#[cfg(feature = "whisper-engine")]
 fn load_engine(model_path: &str) -> Result<Box<dyn AsrEngine>, String> {
     Ok(Box::new(super::asr_whisper::WhisperEngine::load(
         model_path,
@@ -296,7 +303,7 @@ pub async fn asr_transcribe_windows(
     map_spec: Option<String>,
     session_id: Option<String>,
 ) -> Result<Vec<AsrWindow>, String> {
-    #[cfg(not(feature = "asr-whisper"))]
+    #[cfg(not(feature = "whisper-engine"))]
     return {
         let _ = (
             &url,
@@ -312,7 +319,7 @@ pub async fn asr_transcribe_windows(
         Ok(Vec::new())
     };
 
-    #[cfg(feature = "asr-whisper")]
+    #[cfg(feature = "whisper-engine")]
     {
         url_guard::validate_media_url(&url, true)?;
         let Some(model) = model_path else {
@@ -350,7 +357,7 @@ pub async fn asr_verify(
     model_path: Option<String>,
     map_spec: Option<String>,
 ) -> Result<Option<VerifyReport>, String> {
-    #[cfg(not(feature = "asr-whisper"))]
+    #[cfg(not(feature = "whisper-engine"))]
     return {
         let _ = (
             &url,
@@ -368,7 +375,7 @@ pub async fn asr_verify(
         Ok(None)
     };
 
-    #[cfg(feature = "asr-whisper")]
+    #[cfg(feature = "whisper-engine")]
     {
         url_guard::validate_media_url(&url, true)?;
         let Some(model) = model_path else {

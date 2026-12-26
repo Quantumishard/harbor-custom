@@ -1,6 +1,8 @@
 import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { clearBasesOf } from "./base-store";
 import { readJson, removeKey } from "./keys";
-import { clearIdMap, dropLocalMapping, readIdMap, setMappings } from "./id-map";
+import { clearIdMap, dropLocalMapping, readIdMap, setMappings, syncIdFor } from "./id-map";
+import { clearParkedOf } from "./parked";
 import { applyRoster, readLocalRoster, rosterWired } from "./roster-store";
 import { buildRosterValue, newSyncId, parseRoster, planRoster, toWire } from "./roster";
 import { registerSection } from "./sections";
@@ -22,7 +24,7 @@ function rememberRoster(list: WireProfile[]): void {
   setItemWithRecovery(KNOWN_KEY, next);
 }
 
-function tombstones(): WireProfile[] {
+export function tombstones(): WireProfile[] {
   return readJson<WireProfile[]>(TOMBSTONE_KEY, []).filter((t) => t && t.deletedAt != null);
 }
 
@@ -35,13 +37,25 @@ function writeTombstones(list: WireProfile[]): void {
 }
 
 /**
+ * Drops what the sync keeps under a removed profile's id in the account: the copies of its
+ * documents, with the API keys in them. The clean-up of the profile itself only knows its id here.
+ */
+function forgetProfile(localId: string): string | null {
+  const syncId = syncIdFor(localId);
+  dropLocalMapping(localId);
+  if (!syncId) return null;
+  clearBasesOf(syncId);
+  clearParkedOf(syncId);
+  return syncId;
+}
+
+/**
  * Call from deleteProfile. Without a tombstone a delete never reaches a third device:
  * that device still holds the profile, pushes it back up, and it reappears on the two
  * devices that deleted it.
  */
 export function noteProfileDeleted(localId: string): void {
-  const syncId = readIdMap()[localId];
-  dropLocalMapping(localId);
+  const syncId = forgetProfile(localId);
   if (!syncId) return;
   const existing = tombstones().filter((t) => t.syncId !== syncId);
   const local = readLocalRoster().find((p) => p.id === localId);
@@ -143,6 +157,7 @@ function writeRosterValue(_profileId: string, value: unknown): boolean {
   }
   const applied = applyRoster({ ...plan.apply, syncIdByLocalId: withNew });
   if (!applied) return false;
+  plan.apply.dropLocalIds.forEach(forgetProfile);
   setMappings(withNew);
   firstPullPending = false;
   return true;

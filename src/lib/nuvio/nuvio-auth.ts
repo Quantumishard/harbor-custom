@@ -9,13 +9,13 @@ import {
   NUVIO_ANON_KEY,
   NUVIO_DEFAULT_API,
   NUVIO_DEFAULT_LINK_URL,
+  getNuvioAccountId,
   loadNuvioState,
-  nuvioFetch,
   saveNuvioState,
+  updateNuvioState,
 } from "./nuvio-client";
-import { fetchNuvioAvatarCatalog } from "./nuvio-profiles";
+import { fetchNuvioAvatarCatalog, pullNuvioProfiles } from "./nuvio-profiles";
 import { fetchNuvioPlaybackItems } from "./nuvio-playback";
-import { expungeLeachedNuvioItemsFromStremio } from "@/lib/stremio";
 
 export function activateNuvioAccountProvider(): void {
   try {
@@ -27,9 +27,6 @@ export function activateNuvioAccountProvider(): void {
         localStorage.setItem(key, JSON.stringify({ ...p, accountProvider: "nuvio" }));
       }
     }
-  } catch {}
-  try {
-    void expungeLeachedNuvioItemsFromStremio().catch(() => {});
   } catch {}
   window.dispatchEvent(
     new CustomEvent("harbor:account-provider-changed", { detail: { provider: "nuvio" } }),
@@ -43,6 +40,9 @@ import {
   reconcileNuvioWatched,
 } from "./nuvio-sync";
 import { recordNuvioAddons } from "./nuvio-addon-registry";
+import { nuvioAccountInNames } from "./nuvio-slot";
+import { removeNames } from "@/lib/durable-store";
+import { holdsUnsentRatings } from "@/lib/ratings/store";
 import { clearCachedPlaybackItems } from "./nuvio-playback";
 import { clearAllNuvioLocalCw } from "@/lib/local-cw";
 import { clearAllNuvioResume } from "@/lib/resume";
@@ -55,7 +55,7 @@ import { clearWatchlistCache } from "@/lib/watchlist";
 import { clearNuvioCwMemoryCache } from "@/lib/feed/external-cw";
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 
-import type { NuvioDeviceCodeSession, NuvioProfile, NuvioSession } from "./nuvio-types";
+import type { NuvioDeviceCodeSession, NuvioSession } from "./nuvio-types";
 
 /**
  * Sign in using email and password
@@ -100,23 +100,10 @@ export async function signInWithEmailPassword(
       user: (data.user as NuvioSession["user"]) || { id: "" },
     };
 
-    const state = loadNuvioState();
-    clearAllNuvioWatchedFlags();
-    clearAllNuvioMovieWatched();
-    clearAllNuvioManualWatched();
-    clearAllNuvioLocalCw();
-    clearAllNuvioResume();
-    clearCachedPlaybackItems();
-    clearCachedWatchProgress();
-    clearNuvioLibraryCache();
-    clearCwCache();
-    clearWatchlistCache();
-    clearNuvioCwMemoryCache();
-    saveNuvioState({ ...state, session });
-    activateNuvioAccountProvider();
+    beginNuvioSession(session);
 
     // Fetch user profiles and avatar catalog immediately after login
-    await fetchNuvioProfiles();
+    await pullNuvioProfiles();
     void fetchNuvioAvatarCatalog();
     void fetchNuvioAddons().then(() => {
       window.dispatchEvent(new CustomEvent("harbor:nuvio-addons-changed"));
@@ -252,21 +239,8 @@ export async function pollDeviceCodeSession(
           user,
         };
 
-        const state = loadNuvioState();
-        clearAllNuvioWatchedFlags();
-        clearAllNuvioMovieWatched();
-        clearAllNuvioManualWatched();
-        clearAllNuvioLocalCw();
-        clearAllNuvioResume();
-        clearCachedPlaybackItems();
-        clearCachedWatchProgress();
-        clearNuvioLibraryCache();
-        clearCwCache();
-        clearWatchlistCache();
-        clearNuvioCwMemoryCache();
-        saveNuvioState({ ...state, session });
-        activateNuvioAccountProvider();
-        await fetchNuvioProfiles();
+        beginNuvioSession(session);
+        await pullNuvioProfiles();
         void fetchNuvioAvatarCatalog();
         void fetchNuvioAddons().then(() => {
           window.dispatchEvent(new CustomEvent("harbor:nuvio-addons-changed"));
@@ -333,24 +307,56 @@ export async function startNuvioWebAuth(
 }
 
 /**
- * Fetches user profiles from Nuvio backend
+ * Who signs in again, after signing out or because the sign-in ran out, finds everything that only
+ * this PC has: what a child may do, locks, changes that wait for the account. Anybody else finds
+ * nothing.
  */
-export async function fetchNuvioProfiles(): Promise<NuvioProfile[]> {
-  try {
-    const res = await nuvioFetch("/rest/v1/profiles?order=profile_index.asc");
-    if (!res.ok) return [];
+function beginNuvioSession(session: NuvioSession): void {
+  const { id } = session.user;
+  const owner = loadNuvioState().left?.accountId ?? getNuvioAccountId() ?? nuvioAccountInNames(id);
+  if (owner && owner !== id) forgetNuvioAccount();
+  clearCwCache();
+  clearNuvioCwMemoryCache();
+  const { profiles, left } = loadNuvioState();
+  updateNuvioState({ session, profiles: left?.profiles ?? profiles, left: undefined });
+  activateNuvioAccountProvider();
+}
 
-    const list = (await res.json()) as NuvioProfile[];
-    if (Array.isArray(list)) {
-      const state = loadNuvioState();
-      saveNuvioState({ ...state, profiles: list });
-      return list;
-    }
-    return [];
-  } catch (e) {
-    console.warn("[nuvio] failed to fetch profiles", e);
-    return [];
-  }
+/** Copies of what the account has, and add-ons with their keys: it gives them back at a sign-in. */
+const COPIES =
+  /^harbor\.(?:nuvio\.(?:library\.(?!pending_)|watched_items\.|manifest_cache\.|dismissedNextUp\.v1\.)|installed-addons\.nuvio-|watchlist\.(?:aggregate\.)?v1\.nuvio\.|theme-session\.nuvio)/;
+
+/** Closes what the account shows. What only this PC has stays for the next sign-in. */
+function closeNuvioAccount(): void {
+  clearNuvioSessionUnlocks();
+  clearAllNuvioPinCaches();
+  clearCachedWatchProgress();
+  clearCachedPlaybackItems();
+  clearCachedNuvioAddons();
+  recordNuvioAddons([]);
+  removeNames((name) => COPIES.test(name));
+  clearCwCache();
+  clearWatchlistCache();
+  clearNuvioCwMemoryCache();
+}
+
+/**
+ * Everything that is kept for the people of a Nuvio account, and nothing of anybody else. The note
+ * about two who are changing places stays: only with it their account can still be put in order.
+ */
+const OF_NUVIO =
+  /^(?!harbor\.nuvio\.exchange\.)(?:.*[.:]nuvio(?:-\d+(?=[.:]|$)|\.)|harbor\.theme-session\.nuvio)/;
+
+/** Removes what this PC keeps for the Nuvio account. */
+function forgetNuvioAccount(): void {
+  closeNuvioAccount();
+  clearNuvioLibraryCache();
+  clearAllNuvioLocalCw();
+  clearAllNuvioResume();
+  clearAllNuvioWatchedFlags();
+  clearAllNuvioMovieWatched();
+  clearAllNuvioManualWatched();
+  removeNames((name) => OF_NUVIO.test(name) && !holdsUnsentRatings(name));
 }
 
 /**
@@ -359,55 +365,8 @@ export async function fetchNuvioProfiles(): Promise<NuvioProfile[]> {
 export async function signOutNuvio(): Promise<void> {
   const state = loadNuvioState();
   const token = state.session?.access_token;
-
-  clearNuvioSessionUnlocks();
-  clearAllNuvioPinCaches();
-  clearNuvioLibraryCache();
-  clearCachedWatchProgress();
-  clearCachedPlaybackItems();
-  clearAllNuvioLocalCw();
-  clearAllNuvioResume();
-  clearCachedNuvioAddons();
-  recordNuvioAddons([]);
-
-  clearAllNuvioWatchedFlags();
-  clearAllNuvioMovieWatched();
-  clearAllNuvioManualWatched();
-  clearCwCache();
-  clearWatchlistCache();
-  clearNuvioCwMemoryCache();
-
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      if (
-        k.startsWith("harbor.nuvio.") ||
-        k.startsWith("harbor.newEpisodes.dismissed.nuvio.") ||
-        k.startsWith("harbor.manualwatched.v1.nuvio.") ||
-        k.startsWith("harbor.manualwatched.v1.nuvio.v2.") ||
-        k.startsWith("harbor.manualunwatched.v1.nuvio.") ||
-        k.startsWith("harbor.manualunwatched.v1.nuvio.v2.") ||
-        k.startsWith("harbor.moviewatched.nuvio.") ||
-        k.startsWith("harbor.watchedFlag.nuvio.") ||
-        k.startsWith("harbor.watchlist.v1.nuvio.") ||
-        k.startsWith("harbor.watchlist.aggregate.v1.nuvio.") ||
-        k.startsWith("harbor.watchlistSeriesFinished.v1.nuvio-") ||
-        k.startsWith("harbor.localcw.v1.nuvio-") ||
-        k.startsWith("harbor.localcw.private.v1.nuvio-") ||
-        k.startsWith("harbor.resume.private.v1.nuvio-") ||
-        k.startsWith("harbor.installed-addons.nuvio-") ||
-        k.startsWith("harbor.cw.dismissed.private.v1.nuvio-") ||
-        k.startsWith("harbor.theme-session.nuvio")
-      ) {
-        keysToRemove.push(k);
-      }
-    }
-    for (const k of keysToRemove) {
-      localStorage.removeItem(k);
-    }
-  } catch {}
+  const accountId = getNuvioAccountId();
+  closeNuvioAccount();
 
   const wasNuvio =
     isNuvioProviderActive() || localStorage.getItem("harbor.account-provider") === "nuvio";
@@ -434,11 +393,11 @@ export async function signOutNuvio(): Promise<void> {
   }
 
   saveNuvioState({
-    ...state,
     session: null,
     profiles: [],
     activeProfileIndex: 1,
     lastSyncedAt: null,
+    left: accountId ? { accountId, profiles: state.profiles } : state.left,
   });
 
   if (wasNuvio) {

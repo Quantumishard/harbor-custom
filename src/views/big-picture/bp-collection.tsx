@@ -35,6 +35,7 @@ function useBpCollection(id: number, fallbackName: string): CollectionState {
 
   useEffect(() => {
     let alive = true;
+    let frame = 0;
     setState({ name: fallbackName, overview: null, metas: [], loading: true });
     void fetchTvdbCollection(id)
       .then(async (coll) => {
@@ -50,23 +51,31 @@ function useBpCollection(id: number, fallbackName: string): CollectionState {
           metas: [],
           loading: wanted.length > 0,
         });
-        const found = new Array<Meta | null>(wanted.length).fill(null);
+        const found = wanted.map<Meta | null>(() => null);
+        // Several lanes can return together. Publish one ordered snapshot
+        // per frame so the grid doesn't rebuild for every title in a burst.
+        const publish = (loading: boolean) => {
+          frame = 0;
+          const metas = found.filter((m): m is Meta => m !== null);
+          setState((prev) => ({ ...prev, metas, loading }));
+        };
         await bpMapLimit(wanted, HYDRATE_LANES, async ({ e, i }) => {
           const card = await fetchTvdbEntity(e.kind, e.tvdbId).catch(() => null);
           if (!alive || !card) return;
           found[i] = entityToMeta(card);
-          setState((prev) => ({
-            ...prev,
-            metas: found.filter((m): m is Meta => m !== null),
-          }));
+          if (!frame) frame = window.requestAnimationFrame(() => publish(true));
         });
-        if (alive) setState((prev) => ({ ...prev, loading: false }));
+        if (!alive) return;
+        window.cancelAnimationFrame(frame);
+        publish(false);
       })
       .catch(() => {
+        window.cancelAnimationFrame(frame);
         if (alive) setState({ name: fallbackName, overview: null, metas: [], loading: false });
       });
     return () => {
       alive = false;
+      window.cancelAnimationFrame(frame);
     };
   }, [id, fallbackName]);
 
@@ -89,6 +98,9 @@ export function BpCollection({
 
   return (
     <BpCollectionShell
+      title={title}
+      metas={metas}
+      onSelect={onSelect}
       backdrop={image}
       header={
         <div className="flex min-w-0 flex-col gap-[clamp(5px,0.7vh,11px)]">

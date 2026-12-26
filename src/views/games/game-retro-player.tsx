@@ -485,7 +485,7 @@ export function GameRetroPlayer({
             >
               <Play size={19} />
               {t("games.retro.resume")}
-              <kbd aria-hidden="true">Esc</kbd>
+              <kbd aria-hidden="true">{t("Esc")}</kbd>
             </button>
             <div className="retro-save-actions">
               <button onClick={() => send("save")} aria-label={t("games.retro.save")}>

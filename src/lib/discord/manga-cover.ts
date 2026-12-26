@@ -19,7 +19,8 @@
 import { anilistRequest } from "@/lib/anilist/client";
 import { mangaDetail } from "@/lib/manga/api";
 import { readArt, writeArt } from "@/lib/manga/art-cache";
-import { stripColorTag } from "@/lib/manga/title";
+import { mangaSearchTitle, stripColorTag } from "@/lib/manga/title";
+import { recentFailures } from "@/lib/recent-failures";
 
 const QUERY = `query ($s: String) {
   m: Page(perPage: 8) {
@@ -48,6 +49,7 @@ const ART_NS = "discordcover";
 // Cache key -> resolved AniList cover, or null when the lookup ran and found
 // nothing (so a title is never re-queried for the rest of the session).
 const cache = new Map<string, string | null>();
+const failures = recentFailures();
 const inflight = new Set<string>();
 let notify: (() => void) | null = null;
 
@@ -72,7 +74,13 @@ function isPrivateHost(host: string): boolean {
 export function discordFetchableCover(cover?: string | null): string | undefined {
   if (!cover || !cover.startsWith("https://") || cover.length > 256) return undefined;
   try {
-    if (isPrivateHost(new URL(cover).hostname)) return undefined;
+    const host = new URL(cover).hostname.toLowerCase();
+    if (isPrivateHost(host)) return undefined;
+    // Kitsu's CDN answers browsers but Discord's fetcher does not always get
+    // the poster, so resolve these covers from AniList instead.
+    if (host === "media.kitsu.app" || host === "media.kitsu.io" || host === "kitsu.io") {
+      return undefined;
+    }
   } catch {
     return undefined;
   }
@@ -163,8 +171,9 @@ function keyFor(title: string, mangaId?: string): string {
 
 async function lookup(title: string, mangaId?: string): Promise<string | null> {
   const q = stripColorTag(title).trim();
-  const queryNorm = norm(q);
-  if (!queryNorm) return null;
+  const search = mangaSearchTitle(title);
+  const queries = [q, search].filter((v, i, all) => v && all.indexOf(v) === i);
+  if (!norm(q)) return null;
   let author: string | undefined;
   let year: number | undefined;
   if (mangaId) {
@@ -176,23 +185,34 @@ async function lookup(title: string, mangaId?: string): Promise<string | null> {
       /* fall back to title-only matching */
     }
   }
-  try {
-    const data = await anilistRequest<Resp>(QUERY, { s: q }, undefined, true);
-    const media = (data?.m?.media ?? []).filter((m): m is AniMedia => !!m);
-    return pickBest(media, queryNorm, author, year)?.coverImage?.extraLarge ?? null;
-  } catch {
-    return null;
+  let failure: unknown;
+  for (const query of queries) {
+    try {
+      const data = await anilistRequest<Resp>(QUERY, { s: query }, undefined, true);
+      const media = (data?.m?.media ?? []).filter((m): m is AniMedia => !!m);
+      const cover = pickBest(media, norm(query), author, year)?.coverImage?.extraLarge;
+      if (cover) return cover;
+    } catch (error) {
+      // Try the next query form. Without an answer to every one, nobody knows that there is none.
+      failure ??= error;
+    }
   }
+  if (failure) throw failure;
+  return null;
 }
 
 function resolve(title: string, mangaId?: string): void {
   const key = keyFor(title, mangaId);
-  if (!key || cache.has(key) || inflight.has(key)) return;
+  if (!key || cache.has(key) || inflight.has(key) || failures.has(key)) return;
   inflight.add(key);
   void (async () => {
-    const url = await lookup(title, mangaId);
-    cache.set(key, url);
-    if (url) writeArt(ART_NS, key, url);
+    try {
+      const url = await lookup(title, mangaId);
+      cache.set(key, url);
+      if (url) writeArt(ART_NS, key, url);
+    } catch {
+      failures.add(key);
+    }
     inflight.delete(key);
     notify?.();
   })();

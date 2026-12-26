@@ -1,60 +1,4 @@
 const system: Record<string, string> = {
-  "An unexpected error occurred": "发生意外错误",
-  "Scanning your network…": "正在扫描你的网络…",
-  "Cache buffering": "缓存缓冲",
-  "Couldn't open this file": "无法打开此文件",
-  "Failed: {message}": "失败：{message}",
-  File: "文件",
-  "Load file": "加载文件",
-  "Same file": "同一文件",
-  'This file is in OneDrive. If "Files On-Demand" is on, the file is a cloud placeholder until it\'s downloaded. Right-click it in Explorer and pick':
-    "此文件位于 OneDrive 中。如果已开启“文件按需”，下载前该文件只是云端占位符。请在文件资源管理器中右键点击它，然后选择",
-  "Copy error": "复制出错",
-  "Server did not respond": "服务器未响应",
-  "Connection refused": "连接被拒绝",
-  "Connection reset by server": "连接被服务器重置",
-  "The server rejected the request. Some providers block generic clients; verify the credentials work in their official app first.":
-    "服务器拒绝了请求。部分提供商会拦截通用客户端，请先确认这些凭据可在其官方应用中使用。",
-  "The host did not respond. The URL may have expired (many providers rotate domains), the server is down, or your network is blocking it. Contact your provider for an updated URL.":
-    "主机未响应。URL 可能已过期（许多提供商会更换域名）、服务器已宕机，或你的网络阻止了连接。请联系提供商索取更新后的 URL。",
-  "Server returned an empty response": "服务器返回空响应",
-  "The server is reachable but is not sending any data. Check the URL or contact your provider.":
-    "服务器可以连接，但未发送任何数据。请检查 URL 或联系提供商。",
-  "Failed to load match details.": "无法加载比赛详情。",
-  "Server URL plus username and password.": "服务器 URL、用户名和密码。",
-  "Server URL": "服务器 URL",
-  "Server + login": "服务器 + 登录信息",
-  "Jina API key": "Jina API 密钥",
-  "Minimum file size (local scan)": "最小文件大小（本地扫描）",
-  "Caps file size. Unknown sizes still pass.": "限制文件大小。大小未知的文件仍可通过。",
-  "Any badges.json link works: a raw gist, Pastebin, or repo file. Broken JSON gets auto-repaired.":
-    "任何 badges.json 链接均可使用，例如原始 gist、Pastebin 或仓库文件。损坏的 JSON 会自动修复。",
-  "Export my setup": "导出我的设置",
-  "Groq API key (gsk-...)": "Groq API 密钥（gsk-...）",
-  "Import a file instead": "改为导入文件",
-  "Install a pack": "安装包",
-  "Jina API key (optional)": "Jina API 密钥（可选）",
-  "Minimum file size": "最小文件大小",
-  "No custom rules yet. Add one below, or install a pack to bring some in.":
-    "暂无自定义规则。请在下方添加，或安装规则包来导入。",
-  "Nothing usable in that file": "该文件中没有可用内容",
-  "Setup copied to clipboard as JSON": "设置已以 JSON 形式复制到剪贴板",
-  "That file isn't valid JSON": "该文件不是有效的 JSON",
-  "That pack's file isn't valid JSON": "该包的文件不是有效的 JSON",
-  "The window and taskbar icon updates right away. The installed shortcut refreshes on the next update.":
-    "窗口和任务栏图标会立即更新。已安装的快捷方式将在下次更新时刷新。",
-  "TMDB asks for an app URL when you create the key. Put any URL at all, like https://harbor.app. The only thing you need back is the API key.":
-    "TMDB 会在创建密钥时要求填写应用 URL。填写任意 URL 即可，例如 https://harbor.app。你只需获取 API 密钥。",
-  "v3 API key": "v3 API 密钥",
-  "subscriber API key": "订阅者 API 密钥",
-  "mdblist api key": "MDBList API 密钥",
-  "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup.":
-    "将整个 Harbor 配置导出为单个文件，以便在新电脑上恢复或留作备份。",
-  Privacy: "隐私",
-  "Stremio install links": "Stremio 安装链接",
-  "Harbor catches stremio:// install links so the configure-and-install flow stays inside the app.":
-    "Harbor 会接管 stremio:// 安装链接，让配置和安装流程都在应用内完成。",
-  "API budget": "API 配额",
   "TorBox API key": "TorBox API 密钥",
   "AllDebrid API key": "AllDebrid API 密钥",
   "Premiumize API key": "Premiumize API 密钥",
@@ -86,8 +30,6 @@ const system: Record<string, string> = {
   "Token name can be anything. The permission row must be exactly {b1} + {b2} + {b3}.":
     "令牌名称可随意填写。权限行必须严格设置为 {b1} + {b2} + {b3}。",
   Failed: "失败",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor 会在 harborcommunity.site 上检查新版本并就地安装更新。只有在你选择后才会安装，忽略的更新也不会再次提醒。",
   "Export your entire Harbor setup to a single file, then restore it on a new computer or keep it as a backup. Everything is included except your Stremio sign-in.":
     "将完整的 Harbor 配置导出为单个文件，以便在新电脑上恢复或留作备份。除 Stremio 登录信息外，其他内容均会包含。",
   "Server address": "服务器地址",
@@ -112,7 +54,6 @@ const system: Record<string, string> = {
   "Downloaded. Ready to install and restart.": "下载完成。可以安装并重启。",
   "Couldn't reach the update server. Try again in a moment.": "无法连接到更新服务器。请稍后重试。",
   "Update now": "立即更新",
-  "Failed: {error}": "失败：{error}",
   "Everything you save here stays in this browser. Your Stremio login, API keys, watch progress, picker cache, dismissed tips. Harbor servers never see any of it. Clearing your browser data wipes it.":
     "你在此保存的所有数据都仅保留在此浏览器中，包括 Stremio 登录信息、API 密钥、观看进度、选择器缓存和已忽略的提示。Harbor 服务器绝不会接触这些数据。清除浏览器数据会将其全部删除。",
   "Test connection": "测试连接",
@@ -276,7 +217,6 @@ const system: Record<string, string> = {
   "Identify every file by its name and pull fresh titles and artwork from TMDB.":
     "根据文件名识别每个文件，并从 TMDB 获取最新标题和图片。",
   "Lock to season server": "锁定到本季服务器",
-  Network: "电视网",
   "OpenRouter API key (sk-or-...)": "OpenRouter API 密钥（sk-or-...）",
   "Same file as host": "与主机使用相同文件",
   "Server couldn't start:": "服务器无法启动：",
@@ -320,8 +260,6 @@ const system: Record<string, string> = {
     "服务器停止响应，其余内容仍保留在此设备上。",
   "API budget (OMDb)": "API 配额（OMDb）",
   "Add a TMDB key in Setup to power this view.": "在设置向导中添加 TMDB 密钥以启用此视图。",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "AniList connection": "AniList 连接",
   "Apply and reload": "应用并重新加载",
   "Auto follows your connection speed.": "自动模式会根据你的连接速度调整。",
@@ -364,7 +302,6 @@ const system: Record<string, string> = {
     "连接到电视所在的同一网络，而不是访客网络。",
   "Leave setup": "退出设置流程",
   "Leave setup?": "退出设置流程？",
-  "Letterboxd connection": "Letterboxd 连接",
   "Loads a backup file and restores exactly what it contains, without touching the rest of your setup. Your Stremio sign-in on this device stays as is.":
     "加载备份文件，并完全按其内容恢复，不影响其他设置。此设备上的 Stremio 登录状态保持不变。",
   "Lost the connection to your TV. Reconnecting.": "与电视的连接已断开，正在重新连接。",
@@ -398,7 +335,6 @@ const system: Record<string, string> = {
   "Setup progress": "设置进度",
   "Sign in with a server, username and password": "使用服务器、用户名和密码登录",
   Storage: "存储",
-  "Streaming server": "流媒体服务器",
   "TMDB API key (v3)": "TMDB API 密钥（v3）",
   "TMDB API key, v3 auth": "TMDB API 密钥，v3 身份验证",
   'TMDB did not accept that key. Check you copied the "API Key (v3 auth)" value, not the read access token.':
@@ -415,7 +351,6 @@ const system: Record<string, string> = {
   "This page works while your TV is showing its setup screen. Go back to that screen on the TV, then try again.":
     "此页面仅在电视显示设置界面时有效。请在电视上返回该界面，然后重试。",
   "Turn on network serving": "开启网络服务",
-  "Update all": "全部更新",
   "Use my own server": "使用我自己的服务器",
   "What's new on the network": "电视网最新内容",
   "Your TV did not confirm that. Check it is still on the setup screen.":

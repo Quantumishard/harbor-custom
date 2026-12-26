@@ -1,17 +1,26 @@
 import { activeProfileIsPrimary } from "@/lib/active-profile-id";
 import { readSharedSecret, subscribeSecretsReady, writeSharedSecret } from "@/lib/secret-store";
-import { clearPendingStops } from "./pending-sync";
 import { REFRESH_THRESHOLD_SEC } from "./config";
 import type { TraktSession } from "./types";
 
 const BASE_KEY = "harbor.trakt.session.v1";
+const LEGACY_MIGRATED_KEY = "harbor.trakt.legacy-migrated.v1";
 
-const subscribers = new Set<() => void>();
+const subscribers = new Set<(edited?: boolean) => void>();
 let cached: TraktSession | null = null;
 let loaded = false;
 
+// The settings-blob tokens are a one-time import, so a disconnect is never undone by a later read.
+function takeLegacyMigration(): boolean {
+  if (!activeProfileIsPrimary()) return false;
+  if (localStorage.getItem(LEGACY_MIGRATED_KEY)) return false;
+  localStorage.setItem(LEGACY_MIGRATED_KEY, "1");
+  return true;
+}
+
 function read(): TraktSession | null {
   try {
+    const migrateLegacy = takeLegacyMigration();
     const raw = readSharedSecret(BASE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as TraktSession;
@@ -24,7 +33,7 @@ function read(): TraktSession | null {
         return parsed;
       }
     }
-    const settingsRaw = activeProfileIsPrimary() ? localStorage.getItem("harbor.settings") : null;
+    const settingsRaw = migrateLegacy ? localStorage.getItem("harbor.settings") : null;
     if (settingsRaw) {
       const s = JSON.parse(settingsRaw);
       if (
@@ -83,17 +92,15 @@ export function getSession(): TraktSession | null {
   return cached;
 }
 
-export function setSession(session: TraktSession | null): void {
+export function setSession(session: TraktSession | null, local = true): void {
   ensureLoaded();
-  if (!session || !cached || session.username !== cached.username) {
-    clearPendingStops();
-  }
+  const edited = local && (!session || session.accessToken !== cached?.accessToken);
   cached = session;
   write(session);
-  for (const fn of subscribers) fn();
+  for (const fn of subscribers) fn(edited);
 }
 
-export function subscribeSession(fn: () => void): () => void {
+export function subscribeSession(fn: (edited?: boolean) => void): () => void {
   subscribers.add(fn);
   return () => {
     subscribers.delete(fn);

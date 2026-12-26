@@ -12,6 +12,7 @@ import {
 import type { useSettings } from "@/lib/settings";
 
 export function useSubStyleApply(params: {
+  embedActive: boolean;
   engine: "html5" | "mpv";
   settings: ReturnType<typeof useSettings>["settings"];
   assNativeActive: boolean;
@@ -124,7 +125,7 @@ export function useSubStyleApply(params: {
 
   useEffect(() => {
     if (engine !== "mpv") return;
-    if ((isMacDesktop() || isLinuxDesktop()) && settings.playerMpvEmbed) return;
+    if ((isMacDesktop() || isLinuxDesktop()) && params.embedActive) return;
     if (!bridgeReady) return;
     if (!mediaReady || !sourceGamma) {
       void applyRtxVideo(
@@ -150,7 +151,7 @@ export function useSubStyleApply(params: {
     sourceGamma,
     bridgeKey,
     svpActive,
-    settings.playerMpvEmbed,
+    params.embedActive,
     settings.playerMotionInterp,
     settings.playerHdrToSdr,
     settings.playerRtxHdr,

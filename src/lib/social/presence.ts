@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { safeFetch } from "@/lib/safe-fetch";
-import { authToken } from "@/lib/theme-auth";
-import { HARBOR_API_BASE } from "@/lib/config/endpoints";
+import { authToken, captureSessionScope } from "@/lib/theme-auth";
+import { socialPatch } from "./client";
 
 export type PresenceStatus = "online" | "away" | "dnd" | "offline";
 
@@ -59,13 +58,8 @@ export function subscribeStatus(fn: () => void): () => void {
 }
 
 async function savePresence(next: PresenceStatus): Promise<void> {
-  const token = authToken();
-  if (!token) return;
-  await safeFetch(`${HARBOR_API_BASE}/themes/api/social/me/profile`, {
-    method: "PATCH",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ presence: next }),
-  });
+  if (!authToken()) return;
+  await socialPatch("/social/me/profile", { presence: next });
 }
 
 export function resolvePresence(value: unknown, online = false): PresenceStatus {
@@ -80,8 +74,19 @@ export function presenceStatusLabel(value: PresenceStatus): string {
   return value === "offline" ? "Offline" : PRESENCE_META[value].label;
 }
 
+/** A saved availability preference alone does not establish a live connection. */
+export function verifiedProfilePresence(
+  profile: { online?: boolean; status?: unknown } | undefined,
+): PresenceStatus | undefined {
+  if (typeof profile?.online !== "boolean") return undefined;
+  if (!profile.online || profile.status === "offline") return "offline";
+  return profile.status === "away" || profile.status === "dnd" ? profile.status : "online";
+}
+
 export function setStatus(next: PresenceStatus): void {
   if (next === status) return;
+  const previous = status;
+  const isCurrent = captureSessionScope();
   status = next;
   try {
     localStorage.setItem(KEY, next);
@@ -89,11 +94,23 @@ export function setStatus(next: PresenceStatus): void {
     /* ignore */
   }
   for (const fn of subs) fn();
-  void savePresence(next).catch(() => {});
+  void savePresence(next).catch(() => {
+    if (isCurrent() && status === next) receivePresenceStatus(previous);
+  });
 }
 
 export function useMyPresence(): PresenceStatus {
   const [s, setS] = useState<PresenceStatus>(currentStatus);
   useEffect(() => subscribeStatus(() => setS(currentStatus())), []);
   return s;
+}
+
+/** Apply the signed-in account's preference without writing it back to the server. */
+export function receivePresenceStatus(next: PresenceStatus): void {
+  if (status === next) return;
+  status = next;
+  try {
+    localStorage.setItem(KEY, next);
+  } catch {}
+  for (const listener of subs) listener();
 }

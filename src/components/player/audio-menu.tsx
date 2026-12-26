@@ -6,9 +6,24 @@ import type { TrackInfo } from "@/lib/player/bridge";
 import { modalOverlayClose, modalOverlayEmitState, modalOverlayOpen } from "@/lib/modal-overlay";
 import { languageName, normalizeLang, trackLanguageName } from "@/lib/subtitles/language";
 import { useT } from "@/lib/i18n";
+import { PlayerMenuKeys } from "./menu-keys";
 import { useMenuSide } from "./menu-side";
 import { Tooltip } from "./transport/tooltip";
-import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { withHotkey } from "./transport/hotkey-label";
+import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
+import {
+  runExternalAudioAction,
+  useExternalAudioJob,
+  type ExternalAudioAction,
+  type ExternalAudioJob,
+} from "@/lib/player/external-audio";
+import {
+  AddAudioButton,
+  AddedBadge,
+  AutoSyncNote,
+  ExternalAudioStatus,
+  TrackActions,
+} from "./external-audio-panel";
 
 type Props = {
   tracks: TrackInfo[];
@@ -22,12 +37,19 @@ type Props = {
   iconUrl?: string;
 };
 
-function buildAudioOverlayState(props: Props) {
+/** Adding and saving audio, which only the mpv engine can do. */
+type ExternalAudioProps = {
+  externalJob?: ExternalAudioJob;
+  onExternal?: (action: ExternalAudioAction) => void;
+};
+
+function buildAudioOverlayState(props: Props, externalJob: ExternalAudioJob) {
   return {
     tracks: props.tracks,
     selectedId: props.selectedId,
     delaySec: props.delaySec,
     engine: props.engine,
+    externalJob,
   };
 }
 
@@ -40,6 +62,9 @@ export function AudioMenu(props: Props) {
   const useOverlay = props.useOverlayPopup === true;
   const propsRef = useRef(props);
   propsRef.current = props;
+  const externalJob = useExternalAudioJob();
+  const externalJobRef = useRef(externalJob);
+  externalJobRef.current = externalJob;
   const onOpenChange = props.onOpenChange;
   useEffect(() => {
     onOpenChange?.(open && (forceInline || !useOverlay));
@@ -48,10 +73,7 @@ export function AudioMenu(props: Props) {
   useEffect(() => {
     if (useOverlay) return;
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    return watchOutsideMouseDown(close);
+    return watchMenuDismiss(wrap, () => setOpen(false));
   }, [open, useOverlay]);
 
   useEffect(() => {
@@ -67,14 +89,19 @@ export function AudioMenu(props: Props) {
         propsRef.current.onDelay(e.payload.sec);
       }),
     );
+    offs.push(
+      listen<ExternalAudioAction>("modal://audio/external", (e) => {
+        runExternalAudioAction(e.payload);
+      }),
+    );
     offs.push(listen("modal://closed", () => setOpen(false)));
     return () => offs.forEach((p) => p.then((fn) => fn()).catch(() => {}));
   }, [useOverlay]);
 
   useEffect(() => {
     if (!useOverlay || !open) return;
-    void modalOverlayEmitState("audio", buildAudioOverlayState(props));
-  }, [useOverlay, open, props.tracks, props.selectedId, props.delaySec, props.engine]);
+    void modalOverlayEmitState("audio", buildAudioOverlayState(props, externalJob));
+  }, [useOverlay, open, props.tracks, props.selectedId, props.delaySec, props.engine, externalJob]);
 
   useEffect(() => {
     return () => {
@@ -93,7 +120,10 @@ export function AudioMenu(props: Props) {
       setOpen(false);
       setForceInline(false);
     } else {
-      void modalOverlayOpen("audio", buildAudioOverlayState(propsRef.current))
+      void modalOverlayOpen(
+        "audio",
+        buildAudioOverlayState(propsRef.current, externalJobRef.current),
+      )
         .then(() => {
           setOpen(true);
           setForceInline(false);
@@ -107,7 +137,10 @@ export function AudioMenu(props: Props) {
 
   return (
     <div ref={wrap} className="relative">
-      <Tooltip label={t("Audio tracks")}>
+      <Tooltip
+        label={withHotkey(t("Audio tracks"), "playerAudioCycle", "playerAudioCycleBack")}
+        hidden={open}
+      >
         <button
           type="button"
           onClick={handleClick}
@@ -129,15 +162,25 @@ export function AudioMenu(props: Props) {
         </button>
       </Tooltip>
       {open && (forceInline || !useOverlay) && (
-        <div className="fixed end-14 bottom-[150px] flex max-h-[calc(100vh-174px)] w-[360px] max-w-[calc(100vw-72px)] flex-col overflow-hidden rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop">
-          <AudioMenuBody {...props} onClose={() => setOpen(false)} />
+        <div
+          data-back-layer
+          data-tv-focus-scope
+          className="fixed end-14 bottom-[150px] flex max-h-[calc(100vh-174px)] w-[360px] max-w-[calc(100vw-72px)] flex-col overflow-hidden rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <PlayerMenuKeys onClose={() => setOpen(false)} />
+          <AudioMenuBody
+            {...props}
+            externalJob={externalJob}
+            onExternal={runExternalAudioAction}
+            onClose={() => setOpen(false)}
+          />
         </div>
       )}
     </div>
   );
 }
 
-export function AudioMenuBody(props: Props & { onClose: () => void }) {
+export function AudioMenuBody(props: Props & ExternalAudioProps & { onClose: () => void }) {
   return <MenuBody {...props} />;
 }
 
@@ -159,9 +202,13 @@ function trackMatches(track: TrackInfo, query: string): boolean {
   return fold(haystack.filter(Boolean).join(" ")).includes(fold(query));
 }
 
-function MenuBody(props: Props & { onClose: () => void }) {
+function MenuBody(props: Props & ExternalAudioProps & { onClose: () => void }) {
   const t = useT();
   const { tracks, selectedId, onSelect, onClose, delaySec, onDelay, engine } = props;
+  const external =
+    engine === "mpv" && props.onExternal
+      ? { job: props.externalJob ?? { kind: "idle" as const }, onAction: props.onExternal }
+      : null;
   const [query, setQuery] = useState("");
   const searchable = tracks.length >= SEARCH_FROM;
   const shown = useMemo(() => {
@@ -187,6 +234,7 @@ function MenuBody(props: Props & { onClose: () => void }) {
             <X size={13} strokeWidth={2.2} />
           </button>
         </div>
+        {external && <AutoSyncNote />}
         {searchable && (
           <div className="flex items-center gap-2 rounded-lg bg-raised px-2.5 py-1.5">
             <Search size={13} strokeWidth={2.2} className="shrink-0 text-ink-subtle" aria-hidden />
@@ -220,14 +268,17 @@ function MenuBody(props: Props & { onClose: () => void }) {
             tracks={shown}
             selectedId={selectedId}
             engine={engine}
+            external={external}
             onSelect={(id) => {
               onSelect(id);
               onClose();
             }}
           />
         )}
+        {external && <AddAudioButton job={external.job} onAction={external.onAction} />}
       </div>
 
+      {external && <ExternalAudioStatus job={external.job} onAction={external.onAction} />}
       <DelayRow delay={delaySec} onDelay={onDelay} disabled={engine === "html5"} />
     </div>
   );
@@ -237,11 +288,13 @@ function TrackSection({
   tracks,
   selectedId,
   engine,
+  external,
   onSelect,
 }: {
   tracks: TrackInfo[];
   selectedId: string | null;
   engine: "html5" | "mpv";
+  external: { job: ExternalAudioJob; onAction: (action: ExternalAudioAction) => void } | null;
   onSelect: (id: string) => void;
 }) {
   const tr = useT();
@@ -261,35 +314,51 @@ function TrackSection({
       {tracks.map((t) => {
         const isSel = t.id === selectedId;
         return (
-          <button
+          <div
             key={t.id}
-            onClick={() => onSelect(t.id)}
-            className={`flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors ${
+            className={`group/track flex items-stretch rounded-lg transition-colors ${
               isSel ? "bg-elevated ring-1 ring-edge" : "hover:bg-canvas/55"
             }`}
           >
-            <span
-              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                isSel ? "bg-accent text-canvas" : "bg-raised text-ink-subtle"
-              }`}
-              aria-hidden
+            <button
+              onClick={() => onSelect(t.id)}
+              className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-2.5 py-2 text-start"
             >
-              {isSel ? <Check size={9} strokeWidth={3} /> : null}
-            </span>
-            {t.lang && (
-              <span className="mt-0.5 shrink-0">
-                <Flag language={trackLanguageName(t.lang, t.title)} size="sm" showLabel={false} />
+              <span
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                  isSel ? "bg-accent text-canvas" : "bg-raised text-ink-subtle"
+                }`}
+                aria-hidden
+              >
+                {isSel ? <Check size={9} strokeWidth={3} /> : null}
               </span>
+              {t.lang && (
+                <span className="mt-0.5 shrink-0">
+                  <Flag language={trackLanguageName(t.lang, t.title)} size="sm" showLabel={false} />
+                </span>
+              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-[12.5px] font-medium leading-snug text-ink">
+                  {trackTitle(t, tr)}
+                </span>
+                {/* The badge sits with the details, so an added file's long name keeps the line. */}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {t.external && <AddedBadge />}
+                  <span className="truncate text-[10.5px] uppercase tracking-[0.1em] text-ink-subtle">
+                    {trackSubtitle(t, tr)}
+                  </span>
+                </span>
+              </div>
+            </button>
+            {external && (
+              <TrackActions
+                track={t}
+                selected={isSel}
+                job={external.job}
+                onAction={external.onAction}
+              />
             )}
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-[12.5px] font-medium leading-snug text-ink">
-                {trackTitle(t, tr)}
-              </span>
-              <span className="truncate text-[10.5px] uppercase tracking-[0.1em] text-ink-subtle">
-                {trackSubtitle(t, tr)}
-              </span>
-            </div>
-          </button>
+          </div>
         );
       })}
     </div>

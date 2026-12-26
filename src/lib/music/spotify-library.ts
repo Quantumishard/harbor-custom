@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { addTracksToMusicPlaylist, createMusicPlaylist, deleteMusicPlaylist } from "./library";
 import type { MusicPlaylist, MusicPlaylistRef, MusicTrack } from "./types";
+import { musicLibraryName } from "./whose-library";
 
 export type SpotifyLibraryKind = "liked" | "playlists" | "playlist";
 export type SpotifyLibraryPlaylist = MusicPlaylistRef & { canRead: boolean; editable: boolean };
@@ -124,6 +125,7 @@ export async function importSpotifyCollection({
   signal?: AbortSignal;
   onProgress?: (count: number) => void;
 }): Promise<{ playlist: MusicPlaylist; skipped: number }> {
+  const whose = musicLibraryName();
   const tracks: MusicTrack[] = [];
   let offset = 0;
   let skipped = 0;
@@ -148,14 +150,14 @@ export async function importSpotifyCollection({
   if (tracks.length === 0) throw new Error("Spotify collection has no importable tracks");
   // Read the complete collection before creating anything in Harbor. A failed
   // page or cancellation cannot leave a misleading partial import.
-  const created = await createMusicPlaylist(name);
+  const created = await createMusicPlaylist(name, whose);
   let playlist: MusicPlaylist;
   try {
     signal?.throwIfAborted();
-    playlist = await addTracksToMusicPlaylist(created.id, tracks);
+    playlist = await addTracksToMusicPlaylist(created.id, tracks, whose);
   } catch (error) {
     // Only this operation's new empty playlist is eligible for cleanup.
-    await deleteMusicPlaylist(created.id).catch(() => {});
+    await deleteMusicPlaylist(created.id, whose).catch(() => {});
     throw error;
   }
   skipped += Math.max(0, tracks.length - playlist.tracks.length);

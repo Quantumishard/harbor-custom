@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 
-function store(invoke) {
+function store(invoke, android = false) {
   const source = readFileSync(new URL("../src/lib/features/install.ts", import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -13,6 +13,7 @@ function store(invoke) {
   new Function("require", "module", "exports", compiled)(
     (id) => {
       if (id === "@tauri-apps/api/core") return { invoke };
+      if (id === "@/lib/platform") return { isAndroid: () => android };
       if (id === "react")
         return {
           useSyncExternalStore(subscribe, snapshot) {
@@ -67,4 +68,16 @@ test("web previews retain compatibility when native installation lookup is unava
   assert.equal(api.useInstallFeaturesReady(), true);
   assert.equal(api.useInstallFeatures().music, true);
   unsubscribe();
+});
+
+test("Android omits unavailable native modules before and after a missing command", async () => {
+  const { api } = store(async () => {
+    throw new Error("missing command");
+  }, true);
+  const expected = { games: false, plugins: false, music: true, manga: true, ebook: true };
+  assert.deepEqual(api.useInstallFeatures(), expected);
+  await api.loadInstallFeatures();
+  assert.deepEqual(await api.readInstallFeatures(), expected);
+  assert.deepEqual(api.useInstallFeatures(), expected);
+  assert.equal(api.useInstallFeaturesReady(), true);
 });

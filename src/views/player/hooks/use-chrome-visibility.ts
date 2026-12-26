@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { getSeekHovering, subscribeSeekHovering } from "@/lib/player/playback-clock";
+import { jumpMarksVisible, subscribeJumpMarks } from "@/lib/player/jump-marks";
 import {
   CHROME_HIDE_MS_PAUSED,
   CHROME_HIDE_MS_PLAYING,
@@ -10,26 +19,37 @@ const UI_SCALE_ACTIVITY_EVENT = "harbor:ui-scale-activity";
 const UI_SCALE_RESIZE_HOLD_MS = 700;
 
 export function useChromeVisibility(params: {
+  external?: boolean;
+  phonePlayer: boolean;
   playing: boolean;
   drawMode: boolean;
   pipMode: boolean;
   setChromeHidden: (hidden: boolean) => void;
   keyboardPauseShowsControls: boolean;
 }) {
-  const { playing, drawMode, pipMode, setChromeHidden, keyboardPauseShowsControls } = params;
+  const {
+    external = false,
+    phonePlayer,
+    playing,
+    drawMode,
+    pipMode,
+    setChromeHidden,
+    keyboardPauseShowsControls,
+  } = params;
   const [chromeVisible, setChromeVisible] = useState(false);
   const lastInputKeyboardRef = useRef(false);
   const prevPlayingRef = useRef(playing);
-  const chromeVisibleRef = useRef(false);
-  useEffect(() => {
-    chromeVisibleRef.current = chromeVisible;
-    document.documentElement.toggleAttribute("data-player-chrome-visible", chromeVisible);
-    document.documentElement.setAttribute("data-player-chrome-mounted", "");
-    return () => {
-      document.documentElement.removeAttribute("data-player-chrome-visible");
-      document.documentElement.removeAttribute("data-player-chrome-mounted");
-    };
-  }, [chromeVisible]);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-player-chrome-mounted", "");
+    return () => root.removeAttribute("data-player-chrome-mounted");
+  }, []);
+  useLayoutEffect(() => {
+    if (external) return;
+    const root = document.documentElement;
+    root.toggleAttribute("data-player-chrome-visible", chromeVisible);
+    return () => root.removeAttribute("data-player-chrome-visible");
+  }, [external, chromeVisible]);
 
   const hideTimer = useRef<number | null>(null);
   const resizeTimer = useRef<number | null>(null);
@@ -44,10 +64,12 @@ export function useChromeVisibility(params: {
   pipModeRef.current = pipMode;
 
   const wakeChrome = useCallback(() => {
+    if (external) return;
     setChromeVisible(true);
     setChromeHidden(pipModeRef.current);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    if (resizingUiRef.current || anyMenuOpenRef.current || getSeekHovering()) return;
+    if (resizingUiRef.current || anyMenuOpenRef.current || getSeekHovering() || jumpMarksVisible())
+      return;
     let wait =
       playingRef.current && !drawModeRef.current ? CHROME_HIDE_MS_PLAYING : CHROME_HIDE_MS_PAUSED;
     if (resumeHideRef.current) {
@@ -58,15 +80,24 @@ export function useChromeVisibility(params: {
       setChromeVisible(false);
       setChromeHidden(true);
     }, wait);
-  }, [setChromeHidden]);
+  }, [external, setChromeHidden]);
   const wakeChromeRef = useRef(wakeChrome);
   wakeChromeRef.current = wakeChrome;
+
+  const hideChrome = useCallback(() => {
+    if (external) return;
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    resumeHideRef.current = false;
+    setChromeVisible(false);
+    setChromeHidden(true);
+  }, [external, setChromeHidden]);
 
   const hideForResume = useCallback(() => {
     resumeHideRef.current = true;
   }, []);
 
   useEffect(() => {
+    if (external) return;
     const playingChanged = prevPlayingRef.current !== playing;
     prevPlayingRef.current = playing;
     if (playingChanged && lastInputKeyboardRef.current && !keyboardPauseShowsControls) {
@@ -76,8 +107,16 @@ export function useChromeVisibility(params: {
     } else {
       wakeChrome();
     }
-    const onMove = () => {
+    const onMove = (event: Event) => {
       lastInputKeyboardRef.current = false;
+      // WebView sends touchstart and a compatibility mousemove before the tap.
+      // Let the stage toggle once, without waking the controls first.
+      if (
+        phonePlayer &&
+        event.target instanceof Element &&
+        event.target.closest("[data-player-click-stage], [data-player-video-mount]")
+      )
+        return;
       wakeChrome();
     };
     const onPointerDown = () => {
@@ -101,9 +140,10 @@ export function useChromeVisibility(params: {
       if (resizeTimer.current) window.clearTimeout(resizeTimer.current);
       setChromeHidden(false);
     };
-  }, [wakeChrome, setChromeHidden, playing, keyboardPauseShowsControls]);
+  }, [external, wakeChrome, setChromeHidden, playing, keyboardPauseShowsControls, phonePlayer]);
 
   useEffect(() => {
+    if (external) return;
     const onScaleActivity = () => {
       resizingUiRef.current = true;
       setChromeVisible(true);
@@ -120,9 +160,10 @@ export function useChromeVisibility(params: {
       window.removeEventListener(UI_SCALE_ACTIVITY_EVENT, onScaleActivity);
       if (resizeTimer.current) window.clearTimeout(resizeTimer.current);
     };
-  }, [pipMode, setChromeHidden, wakeChrome]);
+  }, [external, pipMode, setChromeHidden, wakeChrome]);
 
   useEffect(() => {
+    if (external) return;
     const onLeave = (e: MouseEvent) => {
       if (e.relatedTarget) return;
       if (!playing || drawMode) return;
@@ -133,9 +174,10 @@ export function useChromeVisibility(params: {
     };
     document.addEventListener("mouseout", onLeave);
     return () => document.removeEventListener("mouseout", onLeave);
-  }, [playing, drawMode, setChromeHidden]);
+  }, [external, playing, drawMode, setChromeHidden]);
 
   useEffect(() => {
+    if (external) return;
     const onBlur = () => {
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
       setChromeVisible(false);
@@ -143,23 +185,42 @@ export function useChromeVisibility(params: {
     };
     window.addEventListener("blur", onBlur);
     return () => window.removeEventListener("blur", onBlur);
-  }, [setChromeHidden]);
+  }, [external, setChromeHidden]);
 
   useEffect(
     () =>
-      subscribeSeekHovering(() => {
-        if (getSeekHovering()) {
-          setChromeVisible(true);
-          if (hideTimer.current) window.clearTimeout(hideTimer.current);
-        } else {
-          wakeChrome();
-        }
-      }),
-    [wakeChrome],
+      external
+        ? undefined
+        : subscribeSeekHovering(() => {
+            if (getSeekHovering()) {
+              setChromeVisible(true);
+              if (hideTimer.current) window.clearTimeout(hideTimer.current);
+            } else {
+              wakeChrome();
+            }
+          }),
+    [external, wakeChrome],
+  );
+
+  useEffect(
+    () =>
+      external
+        ? undefined
+        : subscribeJumpMarks(() => {
+            if (jumpMarksVisible()) {
+              setChromeVisible(true);
+              setChromeHidden(pipModeRef.current);
+              if (hideTimer.current) window.clearTimeout(hideTimer.current);
+            } else {
+              wakeChrome();
+            }
+          }),
+    [external, wakeChrome, setChromeHidden],
   );
 
   const [anyMenuOpen, setAnyMenuOpen] = useState(false);
   useEffect(() => {
+    if (external) return;
     anyMenuOpenRef.current = anyMenuOpen;
     if (anyMenuOpen) {
       setChromeVisible(true);
@@ -167,21 +228,22 @@ export function useChromeVisibility(params: {
     } else {
       wakeChromeRef.current();
     }
-  }, [anyMenuOpen]);
+  }, [external, anyMenuOpen]);
 
   const cursorStyle: CSSProperties = useMemo(
     () =>
       drawMode
         ? { cursor: "none" }
-        : !chromeVisible && playing
+        : (external || !chromeVisible) && playing
           ? { cursor: "none" }
           : { cursor: "var(--harbor-cursor-default, default)" },
-    [drawMode, chromeVisible, playing],
+    [external, drawMode, chromeVisible, playing],
   );
 
   return {
-    chromeVisible,
+    chromeVisible: !external && chromeVisible,
     wakeChrome,
+    hideChrome,
     hideForResume,
     anyMenuOpen,
     setAnyMenuOpen,

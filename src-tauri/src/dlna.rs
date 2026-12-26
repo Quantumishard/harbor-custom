@@ -72,6 +72,11 @@ fn connection_managers() -> &'static Mutex<HashMap<String, String>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+fn rendering_controls() -> &'static Mutex<HashMap<String, String>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
 fn remember_vendor(control_url: &str, vendor: DlnaVendor) {
     if let Ok(mut map) = vendor_cache().lock() {
         map.insert(control_url.to_string(), vendor);
@@ -232,6 +237,8 @@ fn ssdp_search(timeout_ms: u64) -> Vec<(String, String)> {
             Ok(s) => {
                 let _ = s.set_read_timeout(Some(Duration::from_millis(200)));
                 let _ = s.set_multicast_ttl_v4(4);
+                // Binding alone does not choose the multicast interface; Linux would send via the VPN default route.
+                let _ = socket2::SockRef::from(&s).set_multicast_if_v4(&iface);
                 sockets.push(s);
             }
             Err(e) => eprintln!("[harbor::dlna] bind {iface} failed: {e}"),
@@ -359,6 +366,14 @@ fn local_ipv4_interfaces() -> Vec<Ipv4Addr> {
             }
         }
     }
+    // A full-tunnel VPN takes every probe route above, so the LAN address only shows up here.
+    for iface in if_addrs::get_if_addrs().unwrap_or_default() {
+        if let IpAddr::V4(v4) = iface.ip() {
+            if !v4.is_loopback() && !v4.is_unspecified() && !out.contains(&v4) {
+                out.push(v4);
+            }
+        }
+    }
     out
 }
 
@@ -409,7 +424,136 @@ async fn fetch_device(
             cache.insert(control.clone(), resolve_url(location, &manager));
         }
     }
+    if let Some(rendering) = extract_service_control(&xml, "RenderingControl") {
+        if let Ok(mut cache) = rendering_controls().lock() {
+            cache.insert(control.clone(), resolve_url(location, &rendering));
+        }
+    }
     Ok((name, model, manufacturer, control))
+}
+
+/// Finds a renderer again by its UPnP UUID. Some receivers (EShare among them) restart their
+/// renderer on a new port after every stop or error, which leaves the cached control URL dead.
+pub async fn rediscover(uuid: &str) -> Option<String> {
+    let uuid = uuid.trim().trim_start_matches("uuid:").to_string();
+    if uuid.is_empty() {
+        return None;
+    }
+    let target = uuid.clone();
+    let locations = tokio::task::spawn_blocking(move || ssdp_find_uuid(&target, 3500))
+        .await
+        .unwrap_or_default();
+    for location in locations {
+        if let Ok((name, model, manufacturer, control)) = fetch_device(&location).await {
+            let vendor = classify_vendor(&name, model.as_deref().unwrap_or(""), manufacturer.as_deref().unwrap_or(""));
+            remember_vendor(&control, vendor);
+            eprintln!("[harbor::dlna] rediscovered {name} → {control}");
+            return Some(control);
+        }
+    }
+    None
+}
+
+fn ssdp_find_uuid(uuid: &str, timeout_ms: u64) -> Vec<String> {
+    let mut sockets: Vec<UdpSocket> = local_ipv4_interfaces()
+        .into_iter()
+        .filter_map(|iface| UdpSocket::bind(SocketAddr::new(IpAddr::V4(iface), 0)).ok())
+        .collect();
+    if sockets.is_empty() {
+        if let Ok(s) = UdpSocket::bind("0.0.0.0:0") {
+            sockets.push(s);
+        }
+    }
+    for s in &sockets {
+        let _ = s.set_read_timeout(Some(Duration::from_millis(150)));
+        let _ = s.set_multicast_ttl_v4(4);
+    }
+    let targets = [format!("uuid:{uuid}"), "urn:schemas-upnp-org:service:AVTransport:1".to_string()];
+    let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+    let mut next_send = Instant::now();
+    let mut found: Vec<String> = Vec::new();
+    let mut buf = [0u8; 4096];
+    while Instant::now() < deadline && found.is_empty() {
+        if Instant::now() >= next_send {
+            for st in &targets {
+                let msg = build_m_search(st);
+                for s in &sockets {
+                    let _ = s.send_to(&msg, SSDP_TARGET);
+                }
+            }
+            next_send = Instant::now() + Duration::from_millis(700);
+        }
+        for s in &sockets {
+            if let Ok((n, from)) = s.recv_from(&mut buf) {
+                if let Some(loc) = matching_location(&String::from_utf8_lossy(&buf[..n]), uuid, from.ip()) {
+                    if !found.contains(&loc) {
+                        found.push(loc);
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
+/// The description URL in an SSDP reply from the renderer `uuid`, when the reply names exactly that
+/// UUID and points at the host that sent it. Any machine on the network can answer an M-SEARCH, so
+/// a reply that names another host (or only contains the UUID inside a longer one) is ignored
+/// rather than fetched.
+fn matching_location(reply: &str, uuid: &str, sender: IpAddr) -> Option<String> {
+    let usn = extract_header(reply, "usn")?;
+    if !parse_uuid_from_usn(&usn)?.eq_ignore_ascii_case(uuid) {
+        return None;
+    }
+    let location = extract_header(reply, "location")?;
+    let host = reqwest::Url::parse(&location).ok()?.host_str()?.trim_matches(['[', ']']).parse::<IpAddr>().ok()?;
+    (host == sender).then_some(location)
+}
+
+/// The RenderingControl service of a renderer, for volume.
+fn rendering_control_for(control_url: &str) -> Option<String> {
+    rendering_controls().lock().ok()?.get(control_url).cloned()
+}
+
+fn rendering_envelope(action: &str, body: String) -> String {
+    soap_envelope(action, body).replace("service:AVTransport:1", "service:RenderingControl:1")
+}
+
+pub async fn get_volume(control_url: &str) -> Result<(u32, bool), String> {
+    let rc = rendering_control_for(control_url).ok_or("This TV does not report its volume")?;
+    let body = rendering_envelope("GetVolume", "<InstanceID>0</InstanceID><Channel>Master</Channel>".into());
+    let resp = soap_post_service(&rc, "RenderingControl", "GetVolume", &body).await?;
+    // Some renderers pad the value or report a scale above 100; the panel shows 0..=100.
+    let volume = extract_xml_tag(&resp, "CurrentVolume")
+        .and_then(|v| v.trim().parse::<u32>().ok())
+        .unwrap_or(0)
+        .min(100);
+    let body = rendering_envelope("GetMute", "<InstanceID>0</InstanceID><Channel>Master</Channel>".into());
+    let muted = soap_post_service(&rc, "RenderingControl", "GetMute", &body)
+        .await
+        .ok()
+        .and_then(|r| extract_xml_tag(&r, "CurrentMute"))
+        .is_some_and(|m| m.trim() == "1" || m.trim().eq_ignore_ascii_case("true"));
+    Ok((volume, muted))
+}
+
+pub async fn set_volume(control_url: &str, volume: Option<u32>, mute: Option<bool>) -> Result<(), String> {
+    let rc = rendering_control_for(control_url).ok_or("This TV does not accept volume changes")?;
+    if let Some(v) = volume {
+        let body = rendering_envelope(
+            "SetVolume",
+            format!("<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredVolume>{}</DesiredVolume>", v.min(100)),
+        );
+        soap_post_service(&rc, "RenderingControl", "SetVolume", &body).await?;
+    }
+    if let Some(m) = mute {
+        let body = rendering_envelope(
+            "SetMute",
+            format!("<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredMute>{}</DesiredMute>", m as u8),
+        );
+        soap_post_service(&rc, "RenderingControl", "SetMute", &body).await?;
+    }
+    Ok(())
 }
 
 fn extract_xml_tag(xml: &str, tag: &str) -> Option<String> {
@@ -482,11 +626,12 @@ pub async fn load(
     start_sec: Option<f64>,
     content_type: Option<String>,
     is_live: bool,
+    seekable_sec: Option<f64>,
 ) -> Result<(), String> {
     let display_title = title.unwrap_or_else(|| "Harbor".into());
     let vendor = recall_vendor(&control_url);
-    let mime = content_type.unwrap_or_else(|| pick_vendor_mime(vendor, is_live));
-    let metadata = build_didl(&url, &display_title, &mime, is_live, vendor);
+    let mime = dlna_mime(&content_type.unwrap_or_else(|| pick_vendor_mime(is_live)));
+    let metadata = build_didl(&url, &display_title, &mime, is_live, vendor, seekable_sec);
     if matches!(vendor, DlnaVendor::SonyBravia) {
         let pre_stop = soap_envelope("Stop", "<InstanceID>0</InstanceID>".into());
         let _ = soap_action(&control_url, "Stop", &pre_stop).await;
@@ -500,13 +645,38 @@ pub async fn load(
             xml_escape(&metadata),
         ),
     );
-    soap_action(&control_url, "SetAVTransportURI", &set_body).await?;
+    let mut accepted = soap_action(&control_url, "SetAVTransportURI", &set_body).await;
+    // LG TVs refuse every new URI while loading, or after a failed load, until they are stopped,
+    // and take a moment to stop.
+    for wait_ms in [800, 1500, 2500] {
+        let busy = |error: &String| error.contains("UPnP 701") || error.contains("UPnP 705");
+        if !accepted.as_ref().is_err_and(busy) {
+            break;
+        }
+        let stop_body = soap_envelope("Stop", "<InstanceID>0</InstanceID>".into());
+        let _ = soap_action(&control_url, "Stop", &stop_body).await;
+        tokio::time::sleep(Duration::from_millis(wait_ms)).await;
+        accepted = soap_action(&control_url, "SetAVTransportURI", &set_body).await;
+    }
+    accepted?;
     if matches!(vendor, DlnaVendor::SonyBravia | DlnaVendor::Panasonic) {
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
     let play_body = soap_envelope("Play", "<InstanceID>0</InstanceID><Speed>1</Speed>".into());
-    soap_action(&control_url, "Play", &play_body).await?;
-    if let Some(s) = start_sec {
+    if let Err(error) = soap_action(&control_url, "Play", &play_body).await {
+        // Some TVs (Samsung UE40H6400) start a new URI by themselves, then refuse Play with 701.
+        // LG TVs answer Play only once the first picture arrives, which a converted stream can
+        // take longer than the request timeout to produce.
+        let started = (error.contains("UPnP 701") || error.ends_with(TIMED_OUT))
+            && status(control_url.clone())
+                .await
+                .is_ok_and(|s| matches!(s.player_state.as_str(), "PLAYING" | "TRANSITIONING"));
+        if !started {
+            return Err(error);
+        }
+    }
+    // A converted stream already begins at the start position; seeking it again would skip ahead.
+    if let Some(s) = start_sec.filter(|_| !is_live) {
         if s > 1.0 {
             tokio::time::sleep(Duration::from_millis(1200)).await;
             let hms = format_hms(s);
@@ -625,7 +795,7 @@ pub(crate) async fn wait_audio_state(control_url: &str, session_id: &str, paused
 }
 
 pub(crate) async fn load_audio_route(control_url: &str, url: String, session_id: &str, title: Option<String>, mime: String, paused: bool) -> Result<(), String> {
-    load(control_url.to_string(), url, title, None, Some(mime), true).await?;
+    load(control_url.to_string(), url, title, None, Some(mime), true, None).await?;
     wait_audio_state(control_url, session_id, false, true).await?;
     if paused {
         pause(control_url.to_string()).await?;
@@ -666,6 +836,8 @@ async fn soap_post(control_url: &str, action: &str, body: &str) -> Result<String
     soap_post_service(control_url, "AVTransport", action, body).await
 }
 
+const TIMED_OUT: &str = "timed out";
+
 async fn soap_post_service(control_url: &str, service: &str, action: &str, body: &str) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
@@ -679,7 +851,10 @@ async fn soap_post_service(control_url: &str, service: &str, action: &str, body:
         .body(body.to_string())
         .send()
         .await
-        .map_err(|_| format!("Speaker {action} request failed"))?;
+        .map_err(|e| {
+            let reason = if e.is_timeout() { TIMED_OUT } else { "request failed" };
+            format!("Speaker {action} {reason}")
+        })?;
     let status = resp.status();
     let text = resp.text().await.unwrap_or_default();
     if !status.is_success() {
@@ -697,18 +872,21 @@ fn xml_escape(s: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-fn pick_vendor_mime(vendor: DlnaVendor, is_live: bool) -> String {
-    match (vendor, is_live) {
-        (DlnaVendor::SonyBravia, true)
-        | (DlnaVendor::Panasonic, true)
-        | (DlnaVendor::LgWebos, true)
-        | (DlnaVendor::HisenseVidaa, true) => "video/mpeg".into(),
-        (_, true) => "video/mp2t".into(),
-        (_, false) => "video/mp4".into(),
+fn pick_vendor_mime(is_live: bool) -> String {
+    if is_live { "video/mpeg".into() } else { "video/mp4".into() }
+}
+
+/// MPEG-TS is `video/mpeg` in DLNA; a 2014 Samsung refuses `video/mp2t` as an illegal MIME type.
+fn dlna_mime(mime: &str) -> String {
+    let base = mime.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    match base.as_str() {
+        "video/mp2t" | "video/mp2ts" | "video/vnd.dlna.mpeg-tts" => "video/mpeg".into(),
+        _ => mime.to_string(),
     }
 }
 
-fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVendor) -> String {
+/// `seekable_sec` marks a stream Harbor can time-seek; a TV offers seeking only with `OP=10` and a duration.
+fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVendor, seekable_sec: Option<f64>) -> String {
     let audio = mime.trim().to_ascii_lowercase().starts_with("audio/");
     let class = if audio {
         "object.item.audioItem.musicTrack"
@@ -728,7 +906,12 @@ fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVen
             _ => "",
         }
     };
-    let op = if is_live { "00" } else { "01" };
+    let op = match (is_live, seekable_sec) {
+        (true, Some(_)) => "10",
+        (true, None) => "00",
+        (false, _) => "01",
+    };
+    let duration = seekable_sec.map(|d| format!(" duration=\"{}.000\"", format_hms(d))).unwrap_or_default();
     let extra = format!(
         ":{pn}DLNA.ORG_OP={op};DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
     );
@@ -742,13 +925,14 @@ fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVen
 <item id=\"0\" parentID=\"-1\" restricted=\"1\">\
 <dc:title>{}</dc:title>\
 <upnp:class>{}</upnp:class>\
-<res protocolInfo=\"http-get:*:{}{}\">{}</res>\
+<res protocolInfo=\"http-get:*:{}{}\"{}>{}</res>\
 </item></DIDL-Lite>",
         extra_ns,
         xml_escape(title),
         class,
         xml_escape(mime),
         extra,
+        duration,
         xml_escape(url),
     )
 }
@@ -826,6 +1010,88 @@ mod audio_bridge_tests {
         assert_eq!(stops.load(Ordering::Relaxed), 0);
         server.abort();
     }
+
+    /// A renderer that refuses Play with UPnP 701 and reports `state` afterwards.
+    async fn renderer_refusing_play(state: &'static str) -> (String, tokio::task::JoinHandle<()>) {
+        let router = axum::Router::new().route("/control", axum::routing::post(move |body: String| async move {
+            if body.contains("u:Play ") {
+                (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "<errorCode>701</errorCode>".to_string())
+            } else if body.contains("u:GetTransportInfo") {
+                (axum::http::StatusCode::OK, format!("<CurrentTransportState>{state}</CurrentTransportState>"))
+            } else {
+                (axum::http::StatusCode::OK, String::new())
+            }
+        }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/control", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap(); });
+        (url, server)
+    }
+
+    #[tokio::test]
+    async fn a_renderer_that_already_plays_the_new_uri_may_refuse_play() {
+        let load_to = |url: String| load(url, "http://192.0.2.9/s/x.ts".into(), None, None, Some("video/mpeg".into()), true, None);
+        let (playing, server) = renderer_refusing_play("PLAYING").await;
+        assert_eq!(load_to(playing).await, Ok(()), "701 after the TV started on its own is success");
+        server.abort();
+        let (stopped, server) = renderer_refusing_play("STOPPED").await;
+        let refused = load_to(stopped).await.expect_err("a renderer that never started still fails");
+        assert!(refused.contains("UPnP 701"), "{refused}");
+        server.abort();
+    }
+
+    /// A renderer that answers Play only after the request timeout, reporting `state` meanwhile.
+    async fn renderer_slow_to_play(state: &'static str) -> (String, tokio::task::JoinHandle<()>) {
+        let router = axum::Router::new().route("/control", axum::routing::post(move |body: String| async move {
+            if body.contains("u:Play ") {
+                tokio::time::sleep(Duration::from_secs(8)).await;
+                String::new()
+            } else if body.contains("u:GetTransportInfo") {
+                format!("<CurrentTransportState>{state}</CurrentTransportState>")
+            } else {
+                String::new()
+            }
+        }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/control", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap(); });
+        (url, server)
+    }
+
+    #[tokio::test]
+    async fn a_renderer_still_loading_when_play_times_out_is_playing() {
+        let load_to = |url: String| load(url, "http://192.0.2.9/s/x.ts".into(), None, None, Some("video/mpeg".into()), true, None);
+        let ((loading, a), (failed, b)) = tokio::join!(renderer_slow_to_play("TRANSITIONING"), renderer_slow_to_play("LG_TRANSITIONING"));
+        let (loading, failed) = tokio::join!(load_to(loading), load_to(failed));
+        assert_eq!(loading, Ok(()), "a slow first picture is not a failed cast");
+        assert!(failed.is_err(), "LG reports LG_TRANSITIONING after a failed load");
+        a.abort();
+        b.abort();
+    }
+
+    #[tokio::test]
+    async fn a_renderer_stuck_on_a_failed_load_is_stopped_first() {
+        let stops = Arc::new(AtomicUsize::new(0));
+        let seen = stops.clone();
+        let router = axum::Router::new().route("/control", axum::routing::post(move |body: String| {
+            let stops = seen.clone();
+            async move {
+                if body.contains("u:Stop ") {
+                    stops.fetch_add(1, Ordering::Relaxed);
+                } else if body.contains("u:SetAVTransportURI ") && stops.load(Ordering::Relaxed) == 0 {
+                    return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "<errorCode>705</errorCode>");
+                }
+                (axum::http::StatusCode::OK, "")
+            }
+        }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/control", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap(); });
+        let result = load(url, "http://192.0.2.9/s/x.ts".into(), None, None, Some("video/mpeg".into()), true, None).await;
+        assert_eq!(result, Ok(()));
+        assert_eq!(stops.load(Ordering::Relaxed), 1);
+        server.abort();
+    }
 }
 
 #[cfg(test)]
@@ -834,14 +1100,77 @@ mod music_metadata_tests {
 
     #[test]
     fn audio_didl_preserves_mime_and_avoids_video_profiles() {
-        let xml = build_didl("http://192.0.2.1/song?x=1&y=2", "Song & artist", "audio/flac", false, DlnaVendor::SonyBravia);
+        let xml = build_didl("http://192.0.2.1/song?x=1&y=2", "Song & artist", "audio/flac", false, DlnaVendor::SonyBravia, None);
         assert!(xml.contains("object.item.audioItem.musicTrack"));
         assert!(xml.contains("http-get:*:audio/flac:"));
         assert!(!xml.contains("DLNA.ORG_PN=AVC"));
         assert!(xml.contains("Song &amp; artist"));
         assert!(xml.contains("x=1&amp;y=2"));
-        let video = build_didl("http://192.0.2.1/movie.mp4", "Movie", "video/mp4", false, DlnaVendor::SonyBravia);
+        let video = build_didl("http://192.0.2.1/movie.mp4", "Movie", "video/mp4", false, DlnaVendor::SonyBravia, None);
         assert!(video.contains("object.item.videoItem"));
         assert!(video.contains("DLNA.ORG_PN=AVC_MP4_MP_HD_AC3;"));
+    }
+
+    #[test]
+    fn only_a_converted_stream_of_known_length_offers_time_seek() {
+        let seekable = build_didl("http://192.0.2.1/s/ts-1.ts", "Movie", "video/mpeg", true, DlnaVendor::Samsung, Some(4646.0));
+        assert!(seekable.contains("DLNA.ORG_OP=10;"), "{seekable}");
+        assert!(seekable.contains(" duration=\"01:17:26.000\">"), "{seekable}");
+        let live = build_didl("http://192.0.2.1/s/ts-1.ts", "Channel", "video/mpeg", true, DlnaVendor::Samsung, None);
+        assert!(live.contains("DLNA.ORG_OP=00;") && !live.contains("duration="), "{live}");
+    }
+
+    #[test]
+    fn mpeg_ts_is_offered_as_video_mpeg_to_every_renderer() {
+        use super::{dlna_mime, pick_vendor_mime};
+        assert_eq!(dlna_mime("video/mp2t"), "video/mpeg");
+        assert_eq!(dlna_mime("video/MP2T; charset=binary"), "video/mpeg");
+        assert_eq!(dlna_mime("video/mp4"), "video/mp4");
+        assert_eq!(dlna_mime("audio/mpeg"), "audio/mpeg");
+        assert_eq!(pick_vendor_mime(true), "video/mpeg");
+        assert_eq!(pick_vendor_mime(false), "video/mp4");
+        let samsung = build_didl("http://192.0.2.1/s/ts-1.ts", "Movie", &dlna_mime("video/mp2t"), true, DlnaVendor::Samsung, None);
+        assert!(samsung.contains("http-get:*:video/mpeg:") && !samsung.contains("video/mp2t"), "{samsung}");
+    }
+}
+
+#[cfg(test)]
+mod rediscovery_tests {
+    use super::{local_ipv4_interfaces, matching_location};
+    use std::net::IpAddr;
+
+    #[test]
+    fn every_interface_address_is_searched_even_off_the_default_route() {
+        let listed = local_ipv4_interfaces();
+        for iface in if_addrs::get_if_addrs().unwrap() {
+            if let IpAddr::V4(v4) = iface.ip() {
+                if !v4.is_loopback() {
+                    assert!(listed.contains(&v4), "{v4} missing from {listed:?}");
+                }
+            }
+        }
+    }
+
+    fn reply(usn: &str, location: &str) -> String {
+        format!("HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:service:AVTransport:1\r\nUSN: {usn}\r\nLOCATION: {location}\r\n\r\n")
+    }
+
+    #[test]
+    fn only_the_renderer_itself_can_answer_for_its_uuid() {
+        let tv: IpAddr = "192.168.1.15".parse().unwrap();
+        let uuid = "6a52b7dd-db6a-400c-656d-c4faa865b5e1";
+        let usn = format!("uuid:{uuid}::urn:schemas-upnp-org:service:AVTransport:1");
+        assert_eq!(
+            matching_location(&reply(&usn, "http://192.168.1.15:49152/description.xml"), uuid, tv),
+            Some("http://192.168.1.15:49152/description.xml".into())
+        );
+        assert!(matching_location(&reply(&usn.to_uppercase(), "http://192.168.1.15:1/d.xml"), uuid, tv).is_some(), "UUIDs compare without case");
+        // Another machine answering for the TV, or pointing Harbor somewhere else, is ignored.
+        assert_eq!(matching_location(&reply(&usn, "http://192.168.1.15:49152/d.xml"), uuid, "192.168.1.66".parse().unwrap()), None);
+        assert_eq!(matching_location(&reply(&usn, "http://127.0.0.1:8080/admin"), uuid, tv), None);
+        assert_eq!(matching_location(&reply(&usn, "http://example.com/d.xml"), uuid, tv), None);
+        // A longer UUID that merely contains this one is a different device.
+        let longer = format!("uuid:x{uuid}0::urn:schemas-upnp-org:device:MediaRenderer:1");
+        assert_eq!(matching_location(&reply(&longer, "http://192.168.1.15:1/d.xml"), uuid, tv), None);
     }
 }

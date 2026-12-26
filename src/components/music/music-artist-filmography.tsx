@@ -94,7 +94,13 @@ export function MusicArtistFilmography({ name }: { name: string }) {
   if (!credits.length) return null;
   return (
     <section className="music-filmography">
-      <FilmRow title={t("music.artist.filmography")} credits={credits} showRole showRating />
+      <FilmRow
+        title={t("music.artist.filmography")}
+        scrollKey={`music-artist:${nameKey(name)}`}
+        credits={credits}
+        showRole
+        showRating
+      />
       <p className="text-xs text-ink-subtle">TMDB</p>
     </section>
   );

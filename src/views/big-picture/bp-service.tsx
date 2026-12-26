@@ -6,13 +6,15 @@ import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
 import { BpPageSkeleton } from "./bp-page-skeleton";
 import { BpSpotlight } from "./bp-spotlight";
+import { BpSceneCatalog } from "./bp-scene-catalog";
+import type { BpRowLead } from "./bp-row-header";
 import { BpRow } from "./bp-row";
-import { BP_PAGE_TOP, BpRail, type BpRailEntry } from "./bp-rail";
-import { useBpPagePhase } from "./bp-catalog-page";
+import { BP_PAGE_TOP, type BpRailEntry } from "./bp-rail";
+import { BpCatalogRail, useBpPagePhase } from "./bp-catalog-page";
 import { BpRowGrid, useBpRowGrid } from "./bp-row-grid";
 import { seedBpMeta, unpinBpMeta } from "./bp-focus-meta";
-import { useBpRail } from "./use-bp-rail";
-import { bpRailSignature, useBpLayoutReflow } from "./use-bp-row-layout";
+
+import { bpRailSignature } from "./use-bp-row-layout";
 import { bpServiceRowKey, useBpServiceRows } from "./use-bp-service-rows";
 import { useBpT } from "./bp-i18n";
 
@@ -34,8 +36,6 @@ export function BpService({
   const signature = bpRailSignature(rows.map((r) => r.key));
   const pageRef = useRef<HTMLDivElement | null>(null);
   const phase = useBpPagePhase(pageRef);
-  const { railRef, activeRow, railShift } = useBpRail(signature);
-  useBpLayoutReflow({ railRef, signature, routeKey: `service:${service}` });
   const seed = rows[0]?.metas[0];
 
   useEffect(() => {
@@ -98,8 +98,16 @@ export function BpService({
   const allKey = bpServiceRowKey(service, "all");
   // No `tab`: a service row has no tab of its own, so its see-all opens the
   // row's own feed as a grid, the same as Movies and Shows.
+  const leads = new Map<string, BpRowLead>();
   const entries: BpRailEntry[] = rows.map((row, i) => {
     const title = row.key === allKey ? `${t("Popular on")} ${meta.name}` : t(row.name);
+    const lead = {
+      rowKey: row.key,
+      title,
+      action: t("See all"),
+      open: () => grid.open({ row, title, rowKey: row.key }),
+    };
+    leads.set(row.key, lead);
     return {
       key: row.key,
       node: (
@@ -109,12 +117,7 @@ export function BpService({
           row={row}
           onSelect={onSelect}
           autofocusFirst={i === 0}
-          lead={{
-            rowKey: row.key,
-            title,
-            action: t("See all"),
-            open: () => grid.open({ row, title, rowKey: row.key }),
-          }}
+          lead={lead}
         />
       ),
     };
@@ -126,7 +129,15 @@ export function BpService({
       <div data-bp-page-hero className={`relative z-20 shrink-0 ${BP_PAGE_TOP}`}>
         <BpSpotlight phase={phase} />
       </div>
-      <BpRail railRef={railRef} entries={entries} activeRow={activeRow} railShift={railShift} />
+      <BpSceneCatalog
+        catalog={`service:${service}`}
+        rows={rows}
+        leads={leads}
+        ranks={new Set()}
+        onSelect={onSelect}
+      >
+        <BpCatalogRail entries={entries} signature={signature} routeKey={`service:${service}`} />
+      </BpSceneCatalog>
     </div>
   );
 }

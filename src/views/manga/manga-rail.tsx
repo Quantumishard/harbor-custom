@@ -13,6 +13,7 @@ export function MangaRail({
   hideKey,
   scrollKey,
   items: preloaded,
+  webOsEagerColumns,
   load,
   loadStream,
   onOpen,
@@ -24,19 +25,21 @@ export function MangaRail({
   collapsibleKey?: string;
   scrollKey?: string;
   hideKey?: string;
-  items?: MangaSummary[];
+  items?: MangaSummary[] | null;
+  webOsEagerColumns?: number;
   load?: () => Promise<MangaSummary[]>;
   loadStream?: (onChunk: (items: MangaSummary[]) => void) => Promise<void>;
   onOpen: (item: MangaSummary) => void;
 }) {
   const [loaded, setLoaded] = useState<MangaSummary[] | null>(null);
-  const items = preloaded ?? loaded;
+  const controlled = preloaded !== undefined;
+  const items = controlled ? preloaded : loaded;
   const [seen, setSeen] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || seen) return;
+    if (!el || seen || controlled) return;
     if (typeof IntersectionObserver === "undefined") {
       setSeen(true);
       return;
@@ -53,10 +56,10 @@ export function MangaRail({
       obs.disconnect();
       window.clearTimeout(retry);
     };
-  }, [seen]);
+  }, [seen, controlled]);
 
   useEffect(() => {
-    if (!seen || preloaded) return;
+    if (!seen || controlled) return;
     let cancelled = false;
     if (loadStream) {
       loadStream((chunk) => {
@@ -89,7 +92,7 @@ export function MangaRail({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen]);
+  }, [seen, controlled]);
 
   if (items && items.length === 0) return null;
 
@@ -109,6 +112,7 @@ export function MangaRail({
   const row = (
     <MangaPosterRow
       items={items}
+      webOsEagerColumns={webOsEagerColumns}
       onOpen={onOpen}
       award={award}
       art={art}

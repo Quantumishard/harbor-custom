@@ -11,7 +11,14 @@ const PANEL_WIDTH = 380;
 const PANEL_GAP = 8;
 const PANEL_MARGIN = 12;
 
-type PanelBox = { top: number; left: number; width: number; maxHeight: number; dropUp: boolean };
+type PanelBox = {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  dropUp: boolean;
+};
 
 function measurePanel(anchor: HTMLElement): PanelBox {
   const rect = anchor.getBoundingClientRect();
@@ -33,12 +40,13 @@ function measurePanel(anchor: HTMLElement): PanelBox {
     window.innerWidth - width - PANEL_MARGIN,
   );
   const maxHeight = Math.max(180, Math.min(preferred, dropUp ? above : below));
-  const rawTop = dropUp ? rect.top - PANEL_GAP - maxHeight : rect.bottom + PANEL_GAP;
-  const top = Math.min(
-    Math.max(PANEL_MARGIN, rawTop),
+  // It hangs from the edge next to its button, so it stands there too when it is short.
+  const away = (dropUp ? window.innerHeight - rect.top : rect.bottom) + PANEL_GAP;
+  const edge = Math.min(
+    Math.max(PANEL_MARGIN, away),
     Math.max(PANEL_MARGIN, window.innerHeight - PANEL_MARGIN - maxHeight),
   );
-  return { top, left, width, maxHeight, dropUp };
+  return { [dropUp ? "bottom" : "top"]: edge, left, width, maxHeight, dropUp };
 }
 
 export function NotificationBell({ onOpenTheme }: { onOpenTheme: (themeId: string) => void }) {
@@ -134,6 +142,7 @@ export function NotificationBell({ onOpenTheme }: { onOpenTheme: (themeId: strin
             style={{
               position: "fixed",
               top: box.top,
+              bottom: box.bottom,
               left: box.left,
               width: box.width,
               maxHeight: box.maxHeight,

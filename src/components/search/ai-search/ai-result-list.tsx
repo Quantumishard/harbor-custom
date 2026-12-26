@@ -39,7 +39,12 @@ function AiResultRow({
       className="group animate-ai-reveal flex min-w-0 items-center gap-4 rounded-2xl border border-transparent px-3 py-2.5 text-start transition-colors hover:border-edge-soft hover:bg-elevated/50 active:scale-[0.997]"
     >
       <div className="h-[96px] w-[64px] shrink-0 overflow-hidden rounded-xl shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
-        <ResultPoster id={meta.id} poster={meta.poster} className="block h-full w-full" />
+        <ResultPoster
+          id={meta.id}
+          type={meta.type}
+          poster={meta.poster}
+          className="block h-full w-full"
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {isEpisode && (
@@ -67,7 +72,7 @@ function AiResultRow({
           )}
         </div>
         {!isEpisode && description && (
-          <span className="line-clamp-2 text-[12.5px] leading-snug text-ink-subtle">
+          <span dir="auto" className="line-clamp-2 text-[12.5px] leading-snug text-ink-subtle">
             {description}
           </span>
         )}

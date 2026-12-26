@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { onAnotherPerson } from "@/lib/who-is-there";
 import { listMusicPlaylists } from "./library";
 import { artistCreditParts } from "./search-artists";
 import type { MusicPlaylist, MusicTrack } from "./types";
@@ -96,18 +97,15 @@ function emit(): void {
 
 function load(): void {
   if (inflight) return;
-  inflight = listMusicPlaylists()
-    .then((playlists) => {
-      snapshot = buildMusicPlaylistIndex(playlists);
-      emit();
-    })
-    .catch(() => {
-      snapshot = { ...EMPTY, ready: true };
-      emit();
-    })
-    .finally(() => {
+  const asked: Promise<void> = listMusicPlaylists()
+    .then(buildMusicPlaylistIndex, () => ({ ...EMPTY, ready: true }))
+    .then((index) => {
+      if (inflight !== asked) return;
       inflight = null;
+      snapshot = index;
+      emit();
     });
+  inflight = asked;
 }
 
 export function refreshMusicPlaylistIndex(): void {
@@ -117,6 +115,12 @@ export function refreshMusicPlaylistIndex(): void {
 
 if (typeof window !== "undefined") {
   window.addEventListener("harbor:music-library-changed", refreshMusicPlaylistIndex);
+  onAnotherPerson(() => {
+    snapshot = EMPTY;
+    inflight = null;
+    emit();
+    if (listeners.size) load();
+  });
 }
 
 function subscribe(listener: () => void): () => void {

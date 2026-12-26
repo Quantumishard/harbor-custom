@@ -1,5 +1,7 @@
+import { collageBackdrop, retryCollageBackdrop } from "@/lib/image-rung";
 import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
+import { Facts } from "@/components/facts";
 import { formatAirDate } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 import type { CuratedList } from "@/lib/curated/types";
@@ -23,7 +25,7 @@ export function ListHeader({ list }: { list: CuratedList }) {
   const tiles = useMemo(() => {
     const imgs = list.head
       .slice(0, SLOTS)
-      .map((item) => `https://images.metahub.space/background/medium/${item.imdb}/img`);
+      .map((item) => collageBackdrop(item.imdb, Math.max(360, (window.innerWidth / 6) * 1.04)));
     if (imgs.length < 3) return [];
     return Array.from({ length: SLOTS }, (_, i) => imgs[i % imgs.length]);
   }, [list]);
@@ -50,6 +52,7 @@ export function ListHeader({ list }: { list: CuratedList }) {
             <div key={`${src}-${i}`} className="overflow-hidden">
               <img
                 src={src}
+                onError={(event) => retryCollageBackdrop(event.currentTarget)}
                 alt=""
                 draggable={false}
                 loading="lazy"
@@ -79,37 +82,22 @@ export function ListHeader({ list }: { list: CuratedList }) {
           {t(list.title)}
         </h1>
         <p className="max-w-2xl text-[16.5px] leading-[1.65] text-ink-muted">{t(list.blurb)}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] font-medium text-ink-subtle">
-          {list.publishedYear != null && (
-            <>
-              <span className="tabular-nums">{list.publishedYear}</span>
-              <span aria-hidden className="opacity-40">
-                ·
-              </span>
-            </>
-          )}
+        <Facts as="p" gap={7} className="gap-y-1.5 text-[13px] font-medium text-ink-subtle">
+          {list.publishedYear != null && <span className="tabular-nums">{list.publishedYear}</span>}
           <span className="tabular-nums">
             {t("{n} titles", { n: list.count.toLocaleString() })}
           </span>
-          <span aria-hidden className="opacity-40">
-            ·
-          </span>
           <span>{t("Snapshot {date}", { date: formatAirDate(list.snapshotDate) })}</span>
           {sourceUrl && sourceName && (
-            <>
-              <span aria-hidden className="opacity-40">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => openUrl(sourceUrl)}
-                className="inline-flex items-center gap-1 rounded text-ink-subtle underline-offset-4 transition-colors hover:text-ink hover:underline focus:border-ink-subtle focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ink-subtle"
-              >
-                {sourceName} <ExternalLink size={13} />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => openUrl(sourceUrl)}
+              className="inline-flex items-center gap-1 rounded text-ink-subtle underline-offset-4 transition-colors hover:text-ink hover:underline focus:border-ink-subtle focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ink-subtle"
+            >
+              {sourceName} <ExternalLink size={13} />
+            </button>
           )}
-        </p>
+        </Facts>
       </div>
     </header>
   );

@@ -80,13 +80,23 @@ export class MangaWorkerClient {
     return this.ready;
   }
 
-  async upscale(bitmap: ImageBitmap): Promise<Blob> {
-    const blob = await this.call(
-      { id: ++this.nextId, type: "upscale", quality: this.quality, bitmap },
-      [bitmap],
-    );
-    if (!blob) throw new Error("The upscaler returned no image");
-    return blob;
+  async upscale(bitmap: ImageBitmap, shouldCancel?: () => boolean): Promise<Blob> {
+    const id = ++this.nextId;
+    const promise = this.call({ id, type: "upscale", quality: this.quality, bitmap }, [bitmap]);
+    const timer = shouldCancel
+      ? setInterval(() => {
+          if (shouldCancel()) {
+            this.worker?.postMessage({ id, type: "cancel" } satisfies MangaUpscaleRequest);
+          }
+        }, 50)
+      : undefined;
+    try {
+      const blob = await promise;
+      if (!blob) throw new Error("The upscaler returned no image");
+      return blob;
+    } finally {
+      if (timer !== undefined) clearInterval(timer);
+    }
   }
 
   reset() {

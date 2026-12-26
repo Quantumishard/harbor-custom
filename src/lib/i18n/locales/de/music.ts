@@ -15,6 +15,13 @@ import musicPlaylists from "./music-playlists";
 import musicPossible from "./music-possible";
 import musicLegal from "./music-legal";
 const music: Record<string, string> = {
+  "music.connections.diagnosticsHelp":
+    "Kopiere aktuelle Wiedergabeinformationen und kürzliche Diagnoseereignisse zur Fehlerbehebung.",
+  "music.recovery.copyDiagnostics": "Wiedergabediagnose kopieren",
+  "music.recovery.diagnosticsCopied": "Wiedergabediagnose kopiert.",
+  "music.recovery.diagnosticsFailed":
+    "Diagnose konnte nicht kopiert werden. Wenn unten ein Bericht erscheint, kopiere ihn manuell.",
+  "music.recovery.diagnosticsCollecting": "Wiedergabediagnose wird gesammelt...",
   "music.xxl.newer": "Neuerer Jahrgang",
   "music.xxl.older": "Älterer Jahrgang",
   ...musicMiku,
@@ -227,6 +234,8 @@ const music: Record<string, string> = {
   "music.rollingStone.error": "Liste konnte nicht geladen werden",
   "music.playlist.likeThis": "Ähnliche erstellen",
   "music.playlist.likeThisWorking": "Wird erstellt…",
+  "music.library.anotherListener":
+    "Das wurde nicht abgeschlossen, weil jetzt jemand anderes Harbor benutzt.",
   "music.playlist.likeThisName": "Wie {name}",
   "music.playlist.likeThisAsk": "Woraus soll sie schöpfen?",
   "music.playlist.likeThisFresh": "Nur für mich neue Musik",
@@ -298,7 +307,18 @@ const music: Record<string, string> = {
   "music.home.manageFolders": "Lokale Musik verwalten",
   "music.tab.forYou": "Für dich",
   "music.tab.explore": "Entdecken",
+  "music.tab.radio": "Radio",
+  "music.radio.live": "Live",
+  "music.radio.search": "Sender suchen",
+  "music.radio.countries": "Alle Länder",
+  "music.radio.favorites": "Lieblingssender",
+  "music.radio.popular": "Beliebte Sender",
+  "music.radio.results": "Sender",
+  "music.radio.empty": "Keine Sender gefunden.",
+  "music.radio.favorite": "Sender {name} als Favorit markieren",
+  "music.radio.disconnected": "Verbindung zum Sender fehlgeschlagen oder Stream beendet.",
   "music.tab.library": "Bibliothek",
+  "music.tab.sources": "Quellen",
   "music.search.scopeAll": "Alle Quellen",
   "music.hero.startCta": "Quellen verwalten",
   "music.footer.sourceCount": "{connected} von {total} verbunden",
@@ -499,9 +519,9 @@ const music: Record<string, string> = {
   "Lyrics earlier": "Text früher",
   "Lyrics later": "Text später",
   "Finding lyrics": "Songtext wird gesucht",
+  "Unsynced lyrics": "Nicht synchronisierter Liedtext",
   "No lyrics for this track": "Kein Songtext für diesen Titel",
   Karaoke: "Karaoke",
-  Fullscreen: "Vollbild",
   Immersive: "Immersiv",
   "From the motion picture": "Aus dem Film",
   "music.playlist.save": "Speichern",

@@ -15,6 +15,8 @@ import {
   type BackupValidationError,
 } from "@/lib/backup";
 import { useT } from "@/lib/i18n";
+import { bringsCode } from "@/lib/settings/backup-restore";
+import { noteUnfinishedRestore } from "@/lib/unfinished-restore";
 import { ROW_DESC, SettingRow, SettingsModal } from "./kit";
 import { SButton } from "./ui";
 
@@ -33,7 +35,6 @@ export function BackupRow() {
   const [pending, setPending] = useState<Backup | null>(null);
   const [applying, setApplying] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [restoreError, setRestoreError] = useState(false);
 
   useEffect(() => {
     if (!exported) return;
@@ -61,7 +62,6 @@ export function BackupRow() {
       return;
     }
     setPending(res.backup);
-    setRestoreError(false);
   };
 
   const startRestore = () => {
@@ -90,18 +90,14 @@ export function BackupRow() {
     reader.readAsText(file);
   };
 
-  const confirmRestore = () => {
+  const confirmRestore = (withCode: boolean) => {
     if (!pending) return;
     setApplying(true);
-    setRestoreError(false);
-    void applyBackup(pending)
-      .then(() => {
-        window.setTimeout(() => window.location.reload(), 280);
-      })
-      .catch(() => {
-        setApplying(false);
-        setRestoreError(true);
-      });
+    // Also after a restore that did not finish: the open pages still hold what was there before and
+    // would write it back over what has been restored.
+    void applyBackup(pending, { withCode })
+      .catch(noteUnfinishedRestore)
+      .finally(() => window.location.reload());
   };
 
   return (
@@ -156,7 +152,6 @@ export function BackupRow() {
         <RestoreConfirm
           backup={pending}
           applying={applying}
-          error={restoreError}
           onConfirm={confirmRestore}
           onCancel={() => setPending(null)}
         />
@@ -277,17 +272,17 @@ function ExportPicker({
 function RestoreConfirm({
   backup,
   applying,
-  error,
   onConfirm,
   onCancel,
 }: {
   backup: Backup;
   applying: boolean;
-  error: boolean;
-  onConfirm: () => void;
+  onConfirm: (withCode: boolean) => void;
   onCancel: () => void;
 }) {
   const t = useT();
+  const [hasCode] = useState(() => bringsCode(backup.data));
+  const [withCode, setWithCode] = useState(false);
   const when = backup.exportedAt
     ? new Date(backup.exportedAt).toLocaleString()
     : t("an unknown date");
@@ -308,19 +303,12 @@ function RestoreConfirm({
           <SButton disabled={applying} onClick={onCancel}>
             {t("Cancel")}
           </SButton>
-          <SButton variant="primary" disabled={applying} onClick={onConfirm}>
+          <SButton variant="primary" disabled={applying} onClick={() => onConfirm(withCode)}>
             {applying ? t("Restoring...") : t("Restore and reload")}
           </SButton>
         </>
       }
     >
-      {error && (
-        <p role="alert" className="text-[15px] text-danger">
-          {t(
-            "Restore did not finish. Some settings may already have changed. Free some storage, then try again.",
-          )}
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         {sections.map((key) => (
           <span
@@ -336,6 +324,34 @@ function RestoreConfirm({
         <p className={`max-w-[66ch] ${ROW_DESC}`}>
           {t("Xtream credentials were left out of this backup.")}
         </p>
+      )}
+
+      {hasCode && (
+        <label className="flex shrink-0 cursor-pointer flex-col gap-1 rounded-[10px] border border-edge-soft px-3.5 py-3">
+          <span className="flex items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={withCode}
+              disabled={applying}
+              onChange={(e) => setWithCode(e.target.checked)}
+              className="mt-[5px] h-4 w-4 shrink-0 accent-ink"
+            />
+            <span className="text-[16.5px] font-medium leading-[24px] text-ink">
+              {t("Custom code")}
+            </span>
+            <AlertTriangle
+              size={16}
+              strokeWidth={2.4}
+              className="mt-[4px] shrink-0 text-danger"
+              aria-hidden
+            />
+          </span>
+          <span className={`max-w-[66ch] ps-[26px] ${ROW_DESC}`}>
+            {t(
+              "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.",
+            )}
+          </span>
+        </label>
       )}
 
       <div className="flex items-start gap-2.5 rounded-[10px] bg-elevated px-4 py-3">

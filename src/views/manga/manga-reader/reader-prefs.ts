@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
+import { MANGA_READER_PREFS_KEY } from "@/lib/manga/private-reading";
 import type { ReaderBg, ReaderFit, ReaderPrefs } from "./reader-types";
 
-export const PREFS_KEY = "harbor.manga.reader.v1";
+export const PREFS_KEY = MANGA_READER_PREFS_KEY;
 
 export const DEFAULT_PREFS: ReaderPrefs = {
   mode: "long",
@@ -11,9 +12,13 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   rtl: true,
   autoNextChapter: true,
   navPos: "stack-br",
-  doubleGap: 8,
+  doubleGap: 0,
+  smartSpreads: true,
+  singleCover: false,
   flipSound: true,
   focusMode: false,
+  cropBorders: false,
+  privateReading: false,
   hideChapterEndHint: false,
   enablePageDownload: false,
 };
@@ -45,8 +50,17 @@ export function pageStyle(fit: ReaderFit, zoom: number): CSSProperties {
   return { width: "100%", maxWidth: `${Math.round(880 * zoom)}px` };
 }
 
-export function doublePageStyle(fit: ReaderFit, zoom: number): CSSProperties {
-  if (fit === "width") return { width: "100%", maxWidth: `${Math.round(440 * zoom)}px` };
-  if (fit === "original") return { width: `${Math.round(zoom * 100)}%`, maxWidth: "none" };
-  return { maxHeight: `${Math.round(92 * zoom)}vh`, maxWidth: "100%", width: "auto" };
+export function doublePageStyle(
+  fit: ReaderFit,
+  zoom: number,
+  gap = DEFAULT_PREFS.doubleGap,
+): CSSProperties {
+  // Each page gets its own width budget. Do not halve the single-page cap:
+  // wide displays have room for two full-size pages. Reserve the reader's
+  // horizontal padding, spread gap and a scrollbar allowance.
+  const available = `max(1px, calc((100vw - ${32 + Math.max(0, gap) + 8}px) / 2))`;
+  if (fit === "width")
+    return { width: `min(${Math.round(880 * zoom)}px, ${available})`, maxWidth: "100%" };
+  if (fit === "original") return { width: `${Math.round(zoom * 100)}%`, maxWidth: available };
+  return { maxHeight: `${Math.round(92 * zoom)}vh`, maxWidth: available, width: "auto" };
 }

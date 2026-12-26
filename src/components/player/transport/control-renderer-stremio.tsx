@@ -1,3 +1,4 @@
+import { PictureButton } from "@/components/device-center";
 import {
   Camera,
   ChevronLeft,
@@ -31,6 +32,7 @@ import { SubtitleMenu } from "../subtitle-menu";
 import { AudioMenu } from "../audio-menu";
 import { DownloadButton } from "./download-button";
 import { Tooltip } from "./tooltip";
+import { withHotkey } from "./hotkey-label";
 import { DvrButton } from "./dvr-button";
 import { SpeedMenu } from "./speed-menu";
 import { ChapterMenu } from "./chapter-menu";
@@ -38,6 +40,7 @@ import { AspectMenu } from "./aspect-menu";
 import { Anime4kMenu } from "./anime4k-menu";
 import { ShaderMenu } from "./shader-menu";
 import { HdrToggleStremioBtn } from "./hdr-toggle-btn";
+import { AutoSkipMenu } from "./skip-toggle-btn";
 import { QualityInfo } from "./quality-badge";
 import { RtxHdrToggleStremioBtn } from "./rtx-hdr-toggle-btn";
 import { RtxVsrToggleStremioBtn } from "./rtx-vsr-toggle-btn";
@@ -52,6 +55,20 @@ import { WindowControlButtons } from "./window-control-buttons";
 import { IdentifySongButton } from "@/components/identify-song-button";
 import { FullscreenClock } from "@/components/player/fullscreen-clock";
 import { TitleWordmark } from "./title-wordmark";
+import { ExtraControl, isExtraControl, type ExtraButtonStyle } from "./extra-controls";
+import type { PlayerExtras } from "./player-extras";
+
+const stremioExtraButton: ExtraButtonStyle = ({
+  onClick,
+  ariaLabel,
+  active,
+  disabled,
+  children,
+}) => (
+  <StremioBtn onClick={onClick} ariaLabel={ariaLabel} active={active} disabled={disabled}>
+    {children}
+  </StremioBtn>
+);
 
 function qualityInfoOn(): boolean {
   try {
@@ -112,6 +129,7 @@ export type StremioRenderCtx = {
   setSpeedMenuOpen: (v: boolean) => void;
   setAspectMenuOpen: (v: boolean) => void;
   setChapterMenuOpen: (v: boolean) => void;
+  setExtraMenuOpen?: (v: boolean) => void;
   cropMode?: string;
   onCropMode?: (id: string) => void;
   setAnime4kMenuOpen: (v: boolean) => void;
@@ -144,6 +162,7 @@ export type StremioRenderCtx = {
   onDownloadReset?: () => void;
   onOpenDvr?: () => void;
   homeServerQualityControl?: ReactNode;
+  extras?: PlayerExtras;
 };
 
 function getStremioState(id: PlayerControlId, ctx: StremioRenderCtx): string | undefined {
@@ -178,6 +197,20 @@ export function RenderedStremioControl({
   const tr = useT();
   const state = getStremioState(id, ctx);
   const iconUrl = getCustomIcon(ctx.customIcons, id, state);
+  if (isExtraControl(id)) {
+    return (
+      <ExtraControl
+        id={id}
+        ctx={{
+          extras: ctx.extras,
+          editing: ctx.editing,
+          Button: stremioExtraButton,
+          iconSize: 26,
+          onMenuOpenChange: ctx.setExtraMenuOpen,
+        }}
+      />
+    );
+  }
   if (iconUrl) {
     const custom = renderCustomIconControlStremio(id, ctx, iconUrl);
     if (custom !== undefined) return <>{custom}</>;
@@ -186,7 +219,7 @@ export function RenderedStremioControl({
     case "back":
       if (!ctx.onBack) return null;
       return (
-        <Tooltip label={tr("Back")} side="bottom">
+        <Tooltip label={withHotkey(tr("Back"), "playerClose")} side="bottom">
           <StremioBtn onClick={ctx.onBack} ariaLabel={tr("Back")}>
             <ChevronLeft size={30} strokeWidth={2} />
           </StremioBtn>
@@ -208,7 +241,6 @@ export function RenderedStremioControl({
               <span className="flex min-w-0 items-center gap-2 truncate">
                 {ctx.titleLogo ? (
                   <TitleWordmark
-                    key={ctx.titleLogo}
                     src={ctx.titleLogo}
                     alt={ctx.title}
                     maxHeight={32}
@@ -246,7 +278,6 @@ export function RenderedStremioControl({
         <div className="pointer-events-none min-w-0 truncate text-white/90">
           {ctx.titleLogo ? (
             <TitleWordmark
-              key={ctx.titleLogo}
               src={ctx.titleLogo}
               alt={ctx.title}
               maxHeight={32}
@@ -293,7 +324,7 @@ export function RenderedStremioControl({
       );
     case "play-pause":
       return (
-        <Tooltip label={ctx.playing ? tr("Pause") : tr("Play")}>
+        <Tooltip label={withHotkey(ctx.playing ? tr("Pause") : tr("Play"), "playerPlayPause")}>
           <StremioBtn onClick={ctx.onPlayPause} ariaLabel={ctx.playing ? tr("Pause") : tr("Play")}>
             {ctx.playing ? (
               <Pause size={32} strokeWidth={2} fill="currentColor" />
@@ -306,7 +337,7 @@ export function RenderedStremioControl({
     case "prev-episode":
       if (!ctx.showEpisodeNav) return null;
       return (
-        <Tooltip label={tr("Previous episode")}>
+        <Tooltip label={withHotkey(tr("Previous episode"), "playerPrevEpisode")}>
           <StremioBtn
             onClick={ctx.onPrevEp}
             ariaLabel={tr("Previous episode")}
@@ -319,7 +350,7 @@ export function RenderedStremioControl({
     case "next-episode":
       if (!ctx.showEpisodeNav) return null;
       return (
-        <Tooltip label={tr("Next episode")}>
+        <Tooltip label={withHotkey(tr("Next episode"), "playerNextEpisode")}>
           <StremioBtn
             onClick={ctx.onNextEp}
             ariaLabel={tr("Next episode")}
@@ -335,6 +366,8 @@ export function RenderedStremioControl({
     case "volume":
       return (
         <StremioVolume
+          onOpenChange={ctx.setExtraMenuOpen}
+          active={ctx.active}
           snap={ctx.snap}
           onMute={ctx.onMute}
           onVolume={ctx.onVolume}
@@ -359,7 +392,13 @@ export function RenderedStremioControl({
     case "pick-another":
       if (!ctx.canPickAnother) return null;
       return (
-        <Tooltip label={ctx.isLiveChannel ? tr("TV Guide") : tr("Switch stream")}>
+        <Tooltip
+          label={
+            ctx.isLiveChannel
+              ? withHotkey(tr("TV Guide"), "playerTvGuide")
+              : withHotkey(tr("Switch stream"), "playerStreamSwitcher")
+          }
+        >
           <StremioBtn
             onClick={ctx.onPickAnother}
             ariaLabel={ctx.isLiveChannel ? tr("TV Guide") : tr("Switch stream")}
@@ -433,7 +472,9 @@ export function RenderedStremioControl({
         />
       );
     case "shader-menu":
-      if (ctx.engine === "html5" || !ctx.onAnime4kMode) return null;
+      if (ctx.engine === "html5" && ctx.isLiveChannel) return null;
+      if (ctx.engine === "html5") return <PictureButton onOpenChange={ctx.setAnime4kMenuOpen} />;
+      if (!ctx.onAnime4kMode) return null;
       return (
         <ShaderMenu
           mode={(ctx.anime4kMode as Anime4kChoice) ?? "auto"}
@@ -445,6 +486,9 @@ export function RenderedStremioControl({
     case "hdr-toggle":
       if (ctx.engine === "html5") return null;
       return <HdrToggleStremioBtn />;
+    case "skip-toggle":
+      if (ctx.isLiveChannel) return null;
+      return <AutoSkipMenu onOpenChange={ctx.setAnime4kMenuOpen} />;
     case "rtx-hdr-toggle":
       if (ctx.engine === "html5") return null;
       return <RtxHdrToggleStremioBtn meta={ctx.meta} />;
@@ -459,6 +503,7 @@ export function RenderedStremioControl({
         <SubtitleMenu
           engine={ctx.engine}
           tracks={ctx.snap.subtitleTracks}
+          pictureSubtitlesOnly={ctx.snap.pictureSubtitlesOnly}
           selectedId={ctx.snap.subtitleTracks.find((t) => t.selected)?.id ?? null}
           delaySec={ctx.snap.subDelaySec}
           onSelect={ctx.onSubtitle}
@@ -510,7 +555,7 @@ export function RenderedStremioControl({
       );
     case "screenshot":
       return (
-        <Tooltip label={tr("Screenshot")}>
+        <Tooltip label={withHotkey(tr("Screenshot"), "playerScreenshot")}>
           <StremioBtn onClick={ctx.onScreenshot} ariaLabel={tr("Screenshot")}>
             <Camera size={26} strokeWidth={1.9} />
           </StremioBtn>
@@ -521,7 +566,7 @@ export function RenderedStremioControl({
     case "pip":
       if (!ctx.capabilities.pictureInPicture) return null;
       return (
-        <Tooltip label={tr("Picture in Picture")}>
+        <Tooltip label={withHotkey(tr("Picture in Picture"), "playerPip")}>
           <StremioBtn onClick={ctx.onPiP} ariaLabel={tr("Picture in Picture")}>
             <PictureInPicture2 size={26} strokeWidth={1.9} />
           </StremioBtn>
@@ -530,7 +575,13 @@ export function RenderedStremioControl({
     case "fullscreen":
       if (!ctx.onFullscreen) return null;
       return (
-        <Tooltip label={ctx.fullscreen ? tr("Exit fullscreen") : tr("Fullscreen")} side="bottom">
+        <Tooltip
+          label={withHotkey(
+            ctx.fullscreen ? tr("Exit fullscreen") : tr("Fullscreen"),
+            "playerFullscreen",
+          )}
+          side="bottom"
+        >
           <StremioBtn onClick={ctx.onFullscreen} ariaLabel={tr("Fullscreen")}>
             {ctx.fullscreen ? (
               <Minimize size={28} strokeWidth={2} />

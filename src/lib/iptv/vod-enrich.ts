@@ -1,4 +1,5 @@
 import { get, IMG } from "@/lib/providers/tmdb/tmdb-client";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type VodEnrichment = {
   poster: string | null;
@@ -19,6 +20,7 @@ type RawHit = {
 type Page = { results?: RawHit[] };
 
 const cache = new Map<string, Promise<VodEnrichment | null>>();
+const failures = recentFailures();
 
 function cacheKey(kind: "movie" | "series", title: string, year: number | null): string {
   return `${kind}|${title.toLowerCase()}|${year ?? ""}`;
@@ -34,7 +36,12 @@ export function enrichVod(
   const key = cacheKey(kind, title, year);
   const existing = cache.get(key);
   if (existing) return existing;
-  const promise = run(tmdbKey, kind, title, year);
+  if (failures.has(key)) return Promise.resolve(null);
+  const promise = run(tmdbKey, kind, title, year).catch(() => {
+    failures.add(key);
+    cache.delete(key);
+    return null;
+  });
   cache.set(key, promise);
   return promise;
 }
@@ -48,8 +55,9 @@ async function run(
   const path = kind === "series" ? "search/tv" : "search/movie";
   const params: Record<string, string> = { query: title, include_adult: "false" };
   if (year) params[kind === "series" ? "first_air_date_year" : "year"] = String(year);
-  const data = await get<Page>(tmdbKey, path, params).catch(() => null);
-  const hit = data?.results?.[0];
+  const data = await get<Page>(tmdbKey, path, params);
+  if (!data) throw new Error("TMDB did not answer");
+  const hit = data.results?.[0];
   if (!hit) return null;
   const date = hit.release_date || hit.first_air_date || "";
   const hitYear = date ? Number(date.slice(0, 4)) : null;

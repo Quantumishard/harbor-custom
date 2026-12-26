@@ -1,0 +1,772 @@
+{
+  "builtAt": "2026-12-07",
+  "advent": [
+    "tt0319343",
+    "tt0457939",
+    "tt4729430",
+    "tt0087363",
+    "tt0104940",
+    "tt0111070",
+    "tt0095016",
+    "tt1430607",
+    "tt0114924",
+    "tt0096061",
+    "tt0338348",
+    "tt0039628",
+    "tt0103776",
+    "tt0107688",
+    "tt0314331",
+    "tt0388473",
+    "tt0085334",
+    "tt14849194",
+    "tt0170016",
+    "tt0097958",
+    "tt0047673",
+    "tt0059026",
+    "tt0099785",
+    "tt0038650"
+  ],
+  "afterChristmas": [
+    "tt0039190",
+    "tt0104431",
+    "tt0033045",
+    "tt0044008",
+    "tt0037059",
+    "tt0034862",
+    "tt0053604"
+  ],
+  "home": [
+    "tt0099785",
+    "tt0319343",
+    "tt4729430",
+    "tt7736496",
+    "tt0116705",
+    "tt0038650",
+    "tt0170016",
+    "tt0457939",
+    "tt0338348",
+    "tt0097958",
+    "tt0107688",
+    "tt0104940",
+    "tt1430607",
+    "tt0087363",
+    "tt0111070",
+    "tt10187208",
+    "tt0039628",
+    "tt1758589",
+    "tt0085334",
+    "tt2990140",
+    "tt8623904",
+    "tt0104431",
+    "tt1446192",
+    "tt10160804"
+  ],
+  "rows": [
+    {
+      "id": "classics",
+      "items": [
+        {
+          "imdb": "tt0038650",
+          "title": "It's a Wonderful Life",
+          "year": 1946
+        },
+        {
+          "imdb": "tt0039628",
+          "title": "Miracle on 34th Street",
+          "year": 1947
+        },
+        {
+          "imdb": "tt0099785",
+          "title": "Home Alone",
+          "year": 1990
+        },
+        {
+          "imdb": "tt0085334",
+          "title": "A Christmas Story",
+          "year": 1983
+        },
+        {
+          "imdb": "tt0047673",
+          "title": "White Christmas",
+          "year": 1954
+        },
+        {
+          "imdb": "tt0097958",
+          "title": "National Lampoon's Christmas Vacation",
+          "year": 1989
+        },
+        {
+          "imdb": "tt0104431",
+          "title": "Home Alone 2: Lost in New York",
+          "year": 1992
+        },
+        {
+          "imdb": "tt0096061",
+          "title": "Scrooged",
+          "year": 1988
+        },
+        {
+          "imdb": "tt0044008",
+          "title": "A Christmas Carol",
+          "year": 1951
+        },
+        {
+          "imdb": "tt0033045",
+          "title": "The Shop Around the Corner",
+          "year": 1940
+        },
+        {
+          "imdb": "tt0037059",
+          "title": "Meet Me in St. Louis",
+          "year": 1944
+        },
+        {
+          "imdb": "tt0039190",
+          "title": "The Bishop's Wife",
+          "year": 1947
+        },
+        {
+          "imdb": "tt0034862",
+          "title": "Holiday Inn",
+          "year": 1942
+        },
+        {
+          "imdb": "tt0037595",
+          "title": "Christmas in Connecticut",
+          "year": 1945
+        },
+        {
+          "imdb": "tt0086465",
+          "title": "Trading Places",
+          "year": 1983
+        },
+        {
+          "imdb": "tt0053604",
+          "title": "The Apartment",
+          "year": 1960
+        },
+        {
+          "imdb": "tt0087056",
+          "title": "A Christmas Carol",
+          "year": 1984
+        },
+        {
+          "imdb": "tt14849194",
+          "title": "The Holdovers",
+          "year": 2023
+        },
+        {
+          "imdb": "tt6225520",
+          "title": "The Man Who Invented Christmas",
+          "year": 2017
+        },
+        {
+          "imdb": "tt17220704",
+          "title": "A Christmas Story Christmas",
+          "year": 2022
+        },
+        {
+          "imdb": "tt0098115",
+          "title": "Prancer",
+          "year": 1989
+        },
+        {
+          "imdb": "tt0117372",
+          "title": "The Preacher's Wife",
+          "year": 1996
+        },
+        {
+          "imdb": "tt2739338",
+          "title": "The Christmas Candle",
+          "year": 2013
+        },
+        {
+          "imdb": "tt2347285",
+          "title": "The Best Christmas Pageant Ever",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "items": [
+        {
+          "imdb": "tt0319343",
+          "title": "Elf",
+          "year": 2003
+        },
+        {
+          "imdb": "tt0111070",
+          "title": "The Santa Clause",
+          "year": 1994
+        },
+        {
+          "imdb": "tt0170016",
+          "title": "How the Grinch Stole Christmas",
+          "year": 2000
+        },
+        {
+          "imdb": "tt0104940",
+          "title": "The Muppet Christmas Carol",
+          "year": 1992
+        },
+        {
+          "imdb": "tt2990140",
+          "title": "The Christmas Chronicles",
+          "year": 2018
+        },
+        {
+          "imdb": "tt0116705",
+          "title": "Jingle All the Way",
+          "year": 1996
+        },
+        {
+          "imdb": "tt7736496",
+          "title": "Jingle Jangle: A Christmas Journey",
+          "year": 2020
+        },
+        {
+          "imdb": "tt0110527",
+          "title": "Miracle on 34th Street",
+          "year": 1994
+        },
+        {
+          "imdb": "tt14948432",
+          "title": "Red One",
+          "year": 2024
+        },
+        {
+          "imdb": "tt10187208",
+          "title": "A Boy Called Christmas",
+          "year": 2021
+        },
+        {
+          "imdb": "tt11057644",
+          "title": "The Christmas Chronicles: Part Two",
+          "year": 2020
+        },
+        {
+          "imdb": "tt5097410",
+          "title": "Noelle",
+          "year": 2019
+        },
+        {
+          "imdb": "tt1242447",
+          "title": "Nativity!",
+          "year": 2009
+        },
+        {
+          "imdb": "tt0486583",
+          "title": "Fred Claus",
+          "year": 2007
+        },
+        {
+          "imdb": "tt21328106",
+          "title": "Candy Cane Lane",
+          "year": 2023
+        },
+        {
+          "imdb": "tt11540284",
+          "title": "8-Bit Christmas",
+          "year": 2021
+        },
+        {
+          "imdb": "tt10999120",
+          "title": "Spirited",
+          "year": 2022
+        },
+        {
+          "imdb": "tt0388419",
+          "title": "Christmas with the Kranks",
+          "year": 2004
+        },
+        {
+          "imdb": "tt5523010",
+          "title": "The Nutcracker and the Four Realms",
+          "year": 2018
+        },
+        {
+          "imdb": "tt0304669",
+          "title": "The Santa Clause 2",
+          "year": 2002
+        },
+        {
+          "imdb": "tt0452681",
+          "title": "The Santa Clause 3: The Escape Clause",
+          "year": 2006
+        },
+        {
+          "imdb": "tt0119303",
+          "title": "Home Alone 3",
+          "year": 1997
+        }
+      ]
+    },
+    {
+      "id": "animated",
+      "items": [
+        {
+          "imdb": "tt4729430",
+          "title": "Klaus",
+          "year": 2019
+        },
+        {
+          "imdb": "tt0338348",
+          "title": "The Polar Express",
+          "year": 2004
+        },
+        {
+          "imdb": "tt0107688",
+          "title": "The Nightmare Before Christmas",
+          "year": 1993
+        },
+        {
+          "imdb": "tt1430607",
+          "title": "Arthur Christmas",
+          "year": 2011
+        },
+        {
+          "imdb": "tt2709692",
+          "title": "The Grinch",
+          "year": 2018
+        },
+        {
+          "imdb": "tt0060345",
+          "title": "How the Grinch Stole Christmas!",
+          "year": 1966
+        },
+        {
+          "imdb": "tt0059026",
+          "title": "A Charlie Brown Christmas",
+          "year": 1965
+        },
+        {
+          "imdb": "tt1067106",
+          "title": "A Christmas Carol",
+          "year": 2009
+        },
+        {
+          "imdb": "tt0058536",
+          "title": "Rudolph the Red-Nosed Reindeer",
+          "year": 1964
+        },
+        {
+          "imdb": "tt1446192",
+          "title": "Rise of the Guardians",
+          "year": 2012
+        },
+        {
+          "imdb": "tt0388473",
+          "title": "Tokyo Godfathers",
+          "year": 2003
+        },
+        {
+          "imdb": "tt14855468",
+          "title": "That Christmas",
+          "year": 2024
+        },
+        {
+          "imdb": "tt0084701",
+          "title": "The Snowman",
+          "year": 1982
+        },
+        {
+          "imdb": "tt0085936",
+          "title": "Mickey's Christmas Carol",
+          "year": 1983
+        },
+        {
+          "imdb": "tt0064349",
+          "title": "Frosty the Snowman",
+          "year": 1969
+        },
+        {
+          "imdb": "tt0066327",
+          "title": "Santa Claus Is Comin' to Town",
+          "year": 1970
+        },
+        {
+          "imdb": "tt20917338",
+          "title": "Scrooge: A Christmas Carol",
+          "year": 2022
+        },
+        {
+          "imdb": "tt0072424",
+          "title": "The Year Without a Santa Claus",
+          "year": 1974
+        }
+      ]
+    },
+    {
+      "id": "romance",
+      "items": [
+        {
+          "imdb": "tt0314331",
+          "title": "Love Actually",
+          "year": 2003
+        },
+        {
+          "imdb": "tt0457939",
+          "title": "The Holiday",
+          "year": 2006
+        },
+        {
+          "imdb": "tt0114924",
+          "title": "While You Were Sleeping",
+          "year": 1995
+        },
+        {
+          "imdb": "tt8623904",
+          "title": "Last Christmas",
+          "year": 2019
+        },
+        {
+          "imdb": "tt0098635",
+          "title": "When Harry Met Sally...",
+          "year": 1989
+        },
+        {
+          "imdb": "tt0243155",
+          "title": "Bridget Jones's Diary",
+          "year": 2001
+        },
+        {
+          "imdb": "tt0240890",
+          "title": "Serendipity",
+          "year": 2001
+        },
+        {
+          "imdb": "tt0128853",
+          "title": "You've Got Mail",
+          "year": 1998
+        },
+        {
+          "imdb": "tt2402927",
+          "title": "Carol",
+          "year": 2015
+        },
+        {
+          "imdb": "tt0356680",
+          "title": "The Family Stone",
+          "year": 2005
+        },
+        {
+          "imdb": "tt8522006",
+          "title": "Happiest Season",
+          "year": 2020
+        },
+        {
+          "imdb": "tt14315756",
+          "title": "Single All the Way",
+          "year": 2021
+        },
+        {
+          "imdb": "tt10752004",
+          "title": "Love Hard",
+          "year": 2021
+        },
+        {
+          "imdb": "tt9866072",
+          "title": "Holidate",
+          "year": 2020
+        },
+        {
+          "imdb": "tt1950235",
+          "title": "Let It Snow",
+          "year": 2019
+        },
+        {
+          "imdb": "tt8954732",
+          "title": "The Princess Switch",
+          "year": 2018
+        },
+        {
+          "imdb": "tt7608418",
+          "title": "A Christmas Prince",
+          "year": 2017
+        },
+        {
+          "imdb": "tt0369436",
+          "title": "Four Christmases",
+          "year": 2008
+        },
+        {
+          "imdb": "tt0218967",
+          "title": "The Family Man",
+          "year": 2000
+        }
+      ]
+    },
+    {
+      "id": "unusual",
+      "items": [
+        {
+          "imdb": "tt0095016",
+          "title": "Die Hard",
+          "year": 1988
+        },
+        {
+          "imdb": "tt0087363",
+          "title": "Gremlins",
+          "year": 1984
+        },
+        {
+          "imdb": "tt0093409",
+          "title": "Lethal Weapon",
+          "year": 1987
+        },
+        {
+          "imdb": "tt0103776",
+          "title": "Batman Returns",
+          "year": 1992
+        },
+        {
+          "imdb": "tt0307987",
+          "title": "Bad Santa",
+          "year": 2003
+        },
+        {
+          "imdb": "tt0099487",
+          "title": "Edward Scissorhands",
+          "year": 1990
+        },
+        {
+          "imdb": "tt0373469",
+          "title": "Kiss Kiss Bang Bang",
+          "year": 2005
+        },
+        {
+          "imdb": "tt0780536",
+          "title": "In Bruges",
+          "year": 2008
+        },
+        {
+          "imdb": "tt1300854",
+          "title": "Iron Man 3",
+          "year": 2013
+        },
+        {
+          "imdb": "tt0099423",
+          "title": "Die Hard 2",
+          "year": 1990
+        },
+        {
+          "imdb": "tt0116908",
+          "title": "The Long Kiss Goodnight",
+          "year": 1996
+        },
+        {
+          "imdb": "tt0264464",
+          "title": "Catch Me If You Can",
+          "year": 2002
+        },
+        {
+          "imdb": "tt0120663",
+          "title": "Eyes Wide Shut",
+          "year": 1999
+        },
+        {
+          "imdb": "tt0088846",
+          "title": "Brazil",
+          "year": 1985
+        },
+        {
+          "imdb": "tt21382296",
+          "title": "Carry-On",
+          "year": 2024
+        },
+        {
+          "imdb": "tt0110955",
+          "title": "The Ref",
+          "year": 1994
+        },
+        {
+          "imdb": "tt3824458",
+          "title": "Tangerine",
+          "year": 2015
+        },
+        {
+          "imdb": "tt0139239",
+          "title": "Go",
+          "year": 1999
+        },
+        {
+          "imdb": "tt1268799",
+          "title": "A Very Harold & Kumar Christmas",
+          "year": 2011
+        },
+        {
+          "imdb": "tt1711525",
+          "title": "Office Christmas Party",
+          "year": 2016
+        },
+        {
+          "imdb": "tt3530002",
+          "title": "The Night Before",
+          "year": 2015
+        },
+        {
+          "imdb": "tt25052668",
+          "title": "Christmas Eve in Miller's Point",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "dark",
+      "items": [
+        {
+          "imdb": "tt0071222",
+          "title": "Black Christmas",
+          "year": 1974
+        },
+        {
+          "imdb": "tt3850590",
+          "title": "Krampus",
+          "year": 2015
+        },
+        {
+          "imdb": "tt12003946",
+          "title": "Violent Night",
+          "year": 2022
+        },
+        {
+          "imdb": "tt1401143",
+          "title": "Rare Exports",
+          "year": 2010
+        },
+        {
+          "imdb": "tt4443658",
+          "title": "Better Watch Out",
+          "year": 2016
+        },
+        {
+          "imdb": "tt6433880",
+          "title": "Anna and the Apocalypse",
+          "year": 2017
+        },
+        {
+          "imdb": "tt0088117",
+          "title": "Silent Night, Deadly Night",
+          "year": 1984
+        },
+        {
+          "imdb": "tt7347846",
+          "title": "The Lodge",
+          "year": 2019
+        },
+        {
+          "imdb": "tt3688406",
+          "title": "A Christmas Horror Story",
+          "year": 2015
+        },
+        {
+          "imdb": "tt11628854",
+          "title": "Silent Night",
+          "year": 2021
+        },
+        {
+          "imdb": "tt0856288",
+          "title": "Inside",
+          "year": 2007
+        },
+        {
+          "imdb": "tt0804516",
+          "title": "P2",
+          "year": 2007
+        },
+        {
+          "imdb": "tt0081793",
+          "title": "Christmas Evil",
+          "year": 1980
+        },
+        {
+          "imdb": "tt1167675",
+          "title": "Saint",
+          "year": 2010
+        },
+        {
+          "imdb": "tt0454082",
+          "title": "Black Christmas",
+          "year": 2006
+        }
+      ]
+    },
+    {
+      "id": "series",
+      "items": [
+        {
+          "imdb": "tt1758589",
+          "title": "Dash & Lily",
+          "year": 2020,
+          "type": "series"
+        },
+        {
+          "imdb": "tt10160804",
+          "title": "Hawkeye",
+          "year": 2021,
+          "type": "series"
+        },
+        {
+          "imdb": "tt17047510",
+          "title": "The Santa Clauses",
+          "year": 2022,
+          "type": "series"
+        },
+        {
+          "imdb": "tt10069398",
+          "title": "Home for Christmas",
+          "year": 2019,
+          "type": "series"
+        },
+        {
+          "imdb": "tt27995113",
+          "title": "Black Doves",
+          "year": 2024,
+          "type": "series"
+        },
+        {
+          "imdb": "tt29629770",
+          "title": "Carol & the End of the World",
+          "year": 2023,
+          "type": "series"
+        },
+        {
+          "imdb": "tt7686464",
+          "title": "A Christmas Carol",
+          "year": 2019,
+          "type": "series"
+        },
+        {
+          "imdb": "tt4531728",
+          "title": "Dickensian",
+          "year": 2015,
+          "type": "series"
+        },
+        {
+          "imdb": "tt11951234",
+          "title": "Over Christmas",
+          "year": 2020,
+          "type": "series"
+        },
+        {
+          "imdb": "tt13231962",
+          "title": "Elves",
+          "year": 2021,
+          "type": "series"
+        },
+        {
+          "imdb": "tt0765458",
+          "title": "Hogfather",
+          "year": 2006,
+          "type": "series"
+        },
+        {
+          "imdb": "tt0094754",
+          "title": "Blackadder's Christmas Carol",
+          "year": 1988
+        }
+      ]
+    }
+  ]
+}

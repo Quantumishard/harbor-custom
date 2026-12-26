@@ -126,6 +126,17 @@ fn lookup(info_hash: &str, file_idx: usize) -> Result<(Geometry, Vec<u8>), Strin
     Ok((geo, haves))
 }
 
+/// Stretches of the film that have downloaded, with a margin at each end.
+pub(super) fn downloaded_ranges(
+    info_hash: &str,
+    file_idx: usize,
+    duration_sec: f32,
+) -> Option<Vec<(f32, f32)>> {
+    let (geo, haves) = lookup(info_hash, file_idx).ok()?;
+    let spans = windows::available_byte_spans(&haves, &geo);
+    Some(windows::safe_intervals(&spans, geo.file_len, duration_sec))
+}
+
 type MaskCache = Mutex<HashMap<(String, usize), (String, Vec<(f32, f32)>)>>;
 
 fn mask_cache() -> &'static MaskCache {

@@ -122,6 +122,7 @@ test("a hidden Content Advisory on a TMDB title can be shown, with no IMDb reque
     "@/components/hover-tooltip": {
       HoverTooltip: ({ children }: { children: React.ReactNode }) => children,
     },
+    "@/lib/platform": { isWebOsTv: () => false, isTvBuild: () => false },
     "@/components/lazy-mount": {
       LazyMount: ({ children }: { children: React.ReactNode }) => children,
     },
@@ -137,6 +138,8 @@ test("a hidden Content Advisory on a TMDB title can be shown, with no IMDb reque
     "@/lib/detail-customization": customization,
     "@/lib/i18n": translator,
     "@/lib/use-reduced-motion": { useReducedMotion: () => true },
+    "@/lib/section-back": { useSectionBack: () => {} },
+    "@/lib/view": { useView: () => ({ topKind: "meta" }) },
     "./content-rails": { ContentRails },
     "./layout-editor.css": {},
   }).DetailLayoutEditor;

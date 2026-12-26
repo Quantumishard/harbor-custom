@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import { Bell, BellOff, Check, Download, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -275,6 +276,10 @@ export function PreDownloadNextEpisode({
           { season: episode.season, episode: episode.episode },
           true,
           false,
+          selectionContextForMetaType(meta.type, stream, {
+            season: episode.season,
+            episode: episode.episode,
+          }),
         );
         if (ac.signal.aborted || request !== requestRef.current) return;
         if (!resolved.ok) {
@@ -420,7 +425,7 @@ export function PreDownloadNextEpisode({
             }`}
           >
             <span
-              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-[left,right,transform] ${enabled ? "left-[25px]" : "left-1"}`}
+              className={`absolute top-1 h-5 w-5 rounded-full ${enabled ? "bg-on-accent" : "bg-white"} shadow-sm transition-[left,right,transform] ${enabled ? "start-[25px]" : "start-1"}`}
             />
           </button>
         </div>

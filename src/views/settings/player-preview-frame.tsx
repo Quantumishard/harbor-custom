@@ -8,6 +8,7 @@ export function PlayerPreviewFrame({
   imageSrc,
   imagePosition = "center",
   sampleIndex = 3,
+  interactive = false,
 }: {
   children?: ReactNode;
   note?: ReactNode;
@@ -15,11 +16,12 @@ export function PlayerPreviewFrame({
   imageSrc?: string;
   imagePosition?: string;
   sampleIndex?: number;
+  interactive?: boolean;
 }) {
   const art = useSampleArtwork(sampleIndex);
   return (
     <figure className="hset-player-preview">
-      <div className="hset-player-preview-screen" aria-hidden inert>
+      <div className="hset-player-preview-screen" aria-hidden={!interactive} inert={!interactive}>
         {windowed && (
           <div className="hset-player-preview-titlebar">
             <span>Harbor</span>

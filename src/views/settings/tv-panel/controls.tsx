@@ -7,18 +7,12 @@ import { NewBadge } from "../new-badge";
 import { SettingRow } from "../kit";
 import { SButton } from "../ui";
 import { Segmented } from "../shared";
+import { segmentedWide } from "../segmented-wide";
 import { LanguagesPicker } from "../streaming-panel";
 import type { TvChoice } from "./model-lists";
 
 const QUAL =
   "inline-flex h-[22px] shrink-0 items-center rounded-[6px] px-2 text-[13px] font-bold uppercase leading-[17px] tracking-[0.72px]";
-
-export function segmentedWide(options: ReadonlyArray<TvChoice>): boolean {
-  const n = options.length;
-  if (n === 0) return false;
-  const chars = options.reduce((sum, o) => sum + o.label.length, 0);
-  return 8 + 2 * (n - 1) + 32 * n + 8.2 * chars * 1.3 > 320;
-}
 
 function TvOnly() {
   const t = useT();
@@ -56,7 +50,7 @@ export function ChoiceRow({
   const t = useT();
   return (
     <SettingRow
-      wide={segmentedWide(options)}
+      wide={segmentedWide(options.map((o) => t(o.label)))}
       label={<RowLabel label={label} tvOnly={tvOnly} newId={newId} />}
       desc={sub ? t(sub) : undefined}
     >

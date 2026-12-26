@@ -5,14 +5,10 @@ import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const auth = read("../src/lib/auth.tsx");
 const stremio = read("../src/lib/stremio.ts");
+const stremioBookmark = read("../src/lib/stremio-bookmark.ts");
 const stremioWriteQueue = read("../src/lib/stremio-write-queue.ts");
 const stremioWatchedSync = read("../src/lib/stremio-watched-sync.ts");
 const watchlist = read("../src/lib/watchlist.ts");
-const nuvioClient = read("../src/lib/nuvio/nuvio-client.ts");
-const app = read("../src/App.tsx");
-const nuvioAuth = read("../src/lib/nuvio/nuvio-auth.ts");
-const nuvioSync = read("../src/lib/nuvio/nuvio-sync.ts");
-const accountProviderPanel = read("../src/views/settings/account/account-provider-panel.tsx");
 
 test("AuthProvider hides Stremio user and authKey when Nuvio provider is active", () => {
   assert.match(auth, /const isNuvio = isNuvioProviderActive\(\) \|\| provider === "nuvio";/);
@@ -21,21 +17,11 @@ test("AuthProvider hides Stremio user and authKey when Nuvio provider is active"
   assert.match(auth, /export function clearPrimaryStremioSession\(\): void/);
 });
 
-test("stremio module completely guards libraryPut, bookmarks, and provides comprehensive expunge", () => {
-  assert.match(
-    stremio,
-    /export async function libraryPut\(\s*authKey: string,\s*item: LibraryItem,\s*forceAllow = false/,
-  );
-  assert.match(stremio, /if \(isNuvioProviderActive\(\) && !forceAllow\) return;/);
-  assert.match(stremio, /export async function saveStremioBookmark\(/);
+test("stremio module completely guards libraryPut and bookmarks", () => {
   assert.match(stremio, /if \(isNuvioProviderActive\(\)\) return;/);
-  assert.match(stremio, /export async function removeStremioBookmark\(/);
-  assert.match(stremio, /export async function expungeLeachedNuvioItemsFromStremio/);
-  assert.match(stremio, /collectAllNuvioItemIds\(\)/);
-  assert.match(stremio, /sanitizeStremioLocalCw\(\)/);
-  assert.match(stremio, /timeOffset: 0/);
-  assert.match(stremio, /video_id: undefined/);
-  assert.match(stremio, /flaggedWatched: 0/);
+  assert.match(stremioBookmark, /export async function saveStremioBookmark\(/);
+  assert.match(stremioBookmark, /if \(isNuvioProviderActive\(\)\) return;/);
+  assert.match(stremioBookmark, /export async function removeStremioBookmark\(/);
 });
 
 test("stremio write queue seals Nuvio mode without discarding pending changes", () => {
@@ -63,33 +49,10 @@ test("stremio watched sync modules never write to cloud in Nuvio mode", () => {
     /if \(isNuvioProviderActive\(\)\) return Promise\.resolve\(true\);/,
   );
   assert.match(stremioWatchedSync, /export async function setEpisodesWatchedStremio/);
-  assert.match(stremioWatchedSync, /if \(isNuvioProviderActive\(\)\) return false;/);
+  assert.match(stremioWatchedSync, /if \(isNuvioProviderActive\(\)\) return null;/);
 });
 
 test("watchlist sync with Stremio is disabled in Nuvio mode", () => {
   assert.match(watchlist, /async function syncWithStremio/);
   assert.match(watchlist, /if \(isNuvioProviderActive\(\)\) return;/);
-});
-
-test("nuvio-client exports collectAllNuvioItemIds scanning all Nuvio storage prefixes", () => {
-  assert.match(nuvioClient, /export function collectAllNuvioItemIds\(\): Set<string>/);
-  assert.match(nuvioClient, /key\.startsWith\("harbor\.nuvio\."\)/);
-  assert.match(nuvioClient, /key\.includes\("\.nuvio\."\)/);
-  assert.match(nuvioClient, /key\.startsWith\("harbor\.watchedFlag\.nuvio"\)/);
-});
-
-test("automatic expungement runs on startup, Nuvio activation, and provider switch", () => {
-  assert.match(
-    app,
-    /function StremioLeachedExpungeRunner\(\) \{\s*useEffect\(\(\) => \{\s*void expungeLeachedNuvioItemsFromStremio\(\)\.catch\(\(\) => \{\}\);\s*\}, \[\]\);/,
-  );
-  assert.match(app, /<StremioLeachedExpungeRunner \/>/);
-  assert.match(nuvioAuth, /export function activateNuvioAccountProvider/);
-  assert.match(nuvioAuth, /void expungeLeachedNuvioItemsFromStremio\(\)\.catch\(\(\) => \{\}\);/);
-  assert.doesNotMatch(
-    nuvioSync,
-    /expungeLeachedNuvioItemsFromStremio/,
-    "the reconcile hot path must not rescan Nuvio storage every cycle",
-  );
-  assert.match(accountProviderPanel, /void expungeLeachedNuvioItemsFromStremio\(stremioAuth\);/);
 });

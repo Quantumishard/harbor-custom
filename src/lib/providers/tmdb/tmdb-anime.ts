@@ -133,7 +133,7 @@ export async function tmdbAnimeMatch(
   name: string,
   year: string | undefined,
   kind: "movie" | "tv",
-  opts?: { exact?: boolean },
+  opts?: { exact?: boolean; maxYearDifference?: number },
 ): Promise<{ id: number; originalLang?: string } | null> {
   if (!key || !name) return null;
   let hits = await searchNorm(key, name, year, kind);
@@ -144,6 +144,13 @@ export async function tmdbAnimeMatch(
     .map((h) => ({ hit: h, score: scoreHit(name, h, year) }))
     .sort((a, b) => b.score - a.score);
   const best = ranked[0]?.hit;
+  if (
+    opts?.maxYearDifference != null &&
+    year &&
+    best?.year &&
+    Math.abs(Number(best.year) - Number(year)) > opts.maxYearDifference
+  )
+    return null;
   return best ? { id: best.id, originalLang: best.originalLang } : null;
 }
 

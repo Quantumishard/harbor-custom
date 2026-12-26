@@ -1,8 +1,10 @@
+import { isAndroid } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { Section, Segmented, ToggleRow } from "./shared";
 import { SettingRow } from "./kit";
 import { DisplayPickerRow } from "./player-panel/display-picker";
+import { bpOverscan } from "@/views/big-picture/bp-safe-area";
 import {
   BP_OVERSCAN_VALUES,
   SOUND_VALUES,
@@ -10,7 +12,7 @@ import {
   bpSoundLabel,
 } from "../big-picture/bp-settings-catalog";
 
-export function BigPicturePanel() {
+export function BigPicturePanel({ paired = false }: { paired?: boolean } = {}) {
   const t = useT();
   const { settings, update } = useSettings();
 
@@ -28,14 +30,18 @@ export function BigPicturePanel() {
           value={settings.bigPictureAutoStart}
           onChange={(v) => update({ bigPictureAutoStart: v })}
         />
-        {settings.bigPictureAutoStart && (
-          <DisplayPickerRow
-            label={t("Big Picture display")}
-            desc={t("Which monitor Big Picture opens on at startup.")}
-            newId="bigPicture:display"
-            value={settings.bigPictureDisplay}
-            onChange={(bigPictureDisplay) => update({ bigPictureDisplay })}
-          />
+        {paired ? null : isAndroid() ? (
+          <SettingRow desktopOnly label={t("Big Picture display")} />
+        ) : (
+          settings.bigPictureAutoStart && (
+            <DisplayPickerRow
+              label={t("Big Picture display")}
+              desc={t("Which monitor Big Picture opens on at startup.")}
+              newId="bigPicture:display"
+              value={settings.bigPictureDisplay}
+              onChange={(bigPictureDisplay) => update({ bigPictureDisplay })}
+            />
+          )
         )}
       </Section>
 
@@ -66,7 +72,7 @@ export function BigPicturePanel() {
         />
         <SettingRow wide label={t("Edge margin")}>
           <Segmented
-            value={settings.bigPictureOverscan === null ? "0" : String(settings.bigPictureOverscan)}
+            value={String(settings.bigPictureOverscan ?? bpOverscan())}
             options={overscanOptions}
             onChange={(v) => update({ bigPictureOverscan: Number(v) })}
           />

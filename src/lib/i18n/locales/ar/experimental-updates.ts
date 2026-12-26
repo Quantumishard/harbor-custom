@@ -31,7 +31,6 @@ export default {
     "يتطلب التثبيت التجريبي المبكر حاليًا تثبيت Windows مُدارًا عبر مثبّت Harbor مع عودة مختبَرة إلى بيتا.",
   "Experimental builds": "الإصدارات التجريبية المبكرة",
   Experimental: "تجريبي مبكر",
-  Beta: "بيتا",
   Stable: "مستقر",
   "Test upcoming changes": "اختبر التغييرات القادمة",
   "Available to Harbor accounts with a Tester, Moderator, Admin, or Dev badge.":

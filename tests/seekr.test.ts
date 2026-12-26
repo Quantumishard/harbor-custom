@@ -3,7 +3,10 @@ import test from "node:test";
 import {
   parseSeekrVtt,
   seekrQueryFor,
+  seekrStart,
+  seekrStop,
   seekrTileFromCues,
+  seekrTilesNear,
   type SeekrCue,
 } from "../src/lib/seekr.ts";
 
@@ -151,4 +154,74 @@ test("Seekr does not use the base show alias for an excluded split-franchise epi
     }),
     null,
   );
+});
+
+const cueStamp = (seconds: number) => {
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const rest = String(seconds % 60).padStart(2, "0");
+  return `00:${minutes}:${rest}.000`;
+};
+
+/** Loads one 10s cue per start time through the real lookup path. */
+async function activateSeekr(cueStarts: number[]): Promise<() => void> {
+  const vtt = ["WEBVTT", ""];
+  for (const start of cueStarts) {
+    vtt.push(
+      `${cueStamp(start)} --> ${cueStamp(start + 10)}`,
+      `https://sprites.test/cue-${start}.jpg#xywh=0,0,320,180`,
+      "",
+    );
+  }
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) =>
+    String(input).includes("/sprites?")
+      ? new Response(JSON.stringify({ vtt_url: "https://sprites.test/thumbnails.vtt", scale: 1 }))
+      : new Response(vtt.join("\n"))) as typeof fetch;
+  await seekrStart({ apiKey: "k", metaId: "tmdb:movie:603", durationSec: 600 });
+  return () => {
+    seekrStop();
+    globalThis.fetch = originalFetch;
+  };
+}
+
+test("seekrTilesNear centres on the target and reports its place in the window", async () => {
+  const restore = await activateSeekr(Array.from({ length: 60 }, (_, index) => index * 10));
+  try {
+    const middle = seekrTilesNear(185, 20);
+    assert.equal(middle.tiles.length, 20);
+    assert.equal(middle.index, 10);
+    assert.equal(middle.tiles[middle.index].url, "https://sprites.test/cue-180.jpg");
+    assert.equal(middle.tiles[0].url, "https://sprites.test/cue-80.jpg");
+
+    const head = seekrTilesNear(5, 20);
+    assert.equal(head.index, 0);
+    assert.equal(head.tiles[0].url, "https://sprites.test/cue-0.jpg");
+
+    const tail = seekrTilesNear(595, 20);
+    assert.equal(tail.index, 19);
+    assert.equal(tail.tiles[19].url, "https://sprites.test/cue-590.jpg");
+
+    const skip = seekrTilesNear(185, 20, true);
+    assert.equal(skip.index, 10);
+    assert.equal(skip.tiles[skip.index].url, "https://sprites.test/cue-180.jpg");
+    assert.equal(skip.tiles[0].url, "https://sprites.test/cue-80.jpg");
+  } finally {
+    restore();
+  }
+});
+
+test("seekrTilesNear starts on the nearest cue when the time falls in a gap", async () => {
+  // Cues run 0-20 and 100-120, leaving the gap the test hovers into.
+  const restore = await activateSeekr([0, 10, 100, 110]);
+  try {
+    const early = seekrTilesNear(25, 4);
+    assert.equal(early.tiles[early.index].url, "https://sprites.test/cue-10.jpg");
+    const late = seekrTilesNear(95, 4);
+    assert.equal(late.tiles[late.index].url, "https://sprites.test/cue-100.jpg");
+    // An exact tie picks the following cue, matching the thumbnail cache.
+    const tie = seekrTilesNear(60, 4);
+    assert.equal(tie.tiles[tie.index].url, "https://sprites.test/cue-100.jpg");
+  } finally {
+    restore();
+  }
 });

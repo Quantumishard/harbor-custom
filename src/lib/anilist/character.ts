@@ -1,4 +1,5 @@
 import { anilistRequest } from "./client";
+import { htmlToText } from "@/lib/html-text";
 
 export type CharacterMediaRef = {
   anilistId: number;
@@ -104,7 +105,7 @@ function toRef(n: RawNode | null, role: string | null): CharacterMediaRef | null
     background: n.bannerImage ?? null,
     year: n.startDate?.year ? String(n.startDate.year) : null,
     score: n.averageScore ? n.averageScore / 10 : 0,
-    overview: (n.description ?? "").replace(/<[^>]+>/g, "").trim(),
+    overview: htmlToText(n.description ?? ""),
     role,
   };
 }

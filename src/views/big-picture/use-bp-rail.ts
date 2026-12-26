@@ -1,3 +1,4 @@
+import { scrollWebOsRow } from "@/lib/keyboard-navigation/webos-scroll";
 import { useEffect, useRef, useState } from "react";
 import { NO_REVERT, revealBpRows, type BpRevert } from "./bp-focus-core";
 import { bpRingMoving } from "./bp-ring-motion";
@@ -92,11 +93,20 @@ export function useBpRail(signature: string): {
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const warmer = createBpWarmer(rail);
+    const viewport = rail.parentElement?.hasAttribute("data-bp-viewport")
+      ? rail.parentElement
+      : null;
+    const warmer = viewport ? null : createBpWarmer(rail);
+    if (viewport) rail.style.top = `${SEE_ALL_OVERHANG_CLEARANCE}px`;
     // The row the last sync resolved, per rail rather than module scope for the
     // same reason createBpWarmer's index is: a second visit to Home gets a fresh
     // rail and must not inherit the previous one's row number.
     let lastRow = -1;
+    let lastShift: number | undefined;
+    let scrollLimit = Infinity;
+    // Read these after layout. In focusin, :focus-within is still dirty
+    // up the whole rail, and offsetTop can force another style pass.
+    const offsets = new WeakMap<HTMLElement, { index: number; top: number }>();
 
     const sync = (target?: EventTarget | null) => {
       const focused =
@@ -121,13 +131,37 @@ export function useBpRail(signature: string): {
       // changing rows, so the guard cannot go stale.
       if (target && idx === lastRow) return;
       lastRow = idx;
-      setActiveRow(idx);
+      // Home only needs React's row index to advance its mounting window.
+      // With every shelf resident, focus and scroll can run independently.
+      // Always seed it again on a new signature or a geometry change.
+      if (!target || !viewport || rail.dataset?.bpResident !== "true") setActiveRow(idx);
       // Read off the same element on the same event that drives the transform,
       // so the band and the rail can never disagree by a frame.
       publishBpBand((section.dataset.bpBand as BpBandId | undefined) ?? null);
       // Applied straight to the node: routing this through state made the
       // transform trail a row behind the focus that caused it.
-      const shift = section.offsetTop - SEE_ALL_OVERHANG_CLEARANCE;
+      const known = offsets.get(section);
+      const top = known?.index === idx ? known.top : section.offsetTop;
+      const shift = top - SEE_ALL_OVERHANG_CLEARANCE;
+      // On LG, move the compositor's scroll offset instead of translating
+      // and rasterizing the whole rail. Ignore unrelated row resizes during
+      // the glide, but compensate immediately if the selected row moved.
+      if (viewport) {
+        // A deep restore can arrive before the next bands mount. Remember
+        // the reachable offset, so growing the rail finishes the restore.
+        const reachable = Math.min(top, scrollLimit);
+        if (lastShift !== reachable) {
+          scrollWebOsRow(
+            viewport,
+            reachable,
+            target && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+              ? "smooth"
+              : "auto",
+          );
+          lastShift = reachable;
+        }
+        return;
+      }
       setRailShift(shift);
       // Guarded. setActiveRow and setRailShift both bail on an equal value; this
       // was the one write that did not, and it ran on every focusin including
@@ -136,18 +170,27 @@ export function useBpRail(signature: string): {
       // property update, so it cost a Layerize per press for nothing.
       const nextTransform = `translate3d(0, ${-shift}px, 0)`;
       if (rail.style.transform !== nextTransform) rail.style.transform = nextTransform;
-      warmer.at(idx);
+      warmer?.at(idx);
     };
 
     const onFocus = (e: FocusEvent) => sync(e.target);
-    sync();
+    if (!viewport) sync();
     rail.addEventListener("focusin", onFocus);
 
     // Rows grow as their art resolves, which moves every offsetTop below them.
     // Without this the shift is stale and the active row sits part off screen
     // until the next keypress corrects it.
-    const ro = new ResizeObserver(() => sync());
+    const ro = new ResizeObserver(() => {
+      if (viewport) {
+        scrollLimit = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+        for (const row of rail.querySelectorAll<HTMLElement>("[data-bp-rail-row]")) {
+          offsets.set(row, { index: Number(row.dataset.bpRailRow), top: row.offsetTop });
+        }
+      }
+      sync();
+    });
     ro.observe(rail);
+    if (viewport) ro.observe(viewport);
     for (const row of rail.querySelectorAll<HTMLElement>("[data-bp-rail-row]")) ro.observe(row);
 
     return () => {
@@ -156,7 +199,7 @@ export function useBpRail(signature: string): {
       // Hands back the row this rail un-skipped. A renumber re-runs this effect
       // against the same DOM, so a warm left behind would be an un-skipped row
       // with no owner and nothing that would ever revert it.
-      warmer.stop();
+      warmer?.stop();
     };
   }, [signature]);
 

@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronDown, CloudUpload, History, Info, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { getUserAddonsRaw, type Addon } from "@/lib/addons";
 import { loadInstalled, reorderInstalled, type InstalledAddon } from "@/lib/addon-store";
 import { moveDeviceAddonsToAccount, type MoveStep } from "@/lib/addons-store/move-to-account";
@@ -262,7 +263,13 @@ export function OrganizeAddonsPage({
   const showBackups = !!authKey && phase.kind !== "loadError";
 
   return createPortal(
-    <div className="fixed inset-0 z-[185] flex flex-col bg-canvas animate-in fade-in duration-150">
+    <div
+      role="dialog"
+      aria-label={t("Organize addons")}
+      data-tv-focus-scope
+      className="fixed inset-0 z-[185] flex flex-col bg-canvas animate-in fade-in duration-150"
+    >
+      <TvMenuKeys onClose={() => !escBlockRef.current && onClose()} />
       <header
         data-tauri-drag-region
         className="relative z-50 shrink-0 border-b border-edge-soft bg-canvas/85 backdrop-blur-xl"
@@ -311,7 +318,11 @@ export function OrganizeAddonsPage({
                 />
               </button>
               {backupsOpen && (
-                <div className="absolute end-0 top-[calc(100%+12px)] z-20 max-h-[64vh] w-[min(92vw,420px)] overflow-y-auto rounded-2xl border border-edge bg-elevated shadow-[0_28px_72px_-20px_rgba(0,0,0,0.7)] animate-popover-in">
+                <div
+                  data-tv-focus-scope
+                  className="absolute end-0 top-[calc(100%+12px)] z-20 max-h-[64vh] w-[min(92vw,420px)] overflow-y-auto rounded-2xl border border-edge bg-elevated shadow-[0_28px_72px_-20px_rgba(0,0,0,0.7)] animate-popover-in"
+                >
+                  <TvMenuKeys onClose={() => setBackupsOpen(false)} />
                   <BackupsPanel
                     refreshKey={backupsKey}
                     busy={saving}

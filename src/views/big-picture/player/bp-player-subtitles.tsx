@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Captions,
   CaptionsOff,
@@ -17,12 +17,22 @@ import { pickBestMatch } from "@/components/player/subtitle-menu/best-match";
 import { useSubtitleContext } from "@/components/player/subtitle-menu/subtitle-context-store";
 import { useSubtitleSearch } from "@/components/player/subtitle-menu/subtitle-search-store";
 import type { SubtitleMenuProps } from "@/components/player/subtitle-menu/types";
-import { groupByLang, variantTitle } from "@/components/player/subtitle-menu/utils";
+import {
+  groupByLang,
+  groupBySource,
+  readBySource,
+  variantTitle,
+  writeBySource,
+} from "@/components/player/subtitle-menu/utils";
+import type { TrackInfo } from "@/lib/player/bridge";
 import { externalMpvEnabled } from "@/lib/player/external-mpv";
 import { hasImportedSubTitle, markImportedSub, useImportedSubs } from "@/lib/player/imported-subs";
 import { setSecondarySub } from "@/lib/player/secondary-sub";
+import { canBeSecondarySub } from "@/lib/player/sub-format";
+import { isWeb } from "@/lib/platform";
+import { CaptionProcessing } from "@/components/device-center";
 import { useSettings } from "@/lib/settings";
-import { filterTracksByPreferredLanguage } from "@/lib/subtitles/language";
+import { splitTracksByPreferredLanguage } from "@/lib/subtitles/language";
 import { subtitleTrackLanguageLabel } from "@/lib/subtitles/track-label";
 import { setBpFocus } from "../bp-focus-core";
 import { useBpT } from "../bp-i18n";
@@ -67,6 +77,7 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
   const [source, setSource] = useState<"all" | "embedded" | "external">("all");
   const [hideHI, setHideHI] = useState(false);
   const [forcedOnly, setForcedOnly] = useState(false);
+  const [bySource, setBySource] = useState(readBySource);
   const [localError, setLocalError] = useState<string | null>(null);
   const autoSync = useAutoSyncHandle();
   const search = useSubtitleSearch();
@@ -77,15 +88,22 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
     settings.preferredSubLangs.length > 0
       ? settings.preferredSubLangs
       : settings.preferredLanguages;
-  const langTracks = useMemo(() => {
-    const keep = new Set(filterTracksByPreferredLanguage(tracks, preferred));
-    for (const track of tracks) {
-      if (hasImportedSubTitle(track.title) || importedTitles.has(track.title ?? ""))
-        keep.add(track);
-      if (track.id === selectedId || track.secondary) keep.add(track);
-    }
-    return tracks.filter((track) => keep.has(track));
-  }, [tracks, preferred, importedTitles, selectedId]);
+  // Lasts while the panel is open: the language setting itself is changed in Settings.
+  const [showOtherLanguages, setShowOtherLanguages] = useState(false);
+  const { shown: langTracks, hidden } = useMemo(
+    () =>
+      splitTracksByPreferredLanguage(
+        tracks,
+        showOtherLanguages ? [] : preferred,
+        (track) =>
+          track.imported === true ||
+          hasImportedSubTitle(track.title) ||
+          importedTitles.has(track.title ?? "") ||
+          track.id === selectedId ||
+          track.secondary === true,
+      ),
+    [tracks, preferred, showOtherLanguages, importedTitles, selectedId],
+  );
   const groups = useMemo(() => groupByLang(langTracks), [langTracks]);
   const secondary = useMemo(() => tracks.find((track) => track.secondary) ?? null, [tracks]);
   const visible = useMemo(() => {
@@ -100,6 +118,19 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
       return !(forcedOnly && !track.forced);
     });
   }, [activeLang, langTracks, groups, source, hideHI, forcedOnly]);
+  const isImported = (track: TrackInfo) =>
+    track.imported === true ||
+    hasImportedSubTitle(track.title) ||
+    importedTitles.has(track.title ?? "");
+  const sections = bySource
+    ? groupBySource(visible, (track) =>
+        isImported(track)
+          ? t("Imported")
+          : track.external
+            ? track.provider?.trim() || t("External")
+            : t("Embedded"),
+      )
+    : [{ source: "", tracks: visible }];
   const best = useMemo(() => pickBestMatch(visible, search?.hints ?? null), [visible, search]);
   const better = best && best.track.id !== selectedId ? best : null;
   const pickSecondary = props.onSelectSecondary ?? setSecondarySub;
@@ -126,7 +157,7 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
       });
       if (typeof path !== "string") return;
       const name = path.split(/[\\/]/).pop() || t("Local subtitle");
-      if ((await onAddSubtitle(path, undefined, name)) === false) {
+      if ((await onAddSubtitle(path, undefined, name, { imported: true })) === false) {
         setLocalError(t("Couldn't load that subtitle file. Try another."));
         return;
       }
@@ -204,6 +235,7 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
         >
           {lane === "tracks" && (
             <>
+              {(isWeb() || settings.playerEngine === "html5") && <CaptionProcessing bigPicture />}
               {externalMpv && (
                 <p className={NOTE}>
                   {t(
@@ -247,6 +279,14 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
                   on={forcedOnly}
                   onPress={() => setForcedOnly((v) => !v)}
                 />
+                <Chip
+                  label={t("Sort by source")}
+                  on={bySource}
+                  onPress={() => {
+                    writeBySource(!bySource);
+                    setBySource(!bySource);
+                  }}
+                />
                 {search && (
                   <Chip
                     label={
@@ -264,11 +304,13 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
                     onPress={() => search.refresh()}
                   />
                 )}
-                <Chip
-                  label={t("Load file")}
-                  icon={<FolderOpen size={19} strokeWidth={2.2} />}
-                  onPress={() => void loadLocal()}
-                />
+                {!isWeb() && (
+                  <Chip
+                    label={t("Load file")}
+                    icon={<FolderOpen size={19} strokeWidth={2.2} />}
+                    onPress={() => void loadLocal()}
+                  />
+                )}
               </Row>
               {localError && <p className={NOTE}>{localError}</p>}
               {better && (
@@ -293,48 +335,79 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
                 seed={selectedId == null}
                 onPress={() => onSelect(null)}
               />
-              {visible.map((track) => {
-                const imported =
-                  hasImportedSubTitle(track.title) || importedTitles.has(track.title ?? "");
-                const badges = tagsOf(track, t);
-                if (imported) badges.unshift(t("Yours"));
-                if (best?.track.id === track.id) badges.unshift(t("Best match"));
-                const on = track.id === selectedId;
-                return (
-                  <SubLine
-                    key={track.id}
-                    title={variantTitle(track)}
-                    detail={trackDetail(track, imported, t)}
-                    badges={badges}
-                    icon={
-                      on ? (
-                        <Check size={22} strokeWidth={3} />
-                      ) : (
-                        <Flag
-                          language={subtitleTrackLanguageLabel(track)}
-                          size="md"
-                          showLabel={false}
-                        />
-                      )
-                    }
-                    on={on}
-                    seed={on}
-                    onPress={() => onSelect(track.id)}
-                    side={
-                      <Chip
-                        label={t("2nd")}
-                        icon={<Languages size={19} strokeWidth={2.2} />}
-                        on={track.id === secondary?.id}
-                        onPress={() => pickSecondary(track.id === secondary?.id ? null : track.id)}
+              {sections.map((section) => (
+                <Fragment key={section.source}>
+                  {section.source && (
+                    <span className={LABEL}>
+                      {section.source} · {section.tracks.length}
+                    </span>
+                  )}
+                  {section.tracks.map((track) => {
+                    const imported = isImported(track);
+                    const badges = tagsOf(track, t);
+                    if (imported) badges.unshift(t("Yours"));
+                    if (best?.track.id === track.id) badges.unshift(t("Best match"));
+                    const on = track.id === selectedId;
+                    return (
+                      <SubLine
+                        key={track.id}
+                        title={variantTitle(track)}
+                        detail={trackDetail(track, imported, t)}
+                        badges={badges}
+                        icon={
+                          on ? (
+                            <Check size={22} strokeWidth={3} />
+                          ) : (
+                            <Flag
+                              language={subtitleTrackLanguageLabel(track)}
+                              size="md"
+                              showLabel={false}
+                            />
+                          )
+                        }
+                        on={on}
+                        seed={on}
+                        onPress={() => onSelect(track.id)}
+                        side={
+                          !on &&
+                          canBeSecondarySub(track) && (
+                            <Chip
+                              label={t("2nd")}
+                              icon={<Languages size={19} strokeWidth={2.2} />}
+                              on={track.id === secondary?.id}
+                              onPress={() =>
+                                pickSecondary(track.id === secondary?.id ? null : track.id)
+                              }
+                            />
+                          )
+                        }
                       />
-                    }
-                  />
-                );
-              })}
+                    );
+                  })}
+                </Fragment>
+              ))}
               {visible.length === 0 && !externalMpv && (
                 <p className={NOTE}>
-                  {t("No tracks match these filters. Try toggling HI/SDH or Forced.")}
+                  {props.pictureSubtitlesOnly && !tracks.length
+                    ? t("Picture subtitles need a paired computer.")
+                    : t("No tracks match these filters. Try toggling HI/SDH or Forced.")}
                 </p>
+              )}
+              {hidden.length > 0 && (
+                <Row>
+                  <span className={MUTED}>
+                    {t("{count} hidden by Subtitle languages in Settings", {
+                      count: hidden.length,
+                    })}
+                  </span>
+                  <Chip
+                    label={t("Show all")}
+                    onPress={() => {
+                      setShowOtherLanguages(true);
+                      setActiveLang(ALL);
+                    }}
+                  />
+                </Row>
               )}
             </>
           )}
@@ -344,8 +417,7 @@ export function BpPlayerSubtitles(props: BpPlayerSubtitlesProps) {
               home={home}
               metaTitle={props.metaTitle}
               metaReleaseDate={props.metaReleaseDate}
-              candidateIds={playCtx?.candidateIds}
-              stremioId={playCtx?.stremioId ?? undefined}
+              playing={playCtx}
               hideHI={hideHI}
               forcedOnly={forcedOnly}
               onToggleHideHI={() => setHideHI((v) => !v)}

@@ -162,6 +162,20 @@ export function BpLive() {
             channelCount={live.channels.length}
             onOpen={() => openSources(false)}
           />
+          {live.epgError && (
+            <div className="flex items-center gap-4 text-ink-muted" data-bp-row>
+              <span role="alert">{live.epgError}</span>
+              <button
+                type="button"
+                data-bp-focusable
+                data-bp-chip
+                className="rounded-full bg-raised px-4 py-2 text-ink"
+                onClick={live.retryEpg}
+              >
+                {t("Try again")}
+              </button>
+            </div>
+          )}
           <BpLiveFilters
             items={categories.map((c) => ({
               key: c.key,

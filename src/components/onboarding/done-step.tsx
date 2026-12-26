@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 
-export function DoneStep() {
+export function DoneStep({ services }: { services: string[] }) {
   const { settings } = useSettings();
   const t = useT();
   const enabled = useMemo(
@@ -25,6 +25,7 @@ export function DoneStep() {
               })
             : t("Running on Cinemeta for now. Add a TMDB key from Settings whenever you're ready.")}
         </p>
+        {services.length > 0 && <p className="text-sm text-ink">{services.join(" · ")}</p>}
       </div>
     </div>
   );

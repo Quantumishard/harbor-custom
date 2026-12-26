@@ -276,7 +276,6 @@ const surfaces2: Record<string, string> = {
   Versions: "Versionen",
   "Versions ({count})": "Versionen ({count})",
   "View {title}": "{title} anzeigen",
-  Viewport: "Ansichtsbereich",
   "Voice search": "Sprachsuche",
   "Wait {seconds}s": "{seconds} s warten",
   "Warmer accent, fixed the sidebar contrast, new cover":

@@ -45,6 +45,7 @@ async function fixture() {
     "./manga-favorites-context": { MangaFavoritesContext: React.createContext(null) },
     "react/jsx-runtime": jsxRuntime,
     "./profiles": { useProfiles: () => ({ activeId: profile }) },
+    "./durable-store": { syncDurableStore: () => {} },
     "./storage-recovery": {
       setItemWithRecovery(name: string, value: string) {
         if (storageOk) localStorage.setItem(name, value);

@@ -56,7 +56,6 @@ export default {
   "games.hub.findVideos": "查找实机演示",
   "games.hub.resources": "ROM 改版社区",
   "games.patch.open": "应用补丁",
-  "games.emulation.openLibrary": "打开复古游戏库",
   "games.atlas.search": "搜索此合集",
   "games.catalog.showing": "显示 {count} 款游戏",
   "games.atlas.sort.discussed": "评价数最多",

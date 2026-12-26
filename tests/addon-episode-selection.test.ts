@@ -5,11 +5,9 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
 import ts from "typescript";
-import * as jsx from "react/jsx-runtime";
 import type { Meta } from "../src/lib/cinemeta.ts";
 import { buildStreamIds } from "../src/lib/streams/stream-ids.ts";
-import * as seasonViewPref from "../src/lib/season-view-pref.ts";
-import * as groups from "../src/views/detail/episode-groups.ts";
+import { cinemetaEpisodesHarness } from "./helpers/cinemeta-episodes.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const compile = (source: string) =>
@@ -33,7 +31,6 @@ const embeddedStreams = new Function(
 )();
 
 function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["videos"]>) {
-  const picked: any[] = [];
   const meta: Meta = {
     id: "fixture:library:pack",
     type: "series",
@@ -41,91 +38,8 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
     videos,
     addonOrigin: { id: "fixture.addon", name: "Fixture addon" },
   };
-  const mocks: Record<string, any> = {
-    "react/jsx-runtime": jsx,
-    react: {
-      useMemo: (fn: any) => fn(),
-      useEffect() {},
-      useRef: (current: any) => ({ current }),
-      useState: (initial: any) => [typeof initial === "function" ? initial() : initial, () => {}],
-      useSyncExternalStore: () => 0,
-    },
-    "react-dom": { createPortal() {} },
-    "lucide-react": { Check: "Check", ChevronDown: "ChevronDown" },
-    "@/components/icons/play-filled": { Play: "Play" },
-    "@/components/episode-release-countdown": {
-      EpisodeReleaseCountdown: "EpisodeReleaseCountdown",
-    },
-    "@/components/episode-watched-menu": { EpisodeWatchedMenu: "EpisodeWatchedMenu" },
-    "@/lib/manual-watched": {
-      manualEpisodeKeys: () => ({ watched: [], unwatched: [] }),
-      manualWatchedState: () => undefined,
-    },
-    "@/components/poster": { Poster: "Poster" },
-    "@/lib/settings": {
-      useSettings: () => ({ settings: { episodeLayout: layout, instantPlay: false }, update() {} }),
-    },
-    "@/lib/local-library/use-series-play": {
-      useLocalAwareSeriesPlay: () => (input: any) => picked.push(input),
-    },
-    "@/lib/i18n": { useT: () => (key: string) => key },
-    "./episode-download-button": { EpisodeDownloadButton: "EpisodeDownloadButton" },
-    "./episode-reviews-dialog": { EpisodeReviewsButton: "EpisodeReviewsButton" },
-    "@/lib/episode-progress": {
-      resumeDefaultSeason: (_id: any, stats: any) => stats[0]?.seasonNumber ?? 0,
-    },
-    "@/components/drag-strip": { DragStrip: "DragStrip" },
-    "./episode-grid": { EpisodeGrid: "EpisodeGrid" },
-    "./episode-grid-card": { EpisodeGridCard: "EpisodeGridCard" },
-    "./episode-layout-toggle": { EpisodeLayoutToggle: "EpisodeLayoutToggle" },
-    "./season-explorer": { SeasonExplorer: "SeasonExplorer" },
-    "./use-season-explorer": {
-      useSeasonExplorerView: (options: any) => ({ items: options.items }),
-    },
-    "@/lib/providers/tvdb": { tvdbLangFromIso1: () => "eng" },
-    "@/lib/providers/tmdb/tmdb-client": {
-      tmdbLanguageIso: () => "en",
-      effectiveTmdbLanguage: () => "en",
-    },
-    "@/lib/season-name": { seasonPill: () => null },
-    "./helpers": { isUpcomingDate: () => false },
-    "./episode-groups": groups,
-    "@/lib/season-view-pref": seasonViewPref,
-    "./episode-rating-badge": { EpisodeRatingBadge: "EpisodeRatingBadge" },
-    "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map() },
-    "@/lib/active-profile-id": { isNuvioProviderActive: () => false },
-  };
-  const exports: Record<string, any> = {};
-  new Function("require", "exports", compile(read("src/views/detail/cinemeta-episodes.tsx")))(
-    (id: string) => {
-      assert.ok(Object.hasOwn(mocks, id), `Unexpected import: ${id}`);
-      return mocks[id];
-    },
-    exports,
-  );
-  const tree = exports.CinemetaEpisodes({ meta, videos });
-  function nodes(node: any): any[] {
-    if (Array.isArray(node)) return node.flatMap(nodes);
-    if (!node || typeof node !== "object") return [];
-    return [node, ...nodes(node.props?.children)];
-  }
-  return {
-    meta,
-    play(index: number) {
-      const all = nodes(tree);
-      if (layout === "grid")
-        all.find((n) => n.type === "EpisodeGrid").props.episodes[index].play({ resume: false });
-      else if (layout === "strip")
-        all.filter((n) => n.type === "EpisodeGridCard")[index].props.g.play({ resume: false });
-      else {
-        const row = all.filter((n) => n.type === exports.CinemetaEpisodeRow)[index];
-        nodes(exports.CinemetaEpisodeRow(row.props))
-          .find((n) => n.type === "button")
-          .props.onClick();
-      }
-      return picked.at(-1);
-    },
-  };
+  const h = cinemetaEpisodesHarness({ layout, meta });
+  return { meta, play: (index: number) => h.click(index) };
 }
 
 for (const layout of ["list", "grid", "strip"] as const) {

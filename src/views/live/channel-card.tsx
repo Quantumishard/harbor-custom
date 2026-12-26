@@ -3,6 +3,7 @@ import { Info, Pin, Tv, Play, PinOff } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
 import { useFavorites } from "@/lib/iptv/favorites";
 import { togglePin, usePinnedOrder } from "@/lib/iptv/pins";
+import { describeLiveChannel } from "@/lib/iptv/playback-source";
 import type { EpgProgram, IptvChannel } from "@/lib/iptv/types";
 import { useT } from "@/lib/i18n";
 import { HoverTooltip } from "@/components/hover-tooltip";
@@ -239,7 +240,7 @@ function channelMeta(ch: IptvChannel): Meta {
     poster: ch.logo ?? undefined,
     logo: ch.logo ?? undefined,
     background: ch.logo ?? undefined,
-    description: ch.group ? `Live channel · ${ch.group}` : "Live channel",
+    description: describeLiveChannel(ch),
     releaseInfo: "Live",
   };
 }

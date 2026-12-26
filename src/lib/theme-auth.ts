@@ -9,6 +9,9 @@ const SESSION_PREFIX = "harbor.theme-session.";
 const PROFILES_KEY = "harbor.profiles.v1";
 const REPAIR_FLAG = "harbor.theme-session.repaired.v2";
 
+// Session reads run during render. Check the storage value each time so
+// switching profiles or providers takes effect in the same event turn.
+const providerSettings = new Map<string, { raw: string; provider: unknown }>();
 function isNuvioMode(): boolean {
   try {
     const explicit = localStorage.getItem("harbor.account-provider");
@@ -17,9 +20,13 @@ function isNuvioMode(): boolean {
     for (const key of ["harbor.settings.shared", "harbor.settings", "harbor.settings.v1"]) {
       const raw = localStorage.getItem(key);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.accountProvider === "nuvio") return true;
-        if (parsed.accountProvider === "stremio") return false;
+        let entry = providerSettings.get(key);
+        if (entry?.raw !== raw) {
+          entry = { raw, provider: JSON.parse(raw).accountProvider };
+          providerSettings.set(key, entry);
+        }
+        if (entry.provider === "nuvio") return true;
+        if (entry.provider === "stremio") return false;
       }
     }
   } catch {}
@@ -65,6 +72,23 @@ function sessionKey(): string {
   const id = activeProfileId();
   return id ? SESSION_PREFIX + id : LEGACY_SESSION_KEY;
 }
+/**
+ * The Harbor account a device syncs with: the primary profile's. Every profile can sign in to an
+ * account of its own, and syncing with whichever is active would mix two households. Empty when the
+ * primary is signed out, and with Nuvio, which syncs its own profiles.
+ */
+export function primaryAccountId(): string {
+  if (isNuvioMode()) return "";
+  try {
+    const id = primaryProfileId();
+    const raw =
+      (id && localStorage.getItem(SESSION_PREFIX + id)) || localStorage.getItem(LEGACY_SESSION_KEY);
+    return parseSession(raw || null)?.user.id ?? "";
+  } catch {
+    return "";
+  }
+}
+
 function migrateLegacyGlobal(): void {
   try {
     const legacy = localStorage.getItem(LEGACY_SESSION_KEY);
@@ -98,6 +122,8 @@ export type Author = {
   stremioLinked?: boolean;
   discordLinkMethod?: string | null;
   discordUsername?: string | null;
+  /** The Discord account that shows this Harbor account's "Watching" card. */
+  discordPresence?: { name: string } | null;
   badges?: AuthorBadge[];
 };
 
@@ -125,6 +151,8 @@ function toAuthor(u: RawUser): Author {
     stremioLinked: u.stremioLinked === true,
     discordLinkMethod: typeof u.discordLinkMethod === "string" ? u.discordLinkMethod : null,
     discordUsername: typeof u.discordUsername === "string" ? u.discordUsername : null,
+    discordPresence:
+      typeof u.discordPresence?.name === "string" ? { name: u.discordPresence.name } : null,
     badges: Array.isArray(u.badges) ? u.badges : [],
   };
 }
@@ -195,7 +223,9 @@ function persistSession(key: string, next: Session): void {
   } catch {
     /* A blocked or unavailable store is also a failed sign-in. */
   }
-  throw new Error("Could not save your Harbor sign-in on this device. Free some storage and try again.");
+  throw new Error(
+    "Could not save your Harbor sign-in on this device. Free some storage and try again.",
+  );
 }
 
 function setSession(next: Session | null): void {
@@ -237,15 +267,36 @@ if (typeof window !== "undefined") {
     reloadSession(true);
   });
   window.addEventListener("harbor:nuvio-profile-changed", () => reloadSession(true));
-  window.addEventListener("harbor:nuvio-state-changed", () => reloadSession(true));
 }
 
 export function currentAuthor(): Author | null {
   return session ? session.user : null;
 }
 
+/** The id of the Harbor account of somebody on this PC, who need not be there. */
+export function harborAccountOf(profileId: string): string | null {
+  return parseSession(localStorage.getItem(SESSION_PREFIX + profileId))?.user.id ?? null;
+}
+
 export function authToken(): string | null {
   return session ? session.token : null;
+}
+
+/** For the names of what is kept here for a Harbor account: the open profile and its account. */
+export function accountScope(): string | null {
+  return session ? `${loadedProfile || "default"}.${session.user.id}` : null;
+}
+
+/** How many different Harbor accounts the profiles of this PC are signed in with. */
+export function accountsHere(): number {
+  const ids = new Set<string>();
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key !== LEGACY_SESSION_KEY && !key?.startsWith(SESSION_PREFIX)) continue;
+    const id = parseSession(localStorage.getItem(key))?.user.id;
+    if (id) ids.add(id);
+  }
+  return ids.size;
 }
 
 export function refreshTokenValue(): string | null {

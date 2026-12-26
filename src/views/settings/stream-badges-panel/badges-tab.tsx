@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { EyeOff, Palette } from "../icons";
+import { chosen } from "@/lib/chosen";
 import { badgeLabel, FormatBadge, type BadgeKind } from "@/components/format-badge";
 import { emitListToast } from "@/components/lists/list-toast";
 import { setBadgeOverride, useBadgeState } from "@/lib/stream-badges";
@@ -174,6 +175,7 @@ export function BadgesTab() {
                     className={`flex flex-col items-center gap-2 rounded-[10px] border bg-elevated p-2.5 text-center transition-colors ${
                       selected === k ? "border-accent" : "border-edge-soft hover:border-edge"
                     }`}
+                    {...chosen(selected === k)}
                   >
                     <span className="relative grid h-14 w-full place-items-center rounded-[6px] bg-canvas">
                       {o?.hidden ? (

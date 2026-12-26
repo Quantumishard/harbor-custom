@@ -1,3 +1,6 @@
+import { usesAndroidMpv } from "@/lib/platform";
+import { useSettings } from "@/lib/settings";
+import { useT } from "@/lib/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
@@ -18,6 +21,24 @@ const DvrContext = createContext<DvrContextValue | null>(null);
 
 export function DvrProvider({ children }: { children: ReactNode }) {
   const [sessions, setSessions] = useState<DvrSession[]>([]);
+  const { settings } = useSettings();
+  const t = useT();
+  const serving =
+    settings.androidBackground && (settings.serveWebUi || settings.remoteControlEnabled);
+  const recording = settings.androidBackground && sessions.length > 0;
+  const text = [
+    serving &&
+      t(settings.remoteControlEnabled ? "Connect with other devices" : "Harbor in a browser"),
+    recording && t("Recording"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  useEffect(() => {
+    if (!usesAndroidMpv()) return;
+    void invoke("android_system", {
+      request: { action: "background", serving, recording, text },
+    }).catch(() => console.warn("Android background service unavailable"));
+  }, [serving, recording, text]);
   const [terminal, setTerminal] = useState<DvrSession[]>([]);
 
   useEffect(() => {

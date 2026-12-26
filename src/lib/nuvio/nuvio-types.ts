@@ -25,7 +25,6 @@ export type NuvioProfile = {
   avatar_url?: string | null;
   profile_background_id?: string | null;
   profile_background_url?: string | null;
-  is_kids?: boolean;
   uses_primary_addons?: boolean;
   uses_primary_plugins?: boolean;
   pin_enabled?: boolean;
@@ -117,6 +116,10 @@ export type NuvioAccountState = {
   profiles: NuvioProfile[];
   activeProfileIndex: number; // 1..6
   lastSyncedAt: number | null;
+  /** Whose profiles these are, also when the sign-in ran out or the account has no profile yet. */
+  accountId?: string;
+  /** Who signed out. What only this PC has of theirs waits for them, and nobody sees it. */
+  left?: { accountId: string; profiles: NuvioProfile[] };
 };
 
 export type NuvioPosterShape = "POSTER" | "SQUARE" | "LANDSCAPE";

@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { avatarLetters } from "@/lib/avatar-letters";
 import type { RemoteProfile } from "@/lib/remote/protocol";
 import { useT } from "@/lib/i18n";
 import { useMobileRemote } from "./mobile-remote";
@@ -163,7 +164,7 @@ function ProfileTile({
     >
       <span className="relative">
         <span
-          className={`flex h-[clamp(72px,22vw,94px)] w-[clamp(72px,22vw,94px)] items-center justify-center overflow-hidden rounded-full text-[26px] font-semibold text-white shadow-[0_12px_28px_-14px_rgba(0,0,0,0.75)] transition-transform duration-200 group-active:scale-[0.94] ${
+          className={`flex h-[clamp(72px,22vw,94px)] w-[clamp(72px,22vw,94px)] items-center justify-center overflow-hidden rounded-full text-[26px] font-semibold ${avatarLetters(profile.color)} shadow-[0_12px_28px_-14px_rgba(0,0,0,0.75)] transition-transform duration-200 group-active:scale-[0.94] ${
             active
               ? "ring-2 ring-accent ring-offset-4 ring-offset-canvas"
               : "ring-1 ring-edge-soft/60"

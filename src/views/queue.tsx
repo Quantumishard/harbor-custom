@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { NavChevron } from "@/components/nav-arrow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedHero } from "@/components/feed-hero";
@@ -14,7 +15,7 @@ import {
 } from "@/lib/feed/skipped";
 import { getDownvotedIds, getUpvotedIds } from "@/lib/feed/preferences";
 import { useSettings } from "@/lib/settings";
-import { useT } from "@/lib/i18n";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 
 const LOW_WATER_MARK = 6;
 
@@ -24,6 +25,7 @@ type LeaveAnim = "skip" | "block" | "back" | null;
 
 export function QueueView() {
   const t = useT();
+  const rtl = isRtl(useUiLanguage());
   const { settings } = useSettings();
   const [pool, setPool] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -177,17 +179,17 @@ export function QueueView() {
       if (!rootRef.current || rootRef.current.offsetParent === null) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowRight") {
+      if (e.key === (rtl ? "ArrowLeft" : "ArrowRight")) {
         e.preventDefault();
         onNext();
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
         e.preventDefault();
         onPrev();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onNext, onPrev]);
+  }, [onNext, onPrev, rtl]);
 
   return (
     <main ref={rootRef} className="harbor-queue-page min-w-0 flex-1 overflow-hidden pb-12 pt-20">
@@ -386,12 +388,12 @@ function QueueCardTitle({ meta }: { meta: Meta }) {
   const [failed, setFailed] = useState(false);
   if (logo && !failed) {
     return (
-      <img
+      <TitleLogo
         src={logo}
         alt={meta.name}
         draggable={false}
         onError={() => setFailed(true)}
-        className="pointer-events-none absolute bottom-2 start-2.5 end-2.5 max-h-[38px] w-auto max-w-[82%] object-contain object-left-bottom drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
+        className="pointer-events-none absolute bottom-2 start-2.5 end-2.5 max-h-[38px] w-auto max-w-[82%] object-contain object-left-bottom rtl:object-right-bottom drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
       />
     );
   }

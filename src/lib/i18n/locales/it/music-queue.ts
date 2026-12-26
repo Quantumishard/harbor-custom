@@ -16,5 +16,25 @@ const musicQueue: Record<string, string> = {
   "music.queue.shuffleNote":
     "La riproduzione casuale è attiva: il prossimo brano verrà scelto a caso.",
   "music.row.upNext": "A seguire",
+  "music.snapshots.title": "Code salvate",
+  "music.snapshots.hint":
+    "Salva la coda attuale, la posizione di riproduzione e l’ordine di ascolto senza modificare le playlist.",
+  "music.snapshots.current": "Coda attuale",
+  "music.snapshots.trackCount": "{count} brani",
+  "music.snapshots.name": "Nome della coda",
+  "music.snapshots.save": "Salva coda attuale",
+  "music.snapshots.restore": "Ripristina",
+  "music.snapshots.restoreConfirm":
+    "Sostituire la coda di riproduzione attuale con questa sessione salvata?",
+  "music.snapshots.delete": "Elimina coda salvata",
+  "music.snapshots.deleteConfirm":
+    "Eliminare questa sessione salvata? Le playlist non verranno modificate.",
+  "music.snapshots.empty": "Nessuna coda salvata.",
+  "music.snapshots.error": "Impossibile completare l’operazione. Riprova.",
+  "music.autoplay.similar": "Riproduci automaticamente brani simili",
+  "music.autoplay.recommended": "Consigliati a seguire",
+  "music.autoplay.recommendedHint": "Riproduzione automatica al termine della coda.",
+  "music.autoplay.preparing": "Ricerca di brani simili...",
+  "music.autoplay.unavailable": "Nessun consiglio disponibile. Harbor riproverà.",
 };
 export default musicQueue;

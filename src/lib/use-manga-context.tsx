@@ -15,7 +15,7 @@ import {
 import { requestMangaChapterRead, setMangaReadIntent } from "./manga/read-intent";
 import { resumeChapters } from "./manga/api";
 import { resolveReaderChapters } from "./manga/chapter-identity";
-import { useView } from "./view";
+import { useViewActions } from "./view";
 import type { MangaSummary } from "./manga/types";
 import type { ContextAction } from "./context-actions";
 
@@ -38,7 +38,7 @@ export function useMangaContext<T extends HTMLElement = HTMLButtonElement>(
   const favorites = useMangaFavorites();
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";
-  const { openManga } = useView();
+  const { openManga } = useViewActions();
   const navigation = useContext(MangaContextNavigation);
   // Raw IDs are owned by the source that rendered them, even if another source
   // is selected while its old results are still on screen.

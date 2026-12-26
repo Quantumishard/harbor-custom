@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import * as snapshots from "../src/lib/player/bridge.ts";
+import * as playbackEnd from "../src/lib/player/playback-end.ts";
 import * as cleanups from "../src/lib/player/prepared-subtitle-cleanups.ts";
 import * as registry from "../src/lib/subtitles/prepared-registry.ts";
 import * as providerUrl from "../src/lib/subtitles/provider-url.ts";
@@ -26,6 +27,7 @@ function harness(desktop = true) {
   }).outputText;
   const handlers = new Map<string, (event: { payload: unknown }) => void>();
   const commands: unknown[][] = [];
+  const events: string[] = [];
   let nextSession = 1;
   const dependencies: Record<string, unknown> = {
     "@tauri-apps/api/core": {
@@ -51,6 +53,7 @@ function harness(desktop = true) {
     "@/lib/subtitles/provider-url": providerUrl,
     "@/lib/subtitles/subtitle-memory": subtitleMemory,
     "@/lib/tauri-unlisten": { makeSafeTauriUnlisten: (fn: unknown) => fn },
+    "./playback-end": playbackEnd,
     "./bridge": { ...snapshots, initialPlayerSnapshot: () => ({ ...snapshots.emptySnapshot }) },
     "./prepared-subtitle-cleanups": cleanups,
   };
@@ -62,14 +65,18 @@ function harness(desktop = true) {
     },
     module,
     module.exports,
-    { dispatchEvent: () => true, setTimeout: () => 0 },
+    {
+      dispatchEvent: (event: Event) => events.push(event.type),
+      setTimeout: (run: () => void) => run(),
+    },
   );
   return {
     module: module.exports,
     bridge: module.exports.createExternalMpvBridge({ binary: "", args: "", title: "" }),
     subAdds: () => commands.filter((cmd) => cmd[0] === "sub-add"),
-    firstFrame(session: number) {
-      handlers.get("external-player://state")?.({
+    events,
+    firstFrame(session: number, patch: Record<string, unknown> = {}, kind = "state") {
+      handlers.get(`external-player://${kind}`)?.({
         payload: {
           session,
           positionSec: 0,
@@ -82,6 +89,7 @@ function harness(desktop = true) {
           height: 1080,
           error: null,
           launchError: null,
+          ...patch,
         },
       });
     },
@@ -261,6 +269,24 @@ test("each video starts with a fresh list, so its subtitles are not taken for co
     h.subAdds().map((cmd) => cmd[1]),
     [link],
   );
+});
+
+test("a stream that breaks off in your own mpv is not a film seen to its end", async () => {
+  for (const [at, place, closes] of [
+    [300, 300, 0],
+    [1395, 1400, 1],
+  ]) {
+    const h = harness();
+    await h.bridge.load({ url: "https://a.test/1.mkv" });
+    let snap = snapshots.emptySnapshot;
+    h.bridge.subscribe((next) => (snap = next));
+    h.firstFrame(1, { positionSec: at });
+    h.firstFrame(1, { positionSec: at, eof: true });
+    assert.equal(snap.status, "ended");
+    assert.equal(snap.positionSec, place);
+    h.firstFrame(1, { positionSec: at, eof: true }, "exit");
+    assert.equal(h.events.length, closes, "the window about the break stays open");
+  }
 });
 
 test("videos go to your own mpv only when it is turned on and Harbor runs on desktop", () => {

@@ -45,8 +45,6 @@ const sweep: Record<string, string> = {
   "8-0-4-1. Half the passes, kinder to weaker cards.":
     "8-0-4-1. Вдвое меньше проходов, мягче к слабым картам.",
   "A Harbor account": "Аккаунт Harbor",
-  "A classic neural edge-directed luma doubler. Very high quality, heavy on the GPU. More neurons means sharper and slower.":
-    "Классический нейросетевой удвоитель яркости с учётом краёв. Очень высокое качество, тяжело для GPU. Больше нейронов – резче и медленнее.",
   "A dead source is dropped and the next one starts.":
     "Мёртвый источник отбрасывается, и запускается следующий.",
   "A direct .m3u or .m3u8 address from your provider":
@@ -60,8 +58,6 @@ const sweep: Record<string, string> = {
   "A name people can find you by across Harbor.": "Имя, по которому вас смогут найти в Harbor.",
   "A neural network that doubles luma resolution. The sharpest general-purpose upscaler, strong on both live action and anime. Pick one variant.":
     "Нейросеть, удваивающая разрешение яркости. Самый резкий универсальный апскейлер, хорош и для игрового кино, и для аниме. Выберите один вариант.",
-  "A passing test means Watch Together rooms will connect from this machine.":
-    "Успешный тест означает, что комнаты Watch Together смогут подключаться с этого компьютера.",
   "A public profile with your stats, lists, badges, and custom styling.":
     "Публичный профиль со статистикой, списками, значками и своим оформлением.",
   "A real poster with your scores on it. It swaps to an anime title every few seconds so you can check both sets.":
@@ -70,9 +66,6 @@ const sweep: Record<string, string> = {
     "Ретранслятор на нашей стороне. Настраивать ничего не нужно, обновляется сам.",
   "A starting point for the dials. Hover one to see what it changes.":
     "Отправная точка для регуляторов. Наведите на любой, чтобы увидеть, что он меняет.",
-  "A to Z": "От А до Я",
-  "A trained luma doubler that is cheap enough to leave on. Excellent on anime and flat-shaded sources. Pick a radius, larger is sharper and heavier.":
-    "Обученный удвоитель яркости, достаточно лёгкий, чтобы держать его включённым. Отлично работает с аниме и плоской заливкой. Выберите радиус: больше – резче и тяжелее.",
   "AMC+": "AMC+",
   "AMD FSR": "AMD FSR",
   "AMD FSR upscaler": "Апскейлер AMD FSR",
@@ -124,8 +117,6 @@ const sweep: Record<string, string> = {
   "All categories": "Все категории",
   "All details": "Все подробности",
   "All movies": "Все фильмы",
-  "All of them start on. Take off the ones you do not pay for.":
-    "Изначально включены все. Снимите те, за которые вы не платите.",
   "All selected": "Выбраны все",
   "All set. Everything below came over from your phone.":
     "Готово. Всё ниже перенесено с вашего телефона.",
@@ -133,8 +124,6 @@ const sweep: Record<string, string> = {
   "All times": "Любое время",
   "All video": "Всё видео",
   "All-time bests": "Лучшее за всё время",
-  "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.":
-    "Linking your Discord account also joins you to Harbor's Discord server, so the bot can send your Backup keys privately.",
   "Always re-encode when casting": "Всегда перекодировать при трансляции",
   "Always stream P2P": "Всегда воспроизводить через P2P",
   Amber: "Янтарный",
@@ -164,8 +153,6 @@ const sweep: Record<string, string> = {
   "Anime4K on": "Anime4K включён",
   "Anime4K presets": "Пресеты Anime4K",
   "Anime4K presets & modes": "Пресеты и режимы Anime4K",
-  "Annie Award": "Annie Award",
-  "Annie Awards": "Annie Awards",
   "Another phone is already setting this TV up.": "Этот телевизор уже настраивает другой телефон.",
   "Any language": "Любой язык",
   "Appear offline": "Отображаться не в сети",
@@ -195,7 +182,6 @@ const sweep: Record<string, string> = {
   Award: "Премия",
   "Award icons": "Значки премий",
   Away: "Отошёл",
-  "BAFTA Television": "BAFTA Television",
   BIFA: "BIFA",
   "Back to the window?": "Вернуться в окно?",
   Backdrop: "Фон",
@@ -332,7 +318,6 @@ const sweep: Record<string, string> = {
   "Clears the saved URL so you can point Harbor at another relay.":
     "Удаляет сохранённый URL, чтобы направить Harbor на другой ретранслятор.",
   Click: "Клик",
-  Close: "Закрыть",
   "Close editor": "Закрыть редактор",
   Cloudflare: "Cloudflare",
   "Code expires in {left}": "Код истекает через {left}",
@@ -423,7 +408,6 @@ const sweep: Record<string, string> = {
   Crunchy: "Crunchy",
   Crunchyroll: "Crunchyroll",
   "Crunchyroll (detail logo)": "Crunchyroll (логотип страницы описания)",
-  "Crunchyroll Anime Awards": "Crunchyroll Anime Awards",
   CuriosityStream: "CuriosityStream",
   "Current folder": "Текущая папка",
   "Currently airing": "Сейчас выходит",
@@ -443,8 +427,6 @@ const sweep: Record<string, string> = {
   "Debrid services (RealDebrid / TorBox / AllDebrid / Premiumize / Debrid-Link)":
     "Сервисы debrid (RealDebrid / TorBox / AllDebrid / Premiumize / Debrid-Link)",
   "Decrease interface scale": "Уменьшить масштаб интерфейса",
-  "Deeper cuts from every catalog and add-on you have installed.":
-    "Менее известное из всех установленных каталогов и Дополнений.",
   "Default / Stremio": "По умолчанию / Stremio",
   "Defining moments": "Ключевые моменты",
   "Delete {name}? Saved filters cannot be brought back.":
@@ -512,8 +494,6 @@ const sweep: Record<string, string> = {
   "Edge margin (TV crops the picture)": "Отступ от края (ТВ обрезает картинку)",
   "Edge treatment": "Оформление контура",
   "Edge weight": "Толщина контура",
-  "Edge-aware sharpening that lifts soft detail without the halos of a naive sharpen. An alternative to CAS, run one or the other, not both.":
-    "Резкость с учётом краёв: проявляет мягкие детали без ореолов, свойственных обычному повышению резкости. Альтернатива CAS – включайте что-то одно.",
   "Editing the TV": "Настройка ТВ",
   "Editing the TV for {name}": "Настройка ТВ для {name}",
   ElegantFin: "ElegantFin",
@@ -525,8 +505,6 @@ const sweep: Record<string, string> = {
   "End of next episode": "Конец следующей серии",
   "Ends {time}": "Заканчивается {time}",
   "Engine status": "Состояние движка",
-  "Engine status and your P2P settings as JSON, ready to paste into a bug report.":
-    "Состояние движка и ваши настройки P2P в JSON – можно вставить в отчёт об ошибке.",
   "Enter URL": "Введите URL",
   "Enter fullscreen": "Во весь экран",
   "Enter your code": "Введите код",
@@ -542,17 +520,12 @@ const sweep: Record<string, string> = {
   Esportes: "Спорт",
   "Every 15 min": "Каждые 15 мин",
   "Every 30 min": "Каждые 30 мин",
-  "Every Harbor that announces itself on this network appears here as it answers, with the theme it is wearing.":
-    "Каждый Harbor, объявивший себя в этой сети, появляется здесь по мере ответа – вместе с темой, в которую он одет.",
-  "Every addon": "Все Дополнения",
   "Every episode of the season uses that same release.":
     "Все серии сезона используют этот же релиз.",
   "Every launch": "При каждом запуске",
   "Every saga, in order": "Все саги по порядку",
   "Every source Harbor tried failed to start. Pick a different one, or try again in a moment.":
     "Ни один из источников, опробованных Harbor, не запустился. Выберите другой или повторите попытку позже.",
-  "Every winner Harbor ships, browsable offline by year and category.":
-    "Все победители, входящие в Harbor, – просмотр офлайн по годам и категориям.",
   "Everyone else": "Все остальные",
   "Everyone on this Harbor": "Все в этом Harbor",
   "Everything here took effect straight away, and it is saved on this device.":
@@ -641,7 +614,6 @@ const sweep: Record<string, string> = {
   "From Korea": "Из Кореи",
   "From a hosted link, your own images, or a .zip.": "По ссылке, из своих изображений или из .zip.",
   "From a link": "По ссылке",
-  "From your addons": "Из ваших Дополнений",
   "From your own files": "Из ваших файлов",
   "Frosted glass": "Матовое стекло",
   "Frosted, refractive surfaces on Harbor's floating controls.":
@@ -655,9 +627,8 @@ const sweep: Record<string, string> = {
   "Genre shelves are built from TMDB. Add a key in Setup to fill this one.":
     "Ряды по жанрам формируются из TMDB. Добавьте ключ в разделе «Настройка», чтобы заполнить этот ряд.",
   Genres: "Жанры",
+  "Get a free key at sub.wyzie.io/redeem": "Получите бесплатный ключ на sub.wyzie.io/redeem",
   "Get a free key at opensubtitles.com": "Получите бесплатный ключ на opensubtitles.com",
-  "Get a relay": "Получить релей",
-  "Give each addon": "Давать каждому Дополнению",
   Glass: "Стекло",
   Global: "Глобально",
   "Glow and title": "Свечение и название",
@@ -683,8 +654,6 @@ const sweep: Record<string, string> = {
     "Harbor принял данные, но не вернул сессию. Попробуйте ещё раз.",
   "Harbor account linked as {name}": "Аккаунт Harbor привязан как {name}",
   "Harbor account signed in": "Вход в аккаунт Harbor выполнен",
-  "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.":
-    "Harbor запрашивает у ваших Дополнений названия и описания на этом языке. Меню на ТВ остаются на английском.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.":
     "Harbor не может определить сетевой адрес этого ТВ, поэтому передача на телефон здесь недоступна.",
   "Harbor could not open its web server. Try again, or set this up on the TV.":
@@ -698,12 +667,6 @@ const sweep: Record<string, string> = {
     "Harbor создаёт Cloudflare Worker в вашем бесплатном аккаунте и сохраняет URL.",
   "Harbor default": "По умолчанию в Harbor",
   "Harbor identity (avatar / color)": "Образ в Harbor (аватар / цвет)",
-  "Harbor is an independent client. It is not affiliated with or endorsed by Stremio.":
-    "Harbor – независимый клиент. Он не связан со Stremio и не одобрен им.",
-  "Harbor leads with one big title. Classic leads with rows.":
-    "Harbor начинает с одного крупного названия. Classic – с рядов.",
-  "Harbor needs at least one streaming source before it can play {title}. Install a stream addon or add a debrid key in settings.":
-    "Harbor нужен хотя бы один источник, чтобы воспроизвести {title}. Установите Дополнение с потоками или добавьте ключ debrid в настройках.",
   "Harbor needs to be serving on your network before a phone can reach it.":
     "Harbor должен работать в вашей сети, чтобы телефон его нашёл.",
   "Harbor on other devices (web app)": "Harbor на других устройствах (веб-приложение)",
@@ -714,10 +677,6 @@ const sweep: Record<string, string> = {
     "Harbor создал аккаунт, но не вернул сессию. Попробуйте войти.",
   "Harbor speaks this everywhere. You can change it later in Settings.":
     "Harbor будет использовать этот язык везде. Его можно сменить позже в настройках.",
-  "Harbor tried {n} sources for {title} and none of them played. Usually that means a debrid key has expired, no stream addon is installed yet, or nothing has this title cached.":
-    "Harbor перепробовал источники для {title} (всего: {n}), и ни один не заработал. Обычно это значит, что истёк ключ debrid, ещё не установлено Дополнение с потоками или это название нигде не закешировано.",
-  "Harbor was built in English. Multi-language support is partial, so your addons usually catch what Harbor's own filters miss. If you speak another language and want to help, the source is open.":
-    "Harbor создавался на английском. Поддержка других языков неполная, поэтому ваши Дополнения обычно ловят то, что пропускают собственные фильтры Harbor. Если вы владеете другим языком и хотите помочь – исходный код открыт.",
   "Harbor's built-in HDR to SDR conversion is on. Turn it off in Video tuning to use this instead. Running both double-processes the picture.":
     "Встроенное в Harbor преобразование HDR в SDR включено. Отключите его в разделе «Настройка видео», чтобы использовать это. Вместе они обрабатывают картинку дважды.",
   "Harbor's own bar": "Собственная панель Harbor",
@@ -775,8 +734,6 @@ const sweep: Record<string, string> = {
     "В каком качестве идут трейлеры и когда они запускаются сами.",
   "How should the home screen read?": "Как должна выглядеть главная?",
   "How solid the enhanced glass looks.": "Насколько плотным выглядит улучшенное стекло.",
-  "How the 4K and HDR tags beside the title look. Bar draws a vertical accent line and reveals each line as it appears; Chips shows small outlined pills that slide in.":
-    "Как выглядят метки 4K и HDR рядом с названием. «Полоса» рисует вертикальную акцентную линию и показывает строки по мере появления; «Чипы» – маленькие контурные плашки, которые выезжают сбоку.",
   "How to fix": "Как исправить",
   Hulu: "Hulu",
   "I already have a TMDB account": "У меня уже есть аккаунт TMDB",
@@ -869,7 +826,6 @@ const sweep: Record<string, string> = {
     "Оставьте пустым, чтобы использовать сервер сообщества Harbor, или укажите адрес своего сервера.",
   "Let the TV keep its own theme": "Оставить телевизору свою тему",
   Letterboxd: "Letterboxd",
-  "Letterboxd connection": "Подключение Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Оценки Letterboxd, Trakt, Metacritic и зрителей.",
   "Library, watch progress, and addons are syncing.":
@@ -877,7 +833,6 @@ const sweep: Record<string, string> = {
   "Lifestyle & Reality": "Стиль жизни и реалити",
   Light: "Светлая",
   "Lightest, for weaker cards.": "Самый лёгкий, для слабых видеокарт.",
-  "Link Discord": "Привязать Discord",
   "Link a title": "Привязать название",
   "Linked as {username}": "Привязано как {username}",
   "Linked to your Harbor account.": "Привязано к вашему аккаунту Harbor.",
@@ -1159,8 +1114,6 @@ const sweep: Record<string, string> = {
   "Pick up exactly where you left off.": "Продолжайте ровно с того места, где остановились.",
   "Pick up to five. It shapes what Harbor surfaces first.":
     "Выберите до пяти. Это влияет на то, что Harbor покажет первым.",
-  "Pick what to save, then everything you choose lands in one file: theme, home layout, settings, addons, profiles, watchlist, player layouts, watch progress, and more. Your Stremio sign-in is left out on purpose.":
-    "Выберите, что сохранить, и всё выбранное попадёт в один файл: тема, оформление главной, настройки, Дополнения, профили, список к просмотру, раскладки плеера, прогресс просмотра и другое. Вход в Stremio намеренно не включается.",
   "Picked for you": "Подобрано для вас",
   Picker: "Выбор потока",
   "Picker layout (Condensed / Stremio)": "Вид выбора потока (Компактный / Stremio)",
@@ -1181,7 +1134,6 @@ const sweep: Record<string, string> = {
   Playback: "Воспроизведение",
   "Playback quality": "Качество воспроизведения",
   "Played last": "Последнее воспроизведение",
-  Player: "Плеер",
   "Player audio": "Звук плеера",
   "Player chrome": "Оформление плеера",
   "Player controls": "Управление плеером",
@@ -1308,7 +1260,6 @@ const sweep: Record<string, string> = {
   "Restore + upscale. The best all-rounder for most anime.":
     "Восстановление + апскейл. Лучший универсальный вариант для большинства аниме.",
   "Restore Harbor's interface scale to 100%.": "Возвращает масштаб интерфейса Harbor к 100%.",
-  "Result order (ranking / addon order)": "Порядок результатов (рейтинг / порядок Дополнений)",
   Retro: "Ретро",
   Revert: "Вернуть",
   "Rising Stars": "Восходящие звёзды",
@@ -1500,7 +1451,6 @@ const sweep: Record<string, string> = {
   "Sound profile": "Профиль звука",
   "Sound style": "Стиль звука",
   "Source extension": "Расширение источника",
-  Sources: "Источники",
   "Sources & library": "Источники и библиотека",
   "Sources by addon": "Источники по дополнениям",
   "Sources in these languages sort to the top of the picker.":
@@ -1540,7 +1490,6 @@ const sweep: Record<string, string> = {
   "Stream ranking": "Ранжирование потоков",
   "Stream this via peer-to-peer?": "Воспроизвести через peer-to-peer?",
   "Streaming catalogs (Netflix, Disney+, etc.)": "Каталоги стриминга (Netflix, Disney+ и др.)",
-  "Streaming server": "Сервер потоков",
   "Streaming services on the TV": "Стриминговые сервисы на ТВ",
   "Stremio account (email / sign out)": "Аккаунт Stremio (эл. почта / выход)",
   "Stremio did not accept that email and password.": "Stremio не принял эту почту и пароль.",
@@ -1634,20 +1583,11 @@ const sweep: Record<string, string> = {
   "The addon didn't tell us anything about this file's resolution or source. It could be anything from 4K Blu-ray to a phone capture. Pick a labeled stream if one exists.":
     "Дополнение ничего не сообщило о разрешении и источнике этого файла. Это может быть что угодно, от 4K Blu-ray до съёмки на телефон. Выберите поток с меткой, если он есть.",
   "The balanced default.": "Сбалансированный вариант по умолчанию.",
-  "The dotted line is a flat squeeze of the whole range. A curve that stays high keeps midtones punchy and compresses the highlights late; a lower curve rolls off early and looks gentler.":
-    "Пунктир – это равномерное сжатие всего диапазона. Кривая, идущая высоко, сохраняет сочность средних тонов и сжимает света в конце; более низкая кривая спадает раньше и выглядит мягче.",
-  "The editor is a working copy of the player. Click any control on it to move, resize, restyle or hide that control.":
-    "Редактор – это рабочая копия плеера. Нажмите на любой элемент, чтобы переместить, изменить размер, оформление или скрыть его.",
-  "The engine listens on a local port and joins the DHT to find peers. Active transfers are the streams it currently has open.":
-    "Движок слушает локальный порт и подключается к DHT для поиска пиров. Активные передачи – это потоки, открытые сейчас.",
-  "The key is saved on this device only.": "Ключ сохраняется только на этом устройстве.",
   "The label looks high (1080p / 4K) but doesn't match expected file size or release window. Often a CAM or TS rebadged. Try a Theater Capture stream or check the source list before committing.":
     "Заявленное качество высокое (1080p / 4K), но не соответствует ожидаемому размеру файла или дате выхода. Часто это переименованный CAM или TS. Попробуйте поток Theater Capture или проверьте список источников, прежде чем выбирать.",
   "The language TMDB serves show and film text in. Separate from the interface language above.":
     "Язык, на котором TMDB выдаёт тексты о сериалах и фильмах. Не связан с языком интерфейса выше.",
   "The link to your TV": "Связь с телевизором",
-  "The next three screens need typing. Scan this and your phone does it for you.":
-    "На следующих трёх экранах нужно вводить текст. Отсканируйте код – телефон сделает это за вас.",
   "The one you are about to watch stays readable.":
     "То, что вы собираетесь смотреть, остаётся читаемым.",
   "The originals": "Оригиналы",
@@ -1662,8 +1602,6 @@ const sweep: Record<string, string> = {
     "Не удалось связаться с сервером провайдера. Возможно, он не работает или у вас нет соединения.",
   "The provider's server returned an error. Nothing on Harbor's side can fix this. Pick another source.":
     "Сервер провайдера вернул ошибку. Со стороны Harbor это не исправить. Выберите другой источник.",
-  "The same camera pan on each setting. The lit lane is what you get right now.":
-    "Одно и то же движение камеры при каждой настройке. Подсвеченная дорожка – то, что у вас сейчас.",
   "The shape of the whole Home page. Everything below tunes the rows inside it.":
     "Общий вид всей главной страницы. Всё ниже настраивает ряды внутри неё.",
   "The source responded but the stream would not open. Try a different one.":
@@ -1671,8 +1609,6 @@ const sweep: Record<string, string> = {
   "The stronger fix when streams refuse to load. Cached stream files and the DHT cache are removed, so the next stream starts from scratch.":
     "Более радикальное решение, когда потоки не загружаются. Кэш файлов потоков и кэш DHT удаляются, поэтому следующий поток начнётся с нуля.",
   "The title shown at the top of the player.": "Название, отображаемое вверху плеера.",
-  "The two clock labels are ordinary controls. Move or hide either of them in the layout editor.":
-    "Две метки времени – обычные элементы управления. Их можно переместить или скрыть в редакторе макета.",
   TheTVDB: "TheTVDB",
   Theme: "Тема",
   "Theme Studio / your themes": "Студия тем / ваши темы",
@@ -1703,7 +1639,6 @@ const sweep: Record<string, string> = {
   "This file restores its {n} saved entries and replaces only those parts of your setup. Anything it does not contain stays exactly as it is.":
     "Этот файл восстановит сохранённые записи (всего: {n}) и заменит только эти части ваших настроек. Всё, чего в нём нет, останется без изменений.",
   "This is how a subtitle will look.": "Так будут выглядеть субтитры.",
-  "This is how your subtitles will look.": "Так будут выглядеть ваши субтитры.",
   "This is the only way back into your account if you forget your password. It is shown once.":
     "Это единственный способ вернуть доступ к аккаунту, если вы забудете пароль. Он показывается один раз.",
   "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.":
@@ -1782,7 +1717,6 @@ const sweep: Record<string, string> = {
   "Unfavorite {channel}": "Убрать {channel} из избранного",
   Universes: "Вселенные",
   Unlimited: "Без ограничений",
-  Unlink: "Отвязать",
   Unreachable: "Недоступен",
   "Unsaved changes to your layout, time format and volume style.":
     "Несохранённые изменения макета, формата времени и стиля громкости.",
@@ -1791,7 +1725,6 @@ const sweep: Record<string, string> = {
   Unverified: "Не подтверждён",
   "Upcoming episodes and movies from your Simkl watching and plan-to-watch lists":
     "Ближайшие эпизоды и фильмы из ваших списков Simkl «Смотрю» и «Буду смотреть»",
-  "Update all": "Обновить все",
   Updates: "Обновления",
   "Updates & backup": "Обновления и резервные копии",
   "Updates & rollback": "Обновления и откат",
@@ -1906,10 +1839,6 @@ const sweep: Record<string, string> = {
   "You have no lists yet.": "У вас пока нет списков.",
   "You have not made a collection yet.": "Вы ещё не создали коллекцию.",
   YouTube: "YouTube",
-  "Your Continue Watching, your watchlist and your addons, on this TV.":
-    "Ваш раздел «Продолжить просмотр», список для просмотра и Дополнения – на этом телевизоре.",
-  "Your Continue Watching, your watchlist and your addons.":
-    "Ваш раздел «Продолжить просмотр», список для просмотра и Дополнения.",
   "Your Harbor account": "Ваша учётная запись Harbor",
   "Your Harbor account is signed in on the TV.": "Вы вошли в учётную запись Harbor на телевизоре.",
   "Your Stremio password": "Ваш пароль Stremio",
@@ -1976,6 +1905,7 @@ const sweep: Record<string, string> = {
   "{n} channels": "Каналов: {n}",
   "{n} characters": "Персонажей: {n}",
   "{n} min left": "Осталось {n} мин",
+  "1 more detail": "Ещё 1 подробность",
   "{n} more details": "Ещё подробностей: {n}",
   "{n} ms round trip": "Отклик: {n} мс",
   "{n} nominations": "Номинаций: {n}",

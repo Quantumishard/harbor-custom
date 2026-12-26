@@ -1,5 +1,11 @@
 import { makeSafeTauriUnlisten } from "./tauri-unlisten";
 import { previewWindow } from "./trickplay-policy";
+import {
+  getPlaybackBuffered,
+  getPlaybackPosition,
+  getSeekHovering,
+  subscribeSeekHovering,
+} from "./player/playback-clock";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useSyncExternalStore } from "react";
@@ -85,20 +91,19 @@ export function thumbCacheSet(bucket: number, dataUri: string): void {
 export function thumbCacheNearest(bucket: number, maxDistance: number): string | undefined {
   const exact = thumbCache.get(bucket);
   if (exact) return exact;
-  let best: string | undefined;
-  let bestDist = Infinity;
-  for (const [b, uri] of thumbCache) {
-    const d = Math.abs(b - bucket);
-    if (d < bestDist) {
-      best = uri;
-      bestDist = d;
-    }
+  // Scan outward by distance; the first hit is the nearest cached frame.
+  for (let d = 1; d <= maxDistance; d++) {
+    const after = thumbCache.get(bucket + d);
+    if (after) return after;
+    const before = thumbCache.get(bucket - d);
+    if (before) return before;
   }
-  return bestDist <= maxDistance ? best : undefined;
+  return undefined;
 }
 
 export function trickplaySetUrl(url: string, headers?: Record<string, string>): Promise<void> {
   const current = ++generation;
+  clearRequests();
   session = null;
   prefetchAllowed = false;
   lastHover = null;
@@ -154,6 +159,141 @@ export async function trickplayGet(timeSec: number): Promise<string | null> {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 8000;
+const MAX_REQUEST_ATTEMPTS = 3;
+/** Extra seconds of buffer the seek bar and the jump grid treat as reachable. */
+export const BUFFER_PAD_SEC = 4;
+let requestQueue: number[] = [];
+let requestBucket: number | null = null;
+let requestStop: (() => void) | null = null;
+let requestTimer: ReturnType<typeof setTimeout> | null = null;
+let seekWatchStop: (() => void) | null = null;
+let requestAttempts = new Map<number, number>();
+// A seek-bar hover can pause an in-flight grid request; refund that pause once per bucket so a dead target still hits the cap.
+let requestRefunded = new Set<number>();
+
+function stopActiveRequest(): void {
+  requestStop?.();
+  requestStop = null;
+  if (requestTimer != null) clearTimeout(requestTimer);
+  requestTimer = null;
+  requestBucket = null;
+}
+
+function stopSeekWatch(): void {
+  seekWatchStop?.();
+  seekWatchStop = null;
+}
+
+function clearRequests(): void {
+  requestQueue = [];
+  requestAttempts.clear();
+  requestRefunded.clear();
+  stopActiveRequest();
+  stopSeekWatch();
+}
+
+/** Stops queued jump-grid requests (for example when the grid closes). */
+export function trickplayCancelRequests(): void {
+  clearRequests();
+}
+
+// thumbs_get serves one target at a time, so the seek bar's live preview and the
+// grid's queue keep replacing each other. While the bar is hovered it owns the
+// call: the grid parks its in-flight bucket at the front of the queue and
+// resumes once the hover ends.
+function pauseForSeekHover(): void {
+  if (requestBucket == null) return;
+  const attempts = requestAttempts.get(requestBucket);
+  if (attempts != null && !requestRefunded.has(requestBucket)) {
+    requestAttempts.set(requestBucket, Math.max(0, attempts - 1));
+    requestRefunded.add(requestBucket);
+  }
+  requestQueue.unshift(requestBucket);
+  stopActiveRequest();
+}
+
+/** Wakes the queue when the seek bar's hover ends; sleeps while it owns thumbs_get. */
+function ensureSeekWatch(): void {
+  if (seekWatchStop) return;
+  seekWatchStop = subscribeSeekHovering(() => {
+    if (getSeekHovering()) pauseForSeekHover();
+    else pumpRequests();
+  });
+}
+
+// thumbs_get serves only the latest target, so a burst would drop its own
+// requests. Fetch them one at a time, waiting for each frame before the next.
+function pumpRequests(): void {
+  while (requestBucket == null && requestQueue.length > 0) {
+    if (getSeekHovering()) {
+      ensureSeekWatch();
+      return;
+    }
+    const bucket = requestQueue.shift()!;
+    if (thumbCacheGet(bucket) !== undefined) {
+      requestAttempts.delete(bucket);
+      continue;
+    }
+    const attempts = (requestAttempts.get(bucket) ?? 0) + 1;
+    if (attempts > MAX_REQUEST_ATTEMPTS) {
+      requestAttempts.delete(bucket);
+      requestRefunded.delete(bucket);
+      continue;
+    }
+    requestAttempts.set(bucket, attempts);
+    requestBucket = bucket;
+    const started = generation;
+    const finish = (requeueMissing: boolean) => {
+      const active = requestBucket;
+      stopActiveRequest();
+      if (started !== generation) {
+        requestQueue = [];
+        requestAttempts.clear();
+        stopSeekWatch();
+        return;
+      }
+      const missing = requeueMissing && active != null && thumbCacheGet(active) === undefined;
+      if (missing) {
+        requestQueue.unshift(active);
+      } else if (active != null) {
+        requestAttempts.delete(active);
+        requestRefunded.delete(active);
+      }
+      if (requestQueue.length === 0 && requestBucket == null) stopSeekWatch();
+      pumpRequests();
+    };
+    requestStop = subscribeThumbnails((ready) => {
+      if (ready < 0 || ready === bucket) finish(false);
+    });
+    requestTimer = setTimeout(() => finish(true), REQUEST_TIMEOUT_MS);
+    ensureSeekWatch();
+    void trickplayGet(bucket * 2);
+    return;
+  }
+  if (requestBucket == null) stopSeekWatch();
+}
+
+/** Asks for several frames (the jump grid) without letting each request cancel the previous one. */
+export function trickplayRequestFrames(timesSec: number[]): void {
+  for (const time of timesSec) {
+    // A torrent can only render frames inside its buffered window, and fetching
+    // past it would download pieces nothing is watching; the seek bar draws the
+    // same line.
+    if (
+      state.bufferedOnly &&
+      time > getPlaybackPosition() + Math.max(0, getPlaybackBuffered() - BUFFER_PAD_SEC)
+    ) {
+      continue;
+    }
+    const bucket = Math.round(time / 2);
+    if (thumbCacheGet(bucket) === undefined && !requestQueue.includes(bucket)) {
+      requestQueue.push(bucket);
+    }
+  }
+  pumpRequests();
+}
+
 export async function trickplayWarm(
   position: number,
   durationSec: number,
@@ -177,8 +317,19 @@ export async function trickplayPrefetchHover(time: number): Promise<void> {
   } catch {}
 }
 
+/** Asks for set frames (the 0-9 jump points); they render ahead of the warm-up window while warm-up is allowed. */
+export async function trickplayPin(times: number[]): Promise<void> {
+  const current = generation;
+  await lifecycle;
+  if (current !== generation || !session) return;
+  try {
+    await invoke("thumbs_pin", { session, times });
+  } catch {}
+}
+
 export function trickplayStop(): Promise<void> {
   ++generation;
+  clearRequests();
   session = null;
   prefetchAllowed = false;
   thumbCache.clear();

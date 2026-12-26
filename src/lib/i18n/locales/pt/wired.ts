@@ -141,7 +141,6 @@ const wired: Record<string, string> = {
     "Baixe e execute o instalador para concluir a atualização. Se a falha continuar, execute-o uma vez como administrador.",
   "Restart to update": "Reiniciar para atualizar",
   "Update ready": "Atualização pronta",
-  "Big Picture": "Modo Big Picture",
   Dismiss: "Dispensar",
   "Download installer": "Baixar instalador",
   "Install and reopen": "Instalar e reabrir",

@@ -130,7 +130,7 @@ function ListsSection({
       {shown.map((list, i) => (
         <div key={list.id || `${list.name}:${i}`}>
           <div className="mb-3 flex items-center gap-2">
-            <h3 className="font-display text-[18px] text-ink">{list.name || "Untitled list"}</h3>
+            <h3 className="font-display text-[18px] text-ink">{list.name || t("Untitled list")}</h3>
             <span className="text-[12px] tabular-nums text-ink-subtle">{list.items.length}</span>
             <div className="ml-auto flex items-center gap-2">
               <ListHeart
@@ -219,7 +219,9 @@ function BadgesSection({ badges }: { badges: Badge[] }) {
             <p className="mt-1 text-[12.5px] leading-snug text-ink-muted">{b.description}</p>
             {b.rarityPct !== undefined && (
               <div className="mt-2 text-[11px] uppercase tracking-[0.1em] text-accent">
-                {b.rarityPct < 1 ? "<1" : b.rarityPct.toFixed(0)}% of members
+                {t("{percent}% of members", {
+                  percent: b.rarityPct < 1 ? "<1" : b.rarityPct.toFixed(0),
+                })}
               </div>
             )}
           </div>

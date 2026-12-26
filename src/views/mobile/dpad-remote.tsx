@@ -60,7 +60,7 @@ const CHEVRONS: Array<{ dir: Dir; rotate: number; pos: string; nudge: string }> 
   { dir: "right", rotate: 90, pos: "inset-y-0 end-[10%] my-auto h-max", nudge: "translateX(5px)" },
 ];
 
-export function DpadRemote() {
+export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   const t = useT();
   const { sendCommand, snapshot, connected } = useMobileRemote();
   const nav = (key: RemoteNavKey) => sendCommand({ action: "nav", key });
@@ -174,7 +174,11 @@ export function DpadRemote() {
   return (
     <div
       className="flex h-full flex-col items-center justify-center gap-4 px-5 pt-3"
-      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 92px)" }}
+      style={{
+        paddingBottom: onMore
+          ? "env(safe-area-inset-bottom, 0px)"
+          : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
+      }}
     >
       <button
         type="button"
@@ -274,7 +278,7 @@ export function DpadRemote() {
           onPointerUp={() => setOkDown(false)}
           onPointerLeave={() => setOkDown(false)}
           onPointerCancel={() => setOkDown(false)}
-          className="absolute inset-0 z-10 m-auto grid h-[42%] w-[42%] place-items-center rounded-full bg-raised text-[16px] font-semibold tracking-wide text-ink-subtle outline-none shadow-[0_14px_30px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform] duration-150"
+          className="absolute inset-0 z-10 m-auto grid h-[42%] w-[42%] place-items-center rounded-full bg-raised text-[16px] font-semibold tracking-wide text-ink outline-none shadow-[0_14px_30px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform] duration-150"
           style={{
             transform: okDown && !reduced ? "scale(0.92)" : undefined,
             touchAction: "manipulation",
@@ -305,7 +309,7 @@ export function DpadRemote() {
         <Util label={t("Apps")} onPress={() => setServices({ open: true })}>
           <RemoteIcon name="apps_grid" size={24} />
         </Util>
-        <Util label={t("More")} onPress={() => {}}>
+        <Util label={t("More")} onPress={onMore ?? (() => setSheetOpen(true))}>
           <RemoteIcon name="more" size={24} />
         </Util>
       </div>
@@ -314,7 +318,7 @@ export function DpadRemote() {
 
       <div
         ref={pagerRef}
-        className="flex w-full max-w-[360px] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full shrink-0 max-w-[360px] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
       >
         <Pane>
           <div className="flex w-full justify-around">

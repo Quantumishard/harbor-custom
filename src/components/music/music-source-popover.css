@@ -74,7 +74,7 @@
 .music-source-popover > div > button > span:nth-child(2) {
   min-width: 0;
 }
-.music-source-popover > div > button > span:nth-child(2) > small {
+.music-source-popover > div > button > :first-child + span > small {
   display: none;
 }
 .music-source-popover button:focus-visible {

@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BackToTop } from "@/components/back-to-top";
+import { NothingCame } from "@/components/nothing-came";
+import { TmdbNudge } from "@/components/nudge";
+import { PickCard } from "@/components/pick-card";
 import { Poster } from "@/components/poster";
+import { Row } from "@/components/row";
 import { movieWatchedVersion, subscribeMovieWatched } from "@/lib/movie-watched";
 import {
   creditToMeta,
@@ -13,7 +17,7 @@ import { AwardDetailModal } from "@/components/award-detail-modal";
 import { awardSummary, type AwardType, useAwards } from "@/lib/providers/wikidata";
 import { mergeBundledPersonAwards } from "@/lib/awards-history";
 import { useRankings } from "@/lib/rankings";
-import { useSettings } from "@/lib/settings";
+import { useTmdbPageSettings } from "@/lib/tmdb-page-settings";
 import { useTopRankModal, type TopRankDept } from "@/lib/top-rank-modal";
 import { useScrollMemory, useView } from "@/lib/view";
 import { useT } from "@/lib/i18n";
@@ -33,6 +37,7 @@ import { buildFilmography, signatureFilms } from "./person/filmography-groups";
 import { filmographyCompletion } from "./person/filmography-completion";
 import { TopPerformancesRow } from "./person/top-performances-row";
 import { BirthdayLink, PlaceLink } from "./person/person-meta-links";
+import { rankedPerson } from "./person/ranked-person";
 import {
   calcAge,
   dedupe,
@@ -44,27 +49,30 @@ import {
 
 export function PersonView({ personId }: { personId: number }) {
   const t = useT();
-  const { settings } = useSettings();
+  const settings = useTmdbPageSettings();
   const { rank } = useRankings();
   const { openMeta } = useView();
   const { open: openTopRank } = useTopRankModal();
   const initialCached = tmdbPersonCached(personId);
   const [person, setPerson] = useState<PersonDetail | null>(initialCached ?? null);
-  const [loading, setLoading] = useState(!initialCached);
-  const departmentKey = person?.knownForDepartment
-    ? tmdbDepartmentLabelKey(person.knownForDepartment)
-    : undefined;
-  const departmentLabel = person?.knownForDepartment
-    ? departmentKey
-      ? t(departmentKey)
-      : person.knownForDepartment
-    : null;
+  const [loading, setLoading] = useState(!initialCached && !!settings.tmdbKey);
+  const ranked = useMemo(
+    () => (person ? null : rankedPerson(personId, settings.tmdbKey)),
+    [person, personId, settings.tmdbKey],
+  );
+  const name = person?.name ?? ranked?.name;
+  const [attempt, setAttempt] = useState(0);
+  const nothingCame =
+    !loading && !!settings.tmdbKey && !person && !(ranked && ranked.titles.length > 0);
+  const department = person ? person.knownForDepartment : ranked?.department;
+  const departmentKey = department ? tmdbDepartmentLabelKey(department) : undefined;
+  const departmentLabel = department ? (departmentKey ? t(departmentKey) : department) : null;
   const scrollRef = useRef<HTMLElement>(null);
-  const personRank = rank(personId, person?.knownForDepartment ?? "Acting");
+  const personRank = rank(personId, department ?? "Acting");
   const liveAwards = useAwards(person?.imdbId ?? undefined);
   const awardEntries = useMemo(
-    () => mergeBundledPersonAwards(liveAwards, person?.name),
-    [liveAwards, person?.name],
+    () => mergeBundledPersonAwards(liveAwards, name),
+    [liveAwards, name],
   );
   const awardChips = useMemo(() => awardSummary(awardEntries), [awardEntries]);
   const [openAward, setOpenAward] = useState<{ type: AwardType; anchor: DOMRect } | null>(null);
@@ -85,7 +93,8 @@ export function PersonView({ personId }: { personId: number }) {
       return;
     }
     setPerson(null);
-    setLoading(true);
+    setLoading(!!settings.tmdbKey);
+    if (!settings.tmdbKey) return;
     tmdbPerson(settings.tmdbKey, personId).then((p) => {
       if (cancelled) return;
       setPerson(p);
@@ -94,7 +103,7 @@ export function PersonView({ personId }: { personId: number }) {
     return () => {
       cancelled = true;
     };
-  }, [personId, settings.tmdbKey]);
+  }, [personId, settings.tmdbKey, attempt]);
 
   const sortedCast = useMemo(
     () => (person ? dedupe(person.cast).sort((a, b) => b.popularity - a.popularity) : []),
@@ -141,9 +150,8 @@ export function PersonView({ personId }: { personId: number }) {
     [person?.knownForDepartment, sortedCast, sortedCrew, watchedVersion],
   );
 
-  const photo = person?.profilePath
-    ? `https://image.tmdb.org/t/p/h632${person.profilePath}`
-    : undefined;
+  const profilePath = person ? person.profilePath : ranked?.profilePath;
+  const photo = profilePath ? `https://image.tmdb.org/t/p/h632${profilePath}` : undefined;
   const backdrop = knownFor.find((c) => c.background)?.background;
 
   const age = person?.birthday ? calcAge(person.birthday, person.deathday) : null;
@@ -179,7 +187,7 @@ export function PersonView({ personId }: { personId: number }) {
 
           <div className="flex min-w-0 flex-1 flex-col gap-5 pb-2">
             <div className="flex items-center gap-3">
-              {person?.knownForDepartment && (
+              {departmentLabel && (
                 <span className="text-[12.5px] font-medium uppercase tracking-[0.22em] text-ink-subtle">
                   {departmentLabel}
                 </span>
@@ -187,9 +195,7 @@ export function PersonView({ personId }: { personId: number }) {
               {personRank && (
                 <button
                   type="button"
-                  onClick={() =>
-                    openTopRank((person?.knownForDepartment as TopRankDept) ?? "Acting")
-                  }
+                  onClick={() => openTopRank((department as TopRankDept) ?? "Acting")}
                   className="flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-accent transition-all hover:scale-105 hover:border-accent/60 hover:bg-accent/20"
                   title={t("Open Top 100 {dept}", { dept: departmentLabel ?? t("Actors") })}
                 >
@@ -198,8 +204,14 @@ export function PersonView({ personId }: { personId: number }) {
               )}
             </div>
             <h1 className="font-display text-[88px] font-medium leading-[0.95] tracking-tight text-ink">
-              {person?.name ?? (loading ? "" : t("Unknown"))}
+              {name ?? (loading || nothingCame ? "" : t("Unknown"))}
             </h1>
+            {nothingCame && (
+              <NothingCame
+                title={t("Could not load this profile")}
+                onRetry={() => setAttempt((n) => n + 1)}
+              />
+            )}
 
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-muted">
               {person?.birthday && <BirthdayLink birthday={person.birthday} age={age} />}
@@ -233,12 +245,25 @@ export function PersonView({ personId }: { personId: number }) {
         )}
 
         {knownFor.length > 0 && (
-          <FilmRow title={t("Known For")} credits={knownFor} showRole={false} />
+          <FilmRow
+            scrollKey={`person:${personId}:known`}
+            title={t("Known For")}
+            credits={knownFor}
+            showRole={false}
+          />
         )}
+        {!loading && ranked && ranked.titles.length > 0 && (
+          <Row scrollKey={`person:${personId}:ranked`} title={t("Known For")}>
+            {ranked.titles.map((meta) => (
+              <PickCard key={meta.id} meta={meta} />
+            ))}
+          </Row>
+        )}
+        {!settings.tmdbKey && <TmdbNudge />}
         {topPerformances.length >= TOP_PERFORMANCE_MIN && (
-          <TopPerformancesRow credits={topPerformances} />
+          <TopPerformancesRow scrollKey={`person:${personId}:top`} credits={topPerformances} />
         )}
-        <CollaboratorRail people={collaborators} />
+        <CollaboratorRail scrollKey={`person:${personId}:collaborators`} people={collaborators} />
 
         {film.total > 0 && (
           <div className="flex flex-col gap-14">
@@ -252,6 +277,7 @@ export function PersonView({ personId }: { personId: number }) {
             />
             {film.movies.length > 0 && (
               <FilmRow
+                scrollKey={`person:${personId}:movies`}
                 title={t("Movies · {n}", { n: film.movies.length })}
                 credits={film.movies}
                 showRole
@@ -259,34 +285,75 @@ export function PersonView({ personId }: { personId: number }) {
             )}
             {film.shows.length > 0 && (
               <FilmRow
+                scrollKey={`person:${personId}:shows`}
                 title={t("TV Shows · {n}", { n: film.shows.length })}
                 credits={film.shows}
                 showRole
               />
             )}
             {film.directing.length > 0 && (
-              <FilmRow title={t("Directing")} credits={film.directing} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:directing`}
+                title={t("Directing")}
+                credits={film.directing}
+                showRole
+              />
             )}
             {film.writing.length > 0 && (
-              <FilmRow title={t("Writing")} credits={film.writing} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:writing`}
+                title={t("Writing")}
+                credits={film.writing}
+                showRole
+              />
             )}
             {film.producing.length > 0 && (
-              <FilmRow title={t("Producing")} credits={film.producing} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:producing`}
+                title={t("Producing")}
+                credits={film.producing}
+                showRole
+              />
             )}
             {film.cinematography.length > 0 && (
-              <FilmRow title={t("Cinematography")} credits={film.cinematography} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:cinematography`}
+                title={t("Cinematography")}
+                credits={film.cinematography}
+                showRole
+              />
             )}
             {film.editing.length > 0 && (
-              <FilmRow title={t("Editing")} credits={film.editing} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:editing`}
+                title={t("Editing")}
+                credits={film.editing}
+                showRole
+              />
             )}
             {film.productionDesign.length > 0 && (
-              <FilmRow title={t("Production Design")} credits={film.productionDesign} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:production-design`}
+                title={t("Production Design")}
+                credits={film.productionDesign}
+                showRole
+              />
             )}
             {film.costume.length > 0 && (
-              <FilmRow title={t("Costume Design")} credits={film.costume} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:costume`}
+                title={t("Costume Design")}
+                credits={film.costume}
+                showRole
+              />
             )}
             {film.otherCrew.length > 0 && (
-              <FilmRow title={t("Other Work")} credits={film.otherCrew} showRole />
+              <FilmRow
+                scrollKey={`person:${personId}:other`}
+                title={t("Other Work")}
+                credits={film.otherCrew}
+                showRole
+              />
             )}
             {film.shownTotal === 0 && (
               <div className="rounded-2xl border border-dashed border-edge px-6 py-12 text-center text-[14px] text-ink-muted">

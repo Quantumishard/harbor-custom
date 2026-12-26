@@ -1,3 +1,4 @@
+import { selectManualSubtitle } from "@/lib/player/subtitle-selection";
 import { memo, type RefObject } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
@@ -64,7 +65,9 @@ export const ShellLayer = memo(function ShellLayer({
   onOpenDvr,
   sleep,
   onVolumeFeedback,
+  onSpeedFeedback,
   homeServerQualityControl,
+  extras,
 }: {
   shellId: string;
   shellSnap: PlayerSnapshot;
@@ -122,7 +125,9 @@ export const ShellLayer = memo(function ShellLayer({
   onOpenDvr?: () => void;
   sleep: PlayerShellProps["sleep"];
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onSpeedFeedback?: (rate: number) => void;
   homeServerQualityControl?: PlayerShellProps["homeServerQualityControl"];
+  extras?: PlayerShellProps["extras"];
 }) {
   const ActiveShell = getPlayerShell(shellId).Component;
   return (
@@ -170,8 +175,12 @@ export const ShellLayer = memo(function ShellLayer({
         if (t?.lang) writePlayerPrefs(metaId, { audioLang: t.lang });
       }}
       onSubtitle={(id) => {
-        bridgeRef.current?.setSubtitleTrack(id);
-        rememberSubChoice(snapRef.current.subtitleTracks.find((x) => x.id === id));
+        selectManualSubtitle(
+          bridgeRef.current,
+          snapRef.current.subtitleTracks,
+          id,
+          rememberSubChoice,
+        );
       }}
       onSubDelay={(s) => {
         bridgeRef.current?.setSubDelay(s);
@@ -191,6 +200,7 @@ export const ShellLayer = memo(function ShellLayer({
       onRate={(r) => {
         bridgeRef.current?.setRate(r);
         writePlayerPrefs(metaId, { rate: r });
+        onSpeedFeedback?.(r);
       }}
       cropMode={cropMode}
       onCropMode={onCropMode}
@@ -240,6 +250,7 @@ export const ShellLayer = memo(function ShellLayer({
       onOpenDvr={onOpenDvr}
       sleep={sleep}
       homeServerQualityControl={homeServerQualityControl}
+      extras={extras}
     />
   );
 });

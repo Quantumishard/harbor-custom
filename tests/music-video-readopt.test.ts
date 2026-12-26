@@ -17,8 +17,18 @@ test("the picture is re-adopted when the track changes, not only on mount", () =
   assert.match(deps, /\bkey\b/, "a track change must re-run adoption or the picture stays parked");
 });
 
-test("the picture is re-adopted when a new stream resolves", () => {
-  assert.match(adoptionDeps(), /\bstream\b/);
+test("the picture is re-adopted on shared session transitions without parking the live decoder", () => {
+  const at = surface.indexOf(
+    "if (active && selected && shell.current) adoptMusicVideoHost(shell.current)",
+  );
+  assert.ok(at > 0);
+  const effect = surface.slice(
+    surface.lastIndexOf("useLayoutEffect", at),
+    surface.indexOf("]);", at) + 3,
+  );
+  assert.match(effect, /state.status/);
+  assert.doesNotMatch(effect, /return adoptMusicVideoHost/);
+  assert.doesNotMatch(adoptionDeps(), /\bstream\b/);
 });
 
 test("adoption still reacts to fullscreen and ownership", () => {

@@ -43,7 +43,6 @@ const esportsArena: Record<string, string> = {
   "Find a team or tournament": "ابحث عن فريق أو بطولة",
   "Full match statistics": "إحصاءات المباراة الكاملة",
   "Full record on OpenDota": "السجل الكامل على OpenDota",
-  Games: "الألعاب",
   "Gems purchased": "الجواهر المشتراة",
   "Gold per minute": "الذهب في الدقيقة",
   "Hero damage": "الضرر بالأبطال",
@@ -107,7 +106,6 @@ const esportsArena: Record<string, string> = {
   "Recorded matches": "المباريات المسجلة",
   "Recorded team match": "مباراة فريق مسجلة",
   "Reported roster": "التشكيلة المبلغ عنها",
-  Results: "النتائج",
   "Runes collected": "الرونات المجمعة",
   "Sample matches": "مباريات العينة",
   "Scores and schedules: Riot Games · OpenDota · Bo3.gg":

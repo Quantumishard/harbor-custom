@@ -3,20 +3,13 @@ import { type LibraryItem } from "@/lib/stremio";
 import type { Meta } from "@/lib/cinemeta";
 import type { Cell } from "./types";
 
-export const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+export function monthTitle(year: number, month: number, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    month: "long",
+    year: "numeric",
+    calendar: "gregory",
+  }).format(new Date(year, month, 1));
+}
 
 export const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

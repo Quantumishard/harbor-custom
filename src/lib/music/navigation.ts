@@ -1,3 +1,4 @@
+import type { MusicSearchHit } from "../search";
 import type { MusicTrack, MusicAlbumRef, MusicArtistRef } from "./types";
 import { requestSpooktoberPlaylist } from "../spooktober-navigation";
 
@@ -28,6 +29,9 @@ let pendingSearch: string | null = null;
 export function requestMusicSearch(query: string) {
   pendingSearch = query;
   window.dispatchEvent(new Event(MUSIC_SEARCH_EVENT));
+}
+export function requestMusicHit(hit: MusicSearchHit) {
+  requestMusicSearch(hit.kind === "artist" ? hit.title : `${hit.title} ${hit.subtitle}`.trim());
 }
 export function takeMusicSearchRequest(): string | null {
   const query = pendingSearch;

@@ -127,6 +127,7 @@ test("Discover animation is cancelled on unmount and respects reduced motion", (
           useEffect: (fn) => effects.push(fn),
         },
         "@/lib/use-reduced-motion": { useReducedMotion: () => reduce },
+        "@/lib/visibility": { observeWithin: () => () => {} },
         "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
       },
     );
@@ -160,15 +161,10 @@ test("Lottie waits for loaded frames, pauses offscreen, and cleans up", () => {
       destroyed = true;
     },
   };
-  const document = {
-    hidden: false,
-    addEventListener: (name, fn) => listeners.set(name, fn),
-    removeEventListener: (name) => listeners.delete(name),
-  };
+  let seen = true;
   const { LottiePlayer } = load(
     "src/components/lottie-player.tsx",
     {
-      document,
       window: {
         setInterval: (fn) => {
           timers.set(++nextTimer, fn);
@@ -185,6 +181,11 @@ test("Lottie waits for loaded frames, pauses offscreen, and cleans up", () => {
       "lottie-web": { default: { loadAnimation: () => anim } },
       "@/lib/use-reduced-motion": { useReducedMotion: () => false },
       "@/lib/visibility": {
+        isPageVisible: () => seen,
+        onPageVisibleChange: (fn) => {
+          listeners.set("seen", fn);
+          return () => listeners.delete("seen");
+        },
         observeWithin: (_el, _margin, fn) => {
           visibility = fn;
           return () => {
@@ -207,6 +208,11 @@ test("Lottie waits for loaded frames, pauses offscreen, and cleans up", () => {
   assert.equal(frames.at(-1), 1);
   visibility({ isIntersecting: false });
   assert.equal(timers.size, 0);
+  visibility({ isIntersecting: true });
+  seen = false;
+  listeners.get("seen")();
+  assert.equal(timers.size, 0, "nobody can see the window");
+  seen = true;
   visibility({ isIntersecting: true });
   timers.values().next().value();
   timers.values().next().value();

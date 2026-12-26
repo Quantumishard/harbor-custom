@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Play } from "@/components/icons/play-filled";
 import { AddonLogo } from "@/components/addon-logo";
 import { CopyLinkButton, resolveStreamLink } from "@/components/player/copy-link-button";
-import { DubSubPill, streamDubSub } from "@/components/dub-sub-pill";
+import { DubSubPill, sourceDubSub } from "@/components/dub-sub-pill";
 import { FormatBadge, RuleBadges, streamBadges } from "@/components/format-badge";
 import { HostMatchChip } from "@/components/host-match-chip";
 import { useSettings } from "@/lib/settings";
@@ -19,6 +19,7 @@ export function StremioRow({
   failed,
   addonLogo,
   match = null,
+  pick = false,
   playedLast = false,
   onPlay,
   onIntent,
@@ -30,6 +31,7 @@ export function StremioRow({
   stream: ScoredStream;
   failed: boolean;
   addonLogo: string | null;
+  pick?: boolean;
   playedLast?: boolean;
   match?: "same" | "close" | null;
   onPlay: () => void;
@@ -77,7 +79,7 @@ export function StremioRow({
   const rawDescription = stream.title?.trim() || stream.description?.trim() || "";
   const description = full ? rawDescription : condenseDescription(rawDescription);
   const badges = settings.showQualityBadge ? streamBadges(stream) : [];
-  const dubSub = settings.showDubBadge ? streamDubSub(stream.audioLanguages, isAnime) : null;
+  const dubSub = settings.showDubBadge ? sourceDubSub(stream, isAnime) : null;
   const link = resolveStreamLink(stream);
   const preparing = download && downloadState === "preparing";
   const queued = download && downloadState === "queued";
@@ -88,14 +90,15 @@ export function StremioRow({
       : t("Download");
   return (
     <div
+      data-tv-nav-line=""
       onPointerEnter={onIntent ? intentSoon : undefined}
       onPointerLeave={onIntent ? cancelIntent : undefined}
       onFocus={onIntent ? intentSoon : undefined}
-      className={`flex items-stretch gap-5 rounded-2xl bg-elevated/40 p-5 ring-1 transition-colors ${
+      className={`flex items-stretch gap-5 rounded-2xl bg-elevated/40 p-5 ring-1 transition-colors max-sm:gap-3 max-sm:p-3.5 ${
         failed ? "ring-danger/40 bg-danger/5" : playedLast ? "ring-accent/70" : "ring-edge-soft/50"
       }`}
     >
-      <div className="flex w-[68px] shrink-0 flex-col items-center justify-center">
+      <div className="flex w-[68px] shrink-0 flex-col items-center justify-center max-sm:w-9 max-sm:justify-start max-sm:[&>*]:!size-9 max-sm:[&>*]:!text-[14px]">
         <AddonLogo
           addonId={stream.addonId}
           addonName={addonName}
@@ -105,18 +108,18 @@ export function StremioRow({
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {playedLast && <PlayedLastBadge />}
-        <p className="whitespace-pre-line text-[16px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+        <p className="whitespace-pre-line text-[16px] font-semibold leading-snug max-sm:text-[15px] text-ink [overflow-wrap:anywhere]">
           {bidiLines(headline)}
         </p>
         {description && (
-          <p className="whitespace-pre-line text-[14px] leading-snug text-ink-muted [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-line text-[14px] leading-snug text-ink-muted max-sm:text-[13px] [overflow-wrap:anywhere]">
             {bidiLines(description)}
           </p>
         )}
         {(badges.length > 0 || match || stream.edition || dubSub) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <HostMatchChip match={match} />
-            {dubSub && <DubSubPill kind={dubSub} size="sm" />}
+            {dubSub && <DubSubPill kind={dubSub} size="sm" languages={stream.soundLanguages} />}
             {badges.map((k) => (
               <FormatBadge key={k} kind={k} size="sm" />
             ))}
@@ -128,10 +131,12 @@ export function StremioRow({
           <p className="text-[13px] font-medium text-danger">{t("Unavailable, try another.")}</p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2 self-center">
+      <div className="flex shrink-0 items-center gap-2 self-center max-sm:flex-col-reverse">
         {link && <CopyLinkButton url={link} size={16} className="h-9 w-9" />}
         <button
           type="button"
+          data-tv-line-main=""
+          data-tv-initial-focus={pick ? "" : undefined}
           onClick={() => {
             if (!preparing && !queued) onPlay();
           }}
@@ -139,12 +144,12 @@ export function StremioRow({
           aria-label={download ? downloadLabel : t("Play")}
           className={
             download
-              ? `source-download-button flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-2.5 rounded-full border px-5 text-[13px] font-medium tracking-tight transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] active:duration-100 aria-disabled:cursor-default aria-disabled:active:scale-100 motion-reduce:transition-none ${
+              ? `source-download-button flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-2.5 rounded-full border px-5 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 max-sm:px-0 max-sm:[&>span:last-child]:sr-only text-[13px] font-medium tracking-tight transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] active:duration-100 aria-disabled:cursor-default aria-disabled:active:scale-100 motion-reduce:transition-none ${
                   queued
                     ? "border-accent/25 bg-accent-soft text-accent"
                     : "border-ink/[0.06] bg-ink/[0.04] text-ink hover:scale-[1.02] hover:bg-ink/[0.07] aria-disabled:hover:scale-100"
                 }`
-              : "flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-canvas shadow-[0_2px_6px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,box-shadow,background-color,color] duration-150 ease-out hover:shadow-[0_5px_14px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.18)] active:scale-[0.96] active:duration-100"
+              : "flex h-16 w-16 shrink-0 max-sm:h-12 max-sm:w-12 items-center justify-center rounded-full bg-accent text-canvas shadow-[0_2px_6px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,box-shadow,background-color,color] duration-150 ease-out hover:shadow-[0_5px_14px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.18)] active:scale-[0.96] active:duration-100"
           }
         >
           {preparing ? (
@@ -174,7 +179,7 @@ export function StremioRow({
               <span>{t("Download")}</span>
             </>
           ) : (
-            <Play size={26} fill="currentColor" className="ml-0.5" />
+            <Play size={26} fill="currentColor" className="ml-0.5 max-sm:size-5" />
           )}
         </button>
         {download && (

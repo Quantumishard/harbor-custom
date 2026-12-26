@@ -2,6 +2,7 @@ import { MediaStartPage } from "@/components/media-start-page";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarRange, Globe2, Tv } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { useSectionBack } from "@/lib/section-back";
 import {
   EMPTY_FORM,
   type PlaylistFormValue,
@@ -80,6 +81,7 @@ function Form({
     firstFieldRef.current?.focus();
   }, [kind]);
 
+  useSectionBack(onBack, true, true);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onBack();

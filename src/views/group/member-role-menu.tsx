@@ -1,3 +1,4 @@
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -61,6 +62,7 @@ export function MemberRoleMenu({
       {open && (
         <div
           role="menu"
+          data-tv-focus-scope
           className="absolute end-0 top-full z-30 mt-1 w-[228px] overflow-hidden rounded-[12px] border border-edge bg-elevated/95 p-1 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md"
         >
           {options.map((opt) => (
@@ -87,6 +89,7 @@ export function MemberRoleMenu({
               </span>
             </button>
           ))}
+          <TvMenuKeys onClose={() => setOpen(false)} />
         </div>
       )}
     </div>

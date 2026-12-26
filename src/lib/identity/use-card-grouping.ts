@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { animeCwIdsVersion, getAnimeCwId, subscribeAnimeCwIds } from "@/lib/anime-cw-ids";
+import { getAnimeCwId } from "@/lib/anime-cw-ids";
 import { identityFlags } from "./flags";
 import {
   applyVerifiedCwRepairs,
@@ -34,14 +34,19 @@ type CardRow = {
  * display-only repair requires verified episode evidence and a unique owner;
  * original playback and sync records are never rewritten or removed.
  */
-export function useIdentityCardGrouping<T extends CardRow>(items: T[], repairEnabled = false): T[] {
+export function useIdentityCardGrouping<T extends CardRow>(
+  items: T[],
+  repairEnabled: boolean,
+  aliasVersion: number,
+): T[] {
   const [cardsVersion, setCardsVersion] = useState(() => identityCardsVersion());
   const [repairVersion, setRepairVersion] = useState(() => verifiedCwRepairVersion());
-  const [aliasVersion, setAliasVersion] = useState(() => animeCwIdsVersion());
 
   useEffect(() => subscribeIdentityCards(() => setCardsVersion(identityCardsVersion())), []);
-  useEffect(() => subscribeVerifiedCwRepairs(() => setRepairVersion(verifiedCwRepairVersion())), []);
-  useEffect(() => subscribeAnimeCwIds(() => setAliasVersion(animeCwIdsVersion())), []);
+  useEffect(
+    () => subscribeVerifiedCwRepairs(() => setRepairVersion(verifiedCwRepairVersion())),
+    [],
+  );
 
   useEffect(() => {
     if (!identityFlags().cards) return;
@@ -60,9 +65,10 @@ export function useIdentityCardGrouping<T extends CardRow>(items: T[], repairEna
   }, [items, aliasVersion, repairEnabled]);
 
   return useMemo(() => {
-    const rows = repairEnabled && identityFlags().pack && identityFlags().cards
-      ? applyVerifiedCwRepairs(items)
-      : items;
+    const rows =
+      repairEnabled && identityFlags().pack && identityFlags().cards
+        ? applyVerifiedCwRepairs(items)
+        : items;
     return groupCwCards(rows);
   }, [items, cardsVersion, aliasVersion, repairVersion, repairEnabled]);
 }

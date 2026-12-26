@@ -5,11 +5,17 @@ import { IMG } from "@/lib/providers/tmdb/tmdb-client";
 import { useView } from "@/lib/view";
 import { COLLAB_RAIL_MIN, type Collaborator } from "./collaborator-rank";
 
-export function CollaboratorRail({ people }: { people: Collaborator[] }) {
+export function CollaboratorRail({
+  people,
+  scrollKey,
+}: {
+  people: Collaborator[];
+  scrollKey: string;
+}) {
   const t = useT();
   if (people.length < COLLAB_RAIL_MIN) return null;
   return (
-    <Row title={t("Frequent Collaborators")} min={148}>
+    <Row title={t("Frequent Collaborators")} min={148} scrollKey={scrollKey}>
       {people.map((p) => (
         <CollaboratorCard key={p.id} person={p} />
       ))}

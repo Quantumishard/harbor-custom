@@ -1,3 +1,5 @@
+import { BpSceneCatalog } from "./bp-scene-catalog";
+import type { BpRowLead } from "./bp-row-header";
 import { useEffect, useRef } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { goBigPictureTab } from "@/lib/big-picture";
@@ -5,20 +7,26 @@ import { SFX } from "@/lib/sfx";
 import { BpPageSkeleton } from "./bp-page-skeleton";
 import { BpSpotlight } from "./bp-spotlight";
 import { BpRow } from "./bp-row";
-import { BP_PAGE_TOP, BpRail, type BpRailEntry } from "./bp-rail";
-import { useBpPagePhase } from "./bp-catalog-page";
+import { BP_PAGE_TOP, type BpRailEntry } from "./bp-rail";
+import { BpCatalogRail, useBpPagePhase } from "./bp-catalog-page";
 import { BpRowGrid, useBpRowGrid } from "./bp-row-grid";
 import { seedBpMeta, unpinBpMeta } from "./bp-focus-meta";
 import { useBpMovies } from "./use-bp-movies";
-import { useBpRail } from "./use-bp-rail";
-import { bpRailSignature, useBpLayoutReflow } from "./use-bp-row-layout";
+
+import { bpRailSignature } from "./use-bp-row-layout";
 import { bpCatalogShape } from "./use-bp-shows";
 import { useBpT } from "./bp-i18n";
 
 const VISIBLE_ROWS = 60;
 
-export function BpMovies({ onSelect }: { onSelect: (m: Meta) => void }) {
-  const { hero, rows, runtimeTitleKeys, loading, failed, retry } = useBpMovies();
+export function BpMovies({
+  onSelect,
+  onSceneBackdrop,
+}: {
+  onSelect: (m: Meta) => void;
+  onSceneBackdrop?: (mounted: boolean) => void;
+}) {
+  const { rows, runtimeTitleKeys, loading, failed, retry } = useBpMovies();
   const t = useBpT();
   const grid = useBpRowGrid();
 
@@ -26,20 +34,15 @@ export function BpMovies({ onSelect }: { onSelect: (m: Meta) => void }) {
   const signature = bpRailSignature(visible.map((r) => r.key));
   const pageRef = useRef<HTMLDivElement | null>(null);
   const phase = useBpPagePhase(pageRef);
-  const { railRef, activeRow, railShift } = useBpRail(signature);
-  useBpLayoutReflow({ railRef, signature, routeKey: "movies" });
-  const seed = visible[0]?.metas[0] ?? hero[0];
+  const seed = visible[0]?.metas[0];
 
+  useEffect(unpinBpMeta, []);
   useEffect(() => {
-    unpinBpMeta();
-  }, []);
-
-  useEffect(() => {
-    unpinBpMeta();
     seedBpMeta(seed ?? null);
   }, [seed?.id]);
 
-  if (grid.target) return <BpRowGrid target={grid.target} onSelect={onSelect} />;
+  if (grid.target)
+    return <BpRowGrid target={grid.target} onSelect={onSelect} onBackdrop={onSceneBackdrop} />;
 
   if (loading && visible.length === 0) return <BpPageSkeleton topClass={BP_PAGE_TOP} />;
 
@@ -62,8 +65,18 @@ export function BpMovies({ onSelect }: { onSelect: (m: Meta) => void }) {
   // reaches the nav, Right at the end reaches this see-all. It cannot use `tab`:
   // the tab a movies row belongs to is Movies, so the press would reload the
   // page it was pressed from. It opens the row's own feed as a grid instead.
+  const leads = new Map<string, BpRowLead>();
+  const ranks = new Set<string>();
   const entries: BpRailEntry[] = visible.map((row, i) => {
     const title = runtimeTitleKeys.has(row.key) ? row.name : t(row.name);
+    const lead = {
+      rowKey: row.key,
+      title,
+      action: t("See all"),
+      open: () => grid.open({ row, title, rowKey: row.key }),
+    };
+    leads.set(row.key, lead);
+    if (bpCatalogShape(row) === "rank") ranks.add(row.key);
     return {
       key: row.key,
       node: (
@@ -74,12 +87,7 @@ export function BpMovies({ onSelect }: { onSelect: (m: Meta) => void }) {
           shape={bpCatalogShape(row)}
           onSelect={onSelect}
           autofocusFirst={i === 0}
-          lead={{
-            rowKey: row.key,
-            title,
-            action: t("See all"),
-            open: () => grid.open({ row, title, rowKey: row.key }),
-          }}
+          lead={lead}
         />
       ),
     };
@@ -90,7 +98,15 @@ export function BpMovies({ onSelect }: { onSelect: (m: Meta) => void }) {
       <div data-bp-page-hero className={`relative z-20 shrink-0 ${BP_PAGE_TOP}`}>
         <BpSpotlight phase={phase} />
       </div>
-      <BpRail railRef={railRef} entries={entries} activeRow={activeRow} railShift={railShift} />
+      <BpSceneCatalog
+        catalog="movies"
+        rows={visible}
+        leads={leads}
+        ranks={ranks}
+        onSelect={onSelect}
+      >
+        <BpCatalogRail entries={entries} signature={signature} routeKey={"movies"} />
+      </BpSceneCatalog>
     </div>
   );
 }

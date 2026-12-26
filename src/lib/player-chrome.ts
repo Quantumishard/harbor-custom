@@ -3,6 +3,7 @@ import {
   updateActiveProfileConfig,
   type SaveResult,
 } from "./player-chrome-profiles";
+import { isAndroid, isMobilePhoneLayout } from "./platform";
 import { DEFAULT_PLAYER_ICONS } from "./default-player-icons";
 
 export type PlayerSlot =
@@ -38,6 +39,7 @@ export type PlayerControlId =
   | "shader-menu"
   | "chapter-menu"
   | "hdr-toggle"
+  | "skip-toggle"
   | "rtx-hdr-toggle"
   | "rtx-vsr-toggle"
   | "draw-toggle"
@@ -47,7 +49,19 @@ export type PlayerControlId =
   | "pip"
   | "cast"
   | "fullscreen"
-  | "window-controls";
+  | "window-controls"
+  | "reload-source"
+  | "restart-server"
+  | "screen-lock"
+  | "prev-channel"
+  | "gif-record"
+  | "clip-record"
+  | "ab-loop"
+  | "stats"
+  | "jump-start"
+  | "jump-end"
+  | "jump-digits"
+  | "edit-layout";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -166,6 +180,7 @@ export function isIconReplaceable(id: PlayerControlId): boolean {
 }
 
 export type PlayerChromeConfig = {
+  phoneLayout?: boolean;
   controls: PlayerControlConfig[];
   customIcons?: CustomIconMap;
   panels?: Partial<Record<PanelId, PanelConfig>>;
@@ -174,6 +189,21 @@ export type PlayerChromeConfig = {
     timeFormat: TimeFormat;
   };
 };
+
+// Hotkey-only actions, offered as hidden buttons the user can show in the layout editor.
+const HIDDEN_EXTRAS: PlayerControlConfig[] = [
+  { id: "jump-start", slot: "seek-leading", order: -10, hidden: true },
+  { id: "jump-end", slot: "seek-trailing", order: 10, hidden: true },
+  { id: "jump-digits", slot: "bottom-left", order: 30, hidden: true },
+  { id: "prev-channel", slot: "bottom-left", order: 35, hidden: true },
+  { id: "ab-loop", slot: "bottom-right", order: 41, hidden: true },
+  { id: "stats", slot: "bottom-right", order: 47, hidden: true },
+  { id: "gif-record", slot: "bottom-right", order: 42, hidden: true },
+  { id: "clip-record", slot: "bottom-right", order: 43, hidden: true },
+  { id: "screen-lock", slot: "bottom-right", order: 48, hidden: true },
+  { id: "reload-source", slot: "bottom-right", order: 55, hidden: true },
+  { id: "restart-server", slot: "bottom-right", order: 56, hidden: true },
+];
 
 export const DEFAULT_DEFAULT_CONFIG: PlayerChromeConfig = {
   controls: [
@@ -203,12 +233,15 @@ export const DEFAULT_DEFAULT_CONFIG: PlayerChromeConfig = {
     { id: "rtx-vsr-toggle", slot: "bottom-right", order: 29, hidden: true },
     { id: "shader-menu", slot: "bottom-right", order: 30, hidden: true },
     { id: "speed-menu", slot: "bottom-right", order: 30 },
+    { id: "skip-toggle", slot: "bottom-right", order: 35 },
     { id: "draw-toggle", slot: "bottom-right", order: 40 },
     { id: "screenshot", slot: "bottom-right", order: 45, hidden: true },
     { id: "song-id", slot: "bottom-right", order: 46 },
     { id: "pip", slot: "bottom-right", order: 50 },
     { id: "cast", slot: "bottom-right", order: 60 },
     { id: "fullscreen", slot: "bottom-right", order: 70 },
+    { id: "edit-layout", slot: "top-right", order: 80 },
+    ...HIDDEN_EXTRAS,
   ],
   options: {
     volumeStyle: "slider",
@@ -244,11 +277,14 @@ export const DEFAULT_STREMIO_CONFIG: PlayerChromeConfig = {
     { id: "rtx-vsr-toggle", slot: "bottom-right", order: 29, hidden: true },
     { id: "shader-menu", slot: "bottom-right", order: 30, hidden: true },
     { id: "draw-toggle", slot: "bottom-right", order: 30 },
+    { id: "skip-toggle", slot: "bottom-right", order: 33 },
     { id: "screenshot", slot: "bottom-right", order: 35, hidden: true },
     { id: "song-id", slot: "bottom-right", order: 36 },
     { id: "cast", slot: "bottom-right", order: 40 },
     { id: "pick-another", slot: "bottom-right", order: 50 },
     { id: "pip", slot: "bottom-right", order: 60 },
+    { id: "edit-layout", slot: "top-right", order: 80, hidden: true },
+    ...HIDDEN_EXTRAS,
   ],
   options: {
     volumeStyle: "slider",
@@ -299,6 +335,7 @@ export const CONTROL_META: Record<
     defaultSlot: "bottom-right",
   },
   "hdr-toggle": { label: "HDR to SDR toggle", group: "menus", defaultSlot: "bottom-right" },
+  "skip-toggle": { label: "Auto-skip", group: "menus", defaultSlot: "bottom-right" },
   "rtx-hdr-toggle": { label: "RTX Video HDR toggle", group: "menus", defaultSlot: "bottom-right" },
   "rtx-vsr-toggle": {
     label: "RTX Super Resolution toggle",
@@ -317,17 +354,79 @@ export const CONTROL_META: Record<
     group: "actions",
     defaultSlot: "top-right",
   },
+  "reload-source": { label: "Reload source", group: "actions", defaultSlot: "bottom-right" },
+  "screen-lock": { label: "Lock player controls", group: "actions", defaultSlot: "bottom-right" },
+  "ab-loop": { label: "A-B loop", group: "actions", defaultSlot: "bottom-right" },
+  stats: { label: "Stats overlay", group: "info", defaultSlot: "bottom-right" },
+  "jump-start": { label: "Jump to start", group: "transport", defaultSlot: "seek-leading" },
+  "jump-end": { label: "Jump to end", group: "transport", defaultSlot: "seek-trailing" },
+  "jump-digits": {
+    label: "Jump through video 0-9",
+    group: "transport",
+    defaultSlot: "bottom-left",
+  },
+  "edit-layout": { label: "Edit player layout", group: "actions", defaultSlot: "top-right" },
+  "gif-record": { label: "Record GIF", group: "actions", defaultSlot: "bottom-right" },
+  "clip-record": { label: "Save video clip", group: "actions", defaultSlot: "bottom-right" },
+  "prev-channel": {
+    label: "Previous channel (Live TV)",
+    group: "transport",
+    defaultSlot: "bottom-left",
+  },
+  "restart-server": {
+    label: "Restart streaming server",
+    group: "actions",
+    defaultSlot: "bottom-right",
+  },
 };
 
 export type ThemeId = "default" | "stremio";
 
-function baselineFor(theme: ThemeId): PlayerChromeConfig {
-  return theme === "stremio" ? DEFAULT_STREMIO_CONFIG : DEFAULT_DEFAULT_CONFIG;
+const phoneTools: PlayerControlId[] = ["stats", "screenshot", "gif-record", "clip-record", "pip"];
+const desktopOnly = new Set<PlayerControlId>([
+  "window-controls",
+  "fullscreen",
+  "rtx-hdr-toggle",
+  "rtx-vsr-toggle",
+  "hdr-toggle",
+  "anime4k-menu",
+]);
+
+// Older phones imposed these positions on every render. Seed them once so
+// the editor and the player subsequently use the same saved slots.
+export function phonePlayerLayout(config: PlayerChromeConfig): PlayerChromeConfig {
+  if (config.phoneLayout) return config;
+  return {
+    ...config,
+    phoneLayout: true,
+    controls: config.controls.map((c): PlayerControlConfig => {
+      if (desktopOnly.has(c.id)) return { ...c, hidden: true };
+      const index = phoneTools.indexOf(c.id);
+      if (index >= 0) return { ...c, hidden: false, slot: "top-right", order: 100 + index * 10 };
+      if (c.id === "shader-menu") return { ...c, hidden: false, slot: "bottom-right", order: 100 };
+      if (c.id === "edit-layout") return { ...c, hidden: false };
+      return c;
+    }),
+  };
+}
+
+export function phoneControlAvailable(id: PlayerControlId) {
+  return !desktopOnly.has(id);
+}
+
+function forDevice(config: PlayerChromeConfig, theme: ThemeId) {
+  return theme === "default" && isAndroid() && isMobilePhoneLayout()
+    ? phonePlayerLayout(config)
+    : config;
+}
+
+export function baselineFor(theme: ThemeId): PlayerChromeConfig {
+  return forDevice(theme === "stremio" ? DEFAULT_STREMIO_CONFIG : DEFAULT_DEFAULT_CONFIG, theme);
 }
 
 export function readPlayerChromeConfig(theme: ThemeId): PlayerChromeConfig {
   const active = getActiveProfile(theme);
-  return active?.config ?? baselineFor(theme);
+  return active ? forDevice(active.config, theme) : baselineFor(theme);
 }
 
 export function writePlayerChromeConfig(theme: ThemeId, config: PlayerChromeConfig): SaveResult {
@@ -344,11 +443,18 @@ export function resetPlayerChromeConfig(theme: ThemeId): PlayerChromeConfig {
 export function controlsInSlot(
   config: PlayerChromeConfig,
   slot: PlayerSlot,
+  processor = false,
 ): PlayerControlConfig[] {
-  return config.controls
+  const controls = config.controls
     .filter((c) => c.slot === slot && !c.hidden)
     .slice()
     .sort((a, b) => a.order - b.order);
+  // The processor combines Anime4K and shaders in one menu. Respect an
+  // explicitly placed shader button without changing the saved layout.
+  if (!processor || !controls.some((c) => c.id === "anime4k-menu")) return controls;
+  if (config.controls.some((c) => c.id === "shader-menu" && !c.hidden))
+    return controls.filter((c) => c.id !== "anime4k-menu");
+  return controls.map((c) => (c.id === "anime4k-menu" ? { ...c, id: "shader-menu" } : c));
 }
 
 export const PLAYER_CHROME_CHANGED_EVENT = "harbor:player-chrome-changed";

@@ -6,10 +6,12 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { loadSource } from "../scripts/benchmark-name-sync.mjs";
 
-async function renderStats(values: Record<string, number>) {
+async function renderStats(values: Record<string, number | string>, phone = false) {
   let stats: unknown;
   let effect: (() => void) | undefined;
   const requested: string[] = [];
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false } });
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", {
     configurable: true,
@@ -19,6 +21,7 @@ async function renderStats(values: Record<string, number>) {
     const { StatsOverlay } = loadSource(
       readFileSync("src/components/player/stats-overlay.tsx", "utf8"),
       {
+        "lucide-react": { X: "close" },
         react: {
           useState: (initial: unknown) => [stats ?? initial, (next: unknown) => (stats = next)],
           useEffect: (fn: () => void) => (effect = fn),
@@ -28,24 +31,38 @@ async function renderStats(values: Record<string, number>) {
           jsxs: (type: unknown, props: unknown) => ({ type, props }),
         },
         "@tauri-apps/api/core": {
-          invoke: async (_command: string, { name }: { name: string }) => {
+          invoke: async (
+            command: string,
+            { name, request }: { name: string; request?: { action: string } },
+          ) => {
+            if (command === "play") {
+              requested.push(request?.action ?? "");
+              return values;
+            }
             requested.push(name);
             if (!(name in values)) throw new Error("Property unavailable");
             return values[name];
           },
         },
         "@/lib/i18n": { useT: () => (value: string) => value },
+        // Smart picture is not in charge here; its own lines have tests/smart-picture-stats.test.tsx.
+        "@/lib/player/smart-picture": { smartShaderNames: () => [], smartUpscalerName: () => null },
+        "@/lib/player/smart-picture-status": { useSmartPictureStatus: () => null },
+        "./transport/smart-picture-menu": { useSmartPictureSummary: () => "" },
       },
     );
     const props = {
       snap: { audioTracks: [], subtitleTracks: [], rate: 1, volume: 1 },
       engine: "mpv",
+      phone,
     };
     StatsOverlay(props);
     effect?.();
     for (let i = 0; i < 10; i++) await Promise.resolve();
     return { requested, rendered: JSON.stringify(StatsOverlay(props)) };
   } finally {
+    if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+    else Reflect.deleteProperty(globalThis, "document");
     if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
     else Reflect.deleteProperty(globalThis, "window");
   }
@@ -64,4 +81,20 @@ test("unavailable drop counters are not reported as measured zero", async () => 
   assert.ok(result.rendered.includes("— / 7"));
   const decoderOnly = await renderStats({ "decoder-frame-drop-count": 3 });
   assert.ok(decoderOnly.rendered.includes("3 / —"));
+});
+
+test("Android stats use one snapshot and distinguish direct, copy, software and unavailable decoding", async () => {
+  for (const hwdec of ["mediacodec", "mediacodec-copy", "no"]) {
+    const result = await renderStats(
+      { hwdec, vo: "gpu", frameDropDecoder: 0, frameDropOutput: 4 },
+      true,
+    );
+    assert.deepEqual(result.requested, ["stats"]);
+    assert.ok(result.rendered.includes(hwdec === "no" ? "Software" : hwdec));
+    assert.ok(result.rendered.includes("0 / 4"));
+    assert.ok(!result.rendered.includes("press I"));
+  }
+  const missing = await renderStats({}, true);
+  assert.ok(!missing.rendered.includes("Software"));
+  assert.ok(!missing.rendered.includes("mediacodec"));
 });

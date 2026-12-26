@@ -14,7 +14,6 @@ const controllers: Record<string, string> = {
     "Harborが現在認識しているコントローラーです。USBまたはBluetoothで接続すると、ここに表示されます。",
   "No controllers detected. Connect one over USB or Bluetooth.":
     "コントローラーが検出されません。USBまたはBluetoothで接続してください。",
-  Connected: "接続済み",
   "Button map": "ボタン配置",
   "How the buttons map in each context. This is a reference; the layout is fixed.":
     "各場面でのボタンの割り当てです。これは参照用で、配置は変更できません。",
@@ -25,11 +24,9 @@ const controllers: Record<string, string> = {
   "A / Cross": "A / ×",
   Select: "選択",
   "B / Circle": "B / ○",
-  Back: "戻る",
   "Play or pause": "再生 / 一時停止",
   "X / Square": "X / □",
   "Y / Triangle": "Y / △",
-  Subtitles: "字幕",
   "Stats overlay": "統計オーバーレイ",
   "Bumpers (LB / RB)": "バンパー (LB / RB)",
   "Previous or next episode": "前または次のエピソード",

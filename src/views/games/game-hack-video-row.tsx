@@ -45,7 +45,7 @@ export function GameHackVideoRow({ active, baseId }: { active: boolean; baseId?:
   });
   const more = () => {
     if (!row.busy && !row.failed && row.loaded && row.nextOffset !== null)
-      void row.more(row.games.length + 8);
+      return row.more(row.games.length + 8);
   };
   return (
     <section className="games-hack-videos" ref={root}>

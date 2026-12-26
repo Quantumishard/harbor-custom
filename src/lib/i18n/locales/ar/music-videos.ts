@@ -14,5 +14,11 @@ const musicVideos: Record<string, string> = {
   "music.videos.next": "بعد ذلك",
   "music.videos.more": "المزيد من الفيديوهات الموسيقية",
   "music.videos.playbackError": "تعذّر تحميل هذا الفيديو. حاول مجددًا أو افتحه على YouTube.",
+  "music.videos.rateLimited": "يحدّ YouTube من طلبات الفيديو. انتظر بضع دقائق قبل المحاولة مجددًا.",
+  "music.videos.browserVerification":
+    "يتطلب YouTube التحقق عبر المتصفح. حاول لاحقًا أو افتح الفيديو على YouTube.",
+  "music.videos.restricted": "يحدّ YouTube من الطلبات أو يتطلب التحقق عبر المتصفح. حاول لاحقًا.",
+  "music.videos.expand": "توسيع المشغّل المصغّر",
+  "music.videos.collapse": "طيّ المشغّل المصغّر",
 };
 export default musicVideos;

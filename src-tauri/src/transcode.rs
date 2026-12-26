@@ -7,18 +7,25 @@ use std::collections::HashMap;
 use std::os::windows::process::CommandExt;
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TranscodeProfile {
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub fragmented_mp4: bool,
     #[serde(default = "default_max_height")]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub max_height: u32,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_h264: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_aac: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_stereo: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
     pub max_video_kbps: Option<u32>,
 }
 
@@ -39,6 +46,12 @@ fn default_max_height() -> u32 {
     1080
 }
 
+#[cfg(target_os = "android")]
+pub fn locate_ffmpeg() -> Option<std::path::PathBuf> {
+    crate::binary_lookup::android_media_tool("ffmpeg")
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn locate_ffmpeg() -> Option<std::path::PathBuf> {
     let mut owned: Vec<String> = Vec::new();
     if cfg!(windows) {
@@ -205,6 +218,12 @@ pub fn ffmpeg_present() -> bool {
     locate_ffmpeg().is_some()
 }
 
+#[cfg(target_os = "android")]
+pub fn locate_ffprobe() -> Option<std::path::PathBuf> {
+    crate::binary_lookup::android_media_tool("ffprobe")
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn locate_ffprobe() -> Option<std::path::PathBuf> {
     let name = if cfg!(windows) {
         "ffprobe.exe"
@@ -247,26 +266,29 @@ pub async fn probe_codecs(url: &str, headers: &HashMap<String, String>) -> Probe
     };
     let mut cmd = std::process::Command::new(&ffprobe);
     cmd.arg("-v").arg("error");
-    let mut has_ua = false;
-    if let Some((_, ua)) = headers
-        .iter()
-        .find(|(k, _)| k.to_lowercase() == "user-agent")
-    {
-        cmd.arg("-user_agent").arg(ua);
-        has_ua = true;
-    }
-    if !has_ua {
-        cmd.arg("-user_agent").arg(default_ua());
-    }
-    let mut header_blob = String::new();
-    for (k, v) in headers {
-        if k.to_lowercase() == "user-agent" {
-            continue;
+    // HTTP options make FFmpeg refuse a local file outright.
+    if crate::cast_transcode::is_http(url) {
+        let mut has_ua = false;
+        if let Some((_, ua)) = headers
+            .iter()
+            .find(|(k, v)| k.to_lowercase() == "user-agent" && !has_line_break(v))
+        {
+            cmd.arg("-user_agent").arg(ua);
+            has_ua = true;
         }
-        header_blob.push_str(&format!("{}: {}\r\n", k, v));
-    }
-    if !header_blob.is_empty() {
-        cmd.arg("-headers").arg(header_blob);
+        if !has_ua {
+            cmd.arg("-user_agent").arg(default_ua());
+        }
+        let mut header_blob = String::new();
+        for (k, v) in headers {
+            if k.to_lowercase() == "user-agent" || has_line_break(k) || has_line_break(v) {
+                continue;
+            }
+            header_blob.push_str(&format!("{}: {}\r\n", k, v));
+        }
+        if !header_blob.is_empty() {
+            cmd.arg("-headers").arg(header_blob);
+        }
     }
     cmd.arg("-analyzeduration")
         .arg("8M")
@@ -358,15 +380,24 @@ fn push_reconnect_args(cmd: &mut tokio::process::Command) {
         .arg("8");
 }
 
+/// A line break inside a header would start another header in FFmpeg's request.
+fn has_line_break(value: &str) -> bool {
+    value.contains(['\r', '\n'])
+}
+
 fn push_http_input(
     cmd: &mut tokio::process::Command,
     url: &str,
     headers: &HashMap<String, String>,
 ) {
+    if !crate::cast_transcode::is_http(url) {
+        cmd.arg("-i").arg(url);
+        return;
+    }
     let mut has_ua = false;
     if let Some((_, ua)) = headers
         .iter()
-        .find(|(k, _)| k.to_lowercase() == "user-agent")
+        .find(|(k, v)| k.to_lowercase() == "user-agent" && !has_line_break(v))
     {
         cmd.arg("-user_agent").arg(ua);
         has_ua = true;
@@ -376,7 +407,7 @@ fn push_http_input(
     }
     let mut header_blob = String::new();
     for (k, v) in headers {
-        if k.to_lowercase() == "user-agent" {
+        if k.to_lowercase() == "user-agent" || has_line_break(k) || has_line_break(v) {
             continue;
         }
         header_blob.push_str(&format!("{}: {}\r\n", k, v));
@@ -441,10 +472,14 @@ pub async fn handle_transcode(
             .arg("-flags")
             .arg("low_delay");
     }
-    push_reconnect_args(&mut cmd);
+    if crate::cast_transcode::is_http(url) {
+        push_reconnect_args(&mut cmd);
+    }
     push_http_input(&mut cmd, url, headers);
     if let Some(audio_url) = audio_url {
-        push_reconnect_args(&mut cmd);
+        if crate::cast_transcode::is_http(audio_url) {
+            push_reconnect_args(&mut cmd);
+        }
         push_http_input(&mut cmd, audio_url, headers);
     }
 
@@ -563,7 +598,7 @@ pub async fn handle_transcode(
     };
     crate::proc_guard::adopt(&child);
 
-    let stdout = match child.stdout.take() {
+    let stdout = match crate::child_pipe::take_stdout(&mut child) {
         Some(s) => s,
         None => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg stdout missing").into_response();
@@ -572,7 +607,7 @@ pub async fn handle_transcode(
 
     // Drain ffmpeg's stderr line-by-line so users see what's happening / what
     // went wrong. Crucial for diagnosing "video doesn't appear" on the cast device.
-    if let Some(stderr) = child.stderr.take() {
+    if let Some(stderr) = crate::child_pipe::take_stderr(&mut child) {
         tokio::spawn(async move {
             use tokio::io::AsyncBufReadExt;
             let mut reader = tokio::io::BufReader::new(stderr).lines();

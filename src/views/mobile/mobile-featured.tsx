@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useSettings } from "@/lib/settings";
@@ -103,7 +104,7 @@ export function MobileFeatured({ items, onOpen }: { items: Meta[]; onOpen: (m: M
           pausedUntil.current = Date.now() + 14000;
         }}
         style={{ scrollPaddingInlineStart: GUTTER }}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {shown.map((m) => (
           <FeaturedCard key={m.id} meta={m} logo={logos[m.id] ?? m.logo} onOpen={onOpen} />
@@ -117,7 +118,7 @@ export function MobileFeatured({ items, onOpen }: { items: Meta[]; onOpen: (m: M
               type="button"
               aria-label={t("Go to featured item {n}", { n: i + 1 })}
               onClick={() => goTo(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`relative h-1.5 rounded-full transition-all duration-300 before:absolute before:-inset-x-0.75 before:-inset-y-2.5 ${
                 i === active ? "w-5 bg-accent" : "w-1.5 bg-ink/20"
               }`}
             />
@@ -178,12 +179,14 @@ function FeaturedCard({
       </div>
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 p-5">
         {logo ? (
-          <img
+          <TitleLogo
+            keep={meta.id}
             src={logo}
             alt={meta.name}
             loading="lazy"
             decoding="async"
-            className="max-h-[64px] max-w-[80%] object-contain object-left drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]"
+            className="max-h-[64px] max-w-[80%] object-contain object-left rtl:object-right drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]"
+            onDark
           />
         ) : (
           <h3 className="font-display text-[26px] font-medium leading-[1.05] tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]">

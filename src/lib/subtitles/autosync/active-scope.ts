@@ -11,7 +11,7 @@ export function isOwnGeneratedSyncTrack(
   if (
     !track ||
     track.external !== true ||
-    !/^Synced \((?:SRT|VTT)\)/.test(track.title ?? "") ||
+    !/^Synced \((?:SRT|VTT|ASS|SSA)\)/.test(track.title ?? "") ||
     !generatedTrackPath
   )
     return false;

@@ -48,7 +48,7 @@ export function ProfileTile({
             type="button"
             onClick={onEdit}
             aria-label={t("Edit {name}", { name: profile.name })}
-            className="absolute -end-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-canvas/95 text-ink opacity-0 ring-1 ring-edge transition-opacity duration-150 group-hover:opacity-100 hover:bg-elevated"
+            className="absolute -end-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-canvas/95 text-ink opacity-0 ring-1 ring-edge transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-elevated [@media(hover:none)]:opacity-100"
           >
             <Pencil size={12} strokeWidth={2.4} />
           </button>

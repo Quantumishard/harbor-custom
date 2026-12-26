@@ -1,10 +1,5 @@
-// One primary action treatment for the whole surface. It was pasted inline in
-// bp-detail-actions and bp-queue-rail as two copies of the same 300 character
-// string, which is how a ring ends up a different weight on two pages and the
-// app reads as two apps. Solid and achromatic on purpose: on a near black
-// canvas a white plate outranks a coloured one, and an outlined pill is the
-// cheap-looking option the owner called out.
-export const BP_ACTION_SOLID = "rounded-[var(--bp-r-xs)] bg-[var(--bp-on)] font-semibold text-ink";
+export const BP_ACTION_SOLID =
+  "rounded-[var(--bp-button-radius)] bg-[var(--bp-primary)] font-semibold text-[color:var(--bp-on-primary)]";
 
 // These stay CLASS STRINGS in TypeScript. Do not move them into bp-tokens.ts:
 // as sheet rules the [data-bp-tile] selectors there would win on specificity and

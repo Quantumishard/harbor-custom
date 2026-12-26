@@ -1,30 +1,19 @@
 import type { ExternalCwSource } from "@/lib/stremio";
-import { privateCwProfileId } from "./cw-profile";
-import { isNuvioProviderActive as isNuvioMode, getNuvioActiveSlot } from "./active-profile-id";
+import { setItemOrThrow } from "@/lib/storage-recovery";
+import { cwProfileScope } from "./cw-profile";
+import {
+  isNuvioProviderActive as isNuvioMode,
+  getNuvioActiveSlot,
+  nuvioAccountId,
+} from "./active-profile-id";
 
+/** What the trackers bring. All profiles have the same ones. */
 const KEY = "harbor.resume";
+/** What those who use the same Stremio account have in common. */
+const ACCOUNT_PREFIX = "harbor.resume.v1.";
 const PRIVATE_PREFIX = "harbor.resume.private.v1.";
 
-let cachedNuvioAccountRaw: string | null = null;
-let cachedNuvioAccountId = "anon";
-
-function nuvioAccountId(): string {
-  try {
-    const raw =
-      localStorage.getItem("harbor.nuvio.state.v1") ?? localStorage.getItem("harbor.nuvio.state");
-    if (raw === cachedNuvioAccountRaw) return cachedNuvioAccountId;
-    cachedNuvioAccountRaw = raw;
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.session?.user?.id) {
-        cachedNuvioAccountId = String(parsed.session.user.id);
-        return cachedNuvioAccountId;
-      }
-    }
-  } catch {}
-  cachedNuvioAccountId = "anon";
-  return "anon";
-}
+const nuvioOwner = () => nuvioAccountId() ?? "anon";
 
 function effectiveOwner(ownerId?: string): string | undefined {
   if (ownerId && ownerId.startsWith("nuvio-")) return ownerId;
@@ -34,29 +23,23 @@ function effectiveOwner(ownerId?: string): string | undefined {
   return ownerId;
 }
 
-function resumeTargetKeys(rawOwner?: string): string[] {
-  const eff = effectiveOwner(rawOwner);
-  if (eff && eff.startsWith("nuvio-")) {
-    const acc = nuvioAccountId();
-    return [`${PRIVATE_PREFIX}${acc}.${eff}`];
-  }
-  if (eff) return [KEY, PRIVATE_PREFIX + eff];
-  return mergedReadKeys();
-}
+type Stores = { common: string; account: string; own: string; seen: string[] };
 
-function readKey(ownerId?: string): string {
-  const eff = effectiveOwner(ownerId);
-  if (eff && eff.startsWith("nuvio-")) {
-    const acc = nuvioAccountId();
-    return `${PRIVATE_PREFIX}${acc}.${eff}`;
+/**
+ * Where the places of a profile are kept, by default of the open one. It sees the newest of all
+ * three stores, but with "Continue watching" to itself (`cwPerProfile` in a shared Stremio
+ * account) only its own. A Nuvio profile has a single store.
+ */
+function storesOf(ownerId?: string): Stores {
+  const scope = cwProfileScope(effectiveOwner(ownerId));
+  if (scope.profileId.startsWith("nuvio-")) {
+    const own = `${PRIVATE_PREFIX}${nuvioOwner()}.${scope.profileId}`;
+    return { common: own, account: own, own, seen: [own] };
   }
-  const profileId = privateCwProfileId();
-  if (!profileId) return KEY;
-  if (profileId.startsWith("nuvio-")) {
-    const acc = nuvioAccountId();
-    return `${PRIVATE_PREFIX}${acc}.${profileId}`;
-  }
-  return PRIVATE_PREFIX + profileId;
+  if (!scope.profileId) return { common: KEY, account: KEY, own: KEY, seen: [KEY] };
+  const account = ACCOUNT_PREFIX + scope.sharedId;
+  const own = PRIVATE_PREFIX + scope.profileId;
+  return { common: KEY, account, own, seen: scope.private ? [own] : [KEY, account, own] };
 }
 
 type Entry = { ms: number; t: number; s?: number; pct?: number; source?: ExternalCwSource };
@@ -70,7 +53,7 @@ function entryKey(id: string, season?: number, episode?: number): string {
 
 const parsedResume = new Map<string, { raw: string | null; entries: Record<string, Entry> }>();
 
-function readAll(key = readKey()): Record<string, Entry> {
+function readAll(key: string): Record<string, Entry> {
   try {
     const raw = localStorage.getItem(key);
     const cached = parsedResume.get(key);
@@ -86,7 +69,7 @@ function readAll(key = readKey()): Record<string, Entry> {
 function writeAll(all: Record<string, Entry>, key: string, acknowledged = false): void {
   try {
     const raw = JSON.stringify(all);
-    localStorage.setItem(key, raw);
+    setItemOrThrow(key, raw);
     parsedResume.set(key, { raw, entries: all });
   } catch (error) {
     parsedResume.delete(key);
@@ -99,58 +82,13 @@ function writeAll(all: Record<string, Entry>, key: string, acknowledged = false)
   }
 }
 
-/**
- * Storage keys whose entries form the active profile's resume view.
- *
- * Nuvio accounts read their own slot only. A private profile (`cwPerProfile`
- * with a shared Stremio profile) keeps the private-only behavior. Otherwise the
- * shared store and the active profile's private store are merged: tracker
- * imports land in the shared store while a previous private-mode session may
- * have written progress privately, and either side can be the newer one.
- */
-function mergedReadKeys(ownerId?: string): string[] {
-  const eff = effectiveOwner(ownerId);
-  if (eff && eff.startsWith("nuvio-")) {
-    return [`${PRIVATE_PREFIX}${nuvioAccountId()}.${eff}`];
-  }
-  const privateId = privateCwProfileId();
-  if (privateId) return [PRIVATE_PREFIX + privateId];
-  const profileId = activeResumeProfileId(ownerId);
-  return profileId ? [KEY, PRIVATE_PREFIX + profileId] : [KEY];
-}
-
-/** Active local profile id without pulling the settings/roster scope helpers in. */
-let cachedProfileRosterRaw: string | null | undefined;
-let cachedProfileRosterId = "";
-
-function activeResumeProfileId(ownerId?: string): string {
-  if (ownerId) return ownerId;
-  try {
-    const raw = localStorage.getItem("harbor.profiles.v1");
-    if (raw === cachedProfileRosterRaw) return cachedProfileRosterId;
-    const roster = JSON.parse(raw ?? "null") as {
-      activeId?: string;
-      profiles?: Array<{ id?: string; isPrimary?: boolean }>;
-    } | null;
-    cachedProfileRosterRaw = raw;
-    cachedProfileRosterId = roster?.activeId ??
-      roster?.profiles?.find((profile) => profile?.isPrimary)?.id ?? "";
-    return cachedProfileRosterId;
-  } catch {
-    // A transient storage failure must not pin a stale profile identity.
-    cachedProfileRosterRaw = undefined;
-    cachedProfileRosterId = "";
-    return "";
-  }
-}
-
 const mergedResumeCache = new Map<
   string,
   { sources: Record<string, Entry>[]; entries: Record<string, Entry> }
 >();
 
 function readAllMerged(ownerId?: string): Record<string, Entry> {
-  const keys = mergedReadKeys(ownerId);
+  const keys = storesOf(ownerId).seen;
   if (keys.length === 1) return readAll(keys[0]);
   const cacheKey = keys.join("|");
   const sources = keys.map((key) => readAll(key));
@@ -200,24 +138,35 @@ export function saveResumeMs(
     ...(p !== undefined ? { pct: p } : {}),
     ...(source !== undefined ? { source } : {}),
   };
+  const { common, account, own } = storesOf(ownerId);
   // Imported/cloud progress never establishes a profile's playback ownership.
-  const eff = effectiveOwner(ownerId);
-  const targetKeys: string[] = [];
-  if (eff && eff.startsWith("nuvio-")) {
-    const acc = nuvioAccountId();
-    targetKeys.push(`${PRIVATE_PREFIX}${acc}.${eff}`);
-  } else if (eff) {
-    targetKeys.push(KEY, PRIVATE_PREFIX + eff);
-  } else {
-    targetKeys.push(KEY);
-  }
-  for (const key of targetKeys) {
+  const targetKeys = source ? [common] : ownerId ? [account, own] : [account];
+  for (const key of new Set(targetKeys)) {
     const all = readAll(key);
     all[entryKey(id, season, episode)] = entry;
     writeAll(all, key);
   }
 }
 
+/**
+ * Takes over a place from an account unless a newer one is here. It keeps its own time: with
+ * today's it would outrank whatever was decided since, such as "unwatched".
+ */
+export function adoptRemoteResume(
+  id: string,
+  ms: number,
+  at: number,
+  season?: number,
+  episode?: number,
+): boolean {
+  const local = readResumeEntry(id, season, episode);
+  if (local && !(at > local.t)) return false;
+  const time = Number.isFinite(at) && at > 0 ? at : 1;
+  saveResumeMs(id, ms, season, episode, undefined, undefined, undefined, undefined, time);
+  return true;
+}
+
+/** What accounts and trackers say. `ownerId` is whose account was asked, if not the open one's. */
 export function saveResumeBatch(
   entries: {
     id: string;
@@ -231,9 +180,8 @@ export function saveResumeBatch(
   ownerId?: string,
 ): void {
   if (entries.length === 0) return;
-  const eff = effectiveOwner(ownerId);
-  const key = eff && eff.startsWith("nuvio-") ? `${PRIVATE_PREFIX}${nuvioAccountId()}.${eff}` : KEY;
-  const all = readAll(key);
+  const { common, account } = storesOf(ownerId);
+  const changed = new Map<string, Record<string, Entry>>();
   const now = Date.now();
   for (const e of entries) {
     if (!Number.isFinite(e.ms) || e.ms < 0) continue;
@@ -242,14 +190,17 @@ export function saveResumeBatch(
     }
     const p =
       e.pct !== undefined && Number.isFinite(e.pct) && e.pct >= 0 && e.pct <= 1 ? e.pct : undefined;
+    const key = e.source ? common : account;
+    const all = changed.get(key) ?? readAll(key);
     all[entryKey(e.id, e.season, e.episode)] = {
       ms: e.ms,
       t: e.t ?? now,
       ...(p !== undefined ? { pct: p } : {}),
       ...(e.source !== undefined ? { source: e.source } : {}),
     };
+    changed.set(key, all);
   }
-  writeAll(all, key);
+  for (const [key, all] of changed) writeAll(all, key);
 }
 
 export function readResumeMs(
@@ -281,6 +232,11 @@ export function readResumeEntry(
     : null;
 }
 
+/** Every place that the open profile sees, under its title or `title|s1e2`. */
+export function resumeRawEntries(): Readonly<Record<string, Readonly<Entry>>> {
+  return readAllMerged();
+}
+
 /** One synchronous episode scan reads its profile and storage snapshot once. */
 export function createResumeReader(ownerId?: string) {
   const entries = { ...readAllMerged(ownerId) };
@@ -304,31 +260,22 @@ export function clearAllNuvioResume(): void {
     const toRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && (key.startsWith("harbor.resume.private.v1.nuvio-") || key.includes(".nuvio-"))) {
-        toRemove.push(key);
-      }
+      if (key?.startsWith(PRIVATE_PREFIX) && key.includes(".nuvio-")) toRemove.push(key);
     }
     for (const k of toRemove) {
       localStorage.removeItem(k);
       parsedResume.delete(k);
     }
-  } catch {} finally {
+  } catch {
+  } finally {
     mergedResumeCache.clear();
   }
 }
 
-export function clearAllResumeForProfile(profileId?: string): void {
-  try {
-    if (profileId) {
-      const k = `${PRIVATE_PREFIX}${profileId}`;
-      localStorage.removeItem(k);
-      parsedResume.delete(k);
-    }
-    localStorage.removeItem(KEY);
-    parsedResume.delete(KEY);
-  } catch {} finally {
-    mergedResumeCache.clear();
-  }
+/** For its owner a place goes from every store, for the open profile from all that it sees. */
+function clearedStores(ownerId?: string): Set<string> {
+  const { common, account, own, seen } = storesOf(ownerId);
+  return new Set(ownerId ? [common, account, own] : seen);
 }
 
 export function clearResume(
@@ -339,7 +286,7 @@ export function clearResume(
 ): void {
   const rawOwner = typeof ownerOrOptions === "string" ? ownerOrOptions : ownerOrOptions?.ownerId;
   const acknowledged = typeof ownerOrOptions === "object" && ownerOrOptions?.acknowledged === true;
-  for (const key of resumeTargetKeys(rawOwner)) {
+  for (const key of clearedStores(rawOwner)) {
     const all = readAll(key);
     if (typeof season === "number" && typeof episode === "number") {
       delete all[entryKey(id, season, episode)];
@@ -360,7 +307,7 @@ export function clearResumeBatch(
   ownerId?: string,
 ): void {
   if (entries.length === 0) return;
-  for (const key of resumeTargetKeys(ownerId)) {
+  for (const key of clearedStores(ownerId)) {
     const all = readAll(key);
     let touched = false;
     for (const { id, season, episode } of entries) {
@@ -428,3 +375,41 @@ export function lastPlayedEpisode(seriesId: string): {
   }
   return best;
 }
+
+/**
+ * Older versions kept the places of all accounts in the common store. They belong to whoever has
+ * played the title last, which shows in everybody's own store. The rest goes to the first profile.
+ */
+function sortOldPlaces(): void {
+  if (isNuvioMode()) return;
+  try {
+    const places = Object.entries(readAll(KEY));
+    const old = places.filter(([, entry]) => !entry.source);
+    const roster = old.length > 0 ? localStorage.getItem("harbor.profiles.v1") : null;
+    const profiles: { id: string; isPrimary?: boolean }[] =
+      JSON.parse(roster ?? "null")?.profiles ?? [];
+    if (profiles.length === 0) return;
+    const viewers = profiles.map(({ id, isPrimary }) => {
+      const { account, own } = storesOf(id);
+      return { account, played: readAll(own), isPrimary };
+    });
+    const first = viewers.find(({ isPrimary }) => isPrimary) ?? viewers[0];
+    const accounts = new Map<string, Record<string, Entry>>();
+    for (const [name, entry] of old) {
+      const { account } = viewers.reduce(
+        (last, one) => ((one.played[name]?.t ?? 0) > (last.played[name]?.t ?? 0) ? one : last),
+        first,
+      );
+      const held = accounts.get(account) ?? { ...readAll(account) };
+      if (!held[name] || entry.t > held[name].t) held[name] = entry;
+      accounts.set(account, held);
+    }
+    for (const [account, held] of accounts) writeAll(held, account, true);
+    const common = places.filter(([, entry]) => entry.source);
+    writeAll(Object.fromEntries(common), KEY, true);
+  } catch {
+    // Without room for them they stay where all profiles see them, until the next start.
+  }
+}
+
+sortOldPlaces();

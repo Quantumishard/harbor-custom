@@ -1,0 +1,351 @@
+.christmas-advent {
+  /* The doors keep a readable size whether the sidebar is open or collapsed. */
+  container: christmas-advent / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* Frost, like the page around it; --xf-ice comes from the page and has its own fallback. */
+  --christmas-ice: var(--xf-ice, #a9c6e6);
+  --christmas-today: #dbe9f7;
+  --christmas-door-glass: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--christmas-ice) 13%, transparent),
+    color-mix(in srgb, var(--christmas-ice) 4%, transparent)
+  );
+}
+/* The pale ring would vanish on a light canvas. */
+:root[data-theme-mode="light"] .christmas-advent {
+  --christmas-today: var(--xf-frost-ink, #71849a);
+}
+/* So would the shut doors' faint frost and numbers. */
+:root[data-theme-mode="light"] .christmas-door:not(.is-open) {
+  border-color: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+:root[data-theme-mode="light"] .christmas-door-number {
+  color: color-mix(in srgb, var(--christmas-ice) 35%, var(--color-ink));
+}
+.christmas-advent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.christmas-advent-head h2 {
+  font-family: var(--font-display);
+  font-size: calc(clamp(22px, 2.2cqi, 32px) * var(--row-title-scale, 1));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.christmas-advent-head p {
+  color: var(--color-ink-subtle);
+  font-size: 13px;
+}
+.christmas-advent-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+.christmas-door {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--christmas-ice) 16%, transparent);
+  border-radius: 10px;
+  background: var(--christmas-door-glass);
+  color: color-mix(in srgb, var(--christmas-ice) 45%, var(--color-ink));
+}
+/* A shut door is quiet frost with a fine grain, so it reads as closed, not as still loading. */
+.christmas-door:not(.is-open) {
+  border-color: color-mix(in srgb, var(--christmas-ice) 10%, transparent);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--christmas-ice) 5%, transparent) 0 2px,
+      transparent 2px 9px
+    ),
+    color-mix(in srgb, var(--christmas-ice) 4%, transparent);
+}
+.christmas-door-number {
+  position: relative;
+  color: color-mix(in srgb, var(--christmas-ice) 55%, var(--color-ink-subtle));
+  font-family: var(--font-display);
+  font-size: clamp(18px, 1.7vw, 26px);
+  line-height: 1.2;
+}
+.christmas-door.is-open {
+  cursor: pointer;
+  transition:
+    transform 180ms ease-out,
+    border-color 180ms ease-out;
+}
+.christmas-door.is-open img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.christmas-door-name {
+  padding: 30px 6px 8px;
+  color: var(--color-ink);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.christmas-door.is-open:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  border-color: var(--color-ink-muted);
+}
+.christmas-door.is-open:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.christmas-door-day {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+.christmas-door[data-today] {
+  border-color: var(--christmas-today);
+  box-shadow:
+    0 0 0 2px var(--christmas-today),
+    0 0 28px color-mix(in srgb, var(--christmas-ice) 50%, transparent);
+}
+/* Today's badge shows its word whole or not at all: the badge is one line high and wraps, so a
+   word that doesn't fit beside the number drops out of sight and the number stays a round badge. */
+.christmas-door[data-today] .christmas-door-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  max-width: calc(100% - 12px);
+  height: calc(1.5em + 2px);
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  white-space: nowrap;
+}
+.christmas-door[data-today] .christmas-door-day > span {
+  padding: 1px 7px;
+  /* On the poster, not the canvas, so it keeps the pale colour on every theme. */
+  background: #dbe9f7;
+  color: #0f1a26;
+}
+.christmas-door[data-today] .christmas-door-day > span:first-child {
+  position: relative;
+  z-index: 1;
+  min-width: 26px;
+  padding-inline-end: 0.19em;
+  border-radius: 999px;
+}
+.christmas-door[data-today] .christmas-door-day > .christmas-door-day-word {
+  /* Tucked under the number's round end, so the two read as one badge. */
+  margin-inline-start: -12px;
+  padding-inline-start: 12px;
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+.christmas-door[data-today] .christmas-door-day > .christmas-door-day-word::before {
+  content: "\00b7";
+  margin-inline-end: 0.19em;
+}
+/*
+ * Each visit the open doors are wrapped as presents and unwrap: the bow pops, the ribbon slides
+ * off and the paper parts. Every part rests in its unwrapped place and the animations fill
+ * backwards from the wrapped one, so a door whose animation never runs still shows its poster.
+ * The parts move only by transform and opacity. The wrap itself is shown only while they run
+ * (1000ms, longer than the paper's 300ms wait plus its 620ms), then hidden, so it costs nothing.
+ * Sizes are in em from the door's width, so the bow keeps its share of a big door.
+ */
+.christmas-door-gift {
+  --gift-red: #8f1f2a;
+  --gift-red-deep: #5e1219;
+  --gift-gold: #e2b867;
+  --gift-gold-deep: #b9853a;
+  --gift-gold-light: #f6dc9f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+  visibility: hidden;
+  animation: christmas-gift-shown 1000ms backwards;
+  animation-delay: var(--gift-delay, 0ms);
+}
+.christmas-door-gift > span {
+  position: absolute;
+  font-size: clamp(10px, 8.2cqi, 24px);
+}
+.christmas-gift-paper {
+  inset-block: 0;
+  width: 50.5%;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.03) 0 6px, transparent 6px 14px),
+    linear-gradient(160deg, var(--gift-red) 10%, var(--gift-red-deep));
+  animation: 620ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  animation-delay: calc(var(--gift-delay, 0ms) + 300ms);
+}
+.christmas-gift-paper.is-start {
+  left: 0;
+  transform: translateX(-101%);
+  animation-name: christmas-gift-part-left;
+}
+.christmas-gift-paper.is-end {
+  right: 0;
+  transform: translateX(101%);
+  animation-name: christmas-gift-part-right;
+}
+.christmas-gift-ribbon.is-down {
+  inset-block: 0;
+  left: calc(50% - 0.6em);
+  width: 1.2em;
+  background: linear-gradient(
+    90deg,
+    var(--gift-gold-deep),
+    var(--gift-gold) 45%,
+    var(--gift-gold-light) 55%,
+    var(--gift-gold-deep)
+  );
+  transform: translateY(-105%);
+  animation: christmas-gift-slide-up 520ms cubic-bezier(0.5, 0, 0.75, 0) backwards;
+  animation-delay: calc(var(--gift-delay, 0ms) + 180ms);
+}
+.christmas-gift-ribbon.is-across {
+  inset-inline: 0;
+  top: calc(42% - 0.6em);
+  height: 1.2em;
+  background: linear-gradient(
+    180deg,
+    var(--gift-gold-deep),
+    var(--gift-gold) 45%,
+    var(--gift-gold-light) 55%,
+    var(--gift-gold-deep)
+  );
+  opacity: 0;
+  animation: christmas-gift-fade 360ms ease-in backwards;
+  animation-delay: calc(var(--gift-delay, 0ms) + 180ms);
+}
+.christmas-gift-bow {
+  left: 50%;
+  top: 42%;
+  width: 4.2em;
+  height: 2.8em;
+  /* The knot in the middle; the two loops are the pseudo-elements. */
+  background: radial-gradient(
+    circle at 50% 55%,
+    var(--gift-gold-light) 0 0.5em,
+    var(--gift-gold-deep) 0.5em 0.7em,
+    transparent 0.75em
+  );
+  opacity: 0;
+  transform: translate(-50%, -160%) scale(0.4);
+  animation: christmas-gift-bow 420ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+  animation-delay: var(--gift-delay, 0ms);
+}
+.christmas-gift-bow::before,
+.christmas-gift-bow::after {
+  content: "";
+  position: absolute;
+  top: 0.2em;
+  width: 2.2em;
+  height: 1.8em;
+  border: 0.4em solid var(--gift-gold);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+}
+.christmas-gift-bow::before {
+  left: -0.2em;
+  transform: rotate(-18deg);
+}
+.christmas-gift-bow::after {
+  right: -0.2em;
+  transform: rotate(18deg);
+}
+@keyframes christmas-gift-shown {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+@keyframes christmas-gift-part-left {
+  from {
+    transform: none;
+  }
+}
+@keyframes christmas-gift-part-right {
+  from {
+    transform: none;
+  }
+}
+@keyframes christmas-gift-slide-up {
+  from {
+    transform: none;
+  }
+}
+@keyframes christmas-gift-fade {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes christmas-gift-bow {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -60%);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.18);
+  }
+}
+
+@container christmas-advent (max-width: 1079px) {
+  .christmas-advent-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@container christmas-advent (max-width: 719px) {
+  .christmas-advent-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+/* Reached with a large interface scale, which narrows the page like a smaller window. */
+@container christmas-advent (max-width: 539px) {
+  .christmas-advent-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container christmas-advent (max-width: 359px) {
+  .christmas-advent-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Contrast themes drop the paper and keep the bow's borders as rings: show the posters at once. */
+@media (forced-colors: active) {
+  .christmas-door-gift {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-door.is-open {
+    transition: none;
+  }
+  .christmas-door-gift {
+    display: none;
+  }
+  .christmas-door.is-open:is(:hover, :focus-visible) {
+    transform: none;
+  }
+}

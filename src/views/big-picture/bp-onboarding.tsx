@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from "react";
-import { useBigPicture } from "@/lib/big-picture";
+import { useBigPictureActive } from "@/lib/big-picture";
 import { useOnboarding } from "@/lib/onboarding";
+import { useProfiles } from "@/lib/profiles";
+import type { HandoffProgress } from "@/lib/tv-handoff/handoff-protocol";
 import { SFX } from "@/lib/sfx";
 import { pushBpBack } from "./bp-back";
 import { bpFirstVisible } from "./bp-visible";
@@ -14,6 +16,8 @@ import {
   type BpOnboardStepProps,
 } from "./bp-onboarding-frame";
 import { BpHandoffProvider } from "./onboarding/bp-handoff-context";
+import { useSetupProgress } from "./onboarding/use-setup-progress";
+import { BpDecisionNote } from "./onboarding/bp-step-parts";
 import { useBpPageModal } from "./use-bp-page-modal";
 import { currentBpFocus, setBpFocus } from "./use-bp-focus";
 
@@ -191,7 +195,8 @@ export type BpOnboardingGate = {
 
 export function useBpOnboardingGate(ready: boolean): BpOnboardingGate {
   const { onboarded, finishOnboarding } = useOnboarding();
-  const { active } = useBigPicture();
+  const { profiles, openPicker, pickerOpen } = useProfiles();
+  const active = useBigPictureActive();
   const [snoozed, setSnoozed] = useState(false);
   const [resumeIndex, setResumeIndex] = useState(readResumeIndex);
 
@@ -209,7 +214,8 @@ export function useBpOnboardingGate(ready: boolean): BpOnboardingGate {
   const complete = useCallback(() => {
     clearResume();
     finishOnboarding();
-  }, [finishOnboarding]);
+    if (profiles.length > 1 && !pickerOpen) openPicker();
+  }, [finishOnboarding, profiles.length, pickerOpen, openPicker]);
 
   return { open: ready && !onboarded && !snoozed, resumeIndex, suspend, complete };
 }
@@ -217,6 +223,18 @@ export function useBpOnboardingGate(ready: boolean): BpOnboardingGate {
 export type BpOnboardStepViews = Partial<
   Record<BpOnboardStepId, ComponentType<BpOnboardStepProps>>
 >;
+
+function covered(id: BpOnboardStepId, progress: HandoffProgress) {
+  if (id === "phone") return !progress.bringing && progress.done.length === 3;
+  return progress.done.some((s) => s === id);
+}
+
+function nextSetupStep(index: number, direction: 1 | -1, progress: HandoffProgress) {
+  do {
+    index = Math.max(0, Math.min(index + direction, BP_ONBOARD_LAST));
+  } while (covered(BP_ONBOARD_STEPS[index].id, progress));
+  return index;
+}
 
 export function BpOnboarding({
   resumeIndex,
@@ -252,7 +270,12 @@ export function BpOnboarding({
   const indexRef = useRef(index);
   indexRef.current = index;
 
+  const progress = useSetupProgress();
+  const latest = useRef(progress);
+  latest.current = progress;
   const step = BP_ONBOARD_STEPS[index];
+  const waiting =
+    progress.bringing && (step.id === "harbor" || step.id === "stremio" || step.id === "tmdb");
   const satisfied = satisfiedAt === index;
 
   // Keyed on the index rather than reset by an effect. An effect racing the
@@ -271,8 +294,15 @@ export function BpOnboarding({
 
   const next = useCallback(() => {
     guardRef.current = null;
-    setIndex((i) => Math.min(i + 1, BP_ONBOARD_LAST));
+    setIndex((i) => nextSetupStep(i, 1, latest.current));
   }, []);
+
+  const skip = step.id !== "phone" && covered(step.id, progress);
+  useEffect(() => {
+    if (waiting || leaveOpen || !skip) return;
+    guardRef.current = null;
+    setIndex((i) => (i === index ? nextSetupStep(i, 1, latest.current) : i));
+  }, [index, leaveOpen, skip, waiting]);
 
   const [working, setWorking] = useState(false);
 
@@ -282,6 +312,7 @@ export function BpOnboarding({
 
   const onPrimary = useCallback(async () => {
     if (busyRef.current) return;
+    const from = indexRef.current;
     const guard = guardRef.current;
     if (guard) {
       busyRef.current = true;
@@ -294,7 +325,7 @@ export function BpOnboarding({
       }
       busyRef.current = false;
       setWorking(false);
-      if (!ok) return;
+      if (!ok || from !== indexRef.current) return;
     }
     if (indexRef.current >= BP_ONBOARD_LAST) {
       onComplete();
@@ -324,7 +355,8 @@ export function BpOnboarding({
           return true;
         }
         if (indexRef.current > 0) {
-          setIndex((i) => Math.max(i - 1, 0));
+          guardRef.current = null;
+          setIndex((i) => nextSetupStep(i, -1, latest.current));
           return true;
         }
         setLeaveOpen(true);
@@ -350,9 +382,21 @@ export function BpOnboarding({
     >
       {/* Above the frame, so the hand-off code outlives the screen that shows
           it. A delivery landing while the TV has moved on still applies. */}
-      <BpHandoffProvider active>
+      <BpHandoffProvider
+        active
+        progress={progress}
+        onFinish={() => {
+          if (leaveOpen || step.id !== "phone") return;
+          guardRef.current = null;
+          setIndex((i) =>
+            BP_ONBOARD_STEPS[i].id === "phone"
+              ? BP_ONBOARD_STEPS.findIndex((s) => s.id === "layout")
+              : i,
+          );
+        }}
+      >
         <BpOnboardFrame
-          key={step.id}
+          key={waiting ? "bringing" : step.id}
           step={step}
           at={index}
           satisfied={satisfied}
@@ -360,7 +404,9 @@ export function BpOnboarding({
           onPrimary={() => void onPrimary()}
           onSkip={next}
         >
-          {View ? (
+          {waiting ? (
+            <BpDecisionNote text={t("Bringing your things over")} />
+          ) : View ? (
             <View
               onNext={next}
               onSkip={next}

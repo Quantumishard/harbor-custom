@@ -10,11 +10,13 @@ export function ReaderProgressMeter({
   totalPages,
   chapterNumber,
   visible,
+  nextLeft,
 }: {
   currentPage: number;
   totalPages: number;
   chapterNumber?: string | null;
   visible: boolean;
+  nextLeft: boolean;
 }) {
   const t = useT();
   const last = Math.max(0, totalPages - 1);
@@ -24,6 +26,7 @@ export function ReaderProgressMeter({
   return (
     <div
       role="progressbar"
+      dir={nextLeft ? "rtl" : "ltr"}
       aria-valuemin={0}
       aria-valuemax={Math.max(1, last)}
       aria-valuenow={page}
@@ -38,7 +41,7 @@ export function ReaderProgressMeter({
         <div
           aria-hidden="true"
           className="absolute inset-y-0 w-[2px] bg-ink/45"
-          style={{ left: `${SYNC_THRESHOLD * 100}%` }}
+          style={{ insetInlineStart: `${SYNC_THRESHOLD * 100}%` }}
         />
       </div>
     </div>

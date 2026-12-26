@@ -1,4 +1,5 @@
 import { simklRequest } from "./client";
+import { forgetUnnamedWatches } from "./pending-sync";
 import { setSession } from "./session";
 import type { SimklPin, SimklSession } from "./types";
 
@@ -84,6 +85,7 @@ export async function fetchUsername(session: SimklSession): Promise<string | nul
 export async function completeAuthorization(session: SimklSession): Promise<SimklSession> {
   const username = await fetchUsername(session).catch(() => null);
   const final: SimklSession = { ...session, username };
+  forgetUnnamedWatches();
   setSession(final);
   return final;
 }

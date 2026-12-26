@@ -29,6 +29,7 @@ export function EpisodeResultRow({
         <Poster
           src={video.thumbnail || undefined}
           seed={String(video.id ?? video.episode)}
+          episodeNumber={video.episode ?? undefined}
           ratio="landscape"
           lazy
         />

@@ -92,6 +92,10 @@ mod win {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 async fn retarget_render(app: &AppHandle, label: &str) -> Result<(), String> {
     let mpv_state = app.state::<crate::mpv::MpvState>();
+    #[cfg(target_os = "linux")]
+    if mpv_state.native_hdr_embedded().await {
+        return Err("detached PiP is not supported by experimental native embedded HDR".into());
+    }
     let ctx_addr = mpv_state
         .ctx_addr()
         .await
@@ -110,11 +114,14 @@ async fn retarget_render(app: &AppHandle, label: &str) -> Result<(), String> {
             .ns_window()
             .map_err(|e| format!("ns_window: {e:?}"))? as i64;
         let edr = crate::mpv::mac_edr_active();
+        let prefer_legacy = crate::mpv::mac_prefer_legacy();
         let (tx, rx) = std::sync::mpsc::sync_channel::<Result<(), String>>(1);
         let _ = app.run_on_main_thread(move || {
             let res = match std::ptr::NonNull::new(ctx_addr as *mut libmpv2_sys::mpv_handle) {
                 // install replaces any stale embed itself, so the old host is released here.
-                Some(p) => crate::mpv_render_mac::install(p, ns_window_ptr, edr),
+                Some(p) => {
+                    crate::mpv_render_mac::install(p, ns_window_ptr, edr, prefer_legacy).map(|_| ())
+                }
                 None => Err("null mpv ctx".into()),
             };
             let _ = tx.send(res);

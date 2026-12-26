@@ -27,12 +27,14 @@ import tv from "@/assets/nav-icons/tv.svg?raw";
 // muted, hover). The id="a" every export carries is stripped too, so twelve of
 // them inlined on one page do not collide. Size comes from the wrapper span; the
 // svg's own 512 width/height are overridden by [&>svg]:h-full/w-full.
-function prep(raw: string): string {
-  return raw
+function prep(raw: string) {
+  // Reuse the prop object too. A new one reparses the SVG on each parent render.
+  const __html = raw
     .replace(/<\?xml[^>]*\?>/i, "")
     .replace(/<!DOCTYPE[^>]*>/i, "")
     .replace(/\sid="[^"]*"/i, "")
     .replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, '$1="currentColor"');
+  return { __html };
 }
 
 const GLYPHS = {
@@ -75,7 +77,7 @@ export function NavGlyph({
       aria-hidden
       style={style}
       className={`inline-flex shrink-0 select-none items-center justify-center [&>svg]:h-full [&>svg]:w-full [&>svg]:overflow-visible ${className ?? ""}`}
-      dangerouslySetInnerHTML={{ __html: GLYPHS[name] }}
+      dangerouslySetInnerHTML={GLYPHS[name]}
     />
   );
 }

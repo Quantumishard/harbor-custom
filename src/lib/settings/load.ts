@@ -1,3 +1,5 @@
+import { storedAdultFilter } from "./adult-filter";
+import { usesAndroidMpv, isWindowsDesktop } from "@/lib/platform";
 import {
   DEFAULT_THEME,
   FONT_PAIRS,
@@ -5,9 +7,15 @@ import {
   type CustomColors,
   type ThemeSettings,
 } from "@/lib/theme";
+import { LANGUAGES, type UiLanguage } from "@/lib/i18n/languages";
 import { languageName } from "@/lib/subtitles/language";
 import { ORIGINAL_AUDIO_LANG } from "@/lib/player/audio-language";
-import { sanitizeHalfSpeedRate, sanitizeSeekStep, sanitizeSpeedStep } from "@/lib/seek-step";
+import {
+  sanitizeClipLength,
+  sanitizeHalfSpeedRate,
+  sanitizeSeekStep,
+  sanitizeSpeedStep,
+} from "@/lib/seek-step";
 import { migrateModelId, providerTabFor } from "@/lib/ai-models";
 import {
   sanitizeFullscreenClockFormat,
@@ -40,10 +48,11 @@ const RETIRED_GEMINI = new Set([
   "gemini-3-pro-preview",
 ]);
 import { DEFAULT, HARBOR_CURSOR_SCALE, STORAGE_KEY } from "./defaults";
-import type { Settings } from "./types";
+import { SCREENSAVER_ROTATION_OPTIONS, type Settings } from "./types";
 import { adoptLegacyPlaylists, readPlaylists } from "@/lib/iptv/playlists-store";
 import { sanitizeDisplaySelection } from "@/lib/monitors";
 import { migratePublicRelayUrl } from "@/lib/together/relay-version";
+import { discordLinkSite, sanitizeTitleProfiles } from "@/lib/discord/title-profiles";
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -70,6 +79,12 @@ function sanitizeCardAwardDisplay(
   if (value === "tabs" || value === "badge" || value === "none") return value;
   if (legacyAwardTabs === true) return "tabs";
   return legacyCardBadges === false ? "none" : "badge";
+}
+
+/** "app" follows the interface language; any other code must be a language Harbor ships. */
+function sanitizeDiscordLanguage(value: unknown): "app" | UiLanguage {
+  if (value === "app") return "app";
+  return LANGUAGES.find((language) => language.code === value)?.code ?? DEFAULT.discordLanguage;
 }
 
 const MAX_END_SCREEN_LEAD_SEC = 30 * 60;
@@ -134,6 +149,12 @@ function sanitizeCustomColors(c: unknown): CustomColors | null {
   return out;
 }
 
+function sanitizeLook(id: unknown): ThemeSettings["preset"] | null {
+  if (typeof id !== "string") return null;
+  const known = id === "custom" || id.startsWith("user:") || isKnownPreset(id);
+  return known ? (id as ThemeSettings["preset"]) : null;
+}
+
 export function sanitizeTheme(t: Partial<ThemeSettings> | undefined): ThemeSettings {
   if (!t) return DEFAULT_THEME;
   const isBuiltIn =
@@ -192,8 +213,8 @@ export function parseStoredSettings(raw: string | null): {
   }
   try {
     const parsed = JSON.parse(raw) as Partial<Settings> & {
-      letterboxd?: unknown;
-      showLetterboxdCard?: unknown;
+      showLetterboxdReviews?: boolean;
+      showAdultAddons?: boolean;
       topbarGlassControls?: boolean;
       _subStyleV2?: boolean;
       _subAssForceV1?: boolean;
@@ -201,6 +222,9 @@ export function parseStoredSettings(raw: string | null): {
       _mpvEmbedV2?: boolean;
       _mpvEmbedV3?: boolean;
       _mpvEmbedV4?: boolean;
+      playerHdrStage?: string;
+      playerHdrAuto?: boolean;
+      playerHdrOpaqueWindow?: boolean;
       _mpvBufferSizeV1?: boolean;
       _anime4kIndicatorOffV1?: boolean;
       _pickerLayoutStremio?: boolean;
@@ -286,6 +310,11 @@ export function parseStoredSettings(raw: string | null): {
     if (typeof parsed.contentAdvisoryShowIgnore !== "boolean") {
       parsed.contentAdvisoryShowIgnore = true;
     }
+    if (!parsed._autoSyncOnV1) {
+      parsed.subtitleAutoSync = true;
+      parsed.autoSyncApplyStructural = true;
+      parsed._autoSyncOnV1 = true;
+    }
     if (!parsed._anilistSyncOnV1) {
       parsed.anilistAutoSync = true;
       parsed._anilistSyncOnV1 = true;
@@ -322,6 +351,12 @@ export function parseStoredSettings(raw: string | null): {
       parsed.gameArtworkCoverIcon = DEFAULT.gameArtworkCoverIcon;
     if (parsed.gameAgeRatingAgency !== "ESRB" && parsed.gameAgeRatingAgency !== "PEGI")
       parsed.gameAgeRatingAgency = DEFAULT.gameAgeRatingAgency;
+    if (typeof parsed.togetherAutoStart !== "boolean")
+      parsed.togetherAutoStart = DEFAULT.togetherAutoStart;
+    if (typeof parsed.togetherHostOnlyControls !== "boolean")
+      parsed.togetherHostOnlyControls = DEFAULT.togetherHostOnlyControls;
+    if (!["keep-playing", "auto", "always"].includes(parsed.togetherDropPolicy as string))
+      parsed.togetherDropPolicy = DEFAULT.togetherDropPolicy;
     if (parsed.aiSearchProvider !== "groq" && parsed.aiSearchProvider !== "openrouter") {
       parsed.aiSearchProvider = parsed.aiSearchModel
         ? providerTabFor(parsed.aiSearchModel)
@@ -335,11 +370,41 @@ export function parseStoredSettings(raw: string | null): {
       parsed.playerMpvEmbed = true;
       parsed._mpvEmbedV4 = true;
     }
+    if (isWindowsDesktop()) {
+      // The old factory profile stored SDR with stage "auto". Explicitly
+      // selecting Tonemap to SDR stored "off" and should keep forcing SDR.
+      if (parsed.playerHdrStage === "auto" && parsed.playerHdrAuto === false) {
+        parsed.playerHdrToSdr = false;
+      }
+      if (parsed.playerHdrOpaqueWindow === true) parsed.playerMpvEmbed = false;
+    }
+    // Phone builds used to inherit a fixed SDR value with no user control.
+    if (usesAndroidMpv() && !parsed._phoneHdrV1) {
+      parsed.playerHdrToSdr = false;
+      parsed._phoneHdrV1 = true;
+    }
+    delete parsed.playerHdrStage;
+    delete parsed.playerHdrAuto;
+    delete parsed.playerHdrOpaqueWindow;
+    if (typeof parsed.playerHdrToSdr !== "boolean") parsed.playerHdrToSdr = DEFAULT.playerHdrToSdr;
     if (!parsed._mpvBufferSizeV1) {
       if (parsed.mpvBufferBoost) parsed.mpvBufferSize = "large";
       parsed._mpvBufferSizeV1 = true;
     }
     parsed.mpvBufferSize = sanitizeBufferSize(parsed.mpvBufferSize);
+    // The legacy presentation workaround was previously enabled by default.
+    // Reset old profiles once, then respect any explicit opt-in after migration.
+    if (parsed._lineFreeOptInV1 !== true) {
+      parsed.playerD3d11Flip = false;
+      parsed._lineFreeOptInV1 = true;
+    }
+    if (parsed._networkSwitchesV1 !== true) {
+      // Either flag used to turn on both the web app and remote access.
+      const served = !!(parsed.serveWebUi || parsed.remoteControlEnabled);
+      parsed.serveWebUi = served;
+      parsed.remoteControlEnabled = served;
+      parsed._networkSwitchesV1 = true;
+    }
     if (!parsed._anime4kIndicatorOffV1) {
       parsed.playerAnime4kIndicator = false;
       parsed._anime4kIndicatorOffV1 = true;
@@ -397,6 +462,8 @@ export function parseStoredSettings(raw: string | null): {
     if (!parsed._navThemeRepairV1) {
       parsed._navThemeRepairV1 = true;
     }
+    const hideAdult = storedAdultFilter(parsed);
+    delete parsed.showAdultAddons;
     if (!parsed._navHideMigrateV1) {
       const legacy = (parsed.hideContent ?? {}) as Record<string, unknown>;
       const carry: string[] = [];
@@ -427,17 +494,22 @@ export function parseStoredSettings(raw: string | null): {
       };
     }
     const posterCards = normalizePosterCardSettings(parsed);
+    delete (parsed as Record<string, unknown>).mangaColorUpscaleQuality;
     if (parsed.mangaBestEnabled === true) parsed.mangaUpscaleQuality = "best";
     delete parsed.mangaBestEnabled;
     const legacySyncIndicator =
       typeof parsed.syncIndicator === "boolean" ? parsed.syncIndicator : undefined;
     delete parsed.syncIndicator;
-    delete parsed.letterboxd;
-    delete parsed.showLetterboxdCard;
+
+    const legacyReviews = parsed.showLetterboxdReviews;
+    delete parsed.showLetterboxdReviews;
     const settings: Settings = {
       ...DEFAULT,
       ...parsed,
-      showLetterboxdReviews: parsed.showLetterboxdReviews !== false,
+      playerHotkeyTooltipHidden: Array.isArray(parsed.playerHotkeyTooltipHidden)
+        ? parsed.playerHotkeyTooltipHidden.filter((id): id is string => typeof id === "string")
+        : DEFAULT.playerHotkeyTooltipHidden,
+      playerHotkeyTooltipsEnabled: parsed.playerHotkeyTooltipsEnabled !== false,
       harborCursor: parsed.harborCursor === true,
       harborCursorScale: sanitizeHarborCursorScale(parsed.harborCursorScale),
       anilistSyncIndicator:
@@ -448,7 +520,14 @@ export function parseStoredSettings(raw: string | null): {
         typeof parsed.malSyncIndicator === "boolean"
           ? parsed.malSyncIndicator
           : (legacySyncIndicator ?? DEFAULT.malSyncIndicator),
+      hoverPreviewEnabled:
+        parsed._hoverPreviewOnByDefault !== true || parsed.hoverPreviewEnabled !== false,
+      _hoverPreviewOnByDefault: true,
+      showPosterFriendRatings: parsed.showPosterFriendRatings !== false,
       searchTmdbTopMatch: parsed.searchTmdbTopMatch !== false,
+      phoneNavOrder: Array.isArray(parsed.phoneNavOrder)
+        ? parsed.phoneNavOrder.filter((id) => typeof id === "string")
+        : [],
       metadataAddonOrder: Array.isArray(parsed.metadataAddonOrder)
         ? [
             ...new Set(
@@ -472,6 +551,9 @@ export function parseStoredSettings(raw: string | null): {
       spooktoberBanner: ["disabled", "small", "below-hero"].includes(parsed.spooktoberBanner ?? "")
         ? parsed.spooktoberBanner
         : undefined,
+      christmasBanner: ["disabled", "small", "below-hero"].includes(parsed.christmasBanner ?? "")
+        ? parsed.christmasBanner
+        : undefined,
       togetherRelayUrl: migratePublicRelayUrl(
         typeof parsed.togetherRelayUrl === "string"
           ? parsed.togetherRelayUrl
@@ -479,6 +561,10 @@ export function parseStoredSettings(raw: string | null): {
       ),
       ...posterCards,
       animePreferImdbStreams: parsed.animePreferImdbStreams !== false,
+      harborMenuPinned: parsed.harborMenuPinned === true,
+      harborMenuKnown: parsed.harborMenuKnown === true,
+      newLookAnswered: parsed.newLookAnswered === true,
+      lookBeforeTrying: sanitizeLook(parsed.lookBeforeTrying),
       showQuickGameLibrary: parsed.showQuickGameLibrary === true,
       topbarAppearance: sanitizeTopbarAppearance(
         parsed.topbarAppearance,
@@ -503,12 +589,27 @@ export function parseStoredSettings(raw: string | null): {
       screensaverStyle:
         parsed.screensaverStyle === "catBoat" ||
         parsed.screensaverStyle === "halloween" ||
-        parsed.screensaverStyle === "custom"
+        parsed.screensaverStyle === "custom" ||
+        parsed.screensaverStyle === "dark"
           ? parsed.screensaverStyle
           : "ambient",
       screensaverMedia: sanitizeScreensaverMedia(parsed.screensaverMedia),
       screensaverMediaId:
         typeof parsed.screensaverMediaId === "string" ? parsed.screensaverMediaId : null,
+      screensaverRotationSec: SCREENSAVER_ROTATION_OPTIONS.some(
+        (seconds) => seconds === parsed.screensaverRotationSec,
+      )
+        ? (parsed.screensaverRotationSec as Settings["screensaverRotationSec"])
+        : DEFAULT.screensaverRotationSec,
+      screensaverShuffle:
+        typeof parsed.screensaverShuffle === "boolean"
+          ? parsed.screensaverShuffle
+          : DEFAULT.screensaverShuffle,
+      screensaverCustomClock: parsed.screensaverCustomClock === true,
+      screensaverDarkClock:
+        typeof parsed.screensaverDarkClock === "boolean"
+          ? parsed.screensaverDarkClock
+          : DEFAULT.screensaverDarkClock,
       controllerCursorImage: sanitizeControllerCursorImage(parsed.controllerCursorImage),
       controllerCursorSize: sanitizeControllerCursorSize(parsed.controllerCursorSize),
       controllerCursorEnabled:
@@ -539,6 +640,16 @@ export function parseStoredSettings(raw: string | null): {
         ...parsed.cwSources,
       },
       cwClearProviderProgress: parsed.cwClearProviderProgress === true,
+      discordShowWebsiteButton: parsed.discordShowWebsiteButton !== false,
+      discordLinkSite: discordLinkSite(parsed.discordLinkSite).value,
+      discordShowLinkButton: parsed.discordShowLinkButton !== false,
+      discordShowEpisodeLinkButton: parsed.discordShowEpisodeLinkButton !== false,
+      discordShowDescription: parsed.discordShowDescription === true,
+      discordTitleProfilesEnabled: parsed.discordTitleProfilesEnabled === true,
+      discordTitleProfiles: sanitizeTitleProfiles(parsed.discordTitleProfiles),
+      discordSquarePosters: parsed.discordSquarePosters === true,
+      discordShowWishlist: parsed.discordShowWishlist === true,
+      discordLanguage: sanitizeDiscordLanguage(parsed.discordLanguage),
       subProvidersEnabled: {
         ...DEFAULT.subProvidersEnabled,
         ...parsed.subProvidersEnabled,
@@ -546,6 +657,8 @@ export function parseStoredSettings(raw: string | null): {
       hideContent: {
         ...DEFAULT.hideContent,
         ...parsed.hideContent,
+        adult: hideAdult,
+        unifiedAdult: true,
       },
       homeRows: {
         ...DEFAULT.homeRows,
@@ -559,15 +672,40 @@ export function parseStoredSettings(raw: string | null): {
         ...DEFAULT.animeRows,
         ...parsed.animeRows,
       },
-      preferredSubLangs: (parsed.preferredSubLangs ?? DEFAULT.preferredSubLangs).map(languageName),
-      preferredAudioLangs: (parsed.preferredAudioLangs ?? DEFAULT.preferredAudioLangs).map(
-        (lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang)),
-      ),
+      // Rebuilt field by field so the Stremboxd address earlier versions made is dropped.
+      letterboxd: {
+        enabled:
+          typeof parsed.letterboxd?.enabled === "boolean"
+            ? parsed.letterboxd.enabled
+            : legacyReviews !== false,
+        username: typeof parsed.letterboxd?.username === "string" ? parsed.letterboxd.username : "",
+      },
+      preferredSubLangs: (Array.isArray(parsed.preferredSubLangs)
+        ? parsed.preferredSubLangs.filter((l): l is string => typeof l === "string")
+        : DEFAULT.preferredSubLangs
+      ).map(languageName),
+      preferredAudioLangs: (Array.isArray(parsed.preferredAudioLangs)
+        ? parsed.preferredAudioLangs.filter((l): l is string => typeof l === "string")
+        : DEFAULT.preferredAudioLangs
+      ).map((lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang))),
       preferOriginalAudioLanguage:
         parsed.preferOriginalAudioLanguage ?? DEFAULT.preferOriginalAudioLanguage,
+      localSubtitleFolder:
+        typeof parsed.localSubtitleFolder === "string"
+          ? parsed.localSubtitleFolder
+          : DEFAULT.localSubtitleFolder,
+      localSubtitleToastPosition:
+        parsed.localSubtitleToastPosition === "center" ||
+        parsed.localSubtitleToastPosition === "top-left" ||
+        parsed.localSubtitleToastPosition === "top-right"
+          ? parsed.localSubtitleToastPosition
+          : DEFAULT.localSubtitleToastPosition,
       castAlwaysTranscode: parsed.castAlwaysTranscode ?? DEFAULT.castAlwaysTranscode,
       mangaUpscaleQuality: parsed.mangaUpscaleQuality === "best" ? "best" : "fast",
+      mangaAdaptiveEnhancement: parsed.mangaAdaptiveEnhancement === true,
       mangaUpscaleAutoDownload: parsed.mangaUpscaleAutoDownload !== false,
+      mangaPreUpscaleDownloads: parsed.mangaPreUpscaleDownloads !== false,
+      mangaKeepUpscaledOnly: parsed.mangaKeepUpscaledOnly !== false,
       showMalBadge: parsed.showMalBadge ?? DEFAULT.showMalBadge,
       badgePlacement:
         parsed.badgePlacement === "top" || parsed.badgePlacement === "bottom"
@@ -607,6 +745,10 @@ export function parseStoredSettings(raw: string | null): {
         parsed.seekForwardStepLongSec,
         DEFAULT.seekForwardStepLongSec,
       ),
+      clipLengthSec: sanitizeClipLength(parsed.clipLengthSec, DEFAULT.clipLengthSec),
+      screenshotDir: typeof parsed.screenshotDir === "string" ? parsed.screenshotDir : "",
+      gifDir: typeof parsed.gifDir === "string" ? parsed.gifDir : "",
+      clipDir: typeof parsed.clipDir === "string" ? parsed.clipDir : "",
       halfSpeedRate: sanitizeHalfSpeedRate(parsed.halfSpeedRate, DEFAULT.halfSpeedRate),
       speedDownStep: sanitizeSpeedStep(parsed.speedDownStep, DEFAULT.speedDownStep),
       speedUpStep: sanitizeSpeedStep(parsed.speedUpStep, DEFAULT.speedUpStep),
@@ -643,14 +785,16 @@ export function parseStoredSettings(raw: string | null): {
         },
       },
       webhookRules: Array.isArray(parsed.webhookRules)
-        ? parsed.webhookRules.map((r) => ({
-            ...r,
-            channels: {
-              discord: r.channels?.discord ?? false,
-              telegram: r.channels?.telegram ?? false,
-              desktop: r.channels?.desktop ?? false,
-            },
-          }))
+        ? parsed.webhookRules
+            .filter((r) => r != null && typeof r === "object")
+            .map((r) => ({
+              ...r,
+              channels: {
+                discord: r.channels?.discord ?? false,
+                telegram: r.channels?.telegram ?? false,
+                desktop: r.channels?.desktop ?? false,
+              },
+            }))
         : [],
       customStreamFilters: Array.isArray(parsed.customStreamFilters)
         ? parsed.customStreamFilters

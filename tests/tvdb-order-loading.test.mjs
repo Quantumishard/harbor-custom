@@ -36,6 +36,7 @@ function fixture({
   englishName = "English Arc",
   episodeRows,
   episodePage,
+  reply = () => null,
 } = {}) {
   const calls = [];
   const names = deferred();
@@ -64,6 +65,8 @@ function fixture({
   async function safeFetch(url) {
     const path = new URL(url).pathname.replace(/^.*\/v4/, "");
     calls.push(path);
+    const failed = reply(path);
+    if (failed) return failed;
     let data;
     if (path === "/login") data = { token: "test-token" };
     else if (path.includes("/translations/")) {
@@ -699,5 +702,29 @@ test("anime retries a requested order confirmed available after a transient fail
     assert.ok(panel.updates.some((u) => u.index === 1 && u.value));
   } finally {
     cleanup();
+  }
+});
+
+test("season names that could not be read are asked for again, and not saved as known", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_700_000_000_000 });
+  for (const [status, again] of [
+    [429, true],
+    [404, false],
+  ]) {
+    const storage = new Map();
+    let broken = true;
+    const reply = (path) =>
+      broken && path === "/seasons/100/translations/eng" ? { ok: false, status } : null;
+    const open = async () => {
+      const f = fixture({ storage, reply });
+      const order = await f.fetchTvdbOrderBySeriesId("test-key", 1, "aired", "eng");
+      return (await f.waitForTvdbSeasonNames(order)).seasons;
+    };
+    const first = await open();
+    assert.equal(first[0].name, "Season 1");
+    assert.equal(first[1].name, "English Arc", "the names that did come are shown");
+    broken = false;
+    t.mock.timers.tick(61_000);
+    assert.equal((await open())[0].name, again ? "English Arc" : "Season 1");
   }
 });

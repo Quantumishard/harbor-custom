@@ -48,7 +48,10 @@ export function BpHandoffPanel({
 
       <div className="flex min-w-0 flex-col gap-[clamp(7px,0.9vh,14px)]">
         {codeDisplay ? (
-          <span className="font-display text-[clamp(24px,3.7vh,50px)] font-semibold leading-none tracking-[0.1em] text-ink">
+          <span
+            dir="ltr"
+            className="font-display text-[clamp(22px,3.2vh,44px)] font-semibold leading-none tracking-[0.06em] text-ink"
+          >
             {codeDisplay}
           </span>
         ) : (
@@ -57,7 +60,10 @@ export function BpHandoffPanel({
           </span>
         )}
         {url && (
-          <code className="max-w-[min(34ch,30vw)] truncate rounded-[var(--bp-r-sm)] bg-[var(--bp-panel-2)] px-[clamp(10px,1vw,18px)] py-[clamp(6px,0.8vh,12px)] text-[clamp(10px,1.3vh,15px)] font-semibold text-ink">
+          <code
+            dir="ltr"
+            className="w-fit rounded-[var(--bp-r-sm)] bg-[var(--bp-panel-2)] px-[clamp(10px,1vw,18px)] py-[clamp(6px,0.8vh,12px)] text-[clamp(10px,1.3vh,15px)] font-semibold text-ink"
+          >
             {url}
           </code>
         )}
@@ -66,11 +72,10 @@ export function BpHandoffPanel({
   );
 }
 
-function waitingLabel(t: (k: string) => string, phase: TvHandoffPhase): string {
+export function waitingLabel(t: (k: string) => string, phase: TvHandoffPhase): string {
   if (phase === "starting") return t("Getting a code ready…");
-  if (phase === "noAddress") return t("No network address");
-  if (phase === "servingOff") return t("Phone setup is off");
-  if (phase === "serveFailed") return t("Could not start serving");
+  if (phase === "complete") return t("Done");
+  if (phase === "offline") return t("tvSetup.offline");
   return t("Phone setup unavailable");
 }
 
@@ -79,26 +84,16 @@ export function handoffNote(
   phase: TvHandoffPhase,
 ): string {
   switch (phase) {
-    case "noAddress":
-      return t(
-        "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.",
-      );
-    case "servingOff":
-      return t(
-        "This opens Harbor to devices on your Wi-Fi. You can turn it off again in Settings.",
-      );
-    case "serveFailed":
-      return t("Harbor could not open its web server. Try again, or set this up on the TV.");
+    case "offline":
     case "stalled":
-      return t(
-        "Nothing has connected yet. Your phone may be on a guest network, or this TV may be on a different network from your phone.",
-      );
+    case "waiting":
+      return t("tvSetup.encrypted");
+    case "off":
+      return t("If nothing works, everything here can be done on the TV itself.");
     case "claimed":
       return t("Your phone is connected. Keep going there.");
     case "complete":
       return t("All set. Everything below came over from your phone.");
-    case "waiting":
-      return t("Your phone needs to be on the same Wi-Fi as this TV.");
     default:
       return t("Setting up the hand-off…");
   }

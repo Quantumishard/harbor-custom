@@ -1,3 +1,5 @@
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { Trophy } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import type { SportsEventHit } from "@/lib/sports/search-events";
@@ -39,7 +41,7 @@ export function SportsRow({ items, onClose }: { items: SportsEventHit[]; onClose
           {t("Set up Live TV to watch these events.")}
         </p>
       )}
-      <div className="grid min-w-0 gap-1">
+      <ResultList className="grid min-w-0 gap-1">
         {items.map((event) => {
           const art = event.thumb || event.poster || event.badge;
           const meta = [event.league, dayLabel(event.startMs)].filter(Boolean).join(" · ");
@@ -52,6 +54,7 @@ export function SportsRow({ items, onClose }: { items: SportsEventHit[]; onClose
               <span className="flex h-[64px] w-[96px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
                 {art ? (
                   <CoverImg
+                    as={PacedImage}
                     src={art}
                     alt=""
                     loading="lazy"
@@ -73,7 +76,7 @@ export function SportsRow({ items, onClose }: { items: SportsEventHit[]; onClose
             </button>
           );
         })}
-      </div>
+      </ResultList>
     </section>
   );
 }

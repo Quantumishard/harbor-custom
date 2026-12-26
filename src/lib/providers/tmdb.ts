@@ -3,6 +3,7 @@ export {
   subscribeTmdbImdb,
   useTmdbImdbId,
   tmdbImdbId,
+  tmdbImdbPending,
   tmdbFromImdbCached,
   subscribeImdbTmdb,
   useTmdbIdFromImdb,

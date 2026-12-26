@@ -11,7 +11,10 @@ import {
 
 export function usePairedIds(): ReadonlySet<string> {
   const rows = usePairedHarbors();
-  return useMemo(() => new Set(rows.map((row) => row.peerId)), [rows]);
+  return useMemo(
+    () => new Set(rows.filter((row) => !row.streamingOnly).map((row) => row.peerId)),
+    [rows],
+  );
 }
 
 export function lanTrustOf(peerId: string, paired: ReadonlySet<string>): HarborTrust {

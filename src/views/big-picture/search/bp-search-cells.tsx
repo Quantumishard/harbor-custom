@@ -1,24 +1,28 @@
+import { searchTemplate, type SearchFace } from "./bp-search-face";
+import type { SceneItem } from "../../home/scene-model";
+import { posterFace } from "../bp-tile-face";
+import type { useBpLivePlay } from "../use-bp-live";
+import { requestMusicHit } from "@/lib/music/navigation";
+import { SFX } from "@/lib/sfx";
+import { addonLogoSrc, resolveAddonLogo } from "@/components/addon-logo";
 import { addonBaseUrl } from "@/lib/addon-url";
+import type { EBook } from "@/lib/ebook/api";
 import type { Meta } from "@/lib/cinemeta";
 import { exitBigPicture, pushBigPicture } from "@/lib/big-picture";
 import { resolveMangaIdByTitle } from "@/lib/search-manga-resolve";
-import { BpResultCard } from "../bp-result-card";
+import { BpResultCard, resultTemplate } from "../bp-result-card";
 import { BpTile } from "../bp-tile";
-import {
-  BpAddonHitCell,
-  BpChannelCell,
-  BpCollectionCell,
-  BpMangaCell,
-  BpPersonCell,
-  animeMeta,
-} from "../bp-search-rows";
-import type { BpSearchSection } from "../use-bp-search";
+import { BpSearchCard, animeMeta, HEADSHOT, playSearchChannel } from "../bp-search-rows";
+import { bpSectionItems, type BpSearchSection } from "../use-bp-search";
 import type { BpGroupCell } from "./bp-search-group";
 
 export type BpCellHandlers = {
   onSelect: (m: Meta) => void;
   onCommit: () => void;
+  playChannel: ReturnType<typeof useBpLivePlay>;
   openManga: (mangaId?: string) => void;
+  openEBook: (book: EBook) => void;
+  openMusic: () => void;
 };
 
 const WIDE = "clamp(230px, 19vw, 380px)";
@@ -42,23 +46,54 @@ async function openMangaMeta(meta: Meta, h: BpCellHandlers): Promise<void> {
 }
 
 function titleCell(m: Meta, width: string, h: BpCellHandlers): BpGroupCell {
-  if (m.type === "manga") {
-    return {
-      key: m.id,
-      node: (
-        <div className="shrink-0" style={{ width }}>
-          <BpResultCard meta={m} onSelect={() => void openMangaMeta(m, h)} />
-        </div>
-      ),
-    };
-  }
+  const activate = () => (m.type === "manga" ? void openMangaMeta(m, h) : h.onSelect(m));
+  return cell(
+    m,
+    activate,
+    <BpResultCard width={width} meta={m} onSelect={activate} />,
+    m.logo ? undefined : resultTemplate,
+  );
+}
+
+function searchCell(
+  kind: SearchFace,
+  meta: Meta,
+  open: () => void,
+  installed = false,
+): BpGroupCell {
+  const activate = () => {
+    SFX.click();
+    open();
+  };
   return {
-    key: m.id,
-    node: (
-      <div className="shrink-0" style={{ width }}>
-        <BpResultCard meta={m} onSelect={h.onSelect} />
-      </div>
-    ),
+    key: meta.id,
+    node: <BpSearchCard kind={kind} meta={meta} activate={activate} installed={installed} />,
+    scene: {
+      meta,
+      activate,
+      template: searchTemplate(kind, installed),
+      paintKey: installed ? "installed" : undefined,
+    },
+  };
+}
+
+function cell(
+  meta: Meta,
+  open: () => void,
+  node: BpGroupCell["node"],
+  template?: SceneItem["template"],
+): BpGroupCell {
+  return {
+    key: meta.id,
+    node,
+    scene: {
+      meta,
+      template,
+      activate: () => {
+        SFX.click();
+        open();
+      },
+    },
   };
 }
 
@@ -75,78 +110,180 @@ export function bpSearchCells(section: BpSearchSection, h: BpCellHandlers): BpGr
       return section.metas.map((m) => titleCell(m, WIDE, h));
 
     case "people":
-      return section.people.map((p) => ({
-        key: `person:${p.id}`,
-        node: (
-          <BpPersonCell
-            person={p}
-            onOpen={() => {
-              h.onCommit();
-              pushBigPicture({ kind: "person", personId: p.id, name: p.name });
-            }}
-          />
-        ),
-      }));
-
+      return section.people.map((p) => {
+        const open = () => {
+          h.onCommit();
+          pushBigPicture({ kind: "person", personId: p.id, name: p.name });
+        };
+        return searchCell(
+          "person",
+          {
+            type: "other",
+            id: "person:" + p.id,
+            name: p.name,
+            poster: p.profile ? HEADSHOT + p.profile : undefined,
+            description: p.knownFor ?? undefined,
+          },
+          open,
+        );
+      });
     case "anime":
       return section.anime.map((hit) => {
         const meta = animeMeta(hit);
-        return { key: meta.id, node: <BpTile meta={meta} onSelect={h.onSelect} /> };
+        return cell(
+          meta,
+          () => h.onSelect(meta),
+          <BpTile meta={meta} onSelect={h.onSelect} />,
+          posterFace,
+        );
       });
-
+    // The desktop reader owns manga ids. Never route these through title details.
     case "manga":
-      return section.manga.map((m) => ({
-        key: `manga:${m.id}`,
-        node: (
-          <BpMangaCell
-            manga={m}
-            onOpen={() => {
-              h.onCommit();
-              h.openManga(m.id);
-              exitBigPicture();
-            }}
-          />
+      return section.manga.map((m) => {
+        const open = () => {
+          h.onCommit();
+          h.openManga(m.id);
+          exitBigPicture();
+        };
+        return searchCell(
+          "manga",
+          { id: "manga:" + m.id, type: "manga", name: m.title, poster: m.cover ?? undefined },
+          open,
+        );
+      });
+    case "music":
+      return section.music.map((hit) =>
+        searchCell(
+          "music",
+          {
+            id: "music:" + hit.id,
+            type: "other",
+            name: hit.title,
+            description: hit.subtitle,
+            poster: hit.artwork,
+          },
+          () => {
+            h.onCommit();
+            requestMusicHit(hit);
+            h.openMusic();
+            exitBigPicture();
+          },
         ),
-      }));
-
+      );
+    case "ebooks":
+      return section.ebooks.map((book) =>
+        searchCell(
+          "ebook",
+          {
+            id: "ebook:" + book.id,
+            type: "other",
+            name: book.title,
+            poster: book.cover ?? undefined,
+          },
+          () => {
+            h.onCommit();
+            h.openEBook(book);
+            exitBigPicture();
+          },
+        ),
+      );
     case "livetv":
-      return section.channels.map((hit) => ({
-        key: `iptv:${hit.playlistId}:${hit.channelId}`,
-        node: <BpChannelCell hit={hit} onCommit={h.onCommit} />,
-      }));
-
+      return section.channels.map((hit) => {
+        const open = () => {
+          h.onCommit();
+          playSearchChannel(hit, h.playChannel);
+        };
+        return searchCell(
+          "channel",
+          {
+            id: "iptv:" + hit.playlistId + ":" + hit.channelId,
+            type: "channel",
+            name: hit.name,
+            poster: hit.logo ?? undefined,
+            description: hit.group ? hit.group + " · " + hit.playlistName : hit.playlistName,
+          },
+          open,
+        );
+      });
     case "collections":
-      return section.collections.map((hit) => ({
-        key: `collection:${hit.id}`,
-        node: <BpCollectionCell hit={hit} onCommit={h.onCommit} />,
-      }));
-
+      return section.collections.map((hit) => {
+        const open = () => {
+          h.onCommit();
+          pushBigPicture({
+            kind: "collection",
+            collectionId: hit.id,
+            name: hit.name,
+            image: hit.image,
+          });
+        };
+        return searchCell(
+          "collection",
+          {
+            id: "collection:" + hit.id,
+            type: "other",
+            name: hit.name,
+            background: hit.image ?? undefined,
+          },
+          open,
+        );
+      });
     case "addonIndex":
-      // An entry with no transport url has no base to browse, so it is dropped
-      // rather than drawn as a card that cannot open.
       return section.addons.flatMap((hit) => {
         const url = hit.transportUrl;
         if (!url) return [];
+        const open = () => {
+          h.onCommit();
+          pushBigPicture({
+            kind: "addon",
+            addonId: hit.id,
+            name: hit.name,
+            base: addonBase(url),
+            logo: hit.logo,
+          });
+        };
+        const poster =
+          resolveAddonLogo(hit.logo, url) ?? addonLogoSrc(hit.id, hit.name) ?? undefined;
         return [
-          {
-            key: `addonhit:${hit.id}`,
-            node: (
-              <BpAddonHitCell
-                hit={hit}
-                onOpen={() => {
-                  h.onCommit();
-                  pushBigPicture({
-                    kind: "addon",
-                    addonId: hit.id,
-                    name: hit.name,
-                    base: addonBase(url),
-                    logo: hit.logo,
-                  });
-                }}
-              />
-            ),
-          },
+          searchCell(
+            "addon",
+            {
+              id: "addonhit:" + hit.id,
+              type: "other",
+              name: hit.name,
+              poster,
+              description: hit.blurb ?? undefined,
+            },
+            open,
+            hit.installed,
+          ),
         ];
       });
   }
+}
+
+// A provider snapshot rebuilds the section objects, even for sources that
+// have already finished. Keep their React faces and scene actions together.
+// Scope this cache to one set of handlers so actions never commit an old query.
+export function bpSearchCellReader(handlers: BpCellHandlers) {
+  const previous = new Map<
+    string,
+    {
+      kind: BpSearchSection["kind"];
+      items: readonly unknown[];
+      cells: BpGroupCell[];
+    }
+  >();
+  return (section: BpSearchSection) => {
+    const items = bpSectionItems(section);
+    const last = previous.get(section.key);
+    if (
+      last?.kind === section.kind &&
+      (items === last.items ||
+        (items.length === last.items.length && items.every((item, i) => item === last.items[i])))
+    )
+      return last.cells;
+    const cells = bpSearchCells(section, handlers);
+    previous.set(section.key, { kind: section.kind, items, cells });
+    return cells;
+  };
 }

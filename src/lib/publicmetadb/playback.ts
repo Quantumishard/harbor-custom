@@ -33,9 +33,10 @@ function toLibraryItem(raw: PmdbResumePoint, imdbId?: string): LibraryItem | nul
 
   const posMs = raw.position_ms;
   const ratio = durMs > 0 ? posMs / durMs : raw.progress > 1 ? raw.progress / 100 : raw.progress;
-  if (ratio < 0.02 || ratio > 0.98) return null;
-
   const isMovie = raw.media_type === "movie";
+  // Completed items are completion and advancement evidence; display eligibility filters them afterwards.
+  if (ratio < 0.02 || ratio > 1) return null;
+
   const tmdbId = tmdbItemId(raw);
   const id = imdbId ?? tmdbId;
   const hasEpisode =

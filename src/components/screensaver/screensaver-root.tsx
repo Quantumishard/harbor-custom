@@ -1,11 +1,13 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { setScreensaverActive } from "@/lib/screensaver/state";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
-import { useBigPicture } from "@/lib/big-picture";
+import { useBigPictureActive } from "@/lib/big-picture";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
 import { usePlaybackStatus } from "@/lib/player/playback-clock";
 import { useIdleScreensaver } from "@/lib/screensaver/use-idle-screensaver";
 import { activeScreensaverMedia, onScreensaverPreview } from "@/lib/screensaver/media";
+import { pushBpBack } from "@/views/big-picture/bp-back";
 import type { AmbientItem } from "./ambient-overlay";
 
 const CatBoatOverlay = lazy(() =>
@@ -23,6 +25,8 @@ const CustomMediaOverlay = lazy(() =>
 const HalloweenOverlay = lazy(() =>
   import("./halloween-overlay").then((m) => ({ default: m.HalloweenOverlay })),
 );
+
+const DarkOverlay = lazy(() => import("./dark-overlay").then((m) => ({ default: m.DarkOverlay })));
 
 const EXIT_MS = 460;
 
@@ -44,18 +48,24 @@ function toItems(metas: Meta[]): AmbientItem[] {
 export function ScreensaverRoot() {
   const { settings } = useSettings();
   const { player, picker, topKind } = useView();
-  const { active: bigPicture } = useBigPicture();
+  const bigPicture = useBigPictureActive();
   const playerStatus = usePlaybackStatus();
   const enabled = settings.screensaver;
   const catBoat = settings.screensaverStyle === "catBoat";
   const halloween = settings.screensaverStyle === "halloween";
-  const [failedId, setFailedId] = useState<string | null>(null);
+  const dark = settings.screensaverStyle === "dark";
+  const screensaverMedia = settings.screensaverMedia ?? [];
+  const [failedIds, setFailedIds] = useState<Set<string>>(() => new Set());
+  const customPlaylist = useMemo(
+    () => screensaverMedia.filter((item) => !failedIds.has(item.id)),
+    [screensaverMedia, failedIds],
+  );
   const picked =
     settings.screensaverStyle === "custom"
-      ? activeScreensaverMedia(settings.screensaverMedia, settings.screensaverMediaId)
+      ? activeScreensaverMedia(customPlaylist, settings.screensaverMediaId)
       : null;
-  const customMedia = picked && picked.id !== failedId ? picked : null;
-  const ambient = !catBoat && !halloween && !customMedia;
+  const customMedia = picked;
+  const ambient = !catBoat && !halloween && !dark && !customMedia;
   const delayMs = Math.max(1, settings.screensaverDelayMin || 5) * 60000;
   // Big Picture claims keydown in the capture phase, so this hook's bubble
   // listeners never see its navigation and it would idle out mid use.
@@ -71,17 +81,30 @@ export function ScreensaverRoot() {
   useEffect(() => {
     if (!preview) return;
     const armedAt = performance.now() + 700;
-    const stop = () => {
+    const stop = (event: Event) => {
+      // The key that ends the preview must not also act on the page behind it.
+      if (event.type === "keydown") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
       if (performance.now() < armedAt) return;
       setPreview(false);
     };
+    const removeBack = pushBpBack(() => {
+      setPreview(false);
+      return true;
+    });
     const events = ["pointerdown", "keydown", "wheel"] as const;
     for (const ev of events) window.addEventListener(ev, stop, true);
     return () => {
+      removeBack();
       for (const ev of events) window.removeEventListener(ev, stop, true);
     };
   }, [preview]);
   const showing = active || preview;
+  useEffect(() => {
+    if (!showing) setFailedIds((ids) => (ids.size === 0 ? ids : new Set()));
+  }, [showing]);
   const dismissAll = () => {
     dismiss();
     setPreview(false);
@@ -108,13 +131,15 @@ export function ScreensaverRoot() {
           ? import("./cat-boat-overlay")
           : halloween
             ? import("./halloween-overlay")
-            : customMedia
-              ? import("./custom-media-overlay")
-              : import("./ambient-overlay")),
+            : dark
+              ? import("./dark-overlay")
+              : customMedia
+                ? import("./custom-media-overlay")
+                : import("./ambient-overlay")),
       3000,
     );
     return () => window.clearTimeout(warm);
-  }, [enabled, catBoat, halloween, customMedia]);
+  }, [enabled, catBoat, halloween, dark, customMedia]);
 
   useEffect(() => {
     if (!ambient || !showing || fetchedRef.current) return;
@@ -133,9 +158,13 @@ export function ScreensaverRoot() {
   }, [showing, settings.heroFeed, ambient]);
 
   const wantShow =
-    showing && !suppressed && (catBoat || halloween || !!customMedia || items.length > 0);
+    showing && !suppressed && (catBoat || halloween || dark || !!customMedia || items.length > 0);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  useLayoutEffect(() => {
+    setScreensaverActive(wantShow || mounted);
+  }, [wantShow, mounted]);
+  useEffect(() => () => setScreensaverActive(false), []);
   useEffect(() => {
     if (wantShow) {
       setMounted(true);
@@ -154,12 +183,26 @@ export function ScreensaverRoot() {
         <CatBoatOverlay reduce={reduce} visible={visible} onDismiss={dismissAll} />
       ) : halloween ? (
         <HalloweenOverlay reduce={reduce} visible={visible} onDismiss={dismissAll} />
-      ) : customMedia ? (
-        <CustomMediaOverlay
-          media={customMedia}
+      ) : dark ? (
+        <DarkOverlay
+          reduce={reduce}
           visible={visible}
           onDismiss={dismissAll}
-          onFail={() => setFailedId(customMedia.id)}
+          showClock={settings.screensaverDarkClock}
+          hideUnderlyingApp
+        />
+      ) : customMedia ? (
+        <CustomMediaOverlay
+          reduce={reduce}
+          showClock={settings.screensaverCustomClock}
+          onTimeout={() => setFailedIds(new Set(screensaverMedia.map((item) => item.id)))}
+          media={customMedia}
+          playlist={customPlaylist}
+          rotationSeconds={settings.screensaverRotationSec}
+          shuffle={settings.screensaverShuffle}
+          visible={visible}
+          onDismiss={dismissAll}
+          onFail={(id) => setFailedIds((ids) => (ids.has(id) ? ids : new Set(ids).add(id)))}
         />
       ) : (
         <AmbientOverlay

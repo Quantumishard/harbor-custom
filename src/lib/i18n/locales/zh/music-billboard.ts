@@ -4,5 +4,6 @@ const musicBillboard: Record<string, string> = {
   "music.billboard.unavailable": "此处无法获取该榜单。请重试或打开 Billboard。",
   "music.billboard.match": "目录中没有完全匹配的结果。请打开榜单来源。",
   "music.billboard.source": "打开榜单来源",
+  "music.billboard.rank": "Billboard Hot 100 第 {rank} 名",
 };
 export default musicBillboard;

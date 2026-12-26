@@ -8,7 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import { observeWithin } from "@/lib/visibility";
-import { resolveRowScrollRoot, ScrollRootContext } from "./row";
+import { isTvBuild } from "@/lib/platform";
+import { isScrollActive } from "@/lib/scroll-activity";
+import { queueRowCardUpdate, resolveRowScrollRoot, ScrollRootContext } from "./row";
 
 const CULL_PAD_Y = 24;
 
@@ -47,14 +49,27 @@ export function LazyMount({
       setShown(true);
       return;
     }
-    return observeWithin(
+    const root = resolveRowScrollRoot(pageScrollRoot, el);
+    let cancel: (() => void) | undefined;
+    const tvCatalog = isTvBuild() && root?.matches(".harbor-detail-enter, [data-catalog-page]");
+    const stop = observeWithin(
       el,
-      rootMargin,
+      tvCatalog && rootMargin === "1200px 0px" ? "2000px 0px" : rootMargin,
       (entry) => {
-        if (entry.isIntersecting) startTransition(() => setShown(true));
+        if (!entry.isIntersecting) return;
+        if (
+          (tvCatalog || (root?.hasAttribute("data-home-page") && isTvBuild())) &&
+          isScrollActive()
+        ) {
+          cancel ??= queueRowCardUpdate(() => setShown(true));
+        } else startTransition(() => setShown(true));
       },
-      resolveRowScrollRoot(pageScrollRoot, el),
+      root,
     );
+    return () => {
+      cancel?.();
+      stop();
+    };
   }, [shown, rootMargin, pageScrollRoot]);
 
   return (

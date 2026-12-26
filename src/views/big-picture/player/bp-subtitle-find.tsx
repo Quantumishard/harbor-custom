@@ -2,6 +2,10 @@ import { subtitleSearchLabel } from "@/lib/subtitles/search-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, Plus, Search as SearchIcon } from "lucide-react";
 import { isVeryNewRelease } from "@/components/player/subtitle-menu/utils";
+import {
+  playingSubtitleQuery,
+  type SubtitleContentContext,
+} from "@/components/player/subtitle-menu/subtitle-context-store";
 import type { Addon } from "@/lib/addons";
 import { useAuth } from "@/lib/auth";
 import type { SubtitleAddHandler } from "@/lib/player/subtitle-load";
@@ -11,12 +15,17 @@ import { gatherSubtitleAddons } from "@/lib/subtitles/addon-source";
 import { useTranslationJobs } from "@/lib/subtitles/translation-jobs";
 import { languageName } from "@/lib/subtitles/language";
 import { providerLabel, releaseOf, subtitleLoadMetadataOf } from "@/lib/subtitles/provider-label";
-import { searchSubtitles, type SearchOptions } from "@/lib/subtitles/search";
+import {
+  MANUAL_SUBTITLE_TIMEOUTS,
+  searchSubtitles,
+  type SearchOptions,
+} from "@/lib/subtitles/search";
 import {
   bestCandidate,
   parseTitleQuery,
   searchTitleCandidates,
 } from "@/lib/subtitles/title-search";
+import { mergeSubtitleRows, subtitleRowKey } from "@/lib/subtitles/result-rows";
 import type { SubResult } from "@/lib/subtitles/types";
 import { useBpT } from "../bp-i18n";
 import { BpKeyboard } from "../bp-keyboard";
@@ -46,15 +55,20 @@ export type BpSubtitleFindProps = {
   home: BpSubtitleTarget;
   metaTitle: string | null | undefined;
   metaReleaseDate: string | null | undefined;
-  /** Ids the player already resolved, so the search can ask the right addons. */
-  candidateIds?: string[];
-  stremioId?: string;
+  /** What the player published about the playing file, so the search can ask the right addons. */
+  playing?: SubtitleContentContext | null;
   hideHI: boolean;
   forcedOnly: boolean;
   onToggleHideHI: () => void;
   onToggleForcedOnly: () => void;
   onAddSubtitle: SubtitleAddHandler;
 };
+
+function sameTarget(a: BpSubtitleTarget, b: BpSubtitleTarget): boolean {
+  return (
+    a.imdbId === b.imdbId && a.title === b.title && a.season === b.season && a.episode === b.episode
+  );
+}
 
 export function BpSubtitleFind(props: BpSubtitleFindProps) {
   const t = useBpT();
@@ -78,6 +92,17 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
   const [addons, setAddons] = useState<Addon[] | null>(null);
   const seq = useRef(0);
   const ranOnce = useRef(false);
+  const refineSeq = useRef(0);
+  const activeSearch = useRef<Promise<unknown>>(Promise.resolve());
+  const askedHash = useRef<string | null>(null);
+  const resultsRef = useRef(results);
+  // The ref is set at once, since a waiting search may read it before the next render.
+  const showRows = useCallback((rows: SubResult[] | null) => {
+    resultsRef.current = rows;
+    setResults(rows);
+  }, []);
+  const visibleRef = useRef<string[]>([]);
+  const [keptRows, setKeptRows] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -89,25 +114,27 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
     };
   }, [authKey]);
 
-  const run = useCallback(
-    async (tgt: BpSubtitleTarget) => {
+  const runSearch = useCallback(
+    async (tgt: BpSubtitleTarget, background: boolean) => {
       const mine = ++seq.current;
-      setSearching(true);
-      setResults(null);
-      setLimit(PAGE);
+      const keepRows = background && (resultsRef.current?.length ?? 0) > 0;
+      if (!keepRows) {
+        setSearching(true);
+        showRows(null);
+        setLimit(PAGE);
+        setKeptRows(new Set());
+      }
       const enabled = settings.subProvidersEnabled ?? {};
-      const playing =
-        tgt.imdbId === home.imdbId &&
-        tgt.title === home.title &&
-        tgt.season === home.season &&
-        tgt.episode === home.episode;
+      const playing = sameTarget(tgt, home);
+      if (playing) askedHash.current = props.playing?.videoHash ?? null;
       const opts: SearchOptions = {
-        timeoutMs: 8_000,
+        ...MANUAL_SUBTITLE_TIMEOUTS,
         providers: {
           wyzie: tgt.imdbId ? enabled.wyzie === true : true,
           addons: enabled.addons ?? true,
           opensubtitles: enabled.opensubtitles ?? true,
         },
+        wyzieApiKey: settings.wyzieApiKey || null,
         addons: addons ?? [],
         preferredLangs: settings.preferredSubLangs ?? [],
         extra: {
@@ -119,8 +146,9 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
         },
         onPartial: (partial, still) => {
           if (mine !== seq.current) return;
-          setResults(partial);
           setPending(still);
+          if (keepRows) return;
+          showRows(partial);
           if (partial.length > 0) setSearching(false);
         },
       };
@@ -133,19 +161,32 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
             season: tgt.season,
             episode: tgt.episode,
             langs: settings.preferredSubLangs ?? [],
-            candidateIds: playing ? props.candidateIds : undefined,
-            stremioId: playing ? props.stremioId : undefined,
+            ...(playing ? playingSubtitleQuery(props.playing ?? null) : {}),
           },
           opts,
         );
         if (mine !== seq.current) return;
-        setResults(found);
+        if (keepRows) {
+          // Rows already on screen stay there, since the remote's focus may be on one of them.
+          setKeptRows(new Set(visibleRef.current));
+          showRows(mergeSubtitleRows(found, resultsRef.current ?? []));
+        } else {
+          showRows(found);
+        }
         setPending(0);
       } finally {
         if (mine === seq.current) setSearching(false);
       }
     },
-    [addons, home, settings, props.candidateIds, props.stremioId],
+    [addons, home, settings, props.playing, showRows],
+  );
+  const run = useCallback(
+    (tgt: BpSubtitleTarget, background = false) => {
+      const search = runSearch(tgt, background);
+      activeSearch.current = search.catch(() => {});
+      return search;
+    },
+    [runSearch],
   );
 
   useEffect(() => {
@@ -155,6 +196,30 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
     void run(target);
   }, [addons, target, run]);
 
+  const playingHash = props.playing?.videoHash ?? null;
+  useEffect(() => {
+    if (!playingHash) {
+      // Another file plays now, so a search waiting to repeat with the last file's hash gives up.
+      refineSeq.current += 1;
+      askedHash.current = null;
+      return;
+    }
+    if (!ranOnce.current || askedHash.current === playingHash) return;
+    if (override || !sameTarget(target, home)) return;
+    askedHash.current = playingHash;
+    const before = seq.current;
+    const turn = ++refineSeq.current;
+    void activeSearch.current.then(() => {
+      if (before === seq.current && turn === refineSeq.current) return run(target, true);
+    });
+  }, [playingHash, override, target, home, run]);
+  useEffect(
+    () => () => {
+      refineSeq.current += 1;
+    },
+    [],
+  );
+
   const submit = useCallback(async () => {
     if (query.trim() === subtitleSearchLabel(target)) return run(target);
     const parsed = parseTitleQuery(query);
@@ -163,8 +228,12 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
       return;
     }
     setSearching(true);
-    setResults(null);
-    const cands = await searchTitleCandidates(query).catch(() => []);
+    showRows(null);
+    const lookup = searchTitleCandidates(query).catch(() => []);
+    // The lookup ends in a search of its own, so one waiting to repeat with the file's hash gives up.
+    seq.current += 1;
+    activeSearch.current = lookup;
+    const cands = await lookup;
     const top = bestCandidate(cands, parsed);
     const series = top ? top.type === "series" : parsed.season != null;
     const next: BpSubtitleTarget = {
@@ -177,17 +246,12 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
     setTarget(next);
     setOverride(true);
     await run(next);
-  }, [query, run, target]);
+  }, [query, run, showRows, target]);
 
   const changeEp = (patch: Partial<BpSubtitleTarget>) => {
     const next = { ...target, ...patch };
     setQuery(subtitleSearchLabel(next));
-    setOverride(
-      next.imdbId !== home.imdbId ||
-        next.title !== home.title ||
-        next.season !== home.season ||
-        next.episode !== home.episode,
-    );
+    setOverride(!sameTarget(next, home));
     setTarget(next);
     void run(next);
   };
@@ -203,6 +267,15 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
     }
     return [...byLang.entries()].flatMap(([lang, items]) => items.map((r) => ({ lang, r })));
   }, [results, hideHI, forcedOnly]);
+  const visibleCount = useMemo(
+    () =>
+      flat.reduce(
+        (n, { r }, i) => (keptRows.has(subtitleRowKey(r)) ? Math.max(n, i + 1) : n),
+        limit,
+      ),
+    [flat, keptRows, limit],
+  );
+  visibleRef.current = flat.slice(0, visibleCount).map(({ r }) => subtitleRowKey(r));
 
   // The only key this surface listens for, and it is deliberately not a
   // direction, Enter, Escape, Backspace or Space: those all belong to the
@@ -290,11 +363,11 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
             : t("No subtitles found. Try another title above, or adjust the season and episode.")}
         </p>
       )}
-      {flat.slice(0, limit).map(({ lang, r }, i) => {
+      {flat.slice(0, visibleCount).map(({ lang, r }, i) => {
         const added = addedUrls.has(r.url);
         const translating = translatingUrls.has(r.url);
         return (
-          <div key={`${r.source}:${r.id}:${r.url}`} className="contents">
+          <div key={subtitleRowKey(r)} className="contents">
             {(i === 0 || flat[i - 1].lang !== lang) && <p className={LABEL}>{lang}</p>}
             <SubLine
               title={releaseOf(r) || r.title || lang}
@@ -328,11 +401,11 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
           </div>
         );
       })}
-      {flat.length > limit && (
+      {flat.length > visibleCount && (
         <Row>
           <Chip
-            label={t("Show {count} more", { count: flat.length - limit })}
-            onPress={() => setLimit((n) => n + PAGE)}
+            label={t("Show {count} more", { count: flat.length - visibleCount })}
+            onPress={() => setLimit(visibleCount + PAGE)}
           />
         </Row>
       )}

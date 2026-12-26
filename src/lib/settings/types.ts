@@ -4,8 +4,10 @@ import type { ThemeSettings } from "@/lib/theme";
 import type { CustomList } from "@/lib/lists/types";
 import type { SourceRow } from "@/lib/custom-sources";
 import type { CustomStreamFilter } from "@/lib/streams/custom-filters";
+import type { ModernSort } from "@/lib/streams/modern-sort";
 import type { SourceSort } from "@/lib/streams/source-sort";
 import type { SyncIndicatorPosition } from "@/lib/sync-toast-position";
+import type { ToastPosition } from "@/lib/toast-position";
 import type { FullscreenClockFormat, FullscreenClockStyle } from "@/lib/local-time";
 import type { SubtitleOffsetPosition, SubtitleOffsetSize } from "@/lib/player/subtitle-offset";
 import type { BufferSizeId } from "@/lib/player/buffer-profile";
@@ -64,7 +66,12 @@ export type SecondaryProfilePrivileges = {
 
 export type ContentCategory = "anime" | "sports" | "adult";
 
-export type ContentFilters = Record<ContentCategory, boolean>;
+export type ContentFilters = Record<ContentCategory, boolean> & { unifiedAdult?: boolean };
+
+export type LetterboxdSettings = {
+  enabled: boolean;
+  username: string;
+};
 
 export interface SimklGranularFilters {
   movies: {
@@ -88,6 +95,10 @@ export type StreamPriorityEntry = { key: string; name: string };
 
 export type ScreensaverMediaKind = "image" | "gif" | "video";
 
+export const SCREENSAVER_ROTATION_OPTIONS = [0, 15, 30, 60, 180, 300, 600, 900] as const;
+
+export type ScreensaverRotationSec = (typeof SCREENSAVER_ROTATION_OPTIONS)[number];
+
 export type ScreensaverMedia = {
   id: string;
   name: string;
@@ -105,6 +116,13 @@ export type MusicSpeedPreset = {
 };
 
 export type AccountProvider = "stremio" | "nuvio";
+
+export type CustomFileItem = {
+  id: string;
+  name: string;
+  path: string;
+  enabled: boolean;
+};
 
 export type TvCardOptions = {
   showImdbBadge: boolean;
@@ -134,11 +152,14 @@ export type Settings = {
   tvCardOptions: TvCardOptions;
   accountProvider: AccountProvider;
   spooktoberBanner: "disabled" | "small" | "below-hero" | undefined;
+  christmasBanner: "disabled" | "small" | "below-hero" | undefined;
   soundTheme: "none" | "glass" | "modern" | "retro" | "cinematic";
   sfxVolume: number;
   playerVolumeSfx: boolean;
   blurComments: boolean;
   blurEpisodes: boolean;
+  /** Whether the keys for artwork, ratings and subtitles follow the Harbor account. */
+  syncApiKeys: boolean;
   tmdbKey: string;
   omdbKey: string;
   rpdbKey: string;
@@ -211,6 +232,7 @@ export type Settings = {
   harborCursorScale: number;
   serveWebUi: boolean;
   remoteControlEnabled: boolean;
+  androidBackground: boolean;
   controllerSupportEnabled: boolean;
   controllerBackgroundInput: boolean;
   controllerDeadzone: number;
@@ -237,12 +259,20 @@ export type Settings = {
   navIconAnimations: boolean;
   bigPicturePlayerUi: "tenFoot" | "desktop";
   screensaver: boolean;
-  screensaverStyle: "ambient" | "catBoat" | "halloween" | "custom";
+  screensaverStyle: "ambient" | "catBoat" | "halloween" | "custom" | "dark";
   screensaverMedia: ScreensaverMedia[];
   screensaverMediaId: string | null;
+  /** Seconds between custom screensaver media; 0 keeps the selected item fixed. */
+  screensaverRotationSec: ScreensaverRotationSec;
+  screensaverShuffle: boolean;
+  screensaverCustomClock: boolean;
+  screensaverDarkClock: boolean;
   screensaverDelayMin: number;
   resumePrompt: boolean;
   resumePlayback: boolean;
+  /** Percent of playback that marks an episode or movie watched; null keeps each service's own cut-off. */
+  animeWatchedThreshold: number | null;
+  nonAnimeWatchedThreshold: number | null;
   keepFullscreenOnExit: boolean;
   fullscreenRestorePosition: boolean;
   contentAdvisoryToast: boolean;
@@ -250,6 +280,9 @@ export type Settings = {
   contentAdvisoryShowIgnore: boolean;
   playerVolumeHud: boolean;
   playerVolumeHudPosition: "center" | "top" | "top-left" | "top-right";
+  playerSpeedWheel: boolean;
+  playerSpeedHud: boolean;
+  playerSpeedHudPosition: "center" | "top" | "top-left" | "top-right";
   customPlaybackSpeeds: number[];
   customSleepMinutes: number[];
   defaultPlaybackSpeed: number;
@@ -259,8 +292,10 @@ export type Settings = {
   showWatchedButton: boolean;
   showPopcornBadge: boolean;
   episodeLayout: "list" | "strip" | "grid";
+  showEpisodeJumper: boolean;
   episodeCardScale: number;
   episodeSort: "oldest" | "newest";
+  episodeAutoScroll: boolean;
   showEpisodeRating: boolean;
   showEpisodeDescription: boolean;
   episodeHiding: boolean;
@@ -287,10 +322,6 @@ export type Settings = {
   malCountRewatches: boolean;
   anilistBlurComments: boolean;
   showAnilistComments: boolean;
-  useAnilistAvatar: boolean;
-  useTraktAvatar: boolean;
-  useSimklAvatar: boolean;
-  useMalAvatar: boolean;
   traktClientId: string;
   traktClientSecret: string;
   traktAccessToken: string | null;
@@ -298,14 +329,25 @@ export type Settings = {
   traktExpiresAt: number;
   traktUsername: string | null;
   streaming: Record<StreamingService, boolean>;
-  showAdultAddons: boolean;
   togetherRelayUrl: string;
   togetherCfToken: string;
   togetherCfAccountId: string;
   togetherCfDeployed: boolean;
   togetherShareCursors: boolean;
   togetherGuestsPick: boolean;
+  /** Host's room starts by itself, after a short cancellable countdown, once everyone is ready. */
+  togetherAutoStart: boolean;
+  /** Only the host can play, pause and seek in the host's room. */
+  togetherHostOnlyControls: boolean;
+  /**
+   * What the host's room does when someone's connection drops: keep playing
+   * (default), pause and wait in rooms of up to 3 people, or always wait.
+   */
+  togetherDropPolicy: "keep-playing" | "auto" | "always";
+  togetherChatHistoryOpen: boolean;
   discordRichPresence: boolean;
+  /** Switched off by hand, so a linked Discord account does not switch the card on. */
+  discordPresenceOff: boolean;
   discordHideTitle: boolean;
   discordShowWhenPaused: boolean;
   discordShowWhenBrowsing: boolean;
@@ -314,6 +356,26 @@ export type Settings = {
   discordShowPartyJoin: boolean;
   discordMusicPresence: boolean;
   discordHideMusicWhenPaused: boolean;
+  /** Add the Get Harbor button to the Discord card. */
+  discordShowWebsiteButton: boolean;
+  /** Site the Discord card's buttons open. */
+  discordLinkSite: import("@/lib/discord/title-profiles").DiscordLinkSite;
+  /** Add the title link button. */
+  discordShowLinkButton: boolean;
+  /** Add the episode link button. */
+  discordShowEpisodeLinkButton: boolean;
+  /** Show the episode description on the Discord card. */
+  discordShowDescription: boolean;
+  /** Give single titles their own card settings. Off keeps the global choices. */
+  discordTitleProfilesEnabled: boolean;
+  /** One full card setup per title, keyed by meta id. */
+  discordTitleProfiles: import("@/lib/discord/title-profiles").DiscordTitleProfile[];
+  /** Fit the whole poster in a square frame so Discord does not crop it. */
+  discordSquarePosters: boolean;
+  /** Add a wishlist line to the card for a browsed title on the watchlist. */
+  discordShowWishlist: boolean;
+  /** Language of the text Harbor writes on the card. "app" follows the interface language. */
+  discordLanguage: "app" | UiLanguage;
   playerEngine: "auto" | "html5" | "mpv";
   /** Play in the user's own external mpv, with IPC to keep progress synced. */
   playerExternalMpv: boolean;
@@ -342,6 +404,8 @@ export type Settings = {
   /** Last explicit switch-on time; allows retrying a manually canceled episode. */
   autoPreDownloadNextEpisodeEnabledAt: number;
   playerHdrToSdr: boolean;
+  _phoneHdrV1?: boolean;
+  playerLinuxEmbeddedHdr: boolean;
   playerRtxHdr: boolean;
   playerRtxVsr: boolean;
   playerMacEdr: boolean;
@@ -372,6 +436,11 @@ export type Settings = {
   streamCacheDir: string;
   /** Legacy custom mpv cache folder; only used to clean up old leftovers. */
   playbackCacheDir: string;
+  /** Opt-in: mpv buffers network streams on disk instead of RAM. */
+  playerDiskCache: boolean;
+  /** Parent folder for the disk cache; empty uses the app cache folder. */
+  playerDiskCacheDir: string;
+  playerDiskCacheMaxGb: number;
   remoteStreamServerUrl: string;
   remoteStreamServerStrict: boolean;
   castAlwaysTranscode: boolean;
@@ -381,10 +450,25 @@ export type Settings = {
   playerAnime4kFolder: string;
   playerAnime4kOverride: string;
   playerShaders: Record<string, { enabled: boolean; variant?: string; dir?: string }>;
+  /** Harbor picks the shader chain per video; the manual Anime4K and shader choices rest. */
+  playerSmartPicture: boolean;
+  playerSmartLook: "faithful" | "stylized";
+  playerSmartStrength: "light" | "balanced" | "max";
+  playerSmartSharpen: boolean;
+  playerSmartLineThinner: boolean;
+  /** Folder of each downloaded Smart picture pack, by pack id. */
+  playerSmartDirs: Record<string, string>;
+  /** Levels the slow-GPU guard took off, by content and resolution ("anime:FHD"). */
+  playerSmartStepDown: Record<string, number>;
   mangaUpscaleEnabled: boolean;
   mangaUpscaleQuality: "fast" | "best";
+  mangaAdaptiveEnhancement: boolean;
   mangaUpscaleAutoDownload: boolean;
+  mangaPreUpscaleDownloads: boolean;
+  mangaKeepUpscaledOnly: boolean;
   preferredSubLangs: string[];
+  localSubtitleFolder: string;
+  localSubtitleToastPosition: ToastPosition;
   preferredAudioLangs: string[];
   preferOriginalAudioLanguage: boolean;
   subFontSize: number;
@@ -427,6 +511,7 @@ export type Settings = {
   subSecondaryPlacement: "top" | "bottom";
   subSecondaryScale: number;
   subtitleAutoSync: boolean;
+  _autoSyncOnV1: boolean;
   autoSyncApplyStructural: boolean;
   autoSyncDrift: boolean;
   subtitleAutoSyncAsr: boolean;
@@ -470,6 +555,7 @@ export type Settings = {
   posterBaseUrl: string;
   hidePosterTitles: boolean;
   hoverPreviewEnabled: boolean;
+  _hoverPreviewOnByDefault: boolean;
   hoverPreviewPlacement: "over" | "side";
   cardHoverStyle:
     | "none"
@@ -484,6 +570,7 @@ export type Settings = {
   tvCardLogoPos: "center" | "bottomStart" | "bottomEnd" | "off";
   scrollUpTrailer: boolean;
   cardHoverShine: boolean;
+  showPosterFriendRatings: boolean;
   customHoverId: string;
   mdblistKey: string;
   auddKey: string;
@@ -504,7 +591,13 @@ export type Settings = {
   aiWebSource: "jina" | "keenable";
   keenableKey: string;
   playerD3d11Flip: boolean;
+  /** One-time reset of the old default-on compatibility mode. */
+  _lineFreeOptInV1: boolean;
+  _networkSwitchesV1: boolean;
   mpvExtraOptions: string;
+  mpvInputConf: string;
+  customGlslShaders: CustomFileItem[];
+  customMpvScripts: CustomFileItem[];
   mpvQuality: "balanced" | "performance" | "quality";
   mpvHwdec: "auto" | "on" | "off";
   mpvRenderer: "gpu-next" | "gpu";
@@ -526,13 +619,14 @@ export type Settings = {
   // The "long seek" hotkeys (30s by default).
   seekBackStepLongSec: number;
   seekForwardStepLongSec: number;
+  /** Seconds Save video clip keeps, counting back from the playhead. */
+  clipLengthSec: number;
   // Slow rate the Toggle slow speed hotkey switches to from normal speed.
   halfSpeedRate: number;
   // How much the Speed down / Speed up hotkeys change the rate per press.
   speedDownStep: number;
   speedUpStep: number;
   shareWatchPresence: boolean;
-  playerHdrOpaqueWindow: boolean;
   playerEscExitsFullscreen: boolean;
   playerConfirmLeave: boolean;
   tvNavigation: boolean;
@@ -557,8 +651,8 @@ export type Settings = {
    * every desktop window a crop margin it never had.
    */
   bigPictureOverscan: number | null;
-  playerHdrStage: "auto" | "off" | "always";
   opensubtitlesApiKey: string;
+  wyzieApiKey: string;
   theIntroDbKey: string;
   jimakuToken: string;
   subdlApiKey: string;
@@ -582,6 +676,10 @@ export type Settings = {
   stillWatching: boolean;
   stillWatchingAfter: number;
   keyboardPauseShowsControls: boolean;
+  /** When enabled, pressing I during playback opens detailed multi-page technical stats in mpv. */
+  mpvDetailedStats: boolean;
+  /** When enabled, pressing ` or ~ during playback opens mpv's interactive console and log history. */
+  mpvConsole: boolean;
   hideWatchedInCatalogs: boolean;
   hideWatchedInHero: boolean;
   hideWatchedInMoreLikeThis: boolean;
@@ -592,7 +690,7 @@ export type Settings = {
   localReviewDismissedCount: number;
   smoothScroll: boolean;
   showSimklCard: boolean;
-  showLetterboxdReviews: boolean;
+  showLetterboxdCard: boolean;
   externalContinueWatching: boolean;
   cwSources: {
     library: boolean;
@@ -604,6 +702,8 @@ export type Settings = {
   /** Dismissing a CW card also deletes its saved playback progress on connected providers. */
   cwClearProviderProgress: boolean;
   showPlaylistsTab: boolean;
+  /** Section ids for the phone bar and then its More menu. Empty keeps the default bar. */
+  phoneNavOrder: string[];
   skipProfileScreen: boolean;
   profilePromptInterval: "launch" | "15m" | "30m" | "never";
   defaultProfileId: string;
@@ -720,6 +820,7 @@ export type Settings = {
     playButtonSquare?: boolean;
     secondaryMoreInfo?: boolean;
     cwTop?: boolean;
+    addonNames?: boolean;
   };
   navCustomization: {
     order: string[];
@@ -732,6 +833,8 @@ export type Settings = {
     renamed: Record<string, string>;
   };
   hotkeys: Record<string, string>;
+  playerHotkeyTooltipHidden: string[];
+  playerHotkeyTooltipsEnabled: boolean;
   animeFavoriteGenres: number[];
   animeExcludeOrigins: string[];
   animeHideWatchedPicks: boolean;
@@ -743,7 +846,10 @@ export type Settings = {
   anilistSyncIndicator: boolean;
   malSyncIndicator: boolean;
   syncIndicatorPosition: SyncIndicatorPosition;
-  pickerLayout: "condensed" | "stremio";
+  pickerLayout: "condensed" | "stremio" | "modern";
+  /** Read it through readModernSort: the stored value is not checked. */
+  pickerModernSort: ModernSort | null;
+  pickerModernBackdrop: boolean;
   streamSort: "harbor" | "addon";
   sourceSort: SourceSort;
   streamPriority: StreamPriorityEntry[];
@@ -825,6 +931,10 @@ export type Settings = {
   downloadCreateFolders: boolean;
   ebookDownloadDir: string;
   ebookDownloadCreateFolders: boolean;
+  /** Player capture folders; empty means Pictures/Harbor. */
+  screenshotDir: string;
+  gifDir: string;
+  clipDir: string;
   nytKey: string;
   sportsApiKey: string;
   stremioDeeplinkInstall: boolean;
@@ -845,6 +955,14 @@ export type Settings = {
   iptvForceProxy: boolean;
   iptvEpgOffsetHours: number;
   sidebarCollapsed: boolean;
+  /** The Harbor theme's side menu stays open beside the page. Its own setting: see useSidebarRoom. */
+  harborMenuPinned: boolean;
+  /** The user has seen that menu slide in: see useMenuHello. */
+  harborMenuKnown: boolean;
+  /** The card about the new look got its answer, or setup showed the look: see newLookCard. */
+  newLookAnswered: boolean;
+  /** The look that was on before one tried the new one, until one keeps that or goes back. */
+  lookBeforeTrying: ThemeSettings["preset"] | null;
   showQuickGameLibrary: boolean;
   gamesOpenInLibrary: boolean;
   wrappedButton: boolean;
@@ -861,6 +979,9 @@ export type Settings = {
   pauseListStatusOnPause: boolean;
   translateTitles: boolean;
   translateDescriptions: boolean;
+  /** Machine-translate titles and descriptions that have no translation. */
+  translateMissingText: boolean;
+  letterboxd: LetterboxdSettings;
   adSkipEnabled: boolean;
   adReportAlwaysShow: boolean;
   adReportFirstSeen: boolean;

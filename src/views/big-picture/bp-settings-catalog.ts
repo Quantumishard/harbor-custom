@@ -1,9 +1,19 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { currentAuthor } from "@/lib/theme-auth";
+import { discordCardOn } from "@/lib/discord/account-link";
+import { isWeb, isWebOsTv, isAndroid, usesAndroidMpv } from "@/lib/platform";
+import { externalMpvEnabled } from "@/lib/player/external-mpv";
+import { isChristmasSeason } from "@/lib/christmas-season";
 import { LANGUAGES } from "@/lib/i18n";
 import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
+import { syncEnabled } from "@/lib/profile-sync/preference";
 import type { Settings } from "@/lib/settings/types";
 import { ALL_LANGUAGE_NAMES } from "@/lib/subtitles/language";
 import { mediaServerConnections } from "@/lib/media-server/connections";
+import { getThemeById } from "@/lib/theme";
+import { getCustomThemes } from "@/lib/custom-themes";
+import { TV_BUILTIN_THEME_IDS } from "@/views/settings/tv-panel/model-lists";
 
 export type BpCatId =
   | "picture"
@@ -11,9 +21,14 @@ export type BpCatId =
   | "subtitles"
   | "playback"
   | "home"
+  | "theme"
   | "services"
   | "setup"
-  | "interface";
+  | "sync"
+  | "discord"
+  | "interface"
+  | "devices"
+  | "updates";
 
 export type BpPane = "connect" | "live";
 
@@ -23,6 +38,7 @@ export type BpOption = { value: string; label: string };
 export type BpMultiItem = { value: string; label: string; on: boolean; rank: number };
 
 export type BpControl =
+  | { kind: "nativePicture"; id: "nativePicture" }
   | {
       kind: "options";
       id: string;
@@ -46,8 +62,10 @@ export const BP_CAT_IDS: readonly BpCatId[] = [
   "subtitles",
   "playback",
   "home",
+  "theme",
   "services",
   "setup",
+  "sync",
   "interface",
 ];
 
@@ -77,7 +95,7 @@ export function bpSoundLabel(t: BpT, value: string): string {
 
 const SUB_LANG_COMMON = 24;
 
-function onOff(t: BpT): BpOption[] {
+export function onOff(t: BpT): BpOption[] {
   return [
     { value: "on", label: t("On") },
     { value: "off", label: t("Off") },
@@ -119,6 +137,18 @@ export function bpSubLangItems(s: Settings): BpMultiItem[] {
   });
 }
 
+function themeOptions(t: BpT, current: string): BpOption[] {
+  const ids = new Set([...TV_BUILTIN_THEME_IDS, ...getCustomThemes().map((theme) => theme.id)]);
+  // A theme picked in Standard can be one this screen does not offer. Without a
+  // cell of its own, trying another here would lose the way back to it.
+  ids.add(current);
+  return [...ids].map((id) => ({ value: id, label: bpThemeName(t, id) }));
+}
+
+function bpThemeName(t: BpT, id: string): string {
+  return t(getThemeById(id)?.name ?? "Custom");
+}
+
 export function bpServiceItems(s: Settings): BpMultiItem[] {
   return (Object.keys(SERVICES) as StreamingService[]).map((svc) => ({
     value: svc,
@@ -147,6 +177,7 @@ export function bpSettingsControls(
   overscan: number,
   sportsShown: boolean,
 ): BpControl[] {
+  if (id === "updates" || id === "devices" || id === "sync" || id === "discord") return [];
   if (id === "picture") {
     return [
       {
@@ -220,6 +251,8 @@ export function bpSettingsControls(
   }
 
   if (id === "playback") {
+    const native = !isWeb() && !isWebOsTv() && (!isAndroid() || usesAndroidMpv());
+    const nativePicture = native && s.playerEngine !== "html5" && !externalMpvEnabled(s);
     return [
       {
         kind: "options",
@@ -251,28 +284,32 @@ export function bpSettingsControls(
             },
           ]
         : []),
-      {
-        kind: "options",
-        id: "engine",
-        label: t("Player engine"),
-        value: s.playerEngine,
-        options: [
-          { value: "auto", label: t("Auto") },
-          { value: "mpv", label: "mpv" },
-          { value: "html5", label: "HTML5" },
-        ],
-      },
-      {
-        kind: "options",
-        id: "hwdec",
-        label: t("Hardware acceleration"),
-        value: s.mpvHwdec,
-        options: [
-          { value: "auto", label: t("Auto") },
-          { value: "on", label: t("On") },
-          { value: "off", label: t("Off") },
-        ],
-      },
+      ...(native
+        ? [
+            {
+              kind: "options" as const,
+              id: "engine",
+              label: t("Player engine"),
+              value: s.playerEngine,
+              options: [
+                { value: "auto", label: t("Auto") },
+                { value: "mpv", label: "mpv" },
+                { value: "html5", label: "HTML5" },
+              ],
+            },
+            {
+              kind: "options" as const,
+              id: "hwdec",
+              label: t("Hardware acceleration"),
+              value: s.mpvHwdec,
+              options: [
+                { value: "auto", label: t("Auto") },
+                { value: "on", label: t("On") },
+                { value: "off", label: t("Off") },
+              ],
+            },
+          ]
+        : []),
       {
         kind: "options",
         id: "skipIntro",
@@ -297,6 +334,7 @@ export function bpSettingsControls(
         value: boolValue(s.instantPlay),
         options: onOff(t),
       },
+      ...(nativePicture ? [{ kind: "nativePicture", id: "nativePicture" } as const] : []),
     ];
   }
 
@@ -318,6 +356,30 @@ export function bpSettingsControls(
         label: t("Hide watched in catalogs"),
         value: boolValue(s.hideWatchedInCatalogs),
         options: onOff(t),
+      },
+      ...(isChristmasSeason()
+        ? [
+            {
+              kind: "options" as const,
+              id: "christmas",
+              label: t("christmas.settings.banner"),
+              value: boolValue(s.christmasBanner !== "disabled"),
+              options: onOff(t),
+            },
+          ]
+        : []),
+    ];
+  }
+
+  if (id === "theme") {
+    return [
+      {
+        kind: "options",
+        id: "theme",
+        label: t("Theme"),
+        value: s.theme.preset,
+        options: themeOptions(t, s.theme.preset),
+        columns: 2 as const,
       },
     ];
   }
@@ -383,6 +445,42 @@ export function bpSettingsControls(
       value: boolValue(s.bigPictureAutoStart),
       options: onOff(t),
     },
+    {
+      kind: "options",
+      id: "screensaver",
+      label: t("Screensaver"),
+      value: boolValue(s.screensaver),
+      options: onOff(t),
+    },
+    {
+      kind: "options",
+      id: "screensaverStyle",
+      label: t("Screensaver style"),
+      value:
+        s.screensaverStyle === "dark" ||
+        (s.screensaverStyle === "custom" && !!s.screensaverMedia?.length)
+          ? s.screensaverStyle
+          : "ambient",
+      options: [
+        { value: "ambient", label: t("Default") },
+        ...(s.screensaverMedia?.length ? [{ value: "custom", label: t("Custom") }] : []),
+        { value: "dark", label: t("Black screen") },
+      ],
+    },
+    ...(s.screensaverStyle === "dark" ||
+    (s.screensaverStyle === "custom" && !!s.screensaverMedia?.length)
+      ? [
+          {
+            kind: "options" as const,
+            id: "saverClock",
+            label: t("Show clock"),
+            value: boolValue(
+              s.screensaverStyle === "dark" ? s.screensaverDarkClock : s.screensaverCustomClock,
+            ),
+            options: onOff(t),
+          },
+        ]
+      : []),
     { kind: "action", id: "leave", label: t("Leave Big Picture") },
   ];
 }
@@ -392,6 +490,7 @@ export function bpSettingsCategories(
   t: BpT,
   overscan: number,
   connected: string[],
+  updateSummary?: string,
 ): BpCategory[] {
   const subLang = s.preferredSubLangs[0];
   const services = bpServiceItems(s).filter((i) => i.on).length;
@@ -402,9 +501,14 @@ export function bpSettingsCategories(
     subtitles: t("Subtitles"),
     playback: t("Playback"),
     home: t("Home"),
+    theme: t("Theme"),
     services: t("Your services"),
     setup: t("Setup"),
+    sync: t("Sync"),
+    discord: "Discord",
     interface: t("Interface"),
+    devices: t("Devices and video processing"),
+    updates: t("Updates"),
   };
   const summary: Record<BpCatId, string> = {
     picture: `${bpOverscanLabel(t, overscan)} / ${t(
@@ -414,9 +518,17 @@ export function bpSettingsCategories(
     subtitles: subLang ? `${subLang} / ${s.subFontSize}px` : t("Off"),
     playback: `${s.playerEngine === "auto" ? t("Auto") : s.playerEngine === "mpv" ? "mpv" : "HTML5"}`,
     home: s.homeMode === "harbor" ? t("Harbor") : t("Classic"),
+    theme: bpThemeName(t, s.theme.preset),
     services: t("{n} on", { n: services }),
     setup: connected.length > 0 ? connected.join(", ") : t("None"),
+    sync: t(syncEnabled() ? "On" : "Off"),
     interface: bpSoundLabel(t, s.bigPictureSound),
+    discord: t(discordCardOn(s, currentAuthor()) ? "On" : "Off"),
+    devices: "",
+    updates: updateSummary ?? "",
   };
-  return BP_CAT_IDS.map((id) => ({ id, label: label[id], summary: summary[id] }));
+  const ids: BpCatId[] = [...BP_CAT_IDS];
+  if (isTauri()) ids.splice(ids.indexOf("sync") + 1, 0, "discord");
+  if (updateSummary) ids.push("devices", "updates");
+  return ids.map((id) => ({ id, label: label[id], summary: summary[id] }));
 }

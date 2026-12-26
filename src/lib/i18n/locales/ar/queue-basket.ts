@@ -10,7 +10,6 @@ const queueBasket: Record<string, string> = {
     "تعذّر التحقق من تقدّم مشاهدة الحلقات. حاول مجددًا.",
   "Could not find an episode to add. Open the title and choose an episode.":
     "تعذّر تحديد حلقة لإضافتها. افتح صفحة العمل واختر حلقة.",
-  Queue: "قائمة الانتظار",
   "Your queue": "قائمة الانتظار",
   "Watching queue": "قائمة المشاهدة",
   "Watching history": "سجل المشاهدة",

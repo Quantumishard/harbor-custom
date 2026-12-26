@@ -1,9 +1,19 @@
+import { EpisodeWindow } from "./episode-window";
+import { sceneHomeEnabled } from "@/lib/scene/scene-page";
+import { scrollToHeatmapEpisode, type HeatmapJump } from "./episode-heatmap-jump";
 import { lastPlayedEpisode } from "@/lib/resume";
 import { getAnimeCwId } from "@/lib/anime-cw-ids";
 import {
-  nativeSeasonRows, nativeSeasonOwnerId, verifiedSeasonOwnerFromEpisodes,
+  nativeSeasonRows,
+  nativeSeasonOwnerId,
+  verifiedSeasonOwnerFromEpisodes,
+  verifiedSeasonStartOwnerFromEpisodes,
 } from "./anime-episodes/anime-season-key";
-import { matchingKitsuSeasonEntry } from "./anime-episodes/anime-season-lookup";
+import {
+  matchingKitsuSeasonEntries,
+  seasonLookupQuery,
+  seasonLookupSeriesName,
+} from "./anime-episodes/anime-season-lookup";
 import {
   memo,
   startTransition,
@@ -20,6 +30,7 @@ import { type FranchiseEntry } from "@/lib/providers/anime-detail";
 import type { KitsuEpisode } from "@/lib/providers/kitsu";
 import { isUpcomingDate } from "@/lib/dates";
 import { airedOnly } from "@/lib/aired";
+import { setShownSeason } from "@/lib/season-poster-registry";
 import { useSettings } from "@/lib/settings";
 import { effectiveOrderProvider, tvdbPanelEnabled } from "@/lib/settings/episode-order";
 import { useView } from "@/lib/view";
@@ -49,13 +60,15 @@ import { EpisodeSearchToggle } from "./series-episodes/episode-search-controls";
 import { AnimeAiBar } from "./anime-episodes/anime-ai-bar";
 import { useAnimeAiSearch } from "./anime-episodes/use-anime-ai-search";
 import { useAnimeProgressMap } from "./anime-episodes/use-anime-progress-map";
+import { useEntryTrackerWatched } from "./anime-episodes/use-entry-tracker-watched";
+import { useSimklAnimeWatched } from "./anime-episodes/use-simkl-anime-watched";
 import { useAnimePreferredSeason } from "./anime-episodes/use-anime-preferred-season";
 import { useAnimeTvdbPanel } from "./anime-episodes/use-anime-tvdb-panel";
 import { animeUpToEpisodeSlice } from "./anime-episodes/up-to-episodes";
 
 import { useFranchiseEpisodes } from "./anime-episodes/use-franchise-episodes";
 import { isSoloSplitEntry } from "./anime-episodes/solo-entry";
-import { animeDetails, isFranchiseExtra } from "@/lib/providers/anime-detail";
+import { isFranchiseExtra } from "@/lib/providers/anime-detail";
 import { franchiseRoot, franchiseRootSync } from "@/lib/providers/anime-franchise-root";
 import { splitFranchiseDisplaySeason } from "@/lib/streams/anime-identity-core";
 import { useAnimeWatchedRouting } from "./anime-episodes/use-anime-watched-routing";
@@ -78,6 +91,8 @@ import {
 } from "@/lib/providers/anime-episode-enrich";
 import { useEntryEpisodeRatings } from "./use-episode-imdb-ratings";
 import { TvdbOrderPanel } from "./series-episodes/tvdb-order-panel";
+import { SeasonStepper, pickerStepKeys } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
 import { SeasonExplorer } from "./season-explorer";
 import { useSeasonExplorerView } from "./use-season-explorer";
 import { kitsuSearchAnime, parseKitsuId } from "@/lib/providers/kitsu";
@@ -126,6 +141,7 @@ function useEpisodeArtwork(
 
 export const AnimeEpisodes = memo(function AnimeEpisodes({
   meta,
+  pageActive,
   episodes,
   franchise,
   currentId,
@@ -140,8 +156,12 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
   seasonPosters,
   onSeasonArt,
   onCanonicalEntry,
+  onSeasonPosters,
+  onHeatmapRatings,
+  heatmapJump,
 }: {
   meta: Meta;
+  pageActive: boolean;
   episodes: KitsuEpisode[];
   franchise: FranchiseEntry[];
   currentId: string;
@@ -156,6 +176,11 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
   seasonPosters?: Record<number, string>;
   onSeasonArt?: (sel: SeasonArtSelection | null) => void;
   onCanonicalEntry?: (entryId: string | null, requiresSeasonOwner: boolean) => void;
+  onSeasonPosters?: (posters: Record<number, string> | undefined) => void;
+  /** Share already-resolved Harbor IMDb ratings with the detail heatmap. */
+  onHeatmapRatings?: (ratings: ReadonlyMap<string, number>) => void;
+  /** A request from the episode heatmap to bring one episode into view. */
+  heatmapJump?: HeatmapJump | null;
 }) {
   const t = useT();
   const { isConnected: traktConnected } = useTrakt();
@@ -292,8 +317,13 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     return null;
   }, [episodes, episodeHint]);
   const { settings, update } = useSettings();
-  const routing = useAnimeWatchedRouting(meta, franchise, trackId);
+  const routing = useAnimeWatchedRouting(meta, franchise, trackId, imdbId);
   const { openMeta } = useView();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handledHeatmapJump = useRef(heatmapJump?.nonce ?? 0);
+  const pendingHeatmapScroll = useRef<{ season: number; episode: number } | null>(null);
+  const pendingHeatmapScrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [heatmapJumpVersion, setHeatmapJumpVersion] = useState(0);
   const [activeEntryId, setActiveEntryId] = useState(currentId);
   useEffect(() => {
     setActiveEntryId(currentId);
@@ -367,7 +397,17 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       if (season != null && season > 0) return season;
     }
     return null;
-  }, [tvdbActiveSeason, tvdbPanel.panel, effectiveOrder?.visibleEpisodes, episodes]);
+  }, [
+    tvdbActiveSeason,
+    tvdbPanel.panel?.activeType,
+    tvdbPanel.panel?.visibleEpisodes,
+    effectiveOrder?.visibleEpisodes,
+    episodes,
+  ]);
+  const pageSeason = tvdbActiveSeason?.seasonNumber ?? seasonHint;
+  useEffect(() => {
+    if (pageSeason != null) setShownSeason(meta.id, pageSeason);
+  }, [meta.id, pageSeason]);
   const premiereEntry = useMemo(() => {
     if (
       tvdbPanel.panel?.activeType !== "aired" ||
@@ -391,41 +431,65 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       ? { id, type: "series" as const, name: meta.name }
       : null;
   }, [imdbId, catalogResume, seasonHint, currentId, meta.name]);
-  const seasonLookupKey = `${meta.id}:${tvdbPanel.panel?.activeKey ?? ""}`;
+  const seasonLookupSeries = useMemo(
+    () =>
+      seasonLookupSeriesName(
+        meta.name,
+        franchise.map((entry) => entry.meta.name),
+      ),
+    [meta.name, franchise],
+  );
+  const seasonLookupKey = [meta.id, tvdbPanel.panel?.activeKey ?? "", seasonLookupSeries].join(":");
   const needsSeasonLookup =
     Boolean(tvdbPanel.panel && tvdbActiveSeason && !tvdbActiveSeason.isGenericName) &&
     !premiereEntry &&
     !savedSeasonEntry &&
     !seasonEntry;
-  const [searchedSeason, setSearchedSeason] = useState<{ key: string; id: string | null } | null>(
-    null,
-  );
+  const [searchedSeason, setSearchedSeason] = useState<{ key: string; ids: string[] } | null>(null);
   useEffect(() => {
     if (!needsSeasonLookup || !tvdbActiveSeason?.name) return;
     let cancelled = false;
     const key = seasonLookupKey;
-    void kitsuSearchAnime(`${meta.name} ${tvdbActiveSeason.name}`, 12, true)
+    void kitsuSearchAnime(seasonLookupQuery(seasonLookupSeries, tvdbActiveSeason.name), 12, true)
       .then((hits) => {
         if (!cancelled)
           setSearchedSeason({
             key,
-            id: matchingKitsuSeasonEntry(hits, meta.name, tvdbActiveSeason.name, tvdbActiveSeason.year),
+            ids: matchingKitsuSeasonEntries(
+              hits,
+              seasonLookupSeries,
+              tvdbActiveSeason.name,
+              tvdbActiveSeason.year,
+            ),
           });
       })
       .catch(() => {
-        if (!cancelled) setSearchedSeason({ key, id: null });
+        if (!cancelled) setSearchedSeason({ key, ids: [] });
       });
     return () => {
       cancelled = true;
     };
-  }, [needsSeasonLookup, seasonLookupKey, tvdbActiveSeason?.name, tvdbActiveSeason?.year, meta.name]);
-  const searchedSeasonId = searchedSeason?.key === seasonLookupKey ? searchedSeason.id : null;
+  }, [
+    needsSeasonLookup,
+    seasonLookupKey,
+    seasonLookupSeries,
+    tvdbActiveSeason?.name,
+    tvdbActiveSeason?.year,
+  ]);
+  const searchedSeasonIds = useMemo(
+    () => (searchedSeason?.key === seasonLookupKey ? searchedSeason.ids : []),
+    [searchedSeason, seasonLookupKey],
+  );
   const searchedSeasonEntry = useMemo(
     () =>
-      searchedSeasonId
-        ? { id: searchedSeasonId, type: "series" as const, name: `${meta.name}: ${tvdbActiveSeason?.name}` }
+      searchedSeasonIds[0]
+        ? {
+            id: searchedSeasonIds[0],
+            type: "series" as const,
+            name: seasonLookupQuery(seasonLookupSeries, tvdbActiveSeason?.name ?? ""),
+          }
         : null,
-    [searchedSeasonId, meta.name, tvdbActiveSeason?.name],
+    [searchedSeasonIds, seasonLookupSeries, tvdbActiveSeason?.name],
   );
   const visibleFirstOwner = tvdbPanel.panel?.visibleEpisodes.find(
     (ep) => ep.imdbSeason === seasonHint && ep.imdbEpisode === 1,
@@ -445,28 +509,24 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     if (needsSeasonLookup && searchedSeason?.key !== seasonLookupKey) return;
     const selectedEntry = premiereEntry ?? savedSeasonEntry ?? searchedSeasonEntry;
     if (selectedEntry && selectedEntry.id !== currentId) {
-      const publish = (rows: KitsuEpisode[], id: number) => {
-        if (cancelled || !rows.length || selectedEntry.id !== `kitsu:${id}`) return;
-        // A candidate from resume, search, or premiere metadata is not the
-        // tracker owner until its actual episodes match the selected show.
-        if (!rows.some((ep) => ep.imdbId === imdbId && ep.imdbSeason === seasonHint))
-          return;
-        setNativeSeason({
-          page: meta.id,
-          season: seasonHint,
-          episodes: rows.map((ep) => ({
-            ...ep,
-            sourceMetaId: ep.sourceMetaId ?? selectedEntry.id,
-          })),
-        });
-      };
-      void animeDetails(settings, selectedEntry, publish)
-        .then((result) => {
-          if (!result || cancelled) return;
-          publish(result.episodes, result.kitsuId);
-          void result.enrichPromise.then((rows) => publish(rows, result.kitsuId)).catch(() => {});
-        })
-        .catch(() => {});
+      // A single catalog season can span several native cours. Trust only
+      // episode rows explicitly mapped to this IMDb title and season.
+      const candidateIds = searchedSeasonIds.includes(selectedEntry.id)
+        ? searchedSeasonIds
+        : [selectedEntry.id];
+      void Promise.all(
+        candidateIds.map(async (candidate) => {
+          const id = parseKitsuId(candidate);
+          if (id == null) return [];
+          const rows = await fetchEntryEpisodes(id, settings).catch(() => [] as KitsuEpisode[]);
+          return rows.filter((ep) => ep.imdbId === imdbId && ep.imdbSeason === seasonHint);
+        }),
+      ).then((groups) => {
+        if (cancelled) return;
+        const verified = groups.flat();
+        if (verified.length)
+          setNativeSeason({ page: meta.id, season: seasonHint, episodes: verified });
+      });
       return () => {
         cancelled = true;
       };
@@ -485,8 +545,10 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       .then(async (owner) => {
         const id = owner && parseKitsuId(owner.id);
         if (cancelled || id == null) return;
-        if (owner?.id === meta.id &&
-            episodes.some((ep) => ep.imdbId === imdbId && ep.imdbSeason === seasonHint)) {
+        if (
+          owner?.id === meta.id &&
+          episodes.some((ep) => ep.imdbId === imdbId && ep.imdbSeason === seasonHint)
+        ) {
           if (!cancelled) setNativeSeason({ page: meta.id, season: seasonHint, episodes });
           return;
         }
@@ -507,6 +569,7 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     premiereEntry,
     savedSeasonEntry,
     searchedSeasonEntry,
+    searchedSeasonIds,
     searchedSeason,
     seasonLookupKey,
     needsSeasonLookup,
@@ -585,7 +648,7 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       return unratedDisplay;
     if (!tvdbPanel.panel && !activeIsAnchor) return unratedDisplay;
     return nativeSeasonRows(unratedDisplay, nativeSeason.episodes, nativeSeason.season);
-  }, [nativeSeason, meta.id, seasonHint, unratedDisplay, tvdbPanel.panel, activeIsAnchor]);
+  }, [nativeSeason, meta.id, seasonHint, unratedDisplay, Boolean(tvdbPanel.panel), activeIsAnchor]);
   const ratingOwner = selectedRows[0]?.sourceMetaId ?? meta.id;
   const baseDisplay = useMemo(
     () =>
@@ -596,6 +659,28 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       }),
     [selectedRows, ratings, ratingOwner, imdbId, ratingSeason],
   );
+  useEffect(() => {
+    if (!onHeatmapRatings) return;
+    const resolved = new Map<string, number>();
+    for (const episode of baseDisplay) {
+      const season = episode.imdbSeason;
+      const number = episode.imdbEpisode;
+      const rating = episode.rating;
+      if (
+        !episode.ratingIsImdb ||
+        season == null ||
+        number == null ||
+        typeof rating !== "number" ||
+        !Number.isFinite(rating) ||
+        rating <= 0 ||
+        rating > 10
+      ) {
+        continue;
+      }
+      resolved.set(`${season}:${number}`, rating);
+    }
+    if (resolved.size > 0) onHeatmapRatings(resolved);
+  }, [baseDisplay, onHeatmapRatings]);
   const artworkSeasons = useMemo(
     () => [
       ...new Set(
@@ -680,6 +765,12 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     });
     return changed ? out : filled;
   }, [baseDisplay, proxyImages, franchiseEpisodes, artwork, unairedIds, soloEntry]);
+  const multiEntryWatched = useEntryTrackerWatched(displayEpisodes);
+  const simklBySource = useSimklAnimeWatched(
+    displayEpisodes,
+    [trackId, meta.id].find((id) => id && /^(kitsu|mal|anilist|anidb):\d+$/.test(id)) ?? null,
+    imdbId ?? (meta.id.startsWith("tt") ? meta.id : null),
+  );
   const displaySourceId = useMemo(() => {
     const ids = new Set<string>();
     for (const e of displayEpisodes) if (e.sourceMetaId != null) ids.add(e.sourceMetaId);
@@ -692,14 +783,26 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     !activeIsAnchor ||
     Boolean(tvdbPanel.panel && seasonHint != null && seasonHint !== (entrySeason ?? 1));
   const nativeOwner = nativeSeasonOwnerId(nativeSeason, meta.id, seasonHint);
-  const verifiedNativeOwner = nativeOwner &&
-    verifiedSeasonOwnerFromEpisodes(nativeSeason?.episodes ?? [], imdbId, seasonHint) === nativeOwner
-      ? nativeOwner : null;
+  const verifiedNativeOwner =
+    nativeOwner &&
+    verifiedSeasonOwnerFromEpisodes(nativeSeason?.episodes ?? [], imdbId, seasonHint) ===
+      nativeOwner
+      ? nativeOwner
+      : null;
   const verifiedDisplayOwner = verifiedSeasonOwnerFromEpisodes(displayEpisodes, imdbId, seasonHint);
+  const verifiedFirstCourOwner = verifiedSeasonStartOwnerFromEpisodes(
+    nativeSeason?.page === meta.id && nativeSeason.season === seasonHint
+      ? nativeSeason.episodes
+      : displayEpisodes,
+    imdbId,
+    seasonHint,
+  );
   const selectedCanonicalEntryId = tvdbPanel.panel
-    ? (verifiedNativeOwner ?? verifiedDisplayOwner ??
-       (requiresSeasonOwner ? null : displaySourceId ?? activeEntryId))
-    : displaySourceId ?? (activeIsAnchor ? null : activeEntryId);
+    ? (verifiedNativeOwner ??
+      verifiedDisplayOwner ??
+      verifiedFirstCourOwner ??
+      (requiresSeasonOwner ? null : (displaySourceId ?? activeEntryId)))
+    : (displaySourceId ?? (activeIsAnchor ? null : activeEntryId));
   useEffect(() => {
     onCanonicalEntry?.(selectedCanonicalEntryId, requiresSeasonOwner);
   }, [selectedCanonicalEntryId, requiresSeasonOwner, onCanonicalEntry]);
@@ -791,10 +894,18 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     entrySourceId: displaySourceId,
     entryAnilistWatched,
     entryMalWatched,
+    entryAnilistBySource: multiEntryWatched.anilist,
+    entryMalBySource: multiEntryWatched.mal,
+    simklBySource,
     mwVersion,
+    pageActive,
     settings,
   });
-  const markSeason = (watched: boolean) => routing.markMany(displayEpisodes, watched);
+  const markSeason = (watched: boolean) =>
+    routing.markMany(displayEpisodes, watched, {
+      rows: [...new Set([...episodes, ...displayEpisodes])],
+      isWatched: (ep) => progressFor(ep).watched,
+    });
   // Cours share the season page but not a source entry, so mark the displayed
   // order through the clicked card and write each entry's own watched keys.
   const watchedMenuUpTo = watchedMenu
@@ -805,7 +916,15 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     () => (settings.episodeSort === "newest" ? displayEpisodes.slice().reverse() : displayEpisodes),
     [displayEpisodes, settings.episodeSort],
   );
-  const windowed = settings.episodeLayout === "list" || settings.episodeLayout === "strip";
+  // The unsplit franchise can briefly contain thousands of rows. Keep the
+  // first batch visible while season metadata resolves, then reserve the
+  // selected season's anchors for remote navigation and jump-to-episode.
+  const reserveList =
+    settings.episodeLayout === "list" &&
+    sceneHomeEnabled() &&
+    !(tvdbPanel.active && !tvdbPanel.panel);
+  const windowed =
+    !reserveList && (settings.episodeLayout === "list" || settings.episodeLayout === "strip");
   const batchSize = settings.episodeLayout === "list" ? LIST_BATCH_SIZE : STRIP_BATCH_SIZE;
   const [renderCount, setRenderCount] = useState(batchSize);
   useEffect(() => {
@@ -888,9 +1007,155 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     return () => io.disconnect();
   }, [showSentinel, grow, scrollRef]);
 
+  const isOneOff = meta.type === "movie" || episodes.length <= 1;
+  const autoScrollTarget = useMemo<AutoScrollTarget>(
+    () =>
+      nextUpNum == null
+        ? null
+        : { episode: nextUpNum, id: nextUpId, first: orderedEpisodes[0]?.id === nextUpId },
+    [nextUpNum, nextUpId, orderedEpisodes],
+  );
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: `${activeEntryId}:${tvdbPanel.panel?.activeKey ?? order?.activeKey ?? ""}`,
+    target: autoScrollTarget,
+    ready: !isOneOff && displayEpisodes.length > 0 && !(tvdbPanel.active && !tvdbPanel.panel),
+    beforeScroll: reveal,
+  });
+  const pickSeason = useCallback(
+    (key: string) => {
+      markPicked();
+      onPickerSelect(key);
+    },
+    [markPicked, onPickerSelect],
+  );
+  const pickTvdbSeason = useCallback(
+    (key: string) => {
+      markPicked();
+      onTvdbSelect(key);
+    },
+    [markPicked, onTvdbSelect],
+  );
+  const pickEntry = useCallback(
+    (entryId: string) => {
+      markPicked();
+      onSelectEntry(entryId);
+    },
+    [markPicked, onSelectEntry],
+  );
+
+  useEffect(() => {
+    if (!heatmapJump || heatmapJump.nonce === handledHeatmapJump.current) return;
+    handledHeatmapJump.current = heatmapJump.nonce;
+    if (pendingHeatmapScrollTimeout.current != null)
+      clearTimeout(pendingHeatmapScrollTimeout.current);
+    pendingHeatmapScroll.current = { season: heatmapJump.season, episode: heatmapJump.episode };
+    // Do not let a target that cannot be resolved later surprise the user
+    // after they have navigated to a different anime part themselves.
+    pendingHeatmapScrollTimeout.current = setTimeout(() => {
+      pendingHeatmapScroll.current = null;
+      pendingHeatmapScrollTimeout.current = null;
+    }, 2500);
+    setHeatmapJumpVersion((version) => version + 1);
+  }, [heatmapJump]);
+
+  useEffect(
+    () => () => {
+      if (pendingHeatmapScrollTimeout.current != null)
+        clearTimeout(pendingHeatmapScrollTimeout.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const pending = pendingHeatmapScroll.current;
+    if (!pending) return;
+
+    // IMDb tells us which rating cell was clicked, while Harbor's episode rows
+    // tell us which franchise entry and provider season actually render it.
+    // This is essential for long franchises whose display pages do not match
+    // IMDb's season boundaries (for example One Piece and Naruto).
+    const candidates = franchiseEpisodes.filter(
+      (ep) =>
+        (ep.imdbSeason ?? ep.seasonNumber) === pending.season &&
+        (ep.imdbEpisode ?? ep.number) === pending.episode,
+    );
+    const owners = new Set(candidates.map((ep) => ep.sourceMetaId ?? currentId));
+    const activeOwner = activeIsAnchor ? currentId : activeEntryId;
+    if (owners.size > 1) {
+      // Several Harbor entries claim this coordinate; never guess a part.
+      pendingHeatmapScroll.current = null;
+      if (pendingHeatmapScrollTimeout.current != null) {
+        clearTimeout(pendingHeatmapScrollTimeout.current);
+        pendingHeatmapScrollTimeout.current = null;
+      }
+      return;
+    }
+    if (owners.size === 1) {
+      const owner = [...owners][0];
+      if (owner !== activeOwner) {
+        pickEntry(owner);
+        return;
+      }
+    }
+
+    // When Harbor has no franchise row yet (for example a standalone entry),
+    // the visible season picker is still a safe fallback. Do not use it for an
+    // ambiguous owner, handled above.
+    // Never infer a season from the episode number: alternate anime orders can
+    // reuse those numbers and would otherwise jump to the wrong page.
+    const tvdbSeason = tvdbPanel.panel?.items.find(
+      (item) => item.seasonNumber === pending.season || item.key === String(pending.season),
+    );
+    if (tvdbSeason && tvdbPanel.panel?.activeKey !== tvdbSeason.key) {
+      pickTvdbSeason(tvdbSeason.key);
+      return;
+    }
+    const regularSeason = pickerItems.find(
+      (item) => item.seasonNumber === pending.season || item.key === String(pending.season),
+    );
+    if (regularSeason && order?.activeKey !== regularSeason.key) pickSeason(regularSeason.key);
+  }, [
+    activeEntryId,
+    activeIsAnchor,
+    currentId,
+    franchiseEpisodes,
+    heatmapJumpVersion,
+    order?.activeKey,
+    pickEntry,
+    pickSeason,
+    pickTvdbSeason,
+    pickerItems,
+    tvdbPanel.panel,
+  ]);
+
+  useEffect(() => {
+    const pending = pendingHeatmapScroll.current;
+    if (!pending) return;
+    const episode = displayEpisodes.find(
+      (ep) =>
+        (ep.imdbSeason ?? ep.seasonNumber) === pending.season &&
+        (ep.imdbEpisode ?? ep.number) === pending.episode,
+    );
+    if (!episode) return;
+
+    reveal(episode.number, episode.id);
+    if (!scrollToHeatmapEpisode(rootRef.current, pending.season, pending.episode)) return;
+    pendingHeatmapScroll.current = null;
+    if (pendingHeatmapScrollTimeout.current != null) {
+      clearTimeout(pendingHeatmapScrollTimeout.current);
+      pendingHeatmapScrollTimeout.current = null;
+    }
+  }, [displayEpisodes, heatmapJumpVersion, reveal, renderCount, settings.episodeLayout]);
+  const franchiseStepKeys = useMemo(
+    () => pickerFranchise.filter((f) => !isFranchiseExtra(f)).map((f) => f.meta.id),
+    [pickerFranchise],
+  );
+
   const didJumpRef = useRef("");
   useEffect(() => {
-    if (order || tvdbPanel.panel) return;
+    if (settings.episodeAutoScroll || order || tvdbPanel.panel) return;
     if (nextUpNum == null || didJumpRef.current === meta.id) return;
     const idx = episodes.findIndex((ep) => ep.id === nextUpId);
     if (idx < 12) return;
@@ -902,9 +1167,8 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       center: true,
       epId: nextUpId,
     });
-  }, [nextUpNum, nextUpId, episodes, meta.id, reveal, scrollRef]);
+  }, [settings.episodeAutoScroll, nextUpNum, nextUpId, episodes, meta.id, reveal, scrollRef]);
 
-  const isOneOff = meta.type === "movie" || episodes.length <= 1;
   const downloadEpisodes = useMemo(
     () =>
       displayEpisodes.map((e) => ({
@@ -972,18 +1236,19 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
   });
 
   return (
-    <div data-anime-episodes className="flex flex-col gap-6 scroll-mt-24">
+    <div ref={rootRef} data-anime-episodes className="flex flex-col gap-6 scroll-mt-24">
       {showExplorer && explorerPicker && (
         <SeasonExplorer
           key={`${meta.id}:${explorerType}`}
           data={explorer}
           background={meta.background}
           activeKey={tvdbPanel.panel?.activeKey ?? franchiseActiveKey ?? explorerPicker.activeKey}
-          onSelect={tvdbPanel.panel ? onTvdbSelect : onPickerSelect}
+          onSelect={tvdbPanel.panel ? pickTvdbSeason : pickSeason}
+          onSeasonPosters={onSeasonPosters}
         />
       )}
       <div data-scroll-anchor="detail-episodes" className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-4">
+        <div data-episodes-toolbar className="flex items-start justify-between gap-4">
           <h3 className="shrink-0 pt-1 text-[22px] font-medium tracking-tight text-ink">
             {isOneOff ? t("Movie") : t("Episodes")}
           </h3>
@@ -1040,30 +1305,48 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
                 />
               ) : null
             ) : tvdbPanel.panel ? (
-              <TvdbOrderPanel
-                items={explorer.items}
+              <SeasonStepper
+                keys={pickerStepKeys(tvdbPanel.panel.items)}
                 activeKey={tvdbPanel.panel.activeKey}
-                onSelect={onTvdbSelect}
-                orderTypes={tvdbPanel.panel.orderTypes}
-                activeType={tvdbPanel.panel.activeType}
-                onSelectType={(v) =>
-                  update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
-                }
-              />
+                onSelect={pickTvdbSeason}
+              >
+                <TvdbOrderPanel
+                  items={explorer.items}
+                  activeKey={tvdbPanel.panel.activeKey}
+                  onSelect={pickTvdbSeason}
+                  orderTypes={tvdbPanel.panel.orderTypes}
+                  activeType={tvdbPanel.panel.activeType}
+                  onSelectType={(v) =>
+                    update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
+                  }
+                />
+              </SeasonStepper>
             ) : tvdbPanel.active ? (
               <div aria-hidden className="h-10 w-44 animate-pulse rounded-full bg-white/[0.06]" />
             ) : effectiveOrder ? (
-              <SeasonArcPicker
-                items={explorer.items}
+              <SeasonStepper
+                keys={pickerStepKeys(pickerItems)}
                 activeKey={franchiseActiveKey ?? effectiveOrder.activeKey}
-                onSelect={onPickerSelect}
-              />
+                onSelect={pickSeason}
+              >
+                <SeasonArcPicker
+                  items={explorer.items}
+                  activeKey={franchiseActiveKey ?? effectiveOrder.activeKey}
+                  onSelect={pickSeason}
+                />
+              </SeasonStepper>
             ) : franchise.length > 1 ? (
-              <AnimeSeasonPicker
-                franchise={pickerFranchise}
-                activeEntryId={activeEntryId}
-                onSelectEntry={onSelectEntry}
-              />
+              <SeasonStepper
+                keys={franchiseStepKeys}
+                activeKey={activeEntryId}
+                onSelect={pickEntry}
+              >
+                <AnimeSeasonPicker
+                  franchise={pickerFranchise}
+                  activeEntryId={activeEntryId}
+                  onSelectEntry={pickEntry}
+                />
+              </SeasonStepper>
             ) : null}
           </div>
         </div>
@@ -1102,19 +1385,36 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
             </div>
           ) : settings.episodeLayout === "list" ? (
             <div className="flex flex-col gap-1">
-              {windowEpisodes.map((ep) => (
-                <AnimeEpisodeRow
-                  key={ep.id}
-                  meta={meta}
-                  ep={ep}
-                  progress={progressFor(ep)}
-                  spoiler={spoilerFor(ep)}
-                  onContextMenu={openWatchedMenu}
-                  metaForEp={routing.metaForEp}
-                  showSeason={showSeason}
-                  forceUpcoming={unairedIds.has(ep.id)}
-                />
-              ))}
+              {windowEpisodes.map((ep, index) => {
+                const renderRow = () => (
+                  <AnimeEpisodeRow
+                    eagerStill={reserveList && windowEpisodes.length > 24}
+                    key={ep.id}
+                    meta={meta}
+                    ep={ep}
+                    progress={progressFor(ep)}
+                    spoiler={spoilerFor(ep)}
+                    onContextMenu={openWatchedMenu}
+                    metaForEp={routing.metaForEp}
+                    showSeason={showSeason}
+                    forceUpcoming={unairedIds.has(ep.id)}
+                  />
+                );
+                if (windowEpisodes.length <= 24 || !reserveList) return renderRow();
+                return (
+                  <EpisodeWindow
+                    key={ep.id}
+                    episode={ep.number}
+                    episodeId={ep.id}
+                    heatmapSeason={ep.imdbSeason ?? ep.seasonNumber}
+                    heatmapEpisode={ep.imdbEpisode ?? ep.number}
+                    label={t("Episode {n}", { n: ep.number })}
+                    initial={index < 10}
+                  >
+                    {renderRow}
+                  </EpisodeWindow>
+                );
+              })}
               {showSentinel && <div ref={sentinelRef} aria-hidden className="h-px w-full" />}
             </div>
           ) : (

@@ -67,7 +67,7 @@ export default {
   "games.dock.empty": "Trò chơi luôn trong tầm tay",
   "games.dock.emptyNote": "Trò chơi đã cài, cục bộ và đã lưu sẽ xuất hiện ở đây.",
   "games.dock.tryFilters": "Thử tìm kiếm khác hoặc đặt lại bộ lọc.",
-  "games.badge.shown": "Hiển thị trong danh sách",
+  "games.badge.shown": "Huy hiệu trạng thái",
   "games.badge.downloading": "Đang tải xuống",
   "games.badge.paused": "Đã tạm dừng cập nhật",
   "games.badge.validating": "Đang kiểm tra tệp",

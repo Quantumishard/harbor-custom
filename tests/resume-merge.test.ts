@@ -19,39 +19,53 @@ function harness(opts: { privateId?: string | null; activeId?: string; nuvio?: b
       return data.size;
     },
   };
-  const activeId = opts.activeId ?? "a";
-  data.set(
-    "harbor.profiles.v1",
-    JSON.stringify({ profiles: [{ id: activeId, isPrimary: true }], activeId }),
-  );
-  const full = resolve("src/lib/resume.ts");
-  const compiled = ts.transpileModule(readFileSync(full, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  new Function("require", "exports", "localStorage", "JSON", compiled)(
-    (name: string) => {
-      if (name === "./cw-profile") {
-        return {
-          privateCwProfileId: () => (opts.privateId === undefined ? null : opts.privateId),
-        };
-      }
-      if (name === "./active-profile-id") {
-        return {
-          isNuvioProviderActive: () => opts.nuvio ?? false,
-          getNuvioActiveSlot: () => 1,
-        };
-      }
-      throw new Error(`Unexpected dependency ${name}`);
+  const activeId = opts.privateId ?? opts.activeId ?? "a";
+  const profiles = opts.privateId
+    ? [
+        { id: "main", isPrimary: true },
+        { id: activeId, shareStremioWith: "main" },
+      ]
+    : [{ id: activeId, isPrimary: true }];
+  data.set("harbor.profiles.v1", JSON.stringify({ profiles, activeId }));
+  if (opts.privateId) data.set("harbor.settings.shared", JSON.stringify({ cwPerProfile: true }));
+  const load = (file: string, mocks: Record<string, unknown> = {}) => {
+    const compiled = ts.transpileModule(readFileSync(resolve(`src/lib/${file}.ts`), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exports = {};
+    new Function("require", "exports", "localStorage", "JSON", compiled)(
+      (name: string) => {
+        if (!mocks[name]) throw new Error(`Unexpected dependency ${name}`);
+        return mocks[name];
+      },
+      exports,
+      storage,
+      {
+        parse: (raw: string) => {
+          parses++;
+          return JSON.parse(raw);
+        },
+        stringify: JSON.stringify,
+      },
+    );
+    return exports as any;
+  };
+  const api = load("resume", {
+    "./cw-profile": load("cw-profile"),
+    "@/lib/storage-recovery": { setItemOrThrow: storage.setItem },
+    "./active-profile-id": {
+      isNuvioProviderActive: () => opts.nuvio ?? false,
+      getNuvioActiveSlot: () => 1,
     },
-    exports,
-    storage,
-    {
-      parse: (raw: string) => { parses++; return JSON.parse(raw); },
-      stringify: JSON.stringify,
+  });
+  parses = 0;
+  return {
+    data,
+    api,
+    get parses() {
+      return parses;
     },
-  );
-  return { data, api: exports as any, get parses() { return parses; } };
+  };
 }
 
 function seed(h: ReturnType<typeof harness>, shared: unknown, priv?: unknown): void {
@@ -117,7 +131,6 @@ test("lastPlayedEpisode and createResumeReader use the merged view", () => {
   assert.equal(reader("tt4", 1, 3)?.ms, 30);
 });
 
-
 test("merged resume reads reflect sequential saves and clears without another storage mutation", () => {
   const h = harness({ activeId: "a" });
   h.api.saveResumeMs("tt55", 1_000, 1, 2, undefined, undefined, undefined, "a", 1_000);
@@ -144,13 +157,15 @@ test("batch writes and batch clears also invalidate merged resume reads", () => 
 
 test("merged resume loop parses the unchanged profile roster and stored sources once", () => {
   const h = harness({ activeId: "a" });
-  seed(h, { "tt77|s1e1": { ms: 1_000, t: 1_000 } },
-    { "tt77|s1e1": { ms: 2_000, t: 2_000 } });
+  seed(h, { "tt77|s1e1": { ms: 1_000, t: 1_000 } }, { "tt77|s1e1": { ms: 2_000, t: 2_000 } });
   for (let i = 0; i < 1000; i++) {
     assert.equal(h.api.readResumeMs("tt77", 1, 1), 2_000);
   }
   assert.equal(h.parses, 3, "one roster and two source stores, not one roster parse per read");
-  h.data.set("harbor.profiles.v1", JSON.stringify({ activeId: "b", profiles: [{ id: "b", isPrimary: true }] }));
+  h.data.set(
+    "harbor.profiles.v1",
+    JSON.stringify({ activeId: "b", profiles: [{ id: "b", isPrimary: true }] }),
+  );
   assert.equal(h.api.readResumeMs("tt77", 1, 1), 1_000);
   assert.equal(h.parses, 4, "roster cache invalidates when the active profile changes");
 });

@@ -1,20 +1,19 @@
 # Harbor Custom
 
-An unofficial personal fork synchronized with Harbor v1.0.2-beta on November 6, 2026, retaining custom playback, subtitle, watchlist, dismissal, HDR, responsiveness, and AIOMetadata search changes. This is not an official Harbor release and carries no promise of continued upstream support.
-
-## Source synchronized with v1.0.2-beta (2026-11-06)
-
-The source includes the exact [upstream v1.0.2-beta release](https://github.com/Harborofficial/Harbor/releases/tag/v1.0.2-beta), commit `359dc317`, together with the personal customizations. Trakt-first recommendations, HDR Toys handling, AIOStreams and Easynews integration, episode-rating recovery, local catalog selection, persistent thumbnails, and catalog title search are retained. See [merge and verification notes](docs/release-notes/custom-1.0.2-beta-20261106.md).
+This unofficial Windows fork is based on [Harbor v1.1.0-beta](https://github.com/HarborCommunity/Harbor/releases/tag/v1.1.0-beta) at commit `ff67bcf66179735c1070a96931f67d69a743cb16`. The default branch tracks the latest custom source. Each release tag identifies the corresponding source snapshot.
 
 ## Windows download
 
-Download the complete Windows x64 portable ZIP and `SHA256SUMS.txt` from [the 1.0.2 beta custom release](https://github.com/Quantumishard/harbor-custom/releases/tag/custom-1.0.2-beta-20261106). Fully quit Harbor, extract the **entire ZIP into a new folder**, and run `harbor.exe`. Keep the accompanying runtime files together. Windows WebView2 is required; existing Harbor settings and HDR Toys configuration remain in AppData.
+Download the Windows x64 portable ZIP and `SHA256SUMS.txt` from [the latest release](https://github.com/Quantumishard/harbor-custom/releases/latest). Quit Harbor completely, extract the **entire ZIP into a new folder**, and run `harbor.exe`. Update any shortcuts. Keep the DLLs and resources together. Windows WebView2 is required. Settings and HDR Toys configuration use the existing AppData location.
 
-This update reuses verified runtime components from the official release and the existing compiler cache. The changed app core and interface are compiled for 1.0.2; incompatible old executables are not relabeled as the new release. Earlier custom releases remain available as fallbacks.
+**Older downloads** may include the removed Stremboxd integration. Avoid signing in or generating links through those builds. This version reads public Letterboxd movie reviews independently. An optional public username can be used for friends' reviews.
 
-Easynews NZB playback continues to use the existing authenticated AIOStreams library connection, including ElfHosted browser sign-in. See [setup and behavior](docs/custom-easynews-nzb.md).
+## What's in this build
 
-AIOMetadata catalogs with manifest IDs `aio-metadata` or `com.aio.metadata` can supply up to 100 results per catalog to main search. Movie and series rows containing those results retain up to 100 items through both merge passes. The addon must supply those results; this does not add pagination. Other addon limits remain as before.
+- Type a country, language, year or genre into the main search bar and select the Browse result. Country pages offer the complete movie genre list. Use See all beside language row headings for a paginated grid. Most language rows require 25 votes, with a 5-vote minimum for new releases and genre rows.
+- Subtitle sync supports embedded reference timing and audio analysis. Available methods depend on the stream. The custom SubRip sizing and HDR Toys changes are retained.
+- Local playback uses the custom `libmpv-2.dll`. Windows casting uses a separate `harbor-processor-mpv.dll` for the newer rendering API. The Windows media versions and hashes are in [windows-media.mjs](scripts/windows-media.mjs).
+- Continue Watching keeps durable frames, storage limits and Clear all. Other custom features include remembered grid position, Trakt recommendations, local catalogs, episode ratings, AIOStreams and Easynews changes.
 
 ## Continue Watching frames and TorBox date order (2026-10-22)
 

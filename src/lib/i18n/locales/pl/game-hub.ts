@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "Pliki projektu",
-  "games.hub.videoUnavailable": "Nie udało się wczytać filmów z rozgrywki.",
-  "games.hub.noVideos": "Te modyfikacje ROM nie mają jeszcze filmów.",
   "games.media.exploreNote": "Filmy i seriale ze światów twoich gier.",
   "games.hub.search": "Szukaj ROM hacków…",
   "games.hub.allOriginals": "Wszystkie oryginalne gry",
@@ -18,9 +16,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Sprawdzanie plików…",
   "games.hub.creatorNotes": "Instrukcje twórcy",
   "games.hub.fromLibrary": "Oryginały w bibliotece",
-  "games.hub.originalNote": "Wybierz grę, aby zobaczyć jej hacki.",
-  "games.hub.resources": "Społeczności ROM hackingu",
-  "games.hub.toolkitNote": "Pobierz łatkę do swojej oryginalnej gry.",
   "games.hub.communityMade": "Stworzone przez społeczność",
   "games.hub.title": "ROM hacki",
   "games.hub.note":
@@ -29,8 +24,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "Zobacz, co społeczność stworzyła na bazie tej gry.",
   "games.hub.how": "Jak zagrać w ROM hack",
   "games.hub.stepFind": "Otwórz hack, aby znaleźć stronę projektu i wymaganą oryginalną grę.",
-  "games.hub.stepPatch":
-    "Wybierz oryginalny ROM oraz łatkę BPS lub IPS. Harbor sprawdzi pliki i zapisze osobną kopię.",
   "games.hub.stepPlay":
     "Dodaj kopię do biblioteki. Graj na obsługiwanych systemach w Harbor lub użyj skonfigurowanego emulatora.",
   "games.hub.byOriginal": "Hacki według oryginalnej gry",

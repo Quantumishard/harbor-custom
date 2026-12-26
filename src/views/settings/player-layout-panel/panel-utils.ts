@@ -36,7 +36,7 @@ export function slotLimit(slot: PlayerSlot): number {
 
 export function visibleInSlot(config: PlayerChromeConfig, slot: PlayerSlot): PlayerControlConfig[] {
   return config.controls
-    .filter((c) => c.slot === slot)
+    .filter((c) => c.slot === slot && !c.hidden)
     .slice()
     .sort((a, b) => a.order - b.order);
 }

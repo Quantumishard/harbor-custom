@@ -1,3 +1,4 @@
+import { isAndroid } from "@/lib/platform";
 import { usePreviewNavCustomization } from "@/lib/theme-preview";
 import { useContextMenu } from "@/lib/context-menu";
 import { useState } from "react";
@@ -107,7 +108,10 @@ export function SideRail() {
             className="relative flex items-center gap-2 text-accent"
             aria-label={t("chrome.harborHome")}
           >
-            <HarborMark className="h-[22px] w-[22px] shrink-0 drop-shadow-[0_0_10px_var(--color-accent-soft)]" />
+            <HarborMark
+              bootDock
+              className="h-[22px] w-[22px] shrink-0 drop-shadow-[0_0_10px_var(--color-accent-soft)]"
+            />
             {!collapsed && (
               <span
                 className="text-[25px] font-medium leading-none tracking-tight"
@@ -217,7 +221,7 @@ export function SideRail() {
               settingsActive={view === "settings"}
             />
           )}
-          {IS_TAURI && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
+          {IS_TAURI && !isAndroid() && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
             <div className="flex items-center justify-end gap-0.5 pt-1">
               <WinBtn onClick={minimize} label={t("chrome.minimize")}>
                 <path d="M3 6.5h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />

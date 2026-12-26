@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Copy, Heart, Loader2, Pencil, Pin, PinOff, Trash2, UserRound } from "lucide-react";
+import { Facts } from "@/components/facts";
 import { useT } from "@/lib/i18n";
 import { useAutosize } from "@/lib/use-autosize";
 import { composeQuotedBody, parseQuotedBody, type RatingQuote } from "@/lib/ratings/quote";
@@ -226,19 +227,20 @@ export function PostItem({
       <AuthorAvatar post={post} onOpenProfile={onOpenProfile} />
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          {post.pinned && (
-            <span className="flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent">
-              <Pin size={10} strokeWidth={2.6} /> {t("Announcement")}
-            </span>
-          )}
-          <AuthorName post={post} onOpenProfile={onOpenProfile} />
-          <span aria-hidden className="text-[12px] text-ink-subtle">
-            ·
-          </span>
-          <span className="text-[12px] text-ink-subtle">{timeAgo(post.createdAt)}</span>
-          {post.editedAt && <span className="text-[12px] text-ink-subtle">({t("edited")})</span>}
-        </div>
+        <Facts className="gap-y-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            {post.pinned && (
+              <span className="flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent">
+                <Pin size={10} strokeWidth={2.6} /> {t("Announcement")}
+              </span>
+            )}
+            <AuthorName post={post} onOpenProfile={onOpenProfile} />
+          </div>
+          <div className="flex flex-wrap gap-x-2 text-[12px] text-ink-subtle">
+            <span>{timeAgo(post.createdAt)}</span>
+            {post.editedAt && <span>({t("edited")})</span>}
+          </div>
+        </Facts>
 
         {editing ? (
           <div className="flex flex-col gap-2">

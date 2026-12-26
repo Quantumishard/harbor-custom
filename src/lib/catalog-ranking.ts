@@ -13,6 +13,11 @@ export const catalogSorts = [
 
 // A pending sort is separate from the order currently displayed.
 export function rankingProgress(error: unknown): number | undefined {
-  if (error && typeof error === "object" && "rankingProgress" in error &&
-      typeof error.rankingProgress === "number") return error.rankingProgress;
+  if (
+    error &&
+    typeof error === "object" &&
+    "rankingProgress" in error &&
+    typeof error.rankingProgress === "number"
+  )
+    return error.rankingProgress;
 }

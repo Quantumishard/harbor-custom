@@ -45,7 +45,6 @@ const appFill: Record<string, string> = {
   "Add to Home Screen": "Agregar a la pantalla de inicio",
   "Add to list": "Agregar a la lista",
   "Add to my list": "Agregar a mi lista",
-  "Add to queue": "Agregar a la cola",
   "Add your Groq API key in Settings, AI search to use this model.":
     "Agrega tu clave de API de Groq en Configuración, Búsqueda con IA para usar este modelo.",
   "Add your OpenRouter API key in Settings, AI search to use this model.":
@@ -287,7 +286,6 @@ const appFill: Record<string, string> = {
   "in {time}": "en {time}",
   "In a watch party of {count}": "En una sesión grupal de {count}",
   "In scene": "En escena",
-  "In your queue": "En tu cola",
   "Install a Stremio addon and its catalogs show up here as poster rails, ready to browse.":
     "Instala un complemento de Stremio y sus catálogos aparecerán aquí como filas de pósteres, listos para explorar.",
   "Install an extension above to get sources": "Instala una extensión arriba para obtener fuentes",
@@ -479,7 +477,6 @@ const appFill: Record<string, string> = {
   "Remove from history": "Quitar del historial",
   "Remove from Home": "Quitar de Inicio",
   "Remove from MyAnimeList": "Quitar de MyAnimeList",
-  "Remove from queue": "Quitar de la cola",
   "Remove from showcase": "Quitar de la galería",
   "Remove reminder": "Eliminar recordatorio",
   "Remove this folder and its {n} items? Files on your disk are not deleted.":
@@ -719,7 +716,6 @@ const appFill: Record<string, string> = {
   "Your handle across Harbor, and your verified status.":
     "Tu identificador en Harbor y tu estado de verificación.",
   "Your MyAnimeList is empty": "Tu lista de MyAnimeList está vacía",
-  "Your queue": "Tu cola",
   "Your queue is empty. Add movies or shows and they'll play back-to-back here.":
     "Tu cola está vacía. Agrega películas o series y se reproducirán aquí una tras otra.",
   "Your queue is full. Start whenever you're ready.": "Tu cola está llena. Empieza cuando quieras.",

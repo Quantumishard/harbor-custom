@@ -198,7 +198,6 @@ const wiringSweep3: Record<string, string> = {
   "unavailable: {error}": "indisponível: {error}",
   App: "Aplicativo",
   OS: "Sistema operacional",
-  Viewport: "Área de visualização",
   Locale: "Localidade",
   "TMDB key": "Chave do TMDB",
   yes: "sim",

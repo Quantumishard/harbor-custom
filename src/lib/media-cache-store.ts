@@ -153,8 +153,21 @@ export const mediaCacheStore: MediaCacheStore = {
   },
   async list() {
     const result = await transaction<MediaCacheIndex[]>("readonly", (tx, set) => {
-      const request = tx.objectStore("index").getAll();
-      request.onsuccess = () => set(request.result);
+      // Reading request.result deserializes every row synchronously on webOS.
+      // Page by the unique primary key within one consistent transaction.
+      const index = tx.objectStore("index");
+      const rows: MediaCacheIndex[] = [];
+      const batchSize = 64;
+      function read(range?: IDBKeyRange) {
+        const request = index.getAll(range, batchSize);
+        request.onsuccess = () => {
+          const batch: MediaCacheIndex[] = request.result;
+          rows.push(...batch);
+          if (batch.length < batchSize) set(rows);
+          else read(IDBKeyRange.lowerBound(batch[batch.length - 1].key, true));
+        };
+      }
+      read();
     });
     return result.ok ? (result.value ?? []) : [];
   },

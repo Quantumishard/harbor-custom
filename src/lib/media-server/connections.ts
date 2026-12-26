@@ -3,6 +3,7 @@ import { getSecret, setSecret } from "@/lib/secret-store";
 import type { MediaServerConnection, RefreshUnit } from "./types";
 import { normalizeServerOrigin } from "./transport";
 import { connectionQuality } from "./quality";
+import { durableSetItem } from "@/lib/durable-store";
 
 const KEY = "harbor.media-server.connections.v1";
 const TOKEN = "harbor.media-server.token.v1";
@@ -25,7 +26,7 @@ function all(): MediaServerConnection[] {
   }
 }
 function write(value: MediaServerConnection[]) {
-  localStorage.setItem(KEY, JSON.stringify(value));
+  durableSetItem(KEY, JSON.stringify(value));
   listeners.forEach((fn) => fn());
 }
 export function mediaServerConnections(profileId = activeProfileId()) {

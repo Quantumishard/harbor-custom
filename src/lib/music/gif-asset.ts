@@ -51,9 +51,10 @@ export async function readMusicGif(id: string): Promise<StoredMusicGif | undefin
 }
 export function decodeGifFile(blob: Blob): Promise<MusicGifFrames> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./gif-decoder.worker.ts", import.meta.url), {
-      type: "module",
-    });
+    const worker =
+      import.meta.env.MODE === "webos"
+        ? new Worker(new URL("./gif-decoder.worker.ts", import.meta.url))
+        : new Worker(new URL("./gif-decoder.worker.ts", import.meta.url), { type: "module" });
     const finish = () => {
       clearTimeout(timer);
       worker.terminate();
@@ -64,9 +65,8 @@ export function decodeGifFile(blob: Blob): Promise<MusicGifFrames> {
     }, 20000);
     worker.onmessage = (event: MessageEvent<{ animation?: MusicGifFrames; error?: string }>) => {
       finish();
-      event.data.animation
-        ? resolve(event.data.animation)
-        : reject(new Error(event.data.error ?? "invalid"));
+      if (event.data.animation) resolve(event.data.animation);
+      else reject(new Error(event.data.error ?? "invalid"));
     };
     worker.onerror = () => {
       finish();

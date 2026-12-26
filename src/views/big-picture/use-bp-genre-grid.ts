@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useHideAnimeMetas } from "@/lib/anime-hide";
 import type { Meta } from "@/lib/cinemeta";
 import { MOVIE_GENRES } from "@/lib/feed/tags";
@@ -17,15 +17,26 @@ function bpGenreId(genre: string): number | undefined {
   return MOVIE_GENRES[genre];
 }
 
-export function useBpGenreGrid(genre: string): BpGenreFeed {
+// Cache completed pages only for this open panel. A new visit starts fresh.
+const pages = new WeakMap<object, { metas: Meta[]; page: number; done: boolean }>();
+
+export function useBpGenreGrid(genre: string, panel: object): BpGenreFeed {
   const { settings } = useSettings();
-  const [metas, setMetas] = useState<Meta[]>([]);
-  const [loading, setLoading] = useState(true);
+  const saved = pages.get(panel);
+  const [metas, setMetas] = useState<Meta[]>(saved?.metas ?? []);
+  const [loading, setLoading] = useState(!saved);
   const [failed, setFailed] = useState(false);
-  const pageRef = useRef(1);
+  const pageRef = useRef(saved?.page ?? 1);
   const busyRef = useRef(false);
-  const doneRef = useRef(false);
+  const doneRef = useRef(saved?.done ?? false);
   const id = bpGenreId(genre);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const load = useMemo(() => {
     return async (page: number, reset: boolean) => {
@@ -42,6 +53,7 @@ export function useBpGenreGrid(genre: string): BpGenreFeed {
           sort_by: "popularity.desc",
           page: String(page),
         });
+        if (!mounted.current) return;
         if (batch.length === 0) {
           doneRef.current = true;
           // tmdb-client's get() swallows every network error, 401 and exhausted
@@ -52,17 +64,17 @@ export function useBpGenreGrid(genre: string): BpGenreFeed {
           // answer. Later pages genuinely do run out.
           if (page === 1) setFailed(true);
         }
-        setMetas((prev) => {
-          const base = reset ? [] : prev;
-          const seen = new Set(base.map((m) => m.id));
-          const fresh: Meta[] = [];
-          for (const m of batch) {
-            if (seen.has(m.id)) continue;
-            seen.add(m.id);
-            fresh.push(m);
-          }
-          return fresh.length > 0 ? [...base, ...fresh] : base;
-        });
+        const base = reset ? [] : (pages.get(panel)?.metas ?? []);
+        const seen = new Set(base.map((m) => m.id));
+        const fresh: Meta[] = [];
+        for (const m of batch) {
+          if (seen.has(m.id)) continue;
+          seen.add(m.id);
+          fresh.push(m);
+        }
+        const next = fresh.length > 0 ? [...base, ...fresh] : base;
+        if (next.length) pages.set(panel, { metas: next, page, done: doneRef.current });
+        setMetas(next);
       } catch {
         doneRef.current = true;
         setFailed(true);
@@ -71,7 +83,7 @@ export function useBpGenreGrid(genre: string): BpGenreFeed {
         setLoading(false);
       }
     };
-  }, [settings.tmdbKey, id]);
+  }, [settings.tmdbKey, id, panel]);
 
   const restart = useCallback(() => {
     pageRef.current = 1;
@@ -82,8 +94,8 @@ export function useBpGenreGrid(genre: string): BpGenreFeed {
   }, [load]);
 
   useEffect(() => {
-    restart();
-  }, [restart, genre]);
+    if (!pages.has(panel)) restart();
+  }, [restart, genre, panel]);
 
   // The page counter advances only when a load can actually start. It used to
   // advance first and then be swallowed by load()'s own busy guard, which SKIPS

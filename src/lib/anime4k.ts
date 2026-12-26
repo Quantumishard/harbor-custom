@@ -33,7 +33,10 @@ export function repairAnime4kPack(): Promise<void> {
   packRepair ??= downloadAnime4k(false)
     .then(() => undefined)
     // Best effort: an offline or partial pack still works for every kernel it
-    // does have, so a failure here must not disable Anime4K outright.
-    .catch(() => undefined);
+    // does have, so a failure here must not disable Anime4K outright. The next
+    // playback tries again.
+    .catch(() => {
+      packRepair = null;
+    });
   return packRepair;
 }

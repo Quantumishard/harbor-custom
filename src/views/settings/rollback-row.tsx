@@ -1,7 +1,7 @@
+import { compareVersions } from "@/lib/updater/compare-versions";
 import { History } from "./icons";
 import { IS_BETA_BUILD } from "@/lib/build-info";
 import { useT } from "@/lib/i18n";
-import { useSettings } from "@/lib/settings";
 import { currentVersion, type VersionEntry } from "@/lib/updater/versions";
 import { RELEASES_URL } from "@/lib/updater/release-links";
 import { openUrl } from "@/lib/window";
@@ -13,10 +13,7 @@ import { VersionItem } from "./rollback-row/version-item";
 
 export function RollbackRow() {
   const t = useT();
-  const { settings } = useSettings();
-  const { state, reload } = useVersionHistory(settings.betaUpdates);
-
-  if (!settings.betaUpdates) return null;
+  const { state, reload } = useVersionHistory(true);
 
   return (
     <SettingRow
@@ -47,7 +44,7 @@ export function RollbackRow() {
 
         <p className={`max-w-[70ch] ${ROW_DESC}`}>
           {t(
-            "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.",
+            "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.",
           )}
         </p>
       </div>
@@ -117,14 +114,4 @@ function withCurrent(versions: VersionEntry[]): VersionEntry[] {
     list.push({ version: currentVersion });
   }
   return list.sort((a, b) => compareVersions(b.version, a.version));
-}
-
-function compareVersions(a: string, b: string): number {
-  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
-  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d) return d;
-  }
-  return 0;
 }

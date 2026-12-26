@@ -1,6 +1,7 @@
+import { isTvBuild } from "@/lib/platform";
 import { useEffect, useRef, useState } from "react";
 
-export const BP_META_SETTLE_MS = 200;
+export const BP_META_SETTLE_MS = isTvBuild() ? 420 : 200;
 export const BP_COPY_CEILING_MS = 900;
 export const BP_COPY_OUT_MS = 180;
 export const BP_COPY_IN_MS = 300;
@@ -53,7 +54,12 @@ export function useBpCopyGate<T>(value: T, key: string): { shown: T | null; on: 
       setOn(false);
       return;
     }
-    if (shownKey.current === key) return;
+    if (shownKey.current === key) {
+      // Back can return to the previous title during its fade-out.
+      // Cleanup cancelled the incoming promotion, so restore it here.
+      setOn(true);
+      return;
+    }
 
     let done = false;
     let outTimer = 0;

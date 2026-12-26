@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import type { MusicTrack } from "../src/lib/music/types.ts";
+import { oneLibrary } from "./helpers/one-library.ts";
 
 type Library = typeof import("../src/lib/music/spotify-library.ts");
 const track = (number: number): MusicTrack => ({
@@ -45,6 +46,7 @@ function fixture(respond: (command: string, args: any) => unknown = () => undefi
   new Function("require", "module", "exports", "window", outputText)(
     (name: string) => {
       if (name === "@tauri-apps/api/core") return { invoke };
+      if (name === "./whose-library") return oneLibrary(invoke);
       assert.equal(name, "./library");
       return {
         createMusicPlaylist: (name: string) => invoke("create", { name }),

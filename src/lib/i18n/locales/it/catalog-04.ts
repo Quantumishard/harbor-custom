@@ -30,7 +30,6 @@ const catalog04: Record<string, string> = {
   "Group Refresh on the left beside Back instead of the far right of the header.":
     "Raggruppa Aggiorna a sinistra, accanto a Indietro, anziché all'estrema destra dell'intestazione.",
   "Group episodes by story arc": "Raggruppa gli episodi per arco narrativo",
-  "Group font": "Carattere del gruppo",
   "Group the movies and shows you love. Rewatch shelf, weekend picks, whatever keeps them close.":
     "Raggruppa i film e le serie che ami. Da rivedere, scelte per il weekend o qualsiasi altra raccolta tu voglia tenere a portata di mano.",
   "Group the movies and shows you want to keep close.":
@@ -41,9 +40,10 @@ const catalog04: Record<string, string> = {
     "Nei gruppi si guarda e si legge insieme. Creane uno e invita i tuoi amici.",
   "Grown-ups only": "Solo per adulti",
   Guest: "Ospite",
-  "Guest Stars": "Guest star",
-  "Guest Stars · {n}": "Guest star · {n}",
   "Guests pick their own source": "Gli ospiti scelgono la propria sorgente",
+  "Chat history": "Cronologia della chat",
+  "Keep chat history open": "Mantieni aperta la cronologia della chat",
+  "Shows earlier messages over the video": "Mostra i messaggi precedenti sopra il video",
   Guide: "Guida",
   "Guide address": "Indirizzo della guida",
   "Guide data only": "Solo dati della guida",
@@ -71,13 +71,10 @@ const catalog04: Record<string, string> = {
     "HTML e CSS sono limitati ciascuno a 16.384 caratteri.",
   HTML5: "HTML5",
   "HTML5 (browser-based)": "HTML5 (basato sul browser)",
-  "HTML5 plays everything WebView2 supports. mpv handles TrueHD, DTS-HD, AV1, weird containers, and HDR. Auto picks based on the source.":
-    "HTML5 riproduce tutto ciò che supporta WebView2. mpv gestisce TrueHD, DTS-HD, AV1, contenitori insoliti e HDR. Auto sceglie in base alla sorgente.",
   "HW decode": "Decodifica HW",
   "Hairline cards": "Schede con bordo sottile",
   "Half-hours, anthologies, and a few epics for the morning routine.":
     "Episodi da mezz'ora, antologie e qualche storia epica per la routine mattutina.",
-  "Hall of Fame": "Hall of Fame",
   "Hand-tuned colors. Edit them in the section above.":
     "Colori rifiniti a mano. Modificali nella sezione qui sopra.",
   Handle: "Identificativo",
@@ -85,8 +82,6 @@ const catalog04: Record<string, string> = {
     "Gestisce la riproduzione P2P e la transcodifica su questo dispositivo.",
   "Hang tight, won't be a sec.": "Un attimo, ci siamo quasi.",
   "Hangout Comedy": "Commedie da compagnia",
-  Harbor: "Harbor",
-  "Harbor Rank": "Harbor Rank",
   "Harbor Rank scores a whole career, not a single hit. Four things move a rank: how good the work is on average, how much of it earned wide acclaim, the major awards it won, and how often the person carried the work as a lead. Each pillar is weighted, added up, then adjusted for the breadth and recency of the body of work. Every number that feeds a score is shown on the card, so you can always see why.":
     "Harbor Rank valuta un'intera carriera, non un singolo successo. Il rango dipende da quattro fattori: la qualità media delle opere, quante hanno ottenuto ampi consensi, i premi più importanti vinti e la frequenza con cui la persona ha avuto un ruolo da protagonista. Ogni criterio viene ponderato e sommato agli altri, poi il risultato viene corretto in base all'ampiezza e all'attualità della carriera. Tutti i valori usati per il punteggio sono visibili sulla scheda, così puoi sempre capirne il motivo.",
   "Harbor Reader": "Harbor Reader",
@@ -116,8 +111,6 @@ const catalog04: Record<string, string> = {
     "Harbor controlla automaticamente ogni poche ore.",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor cerca nuove versioni su harborcommunity.site e le installa direttamente.",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor cerca nuove versioni su harborcommunity.site e le installa direttamente. Non viene installato nulla finché non decidi tu e un aggiornamento ignorato non ti verrà più proposto.",
   "Harbor could not find these": "Harbor non ha trovato questi elementi",
   "Harbor could not open its web server. Try again, or set this up on the TV.":
     "Harbor non è riuscito ad aprire il proprio server web. Riprova oppure esegui la configurazione sulla TV.",
@@ -126,8 +119,6 @@ const catalog04: Record<string, string> = {
   "Harbor couldn't find a reliable timing correction for this subtitle.":
     "Harbor non è riuscito a trovare una correzione affidabile della sincronizzazione per questi sottotitoli.",
   "Harbor couldn't play this source": "Harbor non è riuscito a riprodurre questa sorgente",
-  "Harbor couldn't reach MyAnimeList or AniList. Check the connection and reopen Big Picture.":
-    "Harbor non è riuscito a contattare MyAnimeList o AniList. Controlla la connessione e riapri Big Picture.",
   "Harbor couldn't reach the catalog servers.":
     "Harbor non è riuscito a contattare i server dei cataloghi.",
   "Harbor couldn't reach the catalog servers. Check the connection and reopen Big Picture.":
@@ -162,8 +153,6 @@ const catalog04: Record<string, string> = {
   "Harbor in your browser": "Harbor nel tuo browser",
   "Harbor is an independent client. It is not affiliated with or endorsed by Stremio.":
     "Harbor è un client indipendente. Non è affiliato a Stremio né approvato da Stremio.",
-  "Harbor is closing. Harbor Shipyard will finish and reopen it.":
-    "Harbor si sta chiudendo. Il programma di installazione completerà l'operazione e riaprirà Harbor.",
   "Harbor is having trouble, try again in a moment":
     "Harbor ha riscontrato un problema, riprova tra poco",
   "Harbor is open source. PRs that reference a bug get reviewed within 48h and ship with credit in the release notes.":
@@ -185,8 +174,6 @@ const catalog04: Record<string, string> = {
     "Harbor richiede almeno una sorgente streaming prima di poter riprodurre {title}. Installa un Add-on di streaming o aggiungi una chiave debrid nelle Impostazioni.",
   "Harbor needs to be serving on your network before a phone can reach it.":
     "Harbor deve essere attivo sulla rete prima che un telefono possa raggiungerlo.",
-  "Harbor never hosts your books or source files.":
-    "Harbor non ospita mai i tuoi libri né i file sorgente.",
   "Harbor never hosts your books.": "Harbor non ospita mai i tuoi libri.",
   "Harbor normally starts its P2P engine at launch so the first P2P stream connects faster. That keeps a DHT node running and talking to the network even when you are not watching anything. Turn this on if you are on a metered or limited connection: the engine then starts the first time you actually play a P2P stream. Takes effect next launch.":
     "Di norma Harbor avvia il motore P2P all'apertura, così il primo stream P2P si connette più rapidamente. In questo modo, un nodo DHT resta attivo e comunica con la rete anche quando non stai guardando nulla. Attiva questa opzione se usi una connessione a consumo o limitata: il motore si avvierà la prima volta che riprodurrai effettivamente uno stream P2P. La modifica sarà applicata al prossimo avvio.",
@@ -245,8 +232,6 @@ const catalog04: Record<string, string> = {
     "Harbor usa ffmpeg per convertire gli stream in formati riproducibili dai TV. L'installazione va eseguita una sola volta e Harbor lo rileverà automaticamente.",
   "Harbor uses the graphics card when it's safe and falls back to the CPU when it isn't. The right call for almost everyone.":
     "Harbor usa la scheda grafica quando è sicuro farlo e passa alla CPU in caso contrario. È la scelta giusta per quasi tutti.",
-  "Harbor was built in English. Multi-language support is partial, so your addons usually catch what Harbor's own filters miss. If you speak another language and want to help, the source is open.":
-    "Harbor è stato sviluppato in inglese. Il supporto multilingue è parziale, quindi di solito gli Add-on trovano ciò che sfugge ai filtri interni di Harbor. Se parli un'altra lingua e vuoi contribuire, il codice sorgente è aperto.",
   "Harbor will mark what you finish as watched on Simkl and sync your plan-to-watch list.":
     "Harbor segnerà su Simkl come visti i contenuti che completi e sincronizzerà la tua Lista Da guardare.",
   "Harbor will not start the P2P engine, contact trackers, or run DHT. Use this if you only want debrid and direct links. Turn off to re-enable P2P streaming.":
@@ -256,8 +241,6 @@ const catalog04: Record<string, string> = {
   "Harbor would not be possible without Stremio. It is the foundation everything here is built on.":
     "Harbor non sarebbe possibile senza Stremio. È la base su cui è costruito tutto ciò che trovi qui.",
   "Harbor {version} available": "Harbor {version} disponibile",
-  "Harbor {version} downloaded but did not install on its own.":
-    "Harbor {version} è stato scaricato, ma non si è installato automaticamente.",
   "Harbor's backend runs on ElfHosted. They run our servers at no cost to the community.":
     "Il backend di Harbor è eseguito su ElfHosted, che gestisce gratuitamente i nostri server per la community.",
   "Harbor's backend runs on ElfHosted. They took it on without being asked, and Harbor has never charged for anything.":
@@ -292,17 +275,12 @@ const catalog04: Record<string, string> = {
     "Tratto netto intorno a ogni lettera. Contrasto elevato.",
   "Hardware acceleration": "Accelerazione hardware",
   "Hardware acceleration (hwdec)": "Accelerazione hardware (hwdec)",
-  "Harvey Award Winners": "Vincitori dell'Harvey Award",
-  "Harvey Winner": "Vincitore dell'Harvey Award",
-  "Have the policy cancelled automatically": "Farti annullare automaticamente la polizza",
   Head: "Testa",
   "Head to Discover. Cinemeta and OpenSubtitles cover the basics; Torrentio + a debrid key cover almost everything else.":
     "Vai a Scopri. Cinemeta e OpenSubtitles coprono le funzioni di base; Torrentio e una chiave debrid coprono quasi tutto il resto.",
   "Headings above every row on Home.": "Titoli sopra ogni riga della Home.",
   "Headphone series": "Serie di cuffie",
   "Heads up": "Attenzione",
-  "Heads up: Harbor was built in English. Multi-language support is partial, so your addons usually catch what Harbor's own filters miss. If you speak another language and want to help fill the gaps, the source is open.":
-    "Attenzione: Harbor è stato sviluppato in inglese. Il supporto multilingue è parziale, quindi di solito gli Add-on trovano ciò che sfugge ai filtri interni di Harbor. Se parli un'altra lingua e vuoi aiutarci a colmare le lacune, il codice sorgente è aperto.",
   "Heads up: if Stremio is also installed, Windows may ask which app to use the first time a stremio:// link fires. Pick Harbor to make it stick.":
     "Attenzione: se è installato anche Stremio, al primo utilizzo di un link stremio:// Windows potrebbe chiederti quale app usare. Scegli Harbor per rendere permanente la scelta.",
   "Heads up: most IPTV providers cap how many streams an account can run at the same time. If other devices or players are using these credentials, close them and try again.":
@@ -316,21 +294,20 @@ const catalog04: Record<string, string> = {
   Health: "Stato",
   "Health check returns 5xx": "Il controllo dello stato restituisce 5xx",
   "Health for {n} service": "Stato di {n} servizio",
-  "Health for {n} service#few": "Stato di {n} servizi#few",
-  "Health for {n} service#one": "Stato di {n} servizio#one",
+  "Health for {n} service#few": "Stato di {n} servizi",
+  "Health for {n} service#one": "Stato di {n} servizio",
   "Health for {n} services": "Stato di {n} servizi",
   "Health for {n} services below": "Stato dei {n} servizi seguenti",
-  "Health for {n} services below#few": "Stato dei {n} servizi seguenti#few",
-  "Health for {n} services below#one": "Stato del {n} servizio seguente#one",
-  "Health for {n} services#few": "Stato di {n} servizi#few",
-  "Health for {n} services#one": "Stato di {n} servizio#one",
+  "Health for {n} services below#few": "Stato dei {n} servizi seguenti",
+  "Health for {n} services below#one": "Stato del {n} servizio seguente",
+  "Health for {n} services#few": "Stato di {n} servizi",
+  "Health for {n} services#one": "Stato di {n} servizio",
   "Heartbreak Chronicles": "Cronache di cuori infranti",
   Heartstrings: "Corde del cuore",
   Heartwarming: "Commovente",
   Heavy: "Pesante",
   "Heavy Hitters": "Pezzi grossi",
   Hebrew: "Ebraico",
-  Height: "Altezza",
   "Heists & Cons": "Rapine e truffe",
   "Hello World": "Ciao mondo",
   Help: "Aiuto",
@@ -339,8 +316,6 @@ const catalog04: Record<string, string> = {
   "Help translate Harbor": "Aiuta a tradurre Harbor",
   "Here for the late-night sci-fi": "Qui per la fantascienza a tarda notte",
   Hero: "Hero",
-  "Hero carousel, Top 10, Trending, In Theaters, per-service rails.":
-    "Carosello Hero, Top 10, Di tendenza, Al cinema e righe per servizio.",
   "Hero carousel, Top 10, Trending, In Theaters, per-service rails. Addon catalogs append underneath, deduped.":
     "Carosello Hero, Top 10, Di tendenza, Al cinema e righe per servizio. I cataloghi degli Add-on vengono aggiunti sotto, senza duplicati.",
   "Hero stats": "Statistiche Hero",
@@ -348,14 +323,12 @@ const catalog04: Record<string, string> = {
   "Hero trailers": "Trailer Hero",
   "Hero, Top 10, Trending, In Theaters, per-service rails. Your addons append underneath.":
     "Hero, Top 10, Di tendenza, Al cinema e righe per servizio. I tuoi Add-on vengono aggiunti sotto.",
-  Hiatus: "In pausa",
   Hidden: "Nascosto",
   "Hidden Gems": "Gemme nascoste",
   "Hidden Gems on MAL": "Gemme nascoste su MAL",
   "Hidden by default. Manifest paths often carry API keys (debrid tokens, OMDB keys, etc.) you don't want over a shoulder.":
     "Nascosto per impostazione predefinita. I percorsi dei manifest spesso contengono chiavi API (token debrid, chiavi OMDB e così via) che non vuoi mostrare a chi ti sta vicino.",
   "Hidden by filter: {reason}": "Nascosto dal filtro: {reason}",
-  "Hidden catalogs": "Cataloghi nascosti",
   "Hidden from visitors": "Nascosto ai visitatori",
   "Hidden gems": "Gemme nascoste",
   "Hidden language": "Lingua nascosta",
@@ -377,8 +350,6 @@ const catalog04: Record<string, string> = {
   "Hide descriptions": "Nascondi descrizioni",
   "Hide details": "Nascondi informazioni",
   "Hide email": "Nascondi email",
-  "Hide entire categories. Toggling these also removes the matching sidebar entries and rails.":
-    "Nascondi intere categorie. Disattivandole, verranno rimosse anche le relative voci della barra laterale e le righe corrispondenti.",
   "Hide episode": "Nascondi episodio",
   "Hide filters": "Nascondi filtri",
   "Hide from home": "Nascondi dalla Home",
@@ -414,7 +385,6 @@ const catalog04: Record<string, string> = {
   "Hide thumbnails": "Nascondi miniature",
   "Hide titles": "Nascondi titoli",
   "Hide titles under posters": "Nascondi i titoli sotto le locandine",
-  "Hide top banner": "Nascondi il banner superiore",
   "Hide unreleased titles": "Nascondi i titoli non ancora usciti",
   "Hide until the next episode airs, or keep showing a countdown to when it drops.":
     "Nascondi fino all'uscita del prossimo Episodio oppure continua a mostrare il conto alla rovescia fino alla sua pubblicazione.",
@@ -446,18 +416,14 @@ const catalog04: Record<string, string> = {
   Highlights: "In evidenza",
   "Highly Rated, Quietly Loved": "Molto apprezzati, poco celebrati",
   "Highly rated by the community": "Molto apprezzato dalla community",
-  Hindi: "Hindi",
   "His Best": "Il suo meglio",
   "His Comedy": "La sua comicità",
   "Historical Drama": "Dramma storico",
-  History: "Storia",
   "History Buff": "Appassionato di storia",
   Hit: "Successo",
   "Hit your daily quota? Use Harbor's public relay, or host your own.":
     "Hai raggiunto la quota giornaliera? Usa il relay pubblico di Harbor oppure ospitane uno tuo.",
   Hits: "Successi",
-  "Hitting Play jumps straight into playback with the best stream Harbor finds.":
-    "Premendo Riproduci, la riproduzione parte subito con il miglior stream trovato da Harbor.",
   "Hitting Play opens the source list so you can choose quality, debrid, and audio yourself.":
     "Premendo Riproduci, si apre la Lista delle sorgenti, così puoi scegliere personalmente qualità, debrid e audio.",
   "Hold Ctrl or Cmd and scroll to resize Harbor's interface smoothly.":
@@ -466,8 +432,6 @@ const catalog04: Record<string, string> = {
   "Hold or right-click for models": "Tieni premuto o fai clic destro per i modelli",
   "Hold to continue": "Tieni premuto per continuare",
   "Hold to skip or continue": "Tieni premuto per saltare o continuare",
-  "Holding the funds before settling":
-    "Bloccando l'importo prima della contabilizzazione definitiva",
   "Holdover Picks": "Scelte ancora in evidenza",
   "Holdup Matey!": "Frena, marinaio!",
   "Holiday Classics": "Classici delle feste",
@@ -492,14 +456,11 @@ const catalog04: Record<string, string> = {
   Hoopla: "Hoopla",
   Horizontal: "Orizzontale",
   "Horizontal view": "Vista orizzontale",
-  Horror: "Horror",
   "Horror & Supernatural": "Horror e soprannaturale",
   Host: "Host",
   "Host is watching": "L'host sta guardando",
   "Host it with a repo.json": "Ospitalo con un repo.json",
-  Hotkeys: "Tasti di scelta rapida",
   "Hotkeys / keyboard shortcuts": "Tasti di scelta rapida / scorciatoie da tastiera",
-  "Hours you worked this week": "Le ore lavorate durante la settimana",
   "Hover a band to inspect a pillar": "Passa su una fascia per esaminare un pilastro",
   "Hover a poster to peek at its rating, runtime, and synopsis without opening it.":
     "Passa su un poster per vedere valutazione, durata e sinossi senza aprirlo.",
@@ -509,7 +470,6 @@ const catalog04: Record<string, string> = {
   "Hover the speaker to reveal a horizontal slider.":
     "Passa sull'altoparlante per mostrare un cursore orizzontale.",
   "Hover to peek": "Passa sopra per dare un'occhiata",
-  "How Harbor Rank works": "Come funziona Harbor Rank",
   "How Harbor finds and resolves playable streams. Debrid keys and addon installs live here.":
     "Come Harbor trova e rende riproducibili i flussi. Le chiavi debrid e le installazioni degli Add-on si trovano qui.",
   "How Harbor squeezes HDR movies onto a normal screen. Auto is right for almost everyone; the curves below just change the look (punchy vs soft). Only matters on HDR sources.":
@@ -550,12 +510,10 @@ const catalog04: Record<string, string> = {
   "How long a saved frame sticks around before the oldest roll off.":
     "Per quanto tempo resta disponibile un fotogramma salvato prima che i più vecchi vengano rimossi.",
   "How long files stay": "Per quanto tempo restano i file",
-  "How long to wait first": "Quanto attendere all'inizio",
   "How long you hold a direction before it starts repeating.":
     "Quanto devi tenere premuta una direzione prima che inizi a ripetersi.",
   "How loud the interface sounds are.": "Il volume dei suoni dell'interfaccia.",
   "How many films?": "Quanti film?",
-  "How many months the loan lasts": "La durata del prestito in mesi",
   "How much of each source's description the Stremio picker layout shows. Full keeps everything the addon sends, which matters for AIOStreams and other custom formats.":
     "Quanta parte della descrizione di ogni fonte mostra il layout del selettore Stremio. Completa mantiene tutto ciò che invia l'Add-on, un aspetto importante per AIOStreams e altri formati personalizzati.",
   "How much the surface blurs what is behind it.":
@@ -567,8 +525,6 @@ const catalog04: Record<string, string> = {
   "How people find you across Harbor.": "Come possono trovarti gli altri su Harbor.",
   "How posters appear as they load. Blur up looks smoothest; Fade is lighter on older or low-power devices; Instant turns it off.":
     "Come appaiono i poster durante il caricamento. Sfocatura progressiva offre la resa più fluida; Dissolvenza è più leggera sui dispositivi meno recenti o poco potenti; Immediato disattiva l'effetto.",
-  "How quickly the Harbor cursor moves with the right stick.":
-    "La velocità con cui il cursore di Harbor si muove con la levetta destra.",
   "How sharp the trailer is when you hit the preview button. Auto picks from your connection speed. 1080p and Best merge separate video and audio with the bundled ffmpeg, so they take a beat longer to start.":
     "La nitidezza del trailer quando premi il pulsante di anteprima. Auto sceglie in base alla velocità della connessione. 1080p e Migliore uniscono video e audio separati con ffmpeg incluso, quindi impiegano un po' più di tempo ad avviarsi.",
   "How sharp trailers play, and when they start on their own.":
@@ -591,7 +547,6 @@ const catalog04: Record<string, string> = {
     "Come appaiono i comandi sullo schermo mentre guardi.",
   "How the volume widget behaves on click and hover.":
     "Come si comporta il controllo del volume al clic e al passaggio del puntatore.",
-  "How this is ranked": "Come viene stabilita questa posizione",
   "How to fix": "Come risolvere",
   "How to get this": "Come ottenerlo",
   "How to make an award pack": "Come creare un pacchetto di premi",
@@ -601,7 +556,6 @@ const catalog04: Record<string, string> = {
   "Hugo Award Winners": "Vincitori dell'Hugo Award",
   Hulu: "Hulu",
   Hungarian: "Ungherese",
-  "I already have a TMDB account": "Ho già un account TMDB",
   "I already have one": "Ne ho già uno",
   "I authorized it": "L'ho autorizzato",
   "I have my token": "Ho il mio token",
@@ -613,7 +567,6 @@ const catalog04: Record<string, string> = {
   "IBM Plex": "IBM Plex",
   ID: "ID",
   "ID prefixes": "Prefissi ID",
-  IMDb: "IMDb",
   "IMDb Top": "Top IMDb",
   Icon: "Icona",
   "Icon locked": "Icona bloccata",
@@ -650,14 +603,10 @@ const catalog04: Record<string, string> = {
     "Se vengono visualizzati più Roku, scegli quello che corrisponde al nome del tuo TV.",
   "If nothing works, everything here can be done on the TV itself.":
     "Se niente funziona, puoi fare tutto direttamente dalla TV.",
-  "If streams stop loading, hit Clear & restart below to wipe the engine and start it fresh on a new port.":
-    "Se i flussi smettono di caricarsi, premi Cancella e riavvia qui sotto per azzerare il motore e riavviarlo su una nuova porta.",
   "If the Watch Together popover shows an outdated-relay banner, redeploying with the steps above is the fix. The banner clears automatically the next time you connect once the relay reports the current version.":
     "Se il menu Guarda insieme mostra un avviso di relay obsoleto, esegui nuovamente il deployment seguendo i passaggi qui sopra. L'avviso scomparirà automaticamente alla connessione successiva, quando il relay segnalerà la versione corrente.",
   "If the server is unreachable, playback fails instead of streaming locally. Use this when your VPN runs on the server machine and torrent traffic must never leave this one.":
     "Se il server non è raggiungibile, la riproduzione non riesce invece di usare lo streaming locale. Usa questa opzione quando la VPN è in esecuzione sul server e il traffico torrent non deve mai passare da questo dispositivo.",
-  "If this account has Discord linked, we'll DM you a code to reset your password without the recovery key.":
-    "Se questo account è collegato a Discord, ti invieremo tramite DM un codice per reimpostare la password senza la chiave di recupero.",
   "If video keeps pausing to buffer, or you're on spotty Wi-Fi or a far-away server, this gives Harbor a bigger head start so playback rides through the rough patches.":
     "Se il video continua a fermarsi per il buffering, oppure usi una rete Wi-Fi instabile o un server lontano, questa opzione offre a Harbor un margine maggiore per superare le interruzioni durante la riproduzione.",
   "If you already rated a title, the imported score replaces it.":
@@ -697,9 +646,7 @@ const catalog04: Record<string, string> = {
   "Import any pack": "Importa qualsiasi pacchetto",
   "Import badge packs (Nuvio)": "Importa pacchetti di badge (Nuvio)",
   "Import cancelled": "Importazione annullata",
-  "Import data from {name}": "Importa dati da {name}",
   "Import failed, try again": "Importazione non riuscita, riprova",
-  "Import folder": "Importa cartella",
   "Import font": "Importa carattere",
   "Import from .nfo files": "Importa da file .nfo",
   "Import from Trakt": "Importa da Trakt",
@@ -711,8 +658,8 @@ const catalog04: Record<string, string> = {
   "Import ratings": "Importa valutazioni",
   "Import your ratings": "Importa le tue valutazioni",
   "Import {n} JavaScript sources": "Importa {n} fonti JavaScript",
-  "Import {n} JavaScript sources#few": "Importa {n} fonti JavaScript#few",
-  "Import {n} JavaScript sources#one": "Importa {n} fonte JavaScript#one",
+  "Import {n} JavaScript sources#few": "Importa {n} fonti JavaScript",
+  "Import {n} JavaScript sources#one": "Importa {n} fonte JavaScript",
   Imported: "Importato",
   "Imported and now playing": "Importato e ora in riproduzione",
   "Imported {n} ratings from {name}": "Importate {n} valutazioni da {name}",
@@ -727,21 +674,18 @@ const catalog04: Record<string, string> = {
     "In Harbor: Impostazioni, Harbor Relay, poi {kbd}. Incolla l'URL usando {code1} come schema anziché {code2}.",
   "In Theaters": "Al cinema",
   "In Theaters Now": "Ora al cinema",
-  "In Watchlist": "Nella Lista",
   "In a watch party": "In un watch party",
   "In a watch party of {count}": "In un watch party di {count} persone",
   "In contention": "In gara",
   "In order: {list}": "In ordine: {list}",
   "In scene": "Nella scena",
   "In sync": "Sincronizzato",
-  "In the player": "Nel lettore",
   "In the running this awards season, from the latest nominations and wins.":
     "In corsa nella stagione dei premi, tra le ultime candidature e vittorie.",
   "In the sidebar": "Nella barra laterale",
   "In this collection": "In questa raccolta",
   "In watchlist": "Nella Lista",
   "In your local library": "Nella tua libreria locale",
-  "In your queue": "Nella tua coda",
   "In your watchlist": "Nella tua Lista",
   "In {name}": "In {name}",
   Inactive: "Non attivo",
@@ -755,13 +699,10 @@ const catalog04: Record<string, string> = {
   India: "India",
   "Indian Cinema": "Cinema indiano",
   "Indian Films": "Film indiani",
-  Indonesian: "Indonesiano",
   "Indy & Beyond": "Indie e oltre",
   Info: "Info",
   "Info modal": "Finestra modale delle info",
   Information: "Informazioni",
-  "Inherit the largest share": "Ereditare la quota maggiore",
-  "Inherit their property automatically": "Ereditare automaticamente i suoi beni",
   "Initial delay": "Ritardo iniziale",
   "Injected ad": "Annuncio inserito",
   "Injected ad skip (experimental)": "Salto degli annunci inseriti (sperimentale)",
@@ -775,7 +716,6 @@ const catalog04: Record<string, string> = {
   "Insert starter": "Inserisci modello iniziale",
   "Inside it, one folder per manga, named like the title.":
     "Al suo interno, una cartella per ogni manga, con lo stesso nome del titolo.",
-  "Inside the playback view.": "All'interno della schermata di riproduzione.",
   "Insomnia Lineup": "Programmazione notturna",
   Inspector: "Ispettore",
   Install: "Installa",
@@ -788,7 +728,6 @@ const catalog04: Record<string, string> = {
   "Install addon": "Installa Add-on",
   "Install an extension": "Installa un Add-on",
   "Install an extension above to get sources": "Installa un Add-on qui sopra per ottenere sorgenti",
-  "Install and reopen": "Installa e riapri",
   "Install default": "Installa predefinito",
   "Install failed": "Installazione non riuscita",
   "Install failed.": "Installazione non riuscita.",
@@ -817,8 +756,6 @@ const catalog04: Record<string, string> = {
   "Installed via {name}": "Installato tramite {name}",
   "Installed {title}": "Installazione di {title} completata",
   Installing: "Installazione in corso",
-  "Installing and ordering addons on the TV. Addon lists already travel with your account, so install here and the TV picks them up.":
-    "Installa e ordina gli Add-on sulla TV. Gli elenchi degli Add-on sono già sincronizzati con il tuo account: installali qui e la TV li rileverà.",
   "Installing {name}": "Installazione di {name}",
   "Installing {title}": "Installazione di {title}",
   "Installing. Harbor will restart.": "Installazione in corso. Harbor si riavvierà.",
@@ -829,14 +766,10 @@ const catalog04: Record<string, string> = {
     "Riproduzione immediata: facendo clic su Riproduci, lo stream successivo viene messo automaticamente in coda.",
   "Instant play": "Riproduzione immediata",
   "Instant play on the TV": "Riproduzione immediata sulla TV",
-  "Instant playback preparation": "Preparazione immediata della riproduzione",
-  "Insurance that covers the home": "Un'assicurazione che copre l'abitazione",
   Integrations: "Integrazioni",
   Intelligence: "Intelligenza",
   Inter: "Inter",
   Interceptions: "Intercettazioni",
-  "Interest rate on a loan is shown as a percentage. It tells you:":
-    "Il tasso di interesse di un prestito è espresso in percentuale. Indica:",
   Interface: "Interfaccia",
   "Interface language": "Lingua dell'interfaccia",
   "Interface scale": "Scala dell'interfaccia",
@@ -855,11 +788,9 @@ const catalog04: Record<string, string> = {
   "Into the Stars": "Verso le stelle",
   "Into the Wild": "Nelle terre selvagge",
   Intros: "Sigle iniziali",
-  "Invalid SourceRow JSON format": "Formato JSON di SourceRow non valido",
   "Invent your own award types": "Crea i tuoi tipi di premio",
   Invert: "Inverti",
   "Investigative Docs": "Documentari d'inchiesta",
-  Invite: "Invita",
   "Invite a member": "Invita un membro",
   "Invite link": "Link di invito",
   "Invite member": "Invita membro",
@@ -870,9 +801,6 @@ const catalog04: Record<string, string> = {
   "Is the channel playing right?": "Il canale viene riprodotto correttamente?",
   Isekai: "Isekai",
   Issues: "Problemi",
-  "It cancels and refunds": "Viene annullato e rimborsato",
-  "It changes every quarter": "Varia ogni trimestre",
-  "It charges you for another period": "Si rinnova per un altro periodo, con il relativo addebito",
   "It goes to a quick review, then it's live for everyone.":
     "Dopo una rapida revisione, sarà disponibile per tutti.",
   "It looks offline right now. Free playlists often include channels that have gone dark, so another one is usually a click away.":
@@ -885,26 +813,17 @@ const catalog04: Record<string, string> = {
     "Potrebbe limitare la frequenza delle richieste o essere temporaneamente non disponibile. Riprova oppure passa a un'altra sorgente.",
   "It only runs when you tap that button, so it never costs anything unless you ask.":
     "Viene eseguito solo quando tocchi quel pulsante, quindi non costa nulla a meno che non sia tu a richiederlo.",
-  "It pauses until you reactivate": "Resta sospeso finché non lo riattivi",
   "It replies with your numeric ID. Copy that number. Paste it into the":
     "Risponde con il tuo ID numerico. Copia quel numero. Incollalo nel",
   "It updates automatically; nothing to do.": "Si aggiorna automaticamente; non devi fare nulla.",
-  "It's broadly in line with the market": "È sostanzialmente in linea con i livelli di mercato",
-  "It's commission-only": "È composta esclusivamente da provvigioni",
-  Italian: "Italiano",
   "Italian Cinema": "Cinema italiano",
   "Italian Films": "Film italiani",
   Italic: "Corsivo",
   Italy: "Italia",
   "JMAF (detail logo)": "JMAF (logo dettagliato)",
   "JSON (.json)": "JSON (.json)",
-  "JSON URL": "URL JSON",
-  "JSON cannot be empty": "Il JSON non può essere vuoto",
   Japan: "Giappone",
   "Japan Media Arts Festival": "Japan Media Arts Festival",
-  "Japan's top science-fiction comic honor":
-    "Il più importante riconoscimento giapponese per i fumetti di fantascienza",
-  Japanese: "Giapponese",
   "Japanese Cinema": "Cinema giapponese",
   "Japanese Films": "Film giapponesi",
   "Jazz & Showbiz": "Jazz e spettacolo",
@@ -912,7 +831,6 @@ const catalog04: Record<string, string> = {
   "Jina API key (optional)": "Chiave API Jina (facoltativa)",
   "Jina Reader": "Jina Reader",
   Join: "Partecipa",
-  "Join Harbor": "Unisciti a Harbor",
   "Join group": "Unisciti al gruppo",
   "Join the same network your TV is on, not the guest one.":
     "Connettiti alla stessa rete della TV, non alla rete ospiti.",
@@ -949,7 +867,6 @@ const catalog04: Record<string, string> = {
   "Just added": "Appena aggiunti",
   "Just change region": "Cambia solo regione",
   "Just for kids": "Solo per bambini",
-  "Just the bonus portion": "La sola parte relativa ai premi",
   "Just the next show: {title}": "Solo il prossimo programma: {title}",
   "K-Drama": "K-Drama",
   Kanopy: "Kanopy",
@@ -957,8 +874,6 @@ const catalog04: Record<string, string> = {
   "Keep Continue Watching private to each profile":
     "Mantieni privato per ogni profilo «Continua a guardare»",
   "Keep Dolby Vision, HDR10, HLG. Drop SDR.": "Mantieni Dolby Vision, HDR10 e HLG. Escludi SDR.",
-  "Keep Harbor a click away. Close it to the system tray instead of quitting, and control it from the tray menu. These also mirror into the tray menu live.":
-    "Tieni Harbor a portata di clic. Quando lo chiudi, riducilo nell'area di notifica invece di uscire e controllalo dal relativo menu. Anche queste impostazioni vengono aggiornate in tempo reale nel menu dell'area di notifica.",
   "Keep Watching": "Continua a guardare",
   "Keep anime in the Anime room only": "Mantieni gli anime solo nella sezione Anime",
   "Keep anyway": "Mantieni comunque",
@@ -1003,8 +918,6 @@ const catalog04: Record<string, string> = {
     "Mantiene Harbor integrato, ma sposta il video HDR su un piano opaco separato con i controlli sovrapposti, così Windows mostra un HDR reale senza che il cursore della luminosità lo scurisca. Richiede la disattivazione della conversione tonale da HDR a SDR.",
   "Keeps fetching the full torrent in the background, even when paused, so you can pre-buffer big remuxes and scrub a finished file with no re-downloading. Uses more bandwidth and disk; cleaned up when you switch or close like normal.":
     "Continua a scaricare l'intero torrent in background, anche in pausa, così puoi precaricare remux di grandi dimensioni e scorrere un file completo senza scaricarlo di nuovo. Usa più banda e spazio su disco; i dati vengono rimossi come di consueto quando cambi contenuto o chiudi.",
-  "Keeps the malware/year/episode-mismatch checks but allows season packs and oversized files. Same as hitting Search wider in the picker.":
-    "Mantiene i controlli relativi a malware, anno ed Episodio non corrispondente, ma consente pacchetti di Stagioni e file sovradimensionati. Equivale a premere Estendi ricerca nel selettore.",
   "Keeps the web's memory alive. Harbor would be poorer without it.":
     "Mantiene viva la memoria del web. Harbor sarebbe più povero senza di essa.",
   "Keeps watching through playback and gently re-nudges the timing if the subtitle slips out of sync partway through.":
@@ -1014,8 +927,6 @@ const catalog04: Record<string, string> = {
   "Key rejected. Check it on Library & metadata.":
     "Chiave rifiutata. Controllala in Libreria e metadati.",
   Keyboard: "Tastiera",
-  "Keyboard size": "Dimensioni tastiera",
-  "Kids & Family": "Bambini e famiglia",
   "Kids profile": "Profilo bambini",
   "Kids profiles are not available in Big Picture yet.":
     "I profili bambini non sono ancora disponibili in Big Picture.",
@@ -1030,7 +941,6 @@ const catalog04: Record<string, string> = {
   "Know more": "Scopri di più",
   "Known For": "Noto per",
   "Known for": "Noto per",
-  Korean: "Coreano",
   "Korean (Aeni)": "Coreano (Aeni)",
   "Korean Cinema": "Cinema coreano",
   "Korean Films": "Film coreani",
@@ -1050,7 +960,6 @@ const catalog04: Record<string, string> = {
   "Language for titles": "Lingua dei titoli",
   Languages: "Lingue",
   "Languages & subtitles": "Lingue e Sottotitoli",
-  Large: "Grande",
   "Large centered cover on a dark card with the disc behind it.":
     "Grande copertina centrata su una scheda scura, con il disco sullo sfondo.",
   Larger: "Più grande",
@@ -1074,8 +983,6 @@ const catalog04: Record<string, string> = {
   "Late-night sci-fi crew": "Ciurma fantascientifica notturna",
   Later: "Più tardi",
   Latest: "Più recenti",
-  "Latest chapter": "Ultimo capitolo",
-  "Latest chapters": "Capitoli più recenti",
   "Laugh Out Loud": "Risate a crepapelle",
   "Launch straight into Big Picture when Harbor starts":
     "Avvia direttamente Big Picture all'avvio di Harbor",
@@ -1092,8 +999,6 @@ const catalog04: Record<string, string> = {
   "Lead Roles": "Ruoli da protagonista",
   "Lead with the show name instead of the episode title at the top of the player.":
     "Mostra per primo il nome della serie invece del titolo dell'episodio nella parte superiore del player.",
-  "Leading Lady": "Protagonista",
-  "Lease it and return it after a while": "Lo prendi a noleggio e lo restituisci dopo un po'",
   Leave: "Esci",
   "Leave & watch live": "Esci e guarda in diretta",
   "Leave Big Picture": "Esci da Big Picture",
@@ -1120,7 +1025,6 @@ const catalog04: Record<string, string> = {
   "Leftover installers from past updates, cached trailers, and casting scratch files. Harbor clears old ones on launch, keeping only the most recent installer.":
     "Installer residui di vecchi aggiornamenti, trailer nella cache e file temporanei per il casting. Harbor elimina quelli vecchi all'avvio, conservando solo l'installer più recente.",
   Legal: "Note legali",
-  "Legally enforce it": "Lo rende giuridicamente vincolante",
   Length: "Durata",
   "Leone, Corbucci, dust and dynamite": "Leone, Corbucci, polvere e dinamite",
   Less: "Meno",
@@ -1137,10 +1041,6 @@ const catalog04: Record<string, string> = {
     "Lascia che sia la scheda grafica a occuparsi della decodifica video. Risparmia batteria e mantiene fresca la CPU. Auto va bene per quasi tutti; cambia questa opzione solo se la riproduzione presenta problemi o non si avvia.",
   "Letter spacing": "Spaziatura dei caratteri",
   Letterboxd: "Letterboxd",
-  "Letterboxd Reviews": "Recensioni di Letterboxd",
-  "Letterboxd connection": "Connessione a Letterboxd",
-  "Letterboxd password": "Password di Letterboxd",
-  "Letterboxd unavailable right now.": "Letterboxd non è disponibile al momento.",
   "Letterboxd username": "Nome utente di Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Letterboxd, Trakt, Metacritic e valutazioni del pubblico.",
@@ -1158,8 +1058,6 @@ const catalog04: Record<string, string> = {
     "La Libreria, l'avanzamento di visione e la raccolta di Add-on vengono sincronizzati da questo account.",
   "Library, watch progress, and addons are syncing.":
     "Sincronizzazione della Libreria, dell'avanzamento di visione e degli Add-on in corso.",
-  Licensed: "Con licenza",
-  "Lifestyle & Reality": "Lifestyle e reality",
   "Lifts shadows so the pitch-black scenes are actually watchable.":
     "Schiarisce le ombre, così le scene completamente buie diventano finalmente visibili.",
   Light: "Chiaro",
@@ -1168,27 +1066,22 @@ const catalog04: Record<string, string> = {
   "Lights Out": "Buio totale",
   "Like comment": "Metti Mi piace al commento",
   "Like list": "Metti Mi piace alla Lista",
-  "Liked Films": "Film piaciuti",
   "Likely cam": "Probabile ripresa CAM",
-  Likes: "Mi piace",
   "Limit reached": "Limite raggiunto",
   "Limited Series & Miniseries": "Serie limitate e miniserie",
   "Line height": "Interlinea",
   "Line spacing": "Interlinea",
   "Line tracker": "Guida riga",
   "Line {line}": "Riga {line}",
+  "Legacy compatibility option": "Opzione di compatibilità legacy",
   "Line-free video mode": "Modalità video senza linee",
   "Lineups not available yet.": "Palinsesti non ancora disponibili.",
-  Link: "Collegamento",
-  "Link Discord": "Collega Discord",
   "Link Simkl and everything you watch shows up right here.":
     "Collega Simkl e tutto ciò che guardi comparirà qui.",
   "Link a title": "Collega un titolo",
   "Link and social": "Link e social",
   "Link copied": "Link copiato",
-  "Linked as {username}": "Collegato come {username}",
   "Linked to a real Stremio account.": "Collegato a un vero account Stremio.",
-  "Linked to your Harbor account.": "Collegato al tuo account Harbor.",
   "Links are not allowed in comments": "I link non sono consentiti nei commenti",
   "Links open in a new tab automatically.": "I link si aprono automaticamente in una nuova scheda.",
   "Liquid Glass": "Liquid Glass",
@@ -1219,7 +1112,6 @@ const catalog04: Record<string, string> = {
   "Live TV source": "Fonte TV in diretta",
   "Live TV sources": "Fonti TV in diretta",
   "Live Wire": "Filo diretto",
-  "Live action": "Live action",
   "Live channel": "Canale in diretta",
   "Live controller preview": "Anteprima del controller in tempo reale",
   "Live face scanning loads on-device AI models and can significantly increase RAM, CPU, and GPU usage while playback is active. Turn it off if Harbor slows down or your device gets hot.":
@@ -1244,14 +1136,12 @@ const catalog04: Record<string, string> = {
   "Load file": "Carica file",
   "Load more": "Carica altro",
   "Load more comments": "Carica altri commenti",
-  "Load more threads": "Carica altre discussioni",
   "Load the highest-resolution artwork for the featured hero, the detail page hero, and unblurred stream picker backgrounds. Uses more bandwidth and video memory.":
     "Carica l'immagine alla massima risoluzione per il contenuto in evidenza, per l'immagine della pagina dei dettagli e per gli sfondi non sfocati del selettore degli stream. Consuma più dati e memoria video.",
   "Loaded {loaded} of {total} movies...": "Caricati {loaded} film su {total}...",
   "Loaded {loaded} of {total} shows...": "Caricate {loaded} serie su {total}...",
   "Loaded {name}": "Caricamento completato: {name}",
   Loading: "Caricamento",
-  "Loading Letterboxd…": "Caricamento di Letterboxd…",
   "Loading book collections…": "Caricamento delle raccolte di libri…",
   "Loading chapter": "Caricamento del capitolo",
   "Loading chapter list…": "Caricamento dell'elenco dei capitoli…",
@@ -1259,8 +1149,6 @@ const catalog04: Record<string, string> = {
   "Loading chapters...": "Caricamento dei capitoli...",
   "Loading eBook…": "Caricamento dell'eBook…",
   "Loading environment details…": "Caricamento dei dettagli dell'ambiente…",
-  "Loading episode details...": "Caricamento dei dettagli dell'episodio...",
-  "Loading episodes...": "Caricamento degli episodi...",
   "Loading extensions...": "Caricamento delle estensioni...",
   "Loading extensions…": "Caricamento degli Add-on…",
   "Loading favorites from other providers…": "Caricamento dei preferiti da altri provider…",
@@ -1268,7 +1156,6 @@ const catalog04: Record<string, string> = {
   "Loading friends' reviews…": "Caricamento delle recensioni degli amici…",
   "Loading groups": "Caricamento dei gruppi",
   "Loading models…": "Caricamento dei modelli…",
-  "Loading more": "Caricamento di altri elementi",
   "Loading more channels ({n1} of {n2})": "Caricamento di altri canali ({n1} di {n2})",
   "Loading more channels ({shown} of {total})": "Caricamento di altri canali ({shown} di {total})",
 };

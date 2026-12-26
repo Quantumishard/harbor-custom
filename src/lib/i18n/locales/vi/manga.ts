@@ -15,7 +15,6 @@ const manga: Record<string, string> = {
   "AI prompt": "Câu lệnh AI",
   "About this series": "Giới thiệu phim bộ này",
   "Add a local folder": "Thêm thư mục cục bộ",
-  "Add a repository": "Thêm kho lưu trữ",
   "Add chapter folders of images, or .cbz / .zip files.":
     "Thêm thư mục ảnh theo chương hoặc tệp .cbz / .zip.",
   "Add favorite": "Thêm vào mục yêu thích",
@@ -190,7 +189,6 @@ const manga: Record<string, string> = {
   "Readers also recommend": "Độc giả cũng đề xuất",
   "Reading mode": "Chế độ đọc",
   "Related series": "Phim bộ liên quan",
-  "Remove all": "Xóa tất cả",
   "Remove favorite": "Bỏ yêu thích",
   "Remove from continue reading": "Xóa khỏi mục đọc tiếp",
   "Remove repository": "Xóa kho lưu trữ",
@@ -246,7 +244,6 @@ const manga: Record<string, string> = {
   "This only takes a moment the first time.": "Lần đầu chỉ mất chút thời gian.",
   "This reads pages a browser can already load. It does not, and must not be made to, bypass a login, password, paywall, or any access control.":
     "Tính năng này đọc các trang mà trình duyệt đã có thể tải. Tính năng này không và tuyệt đối không được dùng để vượt qua thông tin đăng nhập, mật khẩu, tường phí hoặc bất kỳ biện pháp kiểm soát truy cập nào.",
-  "This repository lists no plugins.": "Kho lưu trữ này không có plugin nào.",
   "This source did not respond": "Nguồn này không phản hồi",
   "This source returned nothing": "Nguồn này không trả về nội dung nào",
   "This title would not open": "Không thể mở truyện này",
@@ -365,6 +362,7 @@ const manga: Record<string, string> = {
   Cancelled: "Đã hủy",
   "Latest chapter": "Chương mới nhất",
   Licensed: "Đã cấp phép",
+  "This item is no longer available.": "Mục này không còn khả dụng.",
 };
 
 export default manga;

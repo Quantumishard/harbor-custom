@@ -1,10 +1,15 @@
 mod cache_sweep;
 mod dht_boot;
+#[cfg(test)]
+mod init_wait_tests;
 mod lifecycle;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod engine_file_tests;
 mod netcheck;
 mod selftest;
+pub(crate) mod paired;
 mod stream_route;
 mod trackers;
 
@@ -80,6 +85,8 @@ const LAN_FALLBACK_PORTS: [u16; 10] = [
 const CACHE_SWEEP_INITIAL_DELAY_SECS: u64 = 60;
 const CACHE_SWEEP_INTERVAL_SECS: u64 = 30 * 60;
 const FILE_SELECTION_TIMEOUT_SECS: u64 = 12;
+/// How long torrent initialization may go without progress before the add is given up.
+const INIT_STALL_TIMEOUT: Duration = Duration::from_secs(45);
 // The side DHT is an extra peer source, not a prerequisite. Waiting on it before
 // adding the torrent puts dead DHT time on the player's startup path.
 const SIDE_DHT_SEED_BUDGET: Duration = Duration::from_millis(250);
@@ -336,7 +343,28 @@ pub struct EngineStatusDto {
 pub struct EngineFile {
     idx: usize,
     name: String,
+    path: String,
     length: u64,
+}
+
+impl EngineFile {
+    fn new(idx: usize, relative: &std::path::Path, length: u64) -> Self {
+        let path = relative
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
+        let name = relative
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| path.clone());
+        EngineFile {
+            idx,
+            name,
+            path,
+            length,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -760,16 +788,47 @@ fn merge_trackers(trackers: Vec<String>) -> Vec<String> {
     trackers::with_fallback(trackers)
 }
 
+/// Waits for a torrent to initialize. Checking data already in the cache can take longer than
+/// one window on a large file, so the wait goes on while the checked bytes keep changing; it
+/// only gives up after a whole window without progress.
+async fn wait_until_initialized_or_stalled(handle: &Arc<ManagedTorrent>) -> Result<(), String> {
+    wait_while_progressing(
+        handle.wait_until_initialized(),
+        || handle.stats().progress_bytes,
+        INIT_STALL_TIMEOUT,
+    )
+    .await
+}
+
+/// Waits for `init`, giving up only after a whole `window` in which `progress` didn't change.
+async fn wait_while_progressing<E: std::fmt::Display>(
+    init: impl std::future::Future<Output = Result<(), E>>,
+    progress: impl Fn() -> u64,
+    window: Duration,
+) -> Result<(), String> {
+    tokio::pin!(init);
+    let mut checked = progress();
+    loop {
+        match timeout(window, &mut init).await {
+            Ok(Ok(())) => return Ok(()),
+            Ok(Err(error)) => return Err(format!("{error:#}")),
+            Err(_) => {
+                let now = progress();
+                if now == checked {
+                    return Err("torrent init timed out".to_string());
+                }
+                checked = now;
+            }
+        }
+    }
+}
+
 async fn wait_for_torrent_initialization(
     session: &Arc<Session>,
     handle: &Arc<ManagedTorrent>,
     discard_on_failure: bool,
 ) -> Result<(), String> {
-    let result = match timeout(Duration::from_secs(45), handle.wait_until_initialized()).await {
-        Ok(Ok(())) => Ok(()),
-        Ok(Err(error)) => Err(format!("{error:#}")),
-        Err(_) => Err("torrent init timed out".to_string()),
-    };
+    let result = wait_until_initialized_or_stalled(handle).await;
     if result.is_err() && discard_on_failure {
         if let Err(error) = session
             .delete(TorrentIdOrHash::Hash(handle.info_hash()), true)
@@ -809,15 +868,7 @@ async fn add_result_from_handle(
             m.file_infos
                 .iter()
                 .enumerate()
-                .map(|(idx, fi)| EngineFile {
-                    idx,
-                    name: fi
-                        .relative_filename
-                        .file_name()
-                        .map(|s| s.to_string_lossy().to_string())
-                        .unwrap_or_else(|| fi.relative_filename.to_string_lossy().to_string()),
-                    length: fi.len,
-                })
+                .map(|(idx, fi)| EngineFile::new(idx, &fi.relative_filename, fi.len))
                 .collect::<Vec<_>>()
         })
         .map_err(|e| format!("{e:#}"))?;
@@ -979,15 +1030,7 @@ pub(crate) async fn ensure_added(
                 m.file_infos
                     .iter()
                     .enumerate()
-                    .map(|(idx, fi)| EngineFile {
-                        idx,
-                        name: fi
-                            .relative_filename
-                            .file_name()
-                            .map(|s| s.to_string_lossy().to_string())
-                            .unwrap_or_else(|| fi.relative_filename.to_string_lossy().to_string()),
-                        length: fi.len,
-                    })
+                    .map(|(idx, fi)| EngineFile::new(idx, &fi.relative_filename, fi.len))
                     .collect::<Vec<_>>()
             })
             .map_err(|e| format!("{e:#}"))?;
@@ -1021,6 +1064,11 @@ async fn bind_lan_listener() -> Result<(TcpListener, u16), String> {
 }
 
 pub async fn start_lan_server(app: &AppHandle) -> Result<u16, String> {
+    // A sidecar of an older version can hold LAN_SERVER_PORT until setup's clean-up is over, and a
+    // fallback port bound before that is kept until the server restarts. Awaited ahead of the
+    // transition lock, which torrent playback needs too.
+    #[cfg(desktop)]
+    crate::cast_server::wait_for_legacy_cleanup().await;
     let _transition = lifecycle().lock().await;
     let session = match ensure_session_locked(app).await {
         Ok(s) => s,

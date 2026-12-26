@@ -1,5 +1,6 @@
 use super::super::db::MusicDb;
-use super::super::{MusicState, MusicStream, MusicTrack};
+use super::super::connector;
+use super::super::{MusicSourceCandidate, MusicState, MusicStream, MusicTrack};
 use std::future::Future;
 #[cfg(test)]
 use std::time::Duration;
@@ -7,6 +8,37 @@ use std::time::Duration;
 #[cfg(test)]
 use super::super::stream_probe::expiry_status;
 use super::super::stream_probe::{probe_stream, StreamHealth};
+
+#[tauri::command]
+pub fn music_health(state: tauri::State<'_, MusicState>) -> Vec<connector::ConnectorHealthInfo> {
+    state.registry.health()
+}
+
+#[tauri::command]
+pub async fn music_source_candidates(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, MusicState>,
+    track: MusicTrack,
+    connector: Option<String>,
+) -> Result<Vec<MusicSourceCandidate>, String> {
+    let only = connector
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty());
+    let candidates = match only {
+        Some(connector_id) => {
+            state
+                .registry
+                .candidates_for(&app, &track, connector_id)
+                .await?
+        }
+        None => state.registry.candidates(&app, &track).await,
+    };
+    for candidate in &candidates {
+        state.db.upsert_track(&candidate.track)?;
+    }
+    Ok(candidates)
+}
 
 #[tauri::command]
 pub async fn music_search(
@@ -49,20 +81,43 @@ where
     if let Some(cached) = db.cached_stream(track_id)? {
         let (cached, health) = probe(cached).await;
         if health == StreamHealth::Usable {
+            crate::music::trace::log("resolve cache=hit usable=true");
             return Ok(cached);
         }
+        crate::music::trace::log("resolve cache=invalidated");
         db.invalidate_stream(track_id)?;
     }
+    crate::music::trace::log("resolve path=connector");
     let stream = resolve().await?;
     db.cache_stream(track_id, &stream)?;
     Ok(stream)
 }
 
-pub(super) async fn resolve_track(
+pub(in super::super) async fn resolve_track(
     app: &tauri::AppHandle,
     state: &MusicState,
     track: &MusicTrack,
 ) -> Result<MusicStream, String> {
+    let started = std::time::Instant::now();
+    let source = crate::music::trace::source_label(track.connector_id.as_deref());
+    let result = resolve_track_inner(app, state, track).await;
+    crate::music::trace::outcome(source, "resolve", started, &result);
+    result
+}
+
+async fn resolve_track_inner(
+    app: &tauri::AppHandle,
+    state: &MusicState,
+    track: &MusicTrack,
+) -> Result<MusicStream, String> {
+    if track.connector_id.as_deref() == Some("radio") {
+        return Ok(MusicStream {
+            url: track.radio_url().await?,
+            http_headers: Default::default(),
+            mime_type: "audio/mpeg".to_string(),
+            bitrate: 0,
+        });
+    }
     state.db.upsert_track(track)?;
     if let Some(url) = track
         .playback_url
@@ -70,6 +125,7 @@ pub(super) async fn resolve_track(
         .map(str::trim)
         .filter(|url| !url.is_empty())
     {
+        crate::music::trace::log("resolve path=direct");
         return Ok(MusicStream {
             http_headers: Default::default(),
             url: url.to_string(),
@@ -330,5 +386,16 @@ pub async fn music_prewarm_track(
     state: tauri::State<'_, MusicState>,
     track: MusicTrack,
 ) -> Result<bool, String> {
-    Ok(resolve_track(&app, state.inner(), &track).await.is_ok())
+    use super::super::connectors::youtube_music::extraction_cooldown::{prewarm_blocked, restriction};
+    let youtube = track.connector_id.as_deref().unwrap_or("youtube") == "youtube";
+    if youtube {
+        if let Some(error) = prewarm_blocked() {
+            return Err(error);
+        }
+    }
+    match resolve_track(&app, state.inner(), &track).await {
+        Ok(_) => Ok(true),
+        Err(error) if youtube && restriction(&error).is_some() => Err(error),
+        Err(_) => Ok(false),
+    }
 }

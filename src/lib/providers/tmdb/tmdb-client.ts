@@ -3,6 +3,8 @@ import { createRequestScheduler } from "@/lib/request-scheduler";
 import { createCatalogCache, isCatalogPath } from "./tmdb-catalog-cache";
 import { lruSet } from "@/lib/cache";
 import { cachedMedia, metadataCacheTtl, MEDIA_TTL } from "@/lib/media-cache";
+import { noteTmdbAnswer } from "./refused-key";
+import { isSeasonPath, keptOfSeason, type TmdbSeason } from "./tmdb-season";
 
 export const TMDB = "https://api.themoviedb.org/3";
 export const IMG = "https://image.tmdb.org/t/p";
@@ -89,6 +91,8 @@ function runWithDeadline<T>(ms: number, work: (signal: AbortSignal) => Promise<T
   });
 }
 
+const keyOf = (url: string) => new URL(url).searchParams.get("api_key") ?? "";
+
 function fetchTmdbOnce<T>(
   url: string,
   path: string,
@@ -103,8 +107,10 @@ function fetchTmdbOnce<T>(
     if (!res.ok) {
       const body = await readJsonBody(res, path).catch(() => "");
       logTmdbFailure(path, res.status, body);
+      noteTmdbAnswer(keyOf(url), res.status, body);
       return { status: res.status, data: null };
     }
+    noteTmdbAnswer(keyOf(url), 200);
     const text = await readJsonBody(res, path);
     try {
       return { status: 200, data: JSON.parse(text) as T };
@@ -151,8 +157,13 @@ export async function get<T>(
     /^(?:tv|movie)\/\d+(?:\/(?:season\/\d+(?:\/episode\/\d+)?(?:\/(?:images|videos))?|videos|images|external_ids|translations))?$/.test(
       path,
     );
+  const season = isSeasonPath(path);
+  const load = async () => {
+    const answer = await fetchWithRetry<T>(target, path);
+    return season && answer ? (keptOfSeason(answer as TmdbSeason) as T) : answer;
+  };
   const run = metadata
-    ? cachedMedia<T>("tmdb-resource", [target], () => fetchWithRetry<T>(target, path), {
+    ? cachedMedia<T>(season ? "tmdb-season" : "tmdb-resource", [target], load, {
         ttl: (value) => {
           if (
             path.endsWith("/images") &&
@@ -164,7 +175,7 @@ export async function get<T>(
           return metadataCacheTtl(value);
         },
       })
-    : fetchWithRetry<T>(target, path);
+    : load();
   tmdbInflight.set(target, run);
   try {
     const data = await run;

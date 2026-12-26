@@ -26,8 +26,6 @@ const catalog06: Record<string, string> = {
     "Harbor automatycznie sprawdza dostępność aktualizacji co kilka godzin.",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor sprawdza dostępność nowych wersji w witrynie harborcommunity.site i instaluje je w miejscu bieżącej wersji.",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor sprawdza w harborcommunity.site dostępność nowych wersji i aktualizuje istniejącą instalację. Nic nie zostanie zainstalowane bez Twojej zgody, a odrzucona aktualizacja nie będzie ponownie wyświetlana.",
   "Harbor could not find these": "Harbor nie znalazł tych pozycji",
   "Harbor could not open its web server. Try again, or set this up on the TV.":
     "Harbor nie mógł uruchomić serwera WWW. Spróbuj ponownie lub skonfiguruj to na telewizorze.",
@@ -249,7 +247,6 @@ const catalog06: Record<string, string> = {
   Heavy: "Duże obciążenie",
   "Heavy Hitters": "Gwiazdy wagi ciężkiej",
   Hebrew: "hebrajski",
-  Height: "Wzrost",
   "Heists & Cons": "Napady i przekręty",
   "Hello World": "Hello World",
   "Help & feedback": "Pomoc i opinie",
@@ -274,7 +271,6 @@ const catalog06: Record<string, string> = {
     "Domyślnie ukryty. Ścieżki manifestów często zawierają klucze API (tokeny debrid, klucze OMDB itp.), których nie należy ujawniać osobom postronnym.",
   "Hidden by filter: {reason}": "Ukryto przez filtr: {reason}",
   "Hidden card": "Zakryta karta",
-  "Hidden catalogs": "Ukryte katalogi",
   "Hidden from visitors": "Ukryte przed odwiedzającymi",
   "Hidden gems": "Ukryte perełki",
   "Hidden language": "Ukryty język",
@@ -651,7 +647,6 @@ const catalog06: Record<string, string> = {
   "In Theaters": "W kinach",
   "In Theaters Now": "Teraz w kinach",
   "In Theatres": "W kinach",
-  "In Watchlist": "Na liście do obejrzenia",
   "In a watch party": "Na wspólnym seansie",
   "In a watch party of {count}": "Wspólne oglądanie w grupie {count} osób",
   "In contention": "W grze",
@@ -664,7 +659,6 @@ const catalog06: Record<string, string> = {
   "In the sidebar": "Na pasku bocznym",
   "In this collection": "W tej kolekcji",
   "In your local library": "W lokalnej bibliotece",
-  "In your queue": "W kolejce",
   "In your watchlist": "Na Twojej liście do obejrzenia",
   "In your {providers} library": "W bibliotece {providers}",
   "In {name}": "W {name}",

@@ -1,10 +1,12 @@
+import { Facts } from "@/components/facts";
+import { TitleLogo } from "@/components/title-logo";
 import { ChevronRight, Info } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import { useEffect, useRef, useState } from "react";
 import { ImdbIcon } from "@/components/icons/imdb-icon";
 import { MetaAwardsCorner } from "@/components/meta-awards-corner";
 import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
-import { tmdbLogo, tmdbTrailerList, useTmdbImdbId } from "@/lib/providers/tmdb";
+import { tmdbLogo, useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useImdbRating } from "@/lib/imdb-rating";
 import { useSettings } from "@/lib/settings";
 import { useTitleLogo } from "@/lib/title-logo";
@@ -20,8 +22,11 @@ import {
 import { useT } from "@/lib/i18n";
 import { useView } from "@/lib/view";
 import { useHeroContext } from "@/lib/context-menu";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
 import { observe, usePageVisible } from "@/lib/visibility";
 import { useTrailerVideo } from "@/lib/use-trailer-video";
+import { resolveTrailerCandidates } from "@/lib/trailer-resolver";
 
 const ROTATE_MS = 11000;
 const EASE_OUT = "cubic-bezier(0.32, 0.72, 0.24, 1)";
@@ -49,7 +54,7 @@ export function CinemaHero({
   const [dragging, setDragging] = useState(false);
   const [offset, setOffset] = useState(0);
   const [inViewport, setInViewport] = useState(true);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const ref = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const startX = useRef(0);
@@ -66,10 +71,12 @@ export function CinemaHero({
   }, []);
 
   useEffect(() => {
-    if (paused || dragging || !inViewport || !pageVisible || slides.length < 2) return;
-    const id = setInterval(() => setActive((a) => (a + 1) % slides.length), ROTATE_MS);
+    if (paused || dragging || !inViewport || !pageInSight || slides.length < 2) return;
+    const id = setInterval(() => {
+      if (!keysAreIn(ref.current)) setActive((a) => (a + 1) % slides.length);
+    }, ROTATE_MS);
     return () => clearInterval(id);
-  }, [paused, dragging, inViewport, pageVisible, slides.length]);
+  }, [paused, dragging, inViewport, pageInSight, slides.length]);
 
   useEffect(() => {
     if (active >= slides.length) setActive(0);
@@ -139,7 +146,10 @@ export function CinemaHero({
 
   if (slides.length === 0) {
     return (
-      <section className="harbor-bleed-stremio relative h-[78vh] min-h-[640px] animate-pulse bg-elevated/30" />
+      <section
+        data-cinema-hero
+        className="harbor-bleed-stremio relative h-[78vh] min-h-[640px] animate-pulse bg-elevated/30"
+      />
     );
   }
 
@@ -148,6 +158,7 @@ export function CinemaHero({
   return (
     <section
       ref={ref}
+      data-cinema-hero
       className="harbor-bleed-stremio relative h-[78vh] min-h-[640px] overflow-hidden bg-canvas"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -176,7 +187,7 @@ export function CinemaHero({
             const distance = Math.abs(i - active);
             const shouldMount = distance <= 1 || dragging;
             return (
-              <div key={m.id} className="relative h-full w-full shrink-0">
+              <div key={m.id} inert={i !== active} className="relative h-full w-full shrink-0">
                 {shouldMount ? (
                   <CinemaSlide
                     meta={m}
@@ -197,7 +208,7 @@ export function CinemaHero({
               key={i}
               onClick={() => setActive(i)}
               aria-label={t("Slide {n}", { n: i + 1 })}
-              className={`h-1.5 rounded-full transition-all duration-500 ${
+              className={`relative h-1.5 rounded-full transition-all duration-500 before:absolute before:-inset-x-1.25 before:-inset-y-2.5 ${
                 i === active ? "w-10 bg-ink" : "w-1.5 bg-ink-muted/55 hover:bg-ink-muted"
               }`}
             />
@@ -228,7 +239,6 @@ function CinemaSlide({
   const [logoState, setLogo] = useState<string | undefined>(meta.logo);
   const pinnedLogo = useTitleLogo(meta.id);
   const logo = pinnedLogo ?? logoState;
-  const [logoLoaded, setLogoLoaded] = useState(false);
   const [logoResolved, setLogoResolved] = useState<boolean>(!!meta.logo);
   const [trailerCandidates, setTrailerCandidates] = useState<string[]>([]);
   const trailerQuality = resolveTrailerQuality(settings.autoplayTrailerQuality);
@@ -281,17 +291,7 @@ function CinemaSlide({
     setTrailerCandidates([]);
     setTrailerResult(null);
     let cancelled = false;
-    const isTmdb = meta.id.startsWith("tmdb:");
-    const lookup: Promise<string[]> = isTmdb
-      ? tmdbTrailerList(settings.tmdbKey, meta.id)
-      : fetchMeta(narrowMediaType(meta.type), meta.id).then((full) => {
-          const ids = [
-            full?.trailers?.[0]?.source,
-            full?.trailerStreams?.[0]?.ytId,
-            ...(full?.trailerStreams?.slice(1).map((s) => s.ytId) ?? []),
-          ].filter((s): s is string => !!s);
-          return Array.from(new Set(ids));
-        });
+    const lookup = resolveTrailerCandidates(meta, settings.tmdbKey);
     lookup
       .then((ids) => {
         if (cancelled) return;
@@ -338,45 +338,51 @@ function CinemaSlide({
       <MetaAwardsCorner meta={meta} imdbId={resolvedImdb} />
       <div className="absolute inset-y-0 start-0 w-3/5 bg-gradient-to-r from-canvas/95 via-canvas/55 to-transparent rtl:bg-gradient-to-l" />
 
-      <div className="relative flex h-full items-end pb-28 ps-20 pe-20">
-        <div className="flex max-w-[640px] flex-col gap-5">
+      <div data-cinema-copy className="relative flex h-full items-end pb-28 ps-20 pe-20">
+        <div data-harbor-over-art className="flex max-w-[640px] flex-col gap-5">
           <span className="text-[11px] font-bold uppercase tracking-[0.42em] text-ink-subtle">
             {t(eyebrow)}
           </span>
           <CinemaTitlePlate
             name={meta.name}
             logo={logo}
-            loaded={logoLoaded}
             resolved={logoResolved}
-            onLoad={() => setLogoLoaded(true)}
             onError={() => {
               setLogo(undefined);
               setLogoResolved(true);
             }}
           />
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] tracking-wide text-ink-muted">
+          <Facts
+            data-cinema-facts
+            gap={11}
+            className="gap-y-1.5 text-[13px] tracking-wide text-ink-muted"
+          >
             {meta.releaseInfo && <span>{meta.releaseInfo}</span>}
-            {meta.runtime && <Dot />}
-            {meta.runtime && <span>{meta.runtime}</span>}
-            {settings.showImdbBadge && imdbRating && <Dot />}
+            {meta.runtime && <bdi>{meta.runtime}</bdi>}
             {settings.showImdbBadge && imdbRating && (
               <span className="flex items-center gap-1.5">
                 <ImdbIcon className="h-[14px] w-auto rounded-[2px]" />
                 <span className="font-semibold text-ink">{imdbRating}</span>
               </span>
             )}
-            {meta.genres && meta.genres.length > 0 && <Dot />}
             {meta.genres && meta.genres.length > 0 && (
-              <span>{meta.genres.slice(0, 3).join(" · ")}</span>
+              <Facts gap={3.5}>
+                {meta.genres.slice(0, 3).map((genre) => (
+                  <span key={genre}>{t(genre)}</span>
+                ))}
+              </Facts>
             )}
-          </div>
-          {description && (
-            <p className="line-clamp-2 max-w-[560px] text-[15.5px] leading-relaxed text-ink-muted">
-              {description}
-            </p>
-          )}
-          <div className="mt-2 flex items-center gap-3">
+          </Facts>
+          {/* The text arrives late; its two lines are held so the title above does not jump. */}
+          <p
+            dir="auto"
+            className="line-clamp-2 min-h-[2lh] max-w-[560px] text-[15.5px] leading-relaxed text-ink-muted"
+          >
+            {description}
+          </p>
+          <div data-harbor-hero-actions className="mt-2 flex items-center gap-3">
             <button
+              data-tv-initial-focus
               onClick={() =>
                 openPicker(meta, smartPlayEpisode(meta), { autoPlay: settings.instantPlay })
               }
@@ -403,32 +409,25 @@ function CinemaSlide({
 function CinemaTitlePlate({
   name,
   logo,
-  loaded,
   resolved,
-  onLoad,
   onError,
 }: {
   name: string;
   logo?: string;
-  loaded: boolean;
   resolved: boolean;
-  onLoad: () => void;
   onError: () => void;
 }) {
   return (
-    <div className="relative flex min-h-[120px] items-end">
+    <div data-harbor-hero-title className="relative flex min-h-[140px] items-end">
       {logo ? (
-        <img
+        <TitleLogo
+          keep={name}
           src={logo}
           alt={name}
           decoding="async"
-          onLoad={onLoad}
           onError={onError}
           className="max-h-[140px] w-auto max-w-[520px] object-contain object-left rtl:object-right drop-shadow-[0_8px_28px_rgba(0,0,0,0.55)]"
-          style={{
-            opacity: loaded ? 1 : 0,
-            transition: "opacity 360ms cubic-bezier(0.32, 0.72, 0.24, 1)",
-          }}
+          fade="360ms cubic-bezier(0.32, 0.72, 0.24, 1)"
         />
       ) : resolved ? (
         <h2
@@ -440,10 +439,6 @@ function CinemaTitlePlate({
       ) : null}
     </div>
   );
-}
-
-function Dot() {
-  return <span className="h-1 w-1 rounded-full bg-ink-subtle/60" />;
 }
 
 function upsizeTmdb(url?: string): string | undefined {

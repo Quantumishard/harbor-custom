@@ -155,34 +155,40 @@ export function BpSportsConsent() {
         )}
       </div>
 
-      {overflows && (
+      <>
+        {overflows && (
+          <BpDecisionRow>
+            <BpDecisionAction label={t("Read the rest")} tone="quiet" onSelect={page} />
+          </BpDecisionRow>
+        )}
+
+        <div data-bp-row style={ROW} className={`${MEASURE} shrink-0`}>
+          <button
+            type="button"
+            data-bp-focusable
+            data-bp-chip
+            data-bp-autofocus="true"
+            aria-pressed={agreed}
+            onClick={() => {
+              SFX.click();
+              setAgreed((on) => !on);
+            }}
+            className={ACK_ROW}
+          >
+            <BpAckMark on={agreed} />
+            <span className="min-w-0 flex-1">{t(ACK)}</span>
+          </button>
+        </div>
+
         <BpDecisionRow>
-          <BpDecisionAction label={t("Read the rest")} tone="quiet" onSelect={page} />
+          <BpDecisionAction label={t("Decline and hide Sports")} tone="quiet" onSelect={decline} />
+          <BpDecisionAction
+            label={t("Agree and open Sports")}
+            disabled={!agreed}
+            onSelect={accept}
+          />
         </BpDecisionRow>
-      )}
-
-      <div data-bp-row style={ROW} className={`${MEASURE} shrink-0`}>
-        <button
-          type="button"
-          data-bp-focusable
-          data-bp-chip
-          data-bp-autofocus="true"
-          aria-pressed={agreed}
-          onClick={() => {
-            SFX.click();
-            setAgreed((on) => !on);
-          }}
-          className={ACK_ROW}
-        >
-          <BpAckMark on={agreed} />
-          <span className="min-w-0 flex-1">{t(ACK)}</span>
-        </button>
-      </div>
-
-      <BpDecisionRow>
-        <BpDecisionAction label={t("Decline and hide Sports")} tone="quiet" onSelect={decline} />
-        <BpDecisionAction label={t("Agree and open Sports")} disabled={!agreed} onSelect={accept} />
-      </BpDecisionRow>
+      </>
 
       <div className={MEASURE}>
         <BpDecisionNote

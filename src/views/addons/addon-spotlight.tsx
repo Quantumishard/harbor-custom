@@ -9,6 +9,7 @@ import {
 } from "@/lib/providers/stremio-addons";
 import { useSettings } from "@/lib/settings";
 import { fetchManifestAt, installAddon, manifestToConfigureUrl } from "@/lib/addon-store";
+import { addonBackground, useAddonBackground } from "@/lib/addons-store/addon-background";
 import { rememberPendingAddon } from "@/lib/addons-store/pending-detail";
 import { openInstallerViewport } from "@/components/installer-viewport";
 import { openUrl } from "@/lib/window";
@@ -26,7 +27,7 @@ export function AddonSpotlight({
   onChange?: () => void;
 }) {
   const { settings } = useSettings();
-  const showAdult = settings.showAdultAddons;
+  const showAdult = settings.hideContent.adult === false;
   const [pick, setPick] = useState<{ addon: SAAddon; trending: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -34,7 +35,7 @@ export function AddonSpotlight({
     let cancelled = false;
     void (async () => {
       const ok = (a: SAAddon) => !!a.manifest?.id && (showAdult || !isAdultAddon(a));
-      const usable = (a: SAAddon) => ok(a) && !!a.manifest?.background;
+      const usable = (a: SAAddon) => ok(a) && !!addonBackground(a.manifest);
       const rising = (await listRising().catch(() => [] as SAAddon[])).filter(ok);
       const trend = rising.find(usable) ?? rising[0];
       if (trend) {
@@ -60,7 +61,7 @@ export function AddonSpotlight({
   }, [showAdult]);
 
   if (failed) return null;
-  if (!pick) return <SpotlightSkeleton />;
+  if (!pick || (!showAdult && isAdultAddon(pick.addon))) return <SpotlightSkeleton />;
   return (
     <SpotlightCard
       addon={pick.addon}
@@ -91,7 +92,7 @@ function SpotlightCard({
   const name = m?.name ?? addon.slug;
   const description = m?.description ?? "";
   const logo = m?.logo;
-  const background = m?.background;
+  const { background, onBackgroundError } = useAddonBackground(m);
   const installed = !!m?.id && installedIds.has(m.id);
   const types = useMemo(() => (Array.isArray(m?.types) ? m!.types!.slice(0, 4) : []), [m?.types]);
 
@@ -124,6 +125,7 @@ function SpotlightCard({
           src={background}
           alt=""
           draggable={false}
+          onError={onBackgroundError}
           className="absolute inset-0 h-full w-full object-cover"
           style={{ opacity: 0.9 }}
         />
@@ -206,7 +208,7 @@ function SpotlightCard({
             type="button"
             onClick={() => {
               if (m?.id && onOpen) {
-                rememberPendingAddon(m.id, addon.manifestUrl, addon.manifest);
+                rememberPendingAddon(m.id, addon.manifestUrl, addon.manifest, isAdultAddon(addon));
                 onOpen(m.id);
               } else openUrl(addonSiteUrl(addon.slug));
             }}

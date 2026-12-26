@@ -32,7 +32,6 @@ const catalog06: Record<string, string> = {
   "Open guided live sync": "Apri la sincronizzazione guidata in diretta",
   "Open here": "Apri qui",
   "Open in Anime": "Apri in Anime",
-  "Open in Big Picture": "Apri in Big Picture",
   "Open in Movies": "Apri in Film",
   "Open in TV Shows": "Apri in Serie TV",
   "Open in browser": "Apri nel browser",
@@ -44,10 +43,7 @@ const catalog06: Record<string, string> = {
   "Open library": "Apri raccolta",
   "Open manga": "Apri manga",
   "Open manga details": "Apri i dettagli del manga",
-  "Open on AniList": "Apri su AniList",
   "Open on IMDb": "Apri su IMDb",
-  "Open on Letterboxd": "Apri su Letterboxd",
-  "Open on Trakt": "Apri su Trakt",
   "Open on computer": "Apri sul computer",
   "Open or close the episode panel.": "Apri o chiudi il pannello dell'episodio.",
   "Open or close the in-player stream switcher.":
@@ -61,7 +57,6 @@ const catalog06: Record<string, string> = {
   "Open relay settings": "Apri le impostazioni del relay",
   "Open repo on GitHub": "Apri il repository su GitHub",
   "Open review source": "Apri la fonte della recensione",
-  "Open settings": "Apri Impostazioni",
   "Open setup page": "Apri la pagina di configurazione",
   "Open stream in browser": "Apri lo stream nel browser",
   "Open studio": "Apri studio",
@@ -75,8 +70,6 @@ const catalog06: Record<string, string> = {
     "Apri il bot appena creato da BotFather (ti invia un link). Inviagli un messaggio qualsiasi per consentirgli di risponderti.",
   "Open the cast menu and try this device again.":
     "Apri il menu di trasmissione e riprova con questo dispositivo.",
-  "Open the editor to add the movies, shows, and manga that belong in this collection.":
-    "Apri l'editor per aggiungere i film, le serie e i manga che fanno parte di questa raccolta.",
   "Open the email TMDB sent to the address you registered with and press the activate button inside it. Check spam if it has not arrived.":
     "Apri l'email inviata da TMDB all'indirizzo con cui ti sei registrato e premi il pulsante di attivazione al suo interno. Se non è arrivata, controlla lo spam.",
   "Open the queue": "Apri la coda",
@@ -95,8 +88,6 @@ const catalog06: Record<string, string> = {
   "Open {alias} profile": "Apri il profilo di {alias}",
   "Open {name}": "Apri {name}",
   "Open {name} profile": "Apri il profilo di {name}",
-  "Open {name}, ranked {rank}": "Apri {name}, in posizione {rank}",
-  "Open {title}": "Apri {title}",
   "Open {type} adaptation: {title}": "Apri l'adattamento di tipo {type}: {title}",
   "OpenRouter API key (sk-or-...)": "Chiave API OpenRouter (sk-or-...)",
   OpenSubtitles: "OpenSubtitles",
@@ -124,8 +115,6 @@ const catalog06: Record<string, string> = {
   Options: "Opzioni",
   "Options for the Library → Local tab: folders you scan from your own drive. When you export metadata, Harbor writes a Kodi-style .nfo and downloads artwork next to each file at the sizes below.":
     "Opzioni per la scheda Libreria → Locale: cartelle del tuo disco da analizzare. Quando esporti i metadati, Harbor crea un file .nfo in stile Kodi e scarica le immagini accanto a ogni file nelle dimensioni indicate qui sotto.",
-  "Or browse curated packs and import a link":
-    "Oppure sfoglia i pacchetti selezionati e importa un link",
   "Or just zip up images": "Oppure comprimi semplicemente le immagini in un file zip",
   "Or paste the install link manually": "Oppure incolla manualmente il link di installazione",
   "Or set a series to auto-download": "Oppure imposta il download automatico per una serie",
@@ -146,8 +135,6 @@ const catalog06: Record<string, string> = {
   "Other devices": "Altri dispositivi",
   "Other sources": "Altre fonti",
   "Other titles from the same author": "Altri titoli dello stesso autore",
-  "Our all-time ranking of a body of work, fully explained.":
-    "La nostra classifica di sempre di un insieme di opere, spiegata nel dettaglio.",
   "Outlaws & Bounty Hunters": "Fuorilegge e cacciatori di taglie",
   Outline: "Bordo",
   "Outline color": "Colore del bordo",
@@ -162,15 +149,10 @@ const catalog06: Record<string, string> = {
   "Overlays your Letterboxd rating on catalog posters (when available).":
     "Mostra la tua valutazione Letterboxd sulle locandine del catalogo, quando disponibile.",
   "Override embedded styles": "Ignora gli stili incorporati",
-  "Override their existing will": "Modificare le sue disposizioni testamentarie",
   "Override {name}": "Sostituisci {name}",
-  Overview: "Panoramica",
   "Overview, manual wrangler deploy, costs, and troubleshooting.":
     "Panoramica, distribuzione manuale con Wrangler, costi e risoluzione dei problemi.",
-  "Overwrite {name} with this look": "Sovrascrivi {name} con questo stile",
   "Overwrite {n} TV settings": "Sovrascrivi {n} impostazioni TV",
-  "Owe more, because interest keeps building on the rest":
-    "Finisci per dovere di più, perché gli interessi continuano ad accumularsi sul saldo residuo",
   Owner: "Proprietario",
   "Ownership verified": "Proprietà verificata",
   P2P: "P2P",
@@ -208,7 +190,6 @@ const catalog06: Record<string, string> = {
   "Packs & import": "Pacchetti e importazione",
   "Packs stay hosted by their maker. Harbor keeps the link, not the artwork.":
     "I pacchetti restano ospitati da chi li crea. Harbor conserva il link, non le immagini.",
-  Page: "Pagina",
   "Page background": "Sfondo della pagina",
   "Page background color": "Colore di sfondo della pagina",
   "Page background image": "Immagine di sfondo della pagina",
@@ -246,7 +227,6 @@ const catalog06: Record<string, string> = {
   "Parsed playlists, program guide, and series info. Re-downloads on next open.":
     "Playlist, guida ai programmi e informazioni sulle serie analizzate. Verranno scaricate di nuovo alla prossima apertura.",
   "Partially read": "Letto parzialmente",
-  Pass: "Passaggio",
   "Pass Completion %": "% di passaggi completati",
   "Passage {passage}": "Brano {passage}",
   Passes: "Passaggi",
@@ -254,7 +234,6 @@ const catalog06: Record<string, string> = {
   "Password updated": "Password aggiornata",
   "Past Midnight": "Dopo mezzanotte",
   Paste: "Incolla",
-  "Paste JSON": "Incolla JSON",
   "Paste a Trakt, MDBList, TMDB, Letterboxd, IMDb, or MAL list URL":
     "Incolla l'URL di una Lista Trakt, MDBList, TMDB, Letterboxd, IMDb o MAL",
   "Paste a direct image link.": "Incolla un link diretto a un'immagine.",
@@ -290,8 +269,6 @@ const catalog06: Record<string, string> = {
   "Paste your key": "Incolla la tua chiave",
   "Paste your repo.json URL into Extensions above, then install. That is how you bring any site's sources back.":
     "Incolla l'URL del tuo repo.json in Estensioni qui sopra, quindi installalo. In questo modo puoi ripristinare le fonti di qualsiasi sito.",
-  "Paste your scraping config as JSON here, or grab the template above to start.":
-    "Incolla qui la configurazione di scraping in formato JSON oppure usa il modello qui sopra per iniziare.",
   "Paste your v3 API key": "Incolla la tua chiave API v3",
   "Pattern (e.g. \\bremux\\b)": "Pattern (es. \\bremux\\b)",
   Pause: "Pausa",
@@ -306,12 +283,6 @@ const catalog06: Record<string, string> = {
   "Pausing after {n} more": "Pausa dopo altri {n}",
   "Pausing in {time}": "Pausa tra {time}",
   "Pausing when this one ends": "Pausa al termine di questo elemento",
-  "Pay a one-time fee to reserve it": "Paghi una quota una tantum per prenotarlo",
-  "Pay a set amount yourself first": "Pagare prima di tasca tua un importo prestabilito",
-  "Pay if the friend defaults": "Pagare se il tuo amico non rimborsa il prestito",
-  "Pay no interest as long as the minimum is met":
-    "Non paghi interessi finché versi l'importo minimo",
-  "Pay the total in smaller amounts over time": "Paghi il totale in importi più piccoli nel tempo",
   Peacock: "Peacock",
   "Peers, speed and progress chip on the player during torrent playback. Turn off to keep the player clean.":
     "Peer, velocità e indicatore di avanzamento nel player durante la riproduzione di torrent. Disattiva questa opzione per mantenere il player essenziale.",
@@ -335,7 +306,6 @@ const catalog06: Record<string, string> = {
   "Percent Led": "Percentuale del tempo in vantaggio",
   Performance: "Prestazioni",
   "Performance notice": "Avviso sulle prestazioni",
-  "Period Greats": "I migliori del periodo",
   "Periodically match faces in the current frame against the cast to show who is on screen now. On-device, nothing leaves your machine. Uses a little more CPU while playing.":
     "Confronta periodicamente i volti nel fotogramma corrente con il cast per mostrare chi è sullo schermo. Tutto avviene sul dispositivo e nulla lascia il computer. Usa un po' più di CPU durante la riproduzione.",
   Philo: "Philo",
@@ -384,8 +354,6 @@ const catalog06: Record<string, string> = {
   "Pick a star rating first": "Prima scegli una valutazione in stelle",
   "Pick a style to turn interface sounds on.":
     "Scegli uno stile per attivare i suoni dell'interfaccia.",
-  "Pick a theme, then rearrange every button in the player chrome. Hide what you never use, promote what you do.":
-    "Scegli un tema, poi riorganizza ogni pulsante dell'interfaccia del player. Nascondi quelli che non usi mai e metti in risalto quelli che usi.",
   "Pick a video": "Scegli un video",
   "Pick a world and dive into everything in it.":
     "Scegli un mondo e immergiti in tutto ciò che contiene.",
@@ -436,8 +404,6 @@ const catalog06: Record<string, string> = {
   "Pick up the manga where the anime ends.": "Riprendi il manga da dove finisce l'anime.",
   "Pick up to five. It shapes what Harbor surfaces first.":
     "Scegline fino a cinque. Determineranno cosa Harbor mostra per primo.",
-  "Pick up to {max} artists to show on your profile.":
-    "Scegli fino a {max} artisti da mostrare sul tuo profilo.",
   "Pick up to {max} badges to show by your name. Tap in the order you want them to appear.":
     "Scegli fino a {max} badge da mostrare accanto al tuo nome. Tocca i badge nell'ordine in cui vuoi visualizzarli.",
   "Pick up to {max} books to show on your profile.":
@@ -450,8 +416,6 @@ const catalog06: Record<string, string> = {
   "Pick up where you left off.": "Riprendi da dove avevi interrotto.",
   "Pick what appears on your profile, and the order it shows in.":
     "Scegli cosa mostrare sul tuo profilo e in quale ordine.",
-  "Pick what to save, then everything you choose lands in one file: theme, home layout, settings, addons, profiles, watchlist, player layouts, watch progress, and more. Your Stremio sign-in is left out on purpose.":
-    "Scegli cosa salvare: tutto ciò che selezioni finirà in un unico file, inclusi tema, layout della home, impostazioni, Add-on, profili, lista, layout del player, avanzamento di visione e altro. L'accesso a Stremio viene escluso di proposito.",
   "Pick what you actually use": "Scegli ciò che usi davvero",
   "Pick what you want in your calendar. Mix and match: tracked people, genres, streamers, countries, Trakt lists.":
     "Scegli cosa vuoi nel calendario. Combina liberamente persone seguite, generi, servizi di streaming, paesi e liste Trakt.",
@@ -486,8 +450,6 @@ const catalog06: Record<string, string> = {
   "Picture quality (weak PC / balanced / max)":
     "Qualità dell'immagine (PC poco potente / bilanciata / massima)",
   "Picture quality on the TV": "Qualità dell'immagine sulla TV",
-  "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
-    "Gli shader dell'immagine vengono eseguiti dal motore mpv incluso nell'app desktop Harbor. Non hanno effetto nel browser.",
   "Picture-in-picture": "Picture-in-picture",
   "Pilots that pull you in and finales that earn the season.":
     "Episodi pilota che conquistano e finali all'altezza della stagione.",
@@ -508,7 +470,6 @@ const catalog06: Record<string, string> = {
   Play: "Riproduci",
   "Play / Pause": "Riproduci / Pausa",
   "Play / pause": "Riproduci / pausa",
-  "Play Episode": "Riproduci episodio",
   "Play Together": "Guarda insieme",
   "Play a random episode": "Riproduci un episodio casuale",
   "Play a short sound when changing the player volume. Off by default.":
@@ -527,7 +488,6 @@ const catalog06: Record<string, string> = {
     "Riproduci fino all'inizio della pubblicità e aggiungi il punto, poi prosegui fino alla fine e tocca Ora. Puoi anche inserire gli orari. Se ci sono più pubblicità, aggiungile tutte.",
   "Play tonight": "Da vedere stasera",
   "Play trailer": "Riproduci trailer",
-  "Play trailers in the hero": "Riproduci i trailer nella sezione hero",
   "Play until you hear a line inside this section, tap it, then choose Align to now.":
     "Riproduci finché non senti una battuta in questa sezione, toccala e poi scegli Allinea a ora.",
   "Play until you hear a line. Tap that same line below, then choose Align to now.":
@@ -550,7 +510,6 @@ const catalog06: Record<string, string> = {
   "Playback speed {label}": "Velocità di riproduzione {label}",
   "Playback stats · press I to hide": "Statistiche di riproduzione · premi I per nasconderle",
   "Played last": "Riprodotti per ultimi",
-  Player: "Lettore",
   "Player & quality": "Player e qualità",
   "Player audio": "Audio del player",
   "Player chrome": "Interfaccia del player",
@@ -566,8 +525,6 @@ const catalog06: Record<string, string> = {
   "Player layout / chrome": "Layout / interfaccia del player",
   "Player log": "Log del player",
   "Player not ready": "Player non pronto",
-  "Player screen lock": "Blocco schermo del player",
-  "Player shell": "Struttura del player",
   "Player style": "Stile del player",
   "Player title": "Titolo del player",
   "Player volume sounds": "Suoni del volume del player",
@@ -591,8 +548,6 @@ const catalog06: Record<string, string> = {
   "Plays the best stream straight away.": "Riproduce subito lo stream migliore.",
   "Plays the trailer behind the hero after a short pause.":
     "Riproduce il trailer dietro la sezione hero dopo una breve pausa.",
-  "Please add your TMDB API key in the Library & Metadata settings to view this folder.":
-    "Aggiungi la tua chiave API TMDB nelle impostazioni Libreria e metadati per visualizzare questa cartella.",
   "Please choose a PNG, SVG, JPG, or WebP image.": "Scegli un'immagine PNG, SVG, JPG o WebP.",
   "Plugins run sandboxed in an isolated worker with no access to your files, accounts, or the rest of Harbor. What a plugin scrapes is between you and the site it targets. Only install plugins from repositories you trust.":
     "I plugin vengono eseguiti in una sandbox, all'interno di un worker isolato che non può accedere ai tuoi file, account o al resto di Harbor. I dati estratti da un plugin riguardano solo te e il sito a cui accede. Installa plugin esclusivamente da repository attendibili.",
@@ -611,18 +566,15 @@ const catalog06: Record<string, string> = {
   Pointer: "Puntatore",
   "Points Conceded Off Turnovers": "Punti subiti dopo palle perse",
   "Points in Paint": "Punti in area",
-  Polish: "Polacco",
   "Pop out subtitles": "Sottotitoli in finestra separata",
   "Pop the video into a small always-on-top window, or restore it.":
     "Sposta il video in una piccola finestra sempre in primo piano oppure ripristinalo.",
-  "Pop-up position": "Posizione della finestra popup",
   Popcornmeter: "Popcornmeter",
   Popular: "Popolari",
   "Popular Anime": "Anime popolari",
   "Popular Manga": "Manga popolari",
   "Popular Movies": "Film popolari",
   "Popular Series": "Serie popolari",
-  "Popular This Week": "Popolari questa settimana",
   "Popular community addons ranked by the public directory's stars. Install anything else by URL on the Browse tab.":
     "Add-on della community più popolari, ordinati in base alle stelle della directory pubblica. Installa qualsiasi altro Add-on tramite URL nella scheda Esplora.",
   "Popular eBooks": "eBook popolari",
@@ -632,10 +584,8 @@ const catalog06: Record<string, string> = {
   "Popular · AIO": "Popolari · AIO",
   Popularity: "Popolarità",
   Port: "Porta",
-  Portuguese: "Portoghese",
   "Portuguese (Brazil)": "Portoghese (Brasile)",
   "Portuguese-Language": "In lingua portoghese",
-  Position: "Posizione",
   "Position and size only": "Solo posizione e dimensioni",
   "Position {position}": "Posizione {position}",
   Possession: "Possesso palla",
@@ -652,7 +602,6 @@ const catalog06: Record<string, string> = {
   "Poster size": "Dimensioni dei poster",
   "Poster translation is disabled because a custom poster service is active.":
     "La traduzione dei poster è disattivata perché è attivo un servizio di poster personalizzato.",
-  Posters: "Poster",
   'Posters, logos, and title art load in the first available language from this list, falling back down the order. "Original" uses the title\'s own language. Put your main language first. Needs a TMDB key.':
     'Poster, loghi e grafiche dei titoli vengono caricati nella prima lingua disponibile in questo elenco, seguendo l\'ordine indicato. "Originale" usa la lingua del titolo. Metti per prima la tua lingua principale. Richiede una chiave TMDB.',
   'Posters, logos, and title art load in the first available language from this list. "Original" uses the title\'s own language. Needs a TMDB key.':
@@ -669,8 +618,6 @@ const catalog06: Record<string, string> = {
     "Gestisce tutto ciò che trovi in questa pagina: l'app web, il telecomando sul telefono e quello del lettore manga.",
   "Powers the Identify song button in the player.":
     "Abilita il pulsante Identifica brano nel player.",
-  "Practise law in court for them": "Rappresentarlo in tribunale come avvocato",
-  "Pre-paying the last month's rent": "A pagare in anticipo l'ultimo mese di affitto",
   "Prefer a server? Run every source through your own Suwayomi and point Harbor at it":
     "Preferisci un server? Fai passare tutte le fonti dal tuo Suwayomi e collegalo a Harbor",
   "Prefer embedded subtitles": "Preferisci i sottotitoli incorporati",
@@ -680,7 +627,6 @@ const catalog06: Record<string, string> = {
   "Preferred languages": "Lingue preferite",
   Preferring: "Applicazione della preferenza",
   "Premiered This Month": "Usciti questo mese",
-  "Premium movies": "Film premium",
   "Premiumize API key": "Chiave API Premiumize",
   "Prepares up to two provider-confirmed cached debrid sources while the picker is open, so Play can start sooner. This may create or update transfers on your debrid account before you click Play. It never touches P2P or uncached sources, is rate-limited, and keeps prepared links in memory for two minutes only. Off by default.":
     "Prepara fino a due fonti debrid confermate dal provider come già in cache mentre il selettore è aperto, così la riproduzione può iniziare prima. Potrebbe creare o aggiornare trasferimenti sul tuo account debrid prima che tu prema Riproduci. Non usa mai fonti P2P o non presenti in cache, limita la frequenza delle richieste e conserva i link preparati in memoria solo per due minuti. Disattivato per impostazione predefinita.",
@@ -696,8 +642,6 @@ const catalog06: Record<string, string> = {
   "Press OK on a field to type, or use the Harbor remote on your phone.":
     "Premi OK su un campo per digitare oppure usa il telecomando Harbor sul telefono.",
   "Press Play": "Premi Riproduci",
-  "Press Play and Harbor picks the source itself instead of opening the list.":
-    "Premi Riproduci e Harbor sceglie automaticamente la fonte invece di aprire l'elenco.",
   "Press T": "Premi T",
   "Press a key…": "Premi un tasto…",
   "Press buttons and move the sticks. This mirrors your controller in real time.":
@@ -728,7 +672,6 @@ const catalog06: Record<string, string> = {
   "Previous or next episode": "Episodio precedente o successivo",
   "Previous page": "Pagina precedente",
   "Previous review": "Recensione precedente",
-  "Prices are rising overall": "I prezzi aumentano nel complesso",
   Primary: "Principale",
   "Primary copy.": "Testo principale.",
   "Primary profile": "Profilo principale",
@@ -738,7 +681,6 @@ const catalog06: Record<string, string> = {
   "Priority applies once you have two or more stream addons.":
     "La priorità si applica quando hai almeno due Add-on per gli stream.",
   Privacy: "Privacy",
-  "Privacy & tracker blocking": "Privacy e blocco dei tracker",
   "Private Stremio add-ons with 10x the rate limits and built-in stream proxying, from $9 a month.":
     "Add-on Stremio privati con limiti di frequenza 10 volte superiori e proxy degli stream integrato, a partire da $9 al mese.",
   "Private mode": "Modalità privata",
@@ -754,8 +696,6 @@ const catalog06: Record<string, string> = {
   "Probes the server's settings endpoint from this device.":
     "Verifica l'endpoint delle impostazioni del server da questo dispositivo.",
   Processing: "Elaborazione",
-  Producer: "Produttore",
-  Producers: "Produttori",
   Producing: "Produzione",
   Profanity: "Linguaggio volgare",
   Profile: "Profilo",
@@ -783,7 +723,6 @@ const catalog06: Record<string, string> = {
   "Profiles (switch, add, edit)": "Profili (cambia, aggiungi, modifica)",
   "Progress, speed, remaining time, and cancellation are managed on Downloads.":
     "Avanzamento, velocità, tempo rimanente e annullamento sono gestiti nella sezione Download.",
-  Project: "Progetto",
   "Project information": "Informazioni sul progetto",
   "Prompts guests to choose instead of auto-matching":
     "Chiede agli ospiti di scegliere invece di effettuare l'abbinamento automatico",
@@ -792,8 +731,6 @@ const catalog06: Record<string, string> = {
     "Ricerca efficace tra i provider e copertura dei contenuti in lingua straniera.",
   "Prove you are human": "Dimostra di essere una persona",
   "Prove you own a real Stremio account.": "Dimostra di possedere un vero account Stremio.",
-  "Provide a JSON link or paste it directly.":
-    "Fornisci un link JSON oppure incollalo direttamente.",
   Provider: "Fornitore",
   "Provider blocked the request": "Il provider ha bloccato la richiesta",
   "Provider did not return valid data": "Il provider non ha restituito dati validi",
@@ -819,7 +756,6 @@ const catalog06: Record<string, string> = {
   "Published by {names}": "Pubblicato da {names}",
   "Publishing as": "Pubblicazione a nome di",
   "Pulitzer Prize for Fiction": "Premio Pulitzer per la narrativa",
-  "Pull money on a schedule": "Prelevare denaro dal conto alle scadenze previste",
   "Pull-you-under stories for the quietest part of the day.":
     "Storie avvincenti per il momento più tranquillo della giornata.",
   "Pulled from manifest": "Ottenuto dal manifest",
@@ -827,7 +763,6 @@ const catalog06: Record<string, string> = {
   "Pulling posters and ratings": "Recupero di locandine e valutazioni",
   Pulse: "Battito",
   "Punchier color": "Colori più incisivi",
-  "Pure Action": "Azione pura",
   "Push upcoming releases to Discord or Telegram. Pick which calendars feed the notifications.":
     "Invia le prossime uscite a Discord o Telegram. Scegli quali calendari alimentano le notifiche.",
   "Pushing {pushed} of {total}…": "Invio di {pushed} su {total}…",
@@ -849,7 +784,6 @@ const catalog06: Record<string, string> = {
   "Quality-of-life upgrades. Sync, ratings, trailers.":
     "Miglioramenti pratici. Sincronizzazione, valutazioni, trailer.",
   "Queens & Icons": "Regine e icone",
-  Queue: "Coda",
   "Queue drives Next/Previous": "La coda gestisce Successivo/Precedente",
   Queued: "In coda",
   "Queued {queued} of {total} episodes.": "{queued} episodi su {total} aggiunti alla coda.",
@@ -869,7 +803,6 @@ const catalog06: Record<string, string> = {
   Quote: "Citazione",
   "RAVU Lite": "RAVU Lite",
   "RAVU Lite prescaler": "Prescaler RAVU Lite",
-  REC: "REC",
   RPDB: "RPDB",
   "RPDB already paints scores onto the poster. Toggle to override.":
     "RPDB mostra già i punteggi sulle locandine. Attiva l'opzione per sovrascriverli.",
@@ -899,10 +832,7 @@ const catalog06: Record<string, string> = {
   "Random avatar": "Avatar casuale",
   "Rank #{n} this year": "Posizione #{n} quest'anno",
   "Rank on MangaUpdates": "Posizione su MangaUpdates",
-  "Ranked #1 of {total} for {acclaimed} acclaimed titles and {awards} major awards.":
-    "Al 1º posto su {total} per {acclaimed} titoli acclamati e {awards} premi importanti.",
   "Ranked in the order you turn them on.": "Ordinati in base all'ordine di attivazione.",
-  "Ranking source": "Fonte della classifica",
   "Ranking the best matches": "Ordinamento delle corrispondenze migliori",
   Rate: "Valuta",
   "Rate movies, shows, anime, and manga to build your ratings":
@@ -911,14 +841,11 @@ const catalog06: Record<string, string> = {
   "Rate on stremio-addons.net": "Valuta su stremio-addons.net",
   "Rate this": "Valuta questo contenuto",
   "Rate this build": "Valuta questa build",
-  "Rate this film": "Valuta questo film",
   "Rate this pack": "Valuta questo pacchetto",
-  "Rate this theme": "Valuta questo tema",
   "Rate {count} stars": "Assegna {count} stelle",
   Rated: "Valutato",
   "Rated {r}+": "Classificazione {r}+",
   "Rather not set any of this up?": "Preferisci non configurare nulla?",
-  Rating: "Valutazione",
   "Rating /10": "Valutazione /10",
   "Rating removed": "Valutazione rimossa",
   "Rating saved": "Valutazione salvata",
@@ -937,7 +864,6 @@ const catalog06: Record<string, string> = {
   "Re-runs the welcome flow and clears every dismissed tip.":
     "Ripete la procedura di benvenuto e ripristina tutti i suggerimenti ignorati.",
   "Re-sync from your Harbor profile picture": "Risincronizza dalla tua immagine del profilo Harbor",
-  Reach: "Portata",
   "Reach the network with harbor.http(url, opts) and parse HTML with harbor.parseHtml(html). There is no fetch, DOM, or storage in the sandbox.":
     "Accedi alla rete con harbor.http(url, opts) e analizza l'HTML con harbor.parseHtml(html). Nella sandbox non sono disponibili fetch, DOM o archiviazione.",
   "Reaching your TV": "Connessione alla TV",
@@ -952,7 +878,6 @@ const catalog06: Record<string, string> = {
   "Read full": "Leggi per intero",
   "Read here": "Leggi qui",
   "Read latest": "Leggi l'ultimo capitolo",
-  "Read manga files you already have": "Leggi i file manga che hai già",
   "Read manga in Harbor": "Leggi manga su Harbor",
   "Read more": "Leggi altro",
   "Read now": "Leggi ora",
@@ -986,7 +911,6 @@ const catalog06: Record<string, string> = {
   "Ready to save": "Pronto per il salvataggio",
   "Ready to send": "Pronto per l'invio",
   "Ready when you are": "Pronto quando vuoi",
-  "Real IMDb and Rotten Tomatoes scores.": "Punteggi reali di IMDb e Rotten Tomatoes.",
   "Real cases, real consequences": "Casi reali, conseguenze reali",
   "Real journeys beyond Earth": "Viaggi reali oltre la Terra",
   "Real-Debrid API token": "Token API di Real-Debrid",
@@ -1004,13 +928,9 @@ const catalog06: Record<string, string> = {
   Rec: "Rec",
   "Recalling the season": "Ripensando alla stagione",
   Recap: "Riepilogo",
-  "Receipts for expenses": "Le ricevute delle spese",
-  "Receive a loyalty bonus instead": "Ricevere invece un bonus fedeltà",
   "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.":
     "Ricevi in anteprima le build con le correzioni più recenti, prima che arrivino nella versione stabile. Le beta possono avere qualche imperfezione; disattiva questa opzione per tornare alla versione stabile con il prossimo aggiornamento.",
-  "Receive interest from the friend": "Ricevere interessi dal tuo amico",
   Recent: "Recenti",
-  "Recent activity": "Attività recente",
   "Recent picks": "Scelte recenti",
   "Recent releases": "Uscite recenti",
   "Recent searches": "Ricerche recenti",
@@ -1023,27 +943,21 @@ const catalog06: Record<string, string> = {
     "I consigli sono temporaneamente non disponibili.",
   Recommended: "Consigliati",
   "Recommended eBooks": "eBook consigliati",
-  "Recommended for You": "Consigliati per te",
   "Recommended for you": "Consigliati per te",
   Reconfigure: "Riconfigura",
   Reconnecting: "Riconnessione",
   "Reconnecting to your computer": "Riconnessione al computer",
   Record: "Registra",
   "Record GIF": "Registra GIF",
-  "Record from TV (DVR)": "Registra dalla TV (DVR)",
   "Record from live TV": "Registra dalla TV in diretta",
-  Recording: "Registrazione",
   "Recording finished": "Registrazione completata",
   "Recording now": "Registrazione in corso",
   "Recording · {pct}% · {remaining} · click to manage":
     "Registrazione · {pct}% · {remaining} · fai clic per gestire",
   Recordings: "Registrazioni",
-  "Recover via Discord": "Recupera tramite Discord",
-  "Recover via a code sent to Discord": "Recupera con un codice inviato su Discord",
   "Recovery code": "Codice di recupero",
   "Recovery key": "Chiave di recupero",
   "Red Cards": "Cartellini rossi",
-  "Rede aberta": "Canali in chiaro",
   Redeploy: "Esegui di nuovo il deploy",
   "Redeploy instructions": "Istruzioni per il nuovo deploy",
   "Redeploy it to get the latest Watch Together fixes. Harbor's public relay updates on its own.":
@@ -1069,8 +983,6 @@ const catalog06: Record<string, string> = {
   "Refresh source": "Aggiorna la fonte",
   "Refresh sources": "Aggiorna sorgenti",
   "Refresh subtitles": "Aggiorna Sottotitoli",
-  "Refreshing…": "Aggiornamento…",
-  "Refusing the transaction": "Rifiutando la transazione",
   Region: "Regione",
   "Region & language": "Regione e lingua",
   Reinstall: "Reinstalla",
@@ -1105,11 +1017,9 @@ const catalog06: Record<string, string> = {
   Reload: "Ricarica",
   "Reload list": "Ricarica Lista",
   "Reload original link": "Ricarica il link originale",
-  "Relocate if they ask": "Trasferirti su sua richiesta",
   "Remaining only": "Solo rimanenti",
   Remap: "Riassegna",
   "Remap stream badges": "Riassegna i badge degli stream",
-  "Remember last stream": "Ricorda l'ultimo stream",
   "Remember me": "Ricordami",
   "Remember my choice": "Ricorda la mia scelta",
   "Remember your place on show pages": "Ricorda il punto raggiunto nelle pagine delle Serie",
@@ -1137,7 +1047,6 @@ const catalog06: Record<string, string> = {
   "Remotes are served by the desktop app. Open these settings on your computer's Harbor to get the links.":
     "I collegamenti per i dispositivi remoti vengono forniti dall'app desktop. Apri queste Impostazioni in Harbor sul computer per ottenerli.",
   Remove: "Rimuovi",
-  "Remove all": "Rimuovi tutto",
   "Remove all extensions ({n})": "Rimuovi tutti gli Add-on ({n})",
   "Remove bookmark": "Rimuovi segnalibro",
   "Remove cached source (all episodes)": "Rimuovi la sorgente dalla cache (tutti gli Episodi)",
@@ -1147,7 +1056,6 @@ const catalog06: Record<string, string> = {
   "Remove font": "Rimuovi font",
   "Remove friend": "Rimuovi amico",
   "Remove friend?": "Rimuovere l'amico?",
-  "Remove from AniList": "Rimuovi da AniList",
   "Remove from Continue Watching": "Rimuovi da Continua a guardare",
   "Remove from Continue watching": "Rimuovi da Continua a guardare",
   "Remove from Home": "Rimuovi dalla Home",
@@ -1158,7 +1066,6 @@ const catalog06: Record<string, string> = {
   "Remove from history": "Rimuovi dalla cronologia",
   "Remove from library": "Rimuovi dalla raccolta",
   "Remove from list": "Rimuovi dalla Lista",
-  "Remove from queue": "Rimuovi dalla coda",
   "Remove from saved": "Rimuovi dai salvati",
   "Remove from showcase": "Rimuovi dalla vetrina",
   "Remove from watchlist": "Rimuovi dalla Lista",
@@ -1177,21 +1084,20 @@ const catalog06: Record<string, string> = {
   "Remove this folder and its {n} items? Files on your disk are not deleted.":
     "Rimuovere questa cartella e i suoi {n} elementi? I file sul disco non verranno eliminati.",
   "Remove this folder and its {n} items? Files on your disk are not deleted.#few":
-    "Rimuovere questa cartella e i suoi {n} elementi? I file sul disco non verranno eliminati.#few",
+    "Rimuovere questa cartella e i suoi {n} elementi? I file sul disco non verranno eliminati.",
   "Remove this folder and its {n} items? Files on your disk are not deleted.#one":
-    "Rimuovere questa cartella e il suo {n} elemento? I file sul disco non verranno eliminati.#one",
+    "Rimuovere questa cartella e il suo {n} elemento? I file sul disco non verranno eliminati.",
   "Remove your community photo": "Rimuovi la tua foto dalla community",
   "Remove {alias}": "Rimuovi {alias}",
   "Remove {font}": "Rimuovi {font}",
   "Remove {label}": "Rimuovi {label}",
-  "Remove {name}": "Rimuovi {name}",
   "Remove {n}": "Rimuovi {n}",
   "Remove {n} items from your library? Files on your disk are not deleted.":
     "Rimuovere {n} elementi dalla raccolta? I file sul disco non verranno eliminati.",
   "Remove {n} items from your library? Files on your disk are not deleted.#few":
-    "Rimuovere {n} elementi dalla raccolta? I file sul disco non verranno eliminati.#few",
+    "Rimuovere {n} elementi dalla raccolta? I file sul disco non verranno eliminati.",
   "Remove {n} items from your library? Files on your disk are not deleted.#one":
-    "Rimuovere {n} elemento dalla raccolta? I file sul disco non verranno eliminati.#one",
+    "Rimuovere {n} elemento dalla raccolta? I file sul disco non verranno eliminati.",
   "Remove {query}": "Rimuovi {query}",
   "Remove?": "Rimuovere?",
   Removed: "Rimosso",

@@ -112,7 +112,8 @@ function ToggleSection({
     <button
       type="button"
       onClick={() => onChange(!value)}
-      aria-pressed={value}
+      role="switch"
+      aria-checked={value}
       aria-labelledby={titleId}
       aria-describedby={descId}
       className={`flex items-center justify-between gap-4 rounded-[8px] px-4 py-3 text-start transition-[background-color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${

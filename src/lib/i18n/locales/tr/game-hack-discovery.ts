@@ -67,7 +67,6 @@ export default {
   "games.hub.findVideos": "Oynanış ara",
   "games.hub.resources": "ROM hack toplulukları",
   "games.patch.open": "Yama uygula",
-  "games.emulation.openLibrary": "Retro kitaplığını aç",
   "games.atlas.search": "Bu koleksiyonda ara",
   "games.catalog.showing": "{count} oyun gösteriliyor",
   "games.atlas.sort.discussed": "En çok değerlendirilen",

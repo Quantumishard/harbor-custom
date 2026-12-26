@@ -10,7 +10,7 @@ export function useBpMovies(): BpMoviesPage {
   const page = useBpCatalogPage("movies");
   const custom = useMemo(() => loadPageRows("movies"), []);
 
-  const rows = page.rows;
+  const { rows } = page;
   const runtimeTitleKeys = useMemo(
     () =>
       new Set(
@@ -26,5 +26,5 @@ export function useBpMovies(): BpMoviesPage {
     [rows, custom],
   );
 
-  return { ...page, rows, runtimeTitleKeys };
+  return { ...page, runtimeTitleKeys };
 }

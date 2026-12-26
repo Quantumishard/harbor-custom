@@ -59,7 +59,7 @@ export function GameRomShowcase({
   });
   const more = () => {
     if (!row.busy && !row.failed && row.loaded && row.nextOffset !== null)
-      void row.more(row.games.length + 12);
+      return row.more(row.games.length + 12);
   };
   return (
     <section className="games-section games-inset games-rom-showcase" ref={root}>

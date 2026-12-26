@@ -211,7 +211,7 @@ export function BpOnboardFrame({
           was drawn under its scrim on all ten screens. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute bottom-[calc(var(--bp-hint-h)+clamp(10px,1.4vh,22px))] start-[var(--bp-gutter)] z-10 flex items-center gap-[clamp(10px,1vw,18px)] opacity-40"
+        className="pointer-events-none absolute bottom-[calc(var(--bp-hint-h)+clamp(10px,1.4vh,22px))] [@media(max-height:620px)]:hidden start-[var(--bp-gutter)] z-10 flex items-center gap-[clamp(10px,1vw,18px)] opacity-40"
       >
         <HarborMark className="h-[clamp(32px,3.9vh,52px)] w-[clamp(32px,3.9vh,52px)] shrink-0 text-ink" />
         <span

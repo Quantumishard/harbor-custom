@@ -67,7 +67,7 @@ export function LanguageStep() {
       <div
         role="radiogroup"
         aria-label={t("Display language")}
-        className="grid max-h-[min(48vh,430px)] grid-cols-2 gap-2.5 overflow-y-auto pe-1"
+        className="grid max-h-[min(52vh,468px)] grid-cols-2 gap-2.5 overflow-y-auto pe-1"
       >
         {LANGUAGES.map((lang, i) => {
           const selected = settings.uiLanguage === lang.code;

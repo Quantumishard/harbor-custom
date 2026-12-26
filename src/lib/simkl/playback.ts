@@ -3,9 +3,11 @@ import { getSession } from "./session";
 import { simklEntryIdKeys, simklEpisodeWatchKeys, simklLookupIds } from "./ids";
 import type { SimklEpisodeCoords } from "./ids";
 import { loadSimklProgress } from "./list-status";
+import type { SimklProgress } from "./list-status";
 import { isCwDismissed } from "@/lib/cw-dismiss";
 import { readResumeEntry, saveResumeBatch } from "@/lib/resume";
 import type { LibraryItem } from "@/lib/stremio";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 
 type Ids = {
   imdb?: string;
@@ -89,7 +91,8 @@ function buildItem(
 
 async function toLibraryItem(raw: RawSession): Promise<LibraryItem | null> {
   const pct = Math.min(100, Math.max(0, raw.progress ?? 0));
-  if (pct < 1 || pct > 98) return null;
+  if (pct < 1) return null;
+  // Completed items are forwarded even at 100%: a finished series is the advancement seed and a finished movie is completion evidence.
   const when = raw.paused_at ?? raw.watched_at ?? new Date(0).toISOString();
 
   if (raw.movie) {
@@ -215,21 +218,29 @@ function dropLegacySimklPlaybackCache(): void {
 
 function isValidSimklPlaybackItem(item: LibraryItem): boolean {
   if (!item || item.external !== "simkl" || !item.state) return false;
-  if (item.upNext || item.waitingForAir) {
-    // A cached anchor must not outlive the same recency cap used for a live
-    // fetch; old Watching entries otherwise reappear from the offline cache.
-    const lastWatched = Date.parse(item.state.lastWatched ?? "");
+  const recent = (): boolean => {
+    const lastWatched = Date.parse(item.state?.lastWatched ?? "");
     return (
       Number.isFinite(lastWatched) &&
       lastWatched > 0 &&
       Date.now() - lastWatched <= SIMKL_WATCHING_MAX_AGE_MS
     );
+  };
+  if (item.upNext || item.waitingForAir) {
+    // A cached anchor keeps the live fetch's recency cap, or stale Watching entries would reappear from the offline cache.
+    return recent();
   }
   const offset = item.state.timeOffset ?? 0;
   const dur = item.state.duration ?? 0;
-  if (offset <= 0 || (item.state.flaggedWatched ?? 0) > 0) return false;
-  if (dur > 0 && offset / dur >= 0.9) return false;
-  return true;
+  const finishRatio = watchedThresholdForId(item._id, item.isAnime, 90) / 100;
+  // Keep a completed series checkpoint so the offline cache can still advance it; the display layer never renders it as a resume card.
+  const seriesCheckpoint =
+    item.type === "series" && (item.state.season ?? 0) >= 1 && (item.state.episode ?? 0) >= 1;
+  const completed = dur > 0 ? offset / dur >= finishRatio : (item.state.flaggedWatched ?? 0) > 0;
+  if (completed && (seriesCheckpoint || item.type === "movie")) return recent();
+  if (offset <= 0) return false;
+  if (dur > 0) return offset / dur < finishRatio;
+  return false;
 }
 
 export function readCachedSimklPlaybackItems(): LibraryItem[] {
@@ -322,6 +333,19 @@ const PLAYBACK_PAGE_LIMIT = 40;
 
 export type SimklPlaybackSnapshot = { items: LibraryItem[]; complete: boolean };
 
+function assertSimklOwner(owner: NonNullable<ReturnType<typeof getSession>>): void {
+  const current = getSession();
+  const username = owner.username?.trim();
+  const currentUsername = current?.username?.trim();
+  if (
+    username && currentUsername
+      ? username.toLowerCase() !== currentUsername.toLowerCase()
+      : current !== owner
+  ) {
+    throw new Error("SIMKL session changed");
+  }
+}
+
 /**
  * Live read for dismissal retries. `hide_watched=false` is required: the regular
  * list hides records watched after their pause, which would make a present record
@@ -330,26 +354,37 @@ export type SimklPlaybackSnapshot = { items: LibraryItem[]; complete: boolean };
 export async function fetchSimklPlaybackSnapshot(): Promise<SimklPlaybackSnapshot> {
   const owner = getSession();
   if (!owner) return { items: [], complete: false };
-  const raw = await simklRequest<RawSession[]>(
-    `/sync/playback?hide_watched=false&limit=${PLAYBACK_PAGE_LIMIT}`,
-  );
-  if (getSession() !== owner) throw new Error("SIMKL session changed");
+  let raw: RawSession[];
+  try {
+    raw = await simklRequest<RawSession[]>(
+      `/sync/playback?hide_watched=false&limit=${PLAYBACK_PAGE_LIMIT}`,
+    );
+  } catch (error) {
+    assertSimklOwner(owner);
+    throw error;
+  }
+  assertSimklOwner(owner);
   if (!Array.isArray(raw)) throw new Error("Simkl playback response was not a list");
+  const items = await itemsFromRaw(raw, owner, false);
+  assertSimklOwner(owner);
   return {
-    items: await itemsFromRaw(raw, false, false),
+    items,
     complete: raw.length < PLAYBACK_PAGE_LIMIT,
   };
 }
 
+const rawProgress = new WeakMap<LibraryItem, number>();
+
 async function itemsFromRaw(
   raw: RawSession[],
-  backfill: boolean,
+  owner: NonNullable<ReturnType<typeof getSession>>,
   dedupe = true,
 ): Promise<LibraryItem[]> {
   const items: LibraryItem[] = [];
   const seen = new Set<string>();
   for (const r of raw) {
     const item = await toLibraryItem(r);
+    assertSimklOwner(owner);
     if (!item?.state) continue;
     if (r.id != null) item.providerPlaybackIds = { simkl: String(r.id) };
     const node = r.movie ?? r.show ?? r.anime;
@@ -365,7 +400,17 @@ async function itemsFromRaw(
       seen.add(key);
     }
     items.push(item);
-    if (!backfill) continue;
+    rawProgress.set(item, Math.min(100, Math.max(0, r.progress ?? 0)) / 100);
+  }
+  return items;
+}
+
+function backfillResume(
+  items: LibraryItem[],
+  owner: NonNullable<ReturnType<typeof getSession>>,
+): void {
+  for (const item of items) {
+    if (!item.state) continue;
     // A dismissed card must not be resurrected by this backfill: dismiss clears the
     // resume entry, and rewriting it with t=now would manufacture fresh activity that
     // beats the dismissal. Genuine new progress still surfaces via paused_at/ratio.
@@ -383,7 +428,8 @@ async function itemsFromRaw(
       // Persist the true remote percent alongside the synthetic ms so consumers
       // can prefer pct x real runtime once migrated; pct rides along with the
       // winning write and is never mixed with another entry's ms.
-      const pct01 = Math.min(100, Math.max(0, r.progress ?? 0)) / 100;
+      const pct01 = rawProgress.get(item) ?? 0;
+      assertSimklOwner(owner);
       saveResumeBatch([
         {
           id: item._id,
@@ -397,7 +443,61 @@ async function itemsFromRaw(
       ]);
     }
   }
-  return items;
+}
+
+function itemIds(item: LibraryItem): string[] {
+  return [item._id, ...(item.altIds ?? [])];
+}
+
+function matchingIds(a: LibraryItem, b: LibraryItem): boolean {
+  const keys = (item: LibraryItem) =>
+    new Set(
+      itemIds(item).flatMap((id) => {
+        const clean = id.replace(/^(?:series:|movie:|tmdb:tv:|tmdb:)/, "");
+        return [id, clean, `tmdb:tv:${clean}`];
+      }),
+    );
+  const aKeys = keys(a);
+  return [...keys(b)].some((id) => aKeys.has(id));
+}
+
+function episodeRank(item: LibraryItem): number {
+  const season = item.state?.season ?? 0;
+  const episode = item.state?.episode ?? 0;
+  return season > 0 && episode > 0 ? season * 100000 + episode : 0;
+}
+
+function survivesHistory(item: LibraryItem, progress: SimklProgress): boolean {
+  const ids = itemIds(item);
+  const statuses = ids.map((id) => progress.statuses?.get(id));
+  if (statuses.some((status) => status === "hold" || status === "dropped")) return false;
+  if (item.type !== "series") return true;
+  const pausedAt = Date.parse(item.state?.lastWatched ?? "");
+  const rank = episodeRank(item);
+  if (!Number.isFinite(pausedAt) || pausedAt <= 0) return true;
+  if (rank > 0) {
+    for (const id of ids) {
+      for (const [key, watchedAt] of progress.watchedAt?.get(id) ?? []) {
+        const match = /^(\d+):(\d+)$/.exec(key);
+        if (
+          match &&
+          watchedAt > 0 &&
+          Number(match[1]) * 100000 + Number(match[2]) >= rank &&
+          watchedAt >= pausedAt
+        )
+          return false;
+      }
+    }
+  }
+  if (statuses.includes("completed")) {
+    return !(progress.completedSeries ?? []).some((anchor) => {
+      if (!matchingIds(item, anchor)) return false;
+      const anchorRank = episodeRank(anchor);
+      const comparable = rank > 0 && anchorRank > 0 && anchorRank >= rank;
+      return comparable && Date.parse(anchor.state?.lastWatched ?? anchor._mtime) >= pausedAt;
+    });
+  }
+  return true;
 }
 
 export async function fetchSimklPlaybackItems(force = false): Promise<SimklPlaybackResult> {
@@ -406,64 +506,74 @@ export async function fetchSimklPlaybackItems(force = false): Promise<SimklPlayb
   let raw: RawSession[];
   try {
     raw = await simklRequest<RawSession[]>("/sync/playback?hide_watched=true&limit=40");
+    assertSimklOwner(owner);
+    if (!Array.isArray(raw)) throw new Error("Simkl playback response was not a list");
   } catch (e) {
+    assertSimklOwner(owner);
     if (e instanceof SimklApiError && e.status === 404) {
-      writeCachedSimklPlaybackItems([]);
-      return { items: [], fresh: true };
+      raw = [];
+    } else {
+      if (force) throw e;
+      const cached = readCachedSimklPlaybackItems();
+      if (cached.length > 0) return { items: cached, fresh: false };
+      throw e;
     }
+  }
+  let items: LibraryItem[];
+  let progress: SimklProgress;
+  try {
+    items = await itemsFromRaw(raw, owner);
+    assertSimklOwner(owner);
+    progress = await loadSimklProgress();
+    assertSimklOwner(owner);
+    if (!progress) throw new Error("Simkl progress unavailable");
+  } catch (e) {
+    assertSimklOwner(owner);
     if (force) throw e;
     const cached = readCachedSimklPlaybackItems();
     if (cached.length > 0) return { items: cached, fresh: false };
     throw e;
   }
-  if (getSession() !== owner) throw new Error("SIMKL session changed");
-  if (!Array.isArray(raw)) return { items: [], fresh: true };
 
-  const items = await itemsFromRaw(raw, true);
-  const seenSeries = new Set<string>();
-  for (const item of items) {
-    seenSeries.add(item._id);
-    const cleanId = item._id.replace(/^(series|movie|tmdb|tmdb:tv):/, "");
-    seenSeries.add(cleanId);
-    seenSeries.add(`tmdb:tv:${cleanId}`);
+  items = items.filter((item) => survivesHistory(item, progress));
+  backfillResume(items, owner);
+  if (Array.isArray(progress.completedSeries)) {
+    const activeSeries = progress.completedSeries
+      .filter((comp) => {
+        if (!comp || !comp._id) return false;
+        const status = itemIds(comp)
+          .map((id) => progress.statuses?.get(id))
+          .find(Boolean);
+        const mtime = Date.parse(comp._mtime);
+        if (!Number.isFinite(mtime)) return false;
+        const age = Date.now() - mtime;
+        if (status === "watching") return age <= SIMKL_WATCHING_MAX_AGE_MS;
+        return status === "completed" && age < 90 * 86400 * 1000;
+      })
+      .sort((a, b) => Date.parse(b._mtime) - Date.parse(a._mtime))
+      .slice(0, 40);
+
+    const playbackItems = [...items];
+    for (const comp of activeSeries) {
+      if (
+        playbackItems.some(
+          (item) =>
+            item.type === "series" &&
+            matchingIds(item, comp) &&
+            episodeRank(item) >= episodeRank(comp),
+        )
+      ) {
+        continue;
+      }
+      if (isCwDismissed(comp)) continue;
+      items.push({
+        ...comp,
+        upNext: true,
+      });
+    }
   }
 
-  try {
-    const progress = await loadSimklProgress();
-    if (progress && Array.isArray(progress.completedSeries)) {
-      const activeSeries = progress.completedSeries
-        .filter((comp) => {
-          if (!comp || !comp._id) return false;
-          const status = progress.statuses.get(comp._id);
-          const mtime = Date.parse(comp._mtime);
-          if (!Number.isFinite(mtime)) return false;
-          const age = Date.now() - mtime;
-          if (status === "watching") return age <= SIMKL_WATCHING_MAX_AGE_MS;
-          return status === "completed" && age < 90 * 86400 * 1000;
-        })
-        .sort((a, b) => Date.parse(b._mtime) - Date.parse(a._mtime))
-        .slice(0, 40);
-
-      for (const comp of activeSeries) {
-        const cleanId = comp._id.replace(/^(series|movie|tmdb|tmdb:tv):/, "");
-        if (
-          seenSeries.has(comp._id) ||
-          seenSeries.has(cleanId) ||
-          seenSeries.has(`tmdb:tv:${cleanId}`)
-        ) {
-          continue;
-        }
-        if (isCwDismissed(comp)) continue;
-        seenSeries.add(comp._id);
-        seenSeries.add(cleanId);
-        items.push({
-          ...comp,
-          upNext: true,
-        });
-      }
-    }
-  } catch {}
-
+  assertSimklOwner(owner);
   writeCachedSimklPlaybackItems(items);
   return { items, fresh: true };
 }

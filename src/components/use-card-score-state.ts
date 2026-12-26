@@ -4,11 +4,11 @@ import type { Settings } from "@/lib/settings/types";
 import { useOmdbScores, omdbPrefetch } from "@/lib/providers/omdb";
 import { useCinemetaRating, cinemetaRatingPrefetch } from "@/lib/providers/cinemeta-rating";
 import { useMdblistCardScores, mdblistCardPrefetch } from "@/lib/providers/mdblist-batch";
-import { tmdbIdFromImdb, tmdbImdbId, useTmdbVote } from "@/lib/providers/tmdb";
+import { tmdbIdFromImdb, tmdbImdbId, tmdbImdbPending, useTmdbVote } from "@/lib/providers/tmdb";
 import { needsImdbForPoster, needsTmdbForPoster } from "@/lib/providers/rpdb";
 import { useSimklCardScores, useSimklCardScoresByAnimeId } from "@/lib/simkl/ratings";
 import type { CardBadge } from "@/components/card-score-stack";
-import { harborImdbTitle } from "@/lib/providers/harbor-imdb";
+import { harborImdbTitle, harborImdbTitleCached } from "@/lib/providers/harbor-imdb";
 import { isCardAnimeId } from "@/lib/card-anime";
 import { observe, observeSettled } from "@/lib/visibility";
 import { useProfiledEffect } from "@/components/profiled";
@@ -19,6 +19,26 @@ import { runAfterScroll } from "@/lib/scroll-activity";
 // useful but not urgent, so keep its bursts serialized instead of firing one
 // request per card at once.
 const ratingLookups = createRequestScheduler({ concurrency: 4 });
+
+/** How many cards want a title's rating: a look-up whose cards are gone is not made any more. */
+const wanted = new Map<string, number>();
+
+function countWanted(tt: string, change: 1 | -1): void {
+  const count = (wanted.get(tt) ?? 0) + change;
+  if (count > 0) wanted.set(tt, count);
+  else wanted.delete(tt);
+}
+
+/** Harbor's own rating: undefined until its look-up has answered, null when it has none. */
+type HarborRating = string | null | undefined;
+
+const ratingText = (rating: number | null) => rating?.toFixed(1) ?? null;
+
+/** What an earlier look-up answered, so a card that comes back does not wait for it again. */
+function knownRating(tt: string | undefined): HarborRating {
+  const known = tt ? harborImdbTitleCached(tt) : undefined;
+  return known === undefined ? undefined : ratingText(known);
+}
 
 export function useCardScoreState<T extends HTMLElement>({
   meta,
@@ -43,8 +63,15 @@ export function useCardScoreState<T extends HTMLElement>({
   const wantCinemetaRating = settings.showImdbBadge && !isAnime && !hasInlineImdb;
   const wantAnimeImdb =
     isAnime && settings.showMalBadge && settings.animeCardRating === "imdb" && !!animeImdbId;
-  const ratingTt = isAnime ? (wantAnimeImdb ? animeImdbId : undefined) : imdbId;
-  const [harborRating, setHarborRating] = useState<string>();
+  // A Cinemeta card (`tt` id) displays its own inline rating, so the Harbor
+  // request adds nothing. A TMDB/addon card can carry an imdbRating it cannot
+  // display; skipping the fallback there left the IMDb badge empty.
+  const wantHarborRating = isAnime ? wantAnimeImdb : settings.showImdbBadge && !hasInlineImdb;
+  const lookupId = isAnime ? animeImdbId : imdbId;
+  const ratingTt = wantHarborRating && lookupId?.startsWith("tt") ? lookupId : undefined;
+  const [answer, setAnswer] = useState(() => knownRating(ratingTt));
+  // The card hears of an answer after the scroll in which it came; one drawn before that has it too.
+  const harborRating = answer === undefined ? knownRating(ratingTt) : answer;
   const wantBatchScores =
     settings.showPopcornBadge ||
     settings.showMetacriticBadge ||
@@ -74,34 +101,32 @@ export function useCardScoreState<T extends HTMLElement>({
   useProfiledEffect(
     "card.rating",
     () => {
-      setHarborRating(undefined);
-      if (!ratingTt?.startsWith("tt")) return;
-      if (isAnime ? !settings.showMalBadge : !settings.showImdbBadge) return;
-      // A Cinemeta card (`tt` id) displays its own inline rating, so the Harbor
-      // request adds nothing. A TMDB/addon card can carry an imdbRating it cannot
-      // display; skipping the fallback there left the IMDb badge empty.
-      if (!isAnime && hasInlineImdb) return;
+      setAnswer(knownRating(ratingTt));
+      if (!ratingTt || harborImdbTitleCached(ratingTt) !== undefined) return;
       const element = cardRef.current;
       if (!element) return;
       let cancelled = false;
+      let counted = false;
       const off = observeSettled(element, () => {
+        counted = true;
+        countWanted(ratingTt, 1);
         ratingLookups
-          .schedule(ratingTt, () => harborImdbTitle(ratingTt))
+          .schedule(ratingTt, async () => (wanted.has(ratingTt) ? harborImdbTitle(ratingTt) : null))
+          .catch(() => null)
           .then((rating) => {
-            if (!cancelled && rating != null) {
-              runAfterScroll(() => {
-                if (!cancelled) startTransition(() => setHarborRating(rating.toFixed(1)));
-              });
-            }
-          })
-          .catch(() => {});
+            if (cancelled) return;
+            runAfterScroll(() => {
+              if (!cancelled) startTransition(() => setAnswer(ratingText(rating)));
+            });
+          });
       });
       return () => {
         cancelled = true;
         off();
+        if (counted) countWanted(ratingTt, -1);
       };
     },
-    [ratingTt, isAnime, settings.showImdbBadge, settings.showMalBadge, cardRef, meta.imdbRating],
+    [ratingTt, cardRef],
   );
 
   useEffect(() => {
@@ -185,6 +210,16 @@ export function useCardScoreState<T extends HTMLElement>({
     : animeRating;
   const resolvedAnimeSource: "imdb" | "mal" =
     wantAnimeImdb && (harborRating || animeOmdb?.imdbRating || animeCinemeta) ? "imdb" : "mal";
+  // Another source's number leads the badges until the IMDb rating is there, Harbor's own or
+  // Cinemeta's. A TMDB title's look-up has to wait for its IMDb id, which is asked for when the
+  // card comes to rest.
+  const wantsRating = !isAnime && wantHarborRating;
+  const ratingPending =
+    wantsRating &&
+    !cardImdbValue &&
+    (ratingTt
+      ? harborRating === undefined || cinemetaRating === undefined
+      : tmdbImdbPending(settings.tmdbKey, meta.id));
   const cardRating = isAnime
     ? settings.showMalBadge
       ? resolvedAnimeRating
@@ -220,5 +255,8 @@ export function useCardScoreState<T extends HTMLElement>({
   if (settings.showTraktBadge && cardScores?.trakt != null)
     cardBadges.push({ kind: "trakt", value: cardScores.trakt });
 
-  return { cardRating, cardBadges };
+  /** The IMDb rating was looked for, and neither it nor another source's number is there. */
+  const ratingMissing = wantsRating && !ratingPending && cardBadges.length === 0;
+
+  return { cardRating, cardBadges, ratingPending, ratingMissing };
 }

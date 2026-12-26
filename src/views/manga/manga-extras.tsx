@@ -1,6 +1,8 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useEffect, useRef, useState } from "react";
 import { Play } from "@/components/icons/play-filled";
 import { t, useT } from "@/lib/i18n";
+import { horizontalScrollState } from "@/lib/horizontal-scroll";
 import { useSettings } from "@/lib/settings";
 import { resolveLogo } from "@/lib/logo";
 import { UiIcon } from "@/components/ui-icon";
@@ -160,12 +162,12 @@ export function MangaAdaptationCard({
                   {formatLabel(adaptation.format)}
                 </span>
                 {logo ? (
-                  <img
+                  <TitleLogo
                     src={logo}
                     alt={adaptation.title}
                     draggable={false}
                     onError={() => setLogo(null)}
-                    className="max-h-[54px] w-auto max-w-[260px] object-contain object-left drop-shadow-[0_3px_14px_rgba(0,0,0,0.55)]"
+                    className="max-h-[54px] w-auto max-w-[260px] object-contain object-left rtl:object-right drop-shadow-[0_3px_14px_rgba(0,0,0,0.55)]"
                   />
                 ) : (
                   <h3 className="text-[22px] font-semibold leading-tight tracking-tight text-ink">
@@ -243,8 +245,12 @@ export function MangaRecommendedRail({
   }, [title, mangaId]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const nudge = (dir: number) =>
-    scrollRef.current?.scrollBy({ left: dir * 420, behavior: "smooth" });
+  const nudge = (dir: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const { rtl } = horizontalScrollState(el);
+    el.scrollBy({ left: (rtl ? -dir : dir) * 420, behavior: "smooth" });
+  };
 
   if (items && items.length === 0) return null;
 

@@ -31,6 +31,7 @@ import {
 } from "@/lib/media-server/index-store";
 import { dedupePhysicalEpisodeItems, groupMediaServerTitles } from "@/lib/media-server/selectors";
 import { filterMediaServerCollections } from "@/lib/media-server/collection-search";
+import { playMethod } from "@/lib/media-server/playback";
 import {
   currentMediaServerSyncProgress,
   mediaServerAdapter,
@@ -46,7 +47,9 @@ import type {
 import { activeProfileId } from "@/lib/active-profile-id";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import { useView } from "@/lib/view";
+import { ofEachPerson } from "@/lib/who-is-there";
 import { hydrateLibraryMeta } from "./hydrate-meta";
 import { FilterBar, type TypeKey } from "./shared";
 import { useReportFeatured } from "./featured-context";
@@ -78,7 +81,7 @@ const fallbackMeta = (title: MediaServerTitle): Meta => ({
 const REVIEW_DISMISSED_KEY = "harbor.media-server.review-dismissed.v2";
 const reviewDismissedStorageKey = () => `${REVIEW_DISMISSED_KEY}.${activeProfileId()}`;
 
-export function MediaServersTab({ scrollRef }: { scrollRef?: RefObject<HTMLElement | null> }) {
+function MediaServersTabPage({ scrollRef }: { scrollRef?: RefObject<HTMLElement | null> }) {
   const t = useT();
   const { settings } = useSettings();
   const { openMeta, openSettings } = useView();
@@ -848,7 +851,7 @@ export function MediaServersTab({ scrollRef }: { scrollRef?: RefObject<HTMLEleme
                       {poster ? (
                         <img
                           src={poster}
-                          alt={collection.name}
+                          alt=""
                           loading="lazy"
                           className="h-full w-full object-cover"
                         />
@@ -955,14 +958,7 @@ function FilterSelect({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
   const selected = options.find((option) => option.value === value) ?? options[0];
   return (
     <div ref={ref} className="relative">
@@ -1049,7 +1045,7 @@ const ServerCard = memo(function ServerCard({
             trustedSource: true,
           })),
           title: card.meta.name,
-          subtitle: `${connection.name} · ${source.direct ? "Direct play" : "Transcode"}`,
+          subtitle: `${connection.name} · ${playMethod(source.direct)}`,
           notWebReady: true,
           resume: (item.progress?.positionMs ?? 0) > 0,
           homeServer: {
@@ -1339,9 +1335,9 @@ const ServerCard = memo(function ServerCard({
           <p className="truncate text-[11.5px] text-ink-subtle">
             {card.meta.releaseInfo ?? ""}
             {card.title.kind === "series"
-              ? ` · ${card.title.episodeCount} episodes`
+              ? ` · ${t("{n} episodes", { n: card.title.episodeCount })}`
               : card.title.versionCount > 1
-                ? ` · ${card.title.versionCount} versions`
+                ? ` · ${t("{n} versions", { n: card.title.versionCount })}`
                 : ""}
           </p>
         </button>
@@ -1350,3 +1346,5 @@ const ServerCard = memo(function ServerCard({
     </article>
   );
 });
+
+export const MediaServersTab = ofEachPerson(MediaServersTabPage);

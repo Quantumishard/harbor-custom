@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { usesAndroidMpv } from "@/lib/platform";
+import { isTauri } from "@tauri-apps/api/core";
 import { useSettings } from "@/lib/settings";
 import { useView, type MetaFilter } from "@/lib/view";
 import { useTogether } from "@/lib/together/provider";
@@ -15,9 +17,28 @@ import {
   setBrowsePresence,
   setPartyPresence,
   setReadingPresence,
+  simklUrl,
+  tmdbTitleUrl,
   type BrowsePresence,
 } from "./presence";
+import { tmdbFromImdbCached, tmdbIdFromImdb } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { useActivityHint } from "./activity-hint";
+import {
+  discordCardOn,
+  keepDiscordConnected,
+  useHarborAuthor,
+  watchDiscordLink,
+} from "./account-link";
+import { fill, rpcText, screenText, type ScreenKey } from "./phrases";
+import { watchlistHas } from "@/lib/watchlist";
+import {
+  lookupSeasonPoster,
+  registerSeasonPosters,
+  seasonPosterVersion,
+  shownSeason,
+  subscribeSeasonPosters,
+} from "@/lib/season-poster-registry";
+import type { UiLanguage } from "@/lib/i18n/languages";
 import { HARBOR_API_BASE, HARBOR_RELAY_BASE } from "@/lib/config/endpoints";
 
 const JOIN_BASE = HARBOR_RELAY_BASE;
@@ -42,48 +63,122 @@ const ANIME_AWARD_IMG: Record<string, string> = {
   animation_kobe: "animation-kobe.png",
 };
 
-const STATIC_LABELS: Record<string, BrowsePresence> = {
-  home: { details: "Browsing Harbor" },
-  discover: { details: "Browsing Discover" },
-  movies: { details: "Browsing movies" },
-  shows: { details: "Browsing shows" },
-  anime: { details: "Browsing anime" },
-  manga: { details: "Browsing manga" },
-  live: { details: "Watching live TV" },
-  library: { details: "Browsing their library" },
-  calendar: { details: "Checking the calendar" },
-  queue: { details: "Checking the queue" },
-  addons: { details: "Browsing the addon store" },
-  "addon-detail": { details: "Browsing the addon store" },
-  settings: { details: "Tweaking settings" },
-  picker: { details: "Picking a stream" },
+/** The card line of each screen that labels itself with a fixed sentence. */
+const SCREEN_BY_KIND: Record<string, ScreenKey> = {
+  home: "home",
+  discover: "discover",
+  movies: "movies",
+  shows: "shows",
+  anime: "anime",
+  manga: "manga",
+  live: "live",
+  library: "library",
+  calendar: "calendar",
+  queue: "queue",
+  addons: "addons",
+  "addon-detail": "addons",
+  settings: "settings",
+  picker: "picker",
 };
 
-function metaBrowse(m: Meta): BrowsePresence {
+/** The language the card is written in: the picker's own choice, or the interface's. */
+function cardLanguage(settings: {
+  discordLanguage: "app" | UiLanguage;
+  uiLanguage: UiLanguage;
+}): UiLanguage {
+  return settings.discordLanguage === "app" ? settings.uiLanguage : settings.discordLanguage;
+}
+const LAUNCH_LABEL_MS = 2500;
+
+function imdbUrlFor(id: string | undefined): string | undefined {
+  const imdbId = id?.startsWith("tt") ? id.split(":")[0] : undefined;
+  return imdbId ? `https://www.imdb.com/title/${imdbId}/` : undefined;
+}
+
+function metaBrowse(
+  m: Meta,
+  lang: UiLanguage,
+  tmdbId: string | null,
+  season?: number,
+): BrowsePresence {
+  const L = rpcText(lang);
   const year = typeof m.releaseInfo === "string" ? m.releaseInfo.slice(0, 4) : undefined;
   const type = m.type === "series" ? "Series" : m.type === "movie" ? "Movie" : undefined;
   const state = [year, type].filter(Boolean).join(" · ") || undefined;
+  let largeImage: string | undefined;
+  if (m.type === "series" && season != null) {
+    largeImage =
+      lookupSeasonPoster([m.id, m.imdb_id], season) ??
+      (m.seasonPosters ?? m.app_extras?.seasonPosters)?.[season];
+  }
   return {
-    details: `Browsing ${m.name}`,
+    metaId: m.id,
+    metaType: m.type,
+    name: m.name,
+    details: fill(L.browseTitle, { name: m.name }),
     state,
-    largeImage: m.poster ?? undefined,
+    largeImage: largeImage ?? m.poster ?? undefined,
     largeText: year ? `${m.name} (${year})` : m.name,
+    imdbUrl: imdbUrlFor(m.id) ?? imdbUrlFor(m.imdb_id),
+    simklUrl: simklUrl(m.id?.startsWith("tt") ? m.id.split(":")[0] : undefined),
+    tmdbUrl: tmdbTitleUrl(tmdbId ?? undefined, m.type === "movie" ? "movie" : "tv"),
+    rating: m.imdbRating,
+    inWishlist: watchlistHas(m.id),
   };
 }
 
-function filterBrowse(f: MetaFilter): BrowsePresence {
-  const media = f.mediaType === "movie" ? "movies" : "shows";
-  if (f.kind === "year") return { details: `Browsing ${f.value} ${media}` };
-  if (f.kind === "runtime") return { details: `Browsing ${media} around ${f.value} min` };
-  if (f.kind === "country")
-    return { details: `Browsing ${media} from ${f.name}`, largeText: f.name };
-  return { details: `Browsing ${f.name} ${media}`, largeText: f.name };
+function pickerBrowse(
+  m: Meta,
+  lang: UiLanguage,
+  tmdbId: string | null,
+  activeSeason?: number,
+): BrowsePresence {
+  const year = typeof m.releaseInfo === "string" ? m.releaseInfo.slice(0, 4) : undefined;
+  let largeImage: string | undefined;
+  if (m.type === "series" && activeSeason != null) {
+    largeImage =
+      lookupSeasonPoster([m.id, m.imdb_id], activeSeason) ??
+      (m.seasonPosters ?? m.app_extras?.seasonPosters)?.[activeSeason];
+  }
+  return {
+    metaId: m.id,
+    metaType: m.type,
+    name: m.name,
+    details: fill(rpcText(lang).picking, { name: m.name }),
+    largeImage: largeImage ?? m.poster ?? undefined,
+    largeText: year ? `${m.name} (${year})` : m.name,
+    imdbUrl: imdbUrlFor(m.id) ?? imdbUrlFor(m.imdb_id),
+    simklUrl: simklUrl(m.id?.startsWith("tt") ? m.id.split(":")[0] : undefined),
+    tmdbUrl: tmdbTitleUrl(tmdbId ?? undefined, m.type === "movie" ? "movie" : "tv"),
+    rating: m.imdbRating,
+    inWishlist: watchlistHas(m.id),
+  };
 }
 
-function personBrowse(name: string, profilePath: string | null): BrowsePresence {
+function seasonKeyForMeta(
+  m: Meta | undefined,
+  activeSeason: number | undefined,
+): number | undefined {
+  if (m?.type !== "series" || activeSeason == null || activeSeason < 1) return undefined;
+  return activeSeason;
+}
+
+function filterBrowse(f: MetaFilter, lang: UiLanguage): BrowsePresence {
+  const L = rpcText(lang);
+  const screen = screenText(lang, f.mediaType === "movie" ? "movies" : "shows");
+  if (f.kind === "year")
+    return { details: fill(L.browseTitle, { name: `${f.value} · ${screen}` }) };
+  if (f.kind === "runtime")
+    return { details: fill(L.browseTitle, { name: `${f.value} min · ${screen}` }) };
+  if (f.kind === "country")
+    return { details: fill(L.browseTitle, { name: `${f.name} · ${screen}` }), largeText: f.name };
+  return { details: fill(L.browseTitle, { name: `${f.name} · ${screen}` }), largeText: f.name };
+}
+
+function personBrowse(name: string, profilePath: string | null, lang: UiLanguage): BrowsePresence {
   return {
-    details: name || "Looking someone up",
-    state: "Cast & crew",
+    details: name || screenText(lang, "lookingUp"),
+    state: screenText(lang, "castCrew"),
     largeImage: profilePath ? `https://image.tmdb.org/t/p/w300${profilePath}` : undefined,
     largeText: name || undefined,
   };
@@ -91,15 +186,73 @@ function personBrowse(name: string, profilePath: string | null): BrowsePresence 
 
 export function useDiscordPresence(): void {
   const { settings } = useSettings();
-  const { topKind, service, meta, awardType, animeAwardSource, filter, personId } = useView();
+  const author = useHarborAuthor();
+  const cardOn = discordCardOn(settings, author);
+  const accountId = author?.id;
+  const linked = !!author?.discordPresence;
+  const { topKind, service, meta, picker, awardType, animeAwardSource, filter, personId } =
+    useView();
   const hint = useActivityHint();
+  const posterVersion = useSyncExternalStore(
+    subscribeSeasonPosters,
+    seasonPosterVersion,
+    seasonPosterVersion,
+  );
   const manga = useSyncExternalStore(subscribeMangaReading, getMangaReading, getMangaReading);
   const { snapshot } = useTogether();
   const relayUrl = settings.togetherRelayUrl;
+  const lang = cardLanguage(settings);
+  const [launched, setLaunched] = useState(false);
+  const [tmdbId, setTmdbId] = useState<string | null>(null);
+  const browseMeta = meta ?? picker?.meta;
+  const browseMetaId = browseMeta?.id ?? "";
+  const browseMetaType = browseMeta?.type;
+  const browseActiveSeason = seasonKeyForMeta(browseMeta, shownSeason(browseMeta?.id));
+
+  // Keep the shared season poster map fed from whatever title is on screen.
+  useEffect(() => {
+    if (!browseMeta) return;
+    registerSeasonPosters(
+      [browseMeta.id, browseMeta.imdb_id],
+      browseMeta.seasonPosters ?? browseMeta.app_extras?.seasonPosters,
+    );
+  }, [browseMeta]);
+
+  const browseCardOn = cardOn && settings.discordShowWhenBrowsing && !settings.discordHideTitle;
+
+  // A TMDB button on a browsed title needs that title's TMDB id.
+  useEffect(() => {
+    setTmdbId(browseMetaId.startsWith("tmdb:") ? browseMetaId : null);
+    if (!browseCardOn || !browseMetaId || browseMetaId.startsWith("tmdb:")) return;
+    if (!browseMetaId.startsWith("tt") || !settings.tmdbKey) return;
+    const base = browseMetaId.split(":")[0];
+    const cached = tmdbFromImdbCached(base);
+    if (cached !== undefined) {
+      setTmdbId(cached);
+      return;
+    }
+    let cancelled = false;
+    void tmdbIdFromImdb(settings.tmdbKey, base, browseMetaType === "series" ? "series" : "movie")
+      .then((id) => {
+        if (!cancelled && id) setTmdbId(id);
+      })
+      .catch(() => {
+        /* no TMDB id: the button falls back to the other site */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [browseCardOn, browseMetaId, browseMetaType, settings.tmdbKey]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setLaunched(true), LAUNCH_LABEL_MS);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     configureDiscord({
-      enabled: settings.discordRichPresence,
+      android: usesAndroidMpv(),
+      enabled: cardOn,
       hideTitle: settings.discordHideTitle,
       showWhenPaused: settings.discordShowWhenPaused,
       showWhenBrowsing: settings.discordShowWhenBrowsing,
@@ -108,9 +261,19 @@ export function useDiscordPresence(): void {
       showPartyJoin: settings.discordShowPartyJoin,
       showMusic: settings.discordMusicPresence,
       hideMusicWhenPaused: settings.discordHideMusicWhenPaused,
+      showWebsiteButton: settings.discordShowWebsiteButton,
+      linkSite: settings.discordLinkSite,
+      showTitleLink: settings.discordShowLinkButton,
+      showEpisodeLink: settings.discordShowEpisodeLinkButton,
+      showDescription: settings.discordShowDescription,
+      language: cardLanguage(settings),
+      profiles: settings.discordTitleProfiles,
+      useProfiles: settings.discordTitleProfilesEnabled,
+      squarePosters: settings.discordSquarePosters,
+      showWishlist: settings.discordShowWishlist,
     });
   }, [
-    settings.discordRichPresence,
+    cardOn,
     settings.discordHideTitle,
     settings.discordShowWhenPaused,
     settings.discordShowWhenBrowsing,
@@ -119,7 +282,26 @@ export function useDiscordPresence(): void {
     settings.discordShowPartyJoin,
     settings.discordMusicPresence,
     settings.discordHideMusicWhenPaused,
+    settings.discordShowWebsiteButton,
+    settings.discordLinkSite,
+    settings.discordShowLinkButton,
+    settings.discordShowEpisodeLinkButton,
+    settings.discordShowDescription,
+    settings.discordLanguage,
+    settings.uiLanguage,
+    settings.discordTitleProfilesEnabled,
+    settings.discordTitleProfiles,
+    settings.discordSquarePosters,
+    settings.discordShowWishlist,
   ]);
+
+  useEffect(() => {
+    if (isTauri() && cardOn && linked && accountId) return keepDiscordConnected();
+  }, [cardOn, linked, accountId]);
+
+  useEffect(() => {
+    if (isTauri() && accountId && !linked) return watchDiscordLink();
+  }, [linked, accountId]);
 
   useEffect(() => startMusicPresence(), []);
 
@@ -128,25 +310,40 @@ export function useDiscordPresence(): void {
   }, [manga]);
 
   useEffect(() => {
+    const L = rpcText(lang);
     if (topKind === "player") return;
+    if (!launched) {
+      setBrowsePresence({ details: screenText(lang, "launch") });
+      return;
+    }
     if (hint) {
       setBrowsePresence(hint);
       return;
     }
     if (topKind === "meta" && meta) {
-      setBrowsePresence(metaBrowse(meta));
+      setBrowsePresence(metaBrowse(meta, lang, tmdbId, browseActiveSeason));
+      return;
+    }
+    if (topKind === "picker" && picker?.meta) {
+      const pickerSeason =
+        picker.episode?.season ?? picker.seasonEpisodes?.[0]?.season ?? shownSeason(picker.meta.id);
+      setBrowsePresence(pickerBrowse(picker.meta, lang, tmdbId, pickerSeason));
       return;
     }
     if (topKind === "service" && service) {
-      setBrowsePresence({ details: `Browsing ${SERVICES[service]?.name ?? "a service"}` });
+      setBrowsePresence({
+        details: fill(L.browseTitle, {
+          name: SERVICES[service]?.name ?? screenText(lang, "launch"),
+        }),
+      });
       return;
     }
     if (topKind === "award" && awardType) {
       const label = awardTypeLabel(awardType, 2);
       const file = NORMAL_AWARD_IMG[awardType];
       setBrowsePresence({
-        details: `Browsing ${label}`,
-        state: "Awards",
+        details: fill(L.browseTitle, { name: label }),
+        state: screenText(lang, "awards"),
         largeImage: file ? `${AWARD_IMG}/${file}?v=2` : undefined,
         largeText: label,
       });
@@ -156,43 +353,49 @@ export function useDiscordPresence(): void {
       const name = awardSourceMeta(animeAwardSource)?.name;
       const file = ANIME_AWARD_IMG[animeAwardSource];
       setBrowsePresence({
-        details: name ? `Browsing ${name}` : "Browsing anime awards",
-        state: "Awards",
+        details: fill(L.browseTitle, { name: name ?? screenText(lang, "awards") }),
+        state: screenText(lang, "awards"),
         largeImage: file ? `${AWARD_IMG}/${file}?v=2` : undefined,
-        largeText: name ?? "Anime awards",
+        largeText: name ?? screenText(lang, "awards"),
       });
       return;
     }
     if (topKind === "filter" && filter) {
-      setBrowsePresence(filterBrowse(filter));
+      setBrowsePresence(filterBrowse(filter, lang));
       return;
     }
     if (topKind === "person" && personId != null) {
       const cached = tmdbPersonCached(personId);
       if (cached) {
-        setBrowsePresence(personBrowse(cached.name, cached.profilePath));
+        setBrowsePresence(personBrowse(cached.name, cached.profilePath, lang));
         return;
       }
-      setBrowsePresence({ details: "Looking someone up" });
+      setBrowsePresence({ details: screenText(lang, "lookingUp") });
       let cancelled = false;
       void tmdbPerson(settings.tmdbKey, personId).then((p) => {
-        if (!cancelled && p) setBrowsePresence(personBrowse(p.name, p.profilePath));
+        if (!cancelled && p) setBrowsePresence(personBrowse(p.name, p.profilePath, lang));
       });
       return () => {
         cancelled = true;
       };
     }
-    setBrowsePresence(STATIC_LABELS[topKind] ?? { details: "Browsing Harbor" });
+    setBrowsePresence({ details: screenText(lang, SCREEN_BY_KIND[topKind] ?? "launch") });
   }, [
     topKind,
     service,
     meta,
+    picker,
     awardType,
     animeAwardSource,
     filter,
     personId,
     settings.tmdbKey,
     hint,
+    launched,
+    lang,
+    tmdbId,
+    browseActiveSeason,
+    posterVersion,
   ]);
 
   useEffect(() => {

@@ -105,7 +105,7 @@ function FeedRail({
         // Each feed is a single page, so eager-render every card: the Row would
         // otherwise virtualize items past EAGER_COUNT into blank skeletons that
         // look like missing manga until scrolled into view.
-        <Row min={140} alwaysActive>
+        <Row min={140} scrollKey={`manga:feed:${sourceId}:${mode}`} alwaysActive>
           {items.map((m) => (
             <MangaCard key={m.id} manga={m} onOpen={onOpen} />
           ))}
@@ -126,6 +126,7 @@ function ExtensionSection({
   onOpen: (id: string) => void;
   onBrowseExtension: (source: SuwayomiSource) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(true);
   const name = sourceDisplayName(source);
 
@@ -145,8 +146,8 @@ function ExtensionSection({
         <button
           type="button"
           onClick={() => onBrowseExtension(source)}
-          title="Open extension"
-          aria-label="Open extension"
+          title={t("Open extension")}
+          aria-label={t("Open extension")}
           className="flex h-7 w-7 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-elevated/70 hover:text-ink"
         >
           <ExternalLink size={14} strokeWidth={2.2} />
@@ -255,7 +256,7 @@ export function AllExtensionsView({
   return (
     <div className="flex flex-col gap-9">
       {favList.length > 0 && (
-        <Row title={t("Library")} min={140}>
+        <Row title={t("Library")} min={140} scrollKey="manga:library">
           {favList.map((m) => (
             <MangaCard
               key={m.id}

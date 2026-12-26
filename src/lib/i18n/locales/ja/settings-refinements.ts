@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "Harborで見る",
+  "View Episode on Harbor": "Harborでエピソードを見る",
+  "Answer three questions to turn off the adult content filter.":
+    "成人向けコンテンツのフィルターをオフにするには、3つの質問に答えてください。",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "成人向けコンテンツを非表示にし、成人向けのアドオンやプラグインの実行をブロックします。初期設定ではオンです。",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "このアドオンをインストールするには、設定で「成人向けコンテンツを非表示」をオフにしてください。",
+  "Lock controls": "コントロールをロック",
+  "Change these in Settings.": "設定で変更できます。",
+  "Hide shortcut in tooltip": "ツールチップでショートカットを非表示",
+  "Show shortcut in tooltip": "ツールチップでショートカットを表示",
+  "Show player shortcuts in tooltips": "プレーヤーのツールチップにショートカットを表示",
+  "Display player shortcuts in tooltips throughout the player.":
+    "プレーヤー内のすべてのツールチップにショートカットを表示します。",
   "Prefer IMDb IDs for anime": "アニメでIMDb IDを優先する",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "確認済みの対応情報がある場合、アニメのストリーム検索にIMDb IDを使用します。それ以外は通常のアニメIDを使用します。",
@@ -85,7 +100,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "ページを表示",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "Harborでアニメのリストを閲覧し、視聴に合わせて進捗を更新します。接続するにはAniListにサインインしてください。",
-  "Browser details": "ブラウザーの詳細",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "名前付きフィルターを作成し、ソース選択画面で適用すると、多数のストリームから希望するものだけに絞り込めます。",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -442,8 +456,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "少し待ってから注目エリアで予告編を再生します。",
   "Play preview": "プレビューを再生",
-  "Playback and navigation preferences stay as they are.":
-    "再生とナビゲーションの設定は変更しません。",
+  "settings.hotkeys.resetEffects":
+    "ショートカットを初期設定に戻します。ツールチップが有効な場合、非表示にしたショートカットも再び表示されます。",
   "Playback buffering": "再生バッファ",
   "Playback controls": "再生コントロール",
   "Please check the details you entered and try again.":
@@ -509,6 +523,10 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "{name}を保存中…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "SUBDL で多言語の字幕を検索します。API キーが必要です。",
+  "Wyzie API key": "Wyzie API キー",
+  "Paste your Wyzie API key": "Wyzie API キーを貼り付け",
+  "Wyzie returns nothing until a key is saved here.":
+    "ここにキーを保存するまで、Wyzie は結果を返しません。",
   "Search the Subsource community database. Requires an API key.":
     "Subsource のコミュニティデータベースを検索します。API キーが必要です。",
   "Secondary copy sits here": "補足のテキストはここに表示",
@@ -694,6 +712,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "サイズ不明のストリームも対象になります。制限しない場合は空欄または0にしてください。",
   "Unrecognized file.": "認識できないファイルです。",
+  "Translate missing text": "未翻訳のテキストを翻訳",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "TMDB に翻訳がない場合、タイトルと説明を上の言語に機械翻訳します。Harbor はそのテキストを AI 検索のプロバイダーに、キーがない場合は Google 翻訳に送信します。",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "未翻訳のテキストは英語のまま表示されます。言語を選び、「適用して再読み込み」を選択してください。",
   "Unwatched episodes": "未視聴エピソード",
@@ -756,8 +777,8 @@ const settingsRefinements: Record<string, string> = {
     "セッションの有効期限が切れました。もう一度ログインしてください。",
   "Your sign-in, the services that track what you watch, and your relay.":
     "サインイン、視聴履歴の記録サービス、リレーを設定します。",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "{n} 個のカスタムショートカットを既定に戻します。",
+  "settings.hotkeys.resetCounts":
+    "変更したショートカット（{bindings} 件）・非表示のヒント（{hints} 件）",
   code: "コード",
   "each poster": "各ポスター",
   "on hover": "マウスを重ねたとき",
@@ -795,6 +816,187 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Previous season": "前のシーズン",
+  "Next season": "次のシーズン",
+  "Jump to the next unwatched episode": "次の未視聴エピソードへ移動",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "番組を開いたときやシーズンを切り替えたときに、最初の未視聴エピソードまでスクロールします。",
+  "Loading releases…": "リリースを読み込み中…",
+  "Checking {done} of {total} titles": "{total} 作品中 {done} 作品を確認中",
+  "Undo skip": "スキップを取り消す",
+  "Hide Undo skip": "「スキップを取り消す」を非表示",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "「スキップを取り消す」が表示されている間、直前のスキップの前の位置に戻ります。",
+  "Skip intro / credits": "イントロ / クレジットをスキップ",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "再生中のイントロ、あらすじ、クレジット、広告をスキップします。",
+  "Auto-skip": "自動スキップ",
+  Recaps: "あらすじ",
+  Credits: "クレジット",
+  "Injected ads": "挿入された広告",
+  "Scroll over the speed button to change speed": "速度ボタン上でスクロールして速度を変更",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "ホイールを上で速く、下で遅くします（上の速度ステップ刻み）。",
+  Resumed: "再開",
+  "Speed pop-up": "速度ポップアップ",
+  "Speed pop-up while watching": "視聴中の速度ポップアップ",
+  "Speed pop-up position": "速度ポップアップの位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "ショートカットや速度メニューで再生速度を変えたときに表示します。",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "リーダーの操作機能を更新するには、Harborのリモートページを再読み込みしてください。",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "このリモコンはペアリングされていません。パソコンの Harbor の設定にある QR コードをもう一度読み取ってください。",
+  "Pair {name} with this Harbor?": "{name} をこの Harbor とペアリングしますか？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "そのパソコンでこのコードを入力してください。信頼できるパソコンだけをペアリングしてください。",
+  "Another computer": "別のパソコン",
+  "Paired computers": "ペアリング済みのパソコン",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "これらのパソコンはこの Harbor とペアリング済みで、Play on でタイトルを送れます。",
+  "No computer has paired with this Harbor yet.":
+    "この Harbor とペアリングしたパソコンはまだありません。",
+  "Review theme script": "テーマのスクリプトを確認",
+  "{name} includes JavaScript.": "{name} には JavaScript が含まれています。",
+  "Import with script off": "スクリプトを無効にしてインポート",
+  "Import and run script": "インポートしてスクリプトを実行",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "テーマに安全でないコードが含まれているため、Harbor はこのスクリプトをブロックしました。",
+  "This theme's script is turned off": "このテーマのスクリプトはオフです",
+  "This theme's script is running": "このテーマのスクリプトは実行中です",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
+  "Run this theme's script": "このテーマのスクリプトを実行",
+  "Turn off script": "スクリプトをオフにする",
+  "Previous channel (Live TV)": "前のチャンネル（ライブTV）",
+  "Stop GIF recording": "GIFの録画を停止",
+  "Save the last {n} seconds": "直前の{n}秒を保存",
+  "Clip length": "クリップの長さ",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "「動画クリップを保存」で、現在位置からさかのぼって保存する秒数です。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "動画の直前の数秒（クリップの長さで設定）を音声付きクリップとして保存します。字幕の有無を選べます。Pictures/Harbor に保存します。",
+  "Cycle subtitles backward": "字幕を逆順に切り替え",
+  "Cycle through subtitle tracks in reverse order.": "字幕トラックを逆の順番で切り替えます。",
+  "Set loop start (A)": "ループ開始を設定 (A)",
+  "Mark where the A-B loop starts.": "A-B ループの開始位置を指定します。",
+  "Set loop end (B)": "ループ終了を設定 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B ループの終了位置を指定します。以後、2 点間を繰り返し再生します。",
+  "Clear the A-B loop and play on normally.": "A-B ループを解除して通常どおり再生します。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "ショートカットをクリックして変更します。入力中に Esc を押すとキャンセルします。Shift も区別されるため、K と Shift+K に別々の操作を割り当てられます。",
+  "A-B loop": "A-Bリピート",
+  "Looping {a} – {b}": "{a} – {b} をリピート中",
+  "Start set at {a}": "開始点 {a}",
+  "Show stats": "統計を表示",
+  "Hide stats": "統計を非表示",
+  "Open search": "検索を開く",
+  "Open or close the search overlay.": "検索を開閉します。",
+  "Next room": "次のルーム",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "サイドバーの次のルームに移動します。プレーヤー表示中は無効です。",
+  "Previous room": "前のルーム",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "サイドバーの前のルームに移動します。プレーヤー表示中は無効です。",
+  "Go to room 1-9": "ルーム 1-9 に移動",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "この修飾キーを押しながら 1-9 を押すと、サイドバーのそのルームを開きます。変更するときは、使いたい修飾キーと任意の数字を押すか、Delete でオフにします。プレーヤー表示中は無効です。",
+  "Toggle window fullscreen": "ウィンドウの全画面表示を切り替え",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Harbor のウィンドウを全画面にするか、元に戻します。",
+  "Toggle memory monitor": "メモリモニターを切り替え",
+  "Show or hide the memory and cache monitor.":
+    "メモリとキャッシュのモニターを表示または非表示にします。",
+  "Show test error page": "テスト用エラーページを表示",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "サンプルのエラーで Harbor のエラーページを開き、表示を確認します。",
+  "Jump through video 0-9": "動画内ジャンプ 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "0-9 を押すと、動画のその 10 分の 1 の位置に移動します（0 は先頭、5 は中間）。変更するときは、使いたい修飾キーと任意の数字を押します。",
+  "Write a chat message": "チャットメッセージを書く",
+  "Open the watch-party chat box (in a Together room).":
+    "ウォッチパーティーのチャット欄を開きます（Together ルーム内）。",
+  "Enter or exit fullscreen while reading.": "読書中に全画面表示を切り替えます。",
+  "Press {key}": "{key} を押す",
+  "Press a modifier + digit…": "修飾キー + 数字を押してください…",
+  Developer: "開発者",
+  "Jump to {time}": "{time} へ移動",
+  "Start set": "開始点を設定",
+  "End set": "終了点を設定",
+  "Checking GitHub for a newer build.": "GitHubで新しいビルドを確認しています。",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "HarborはGitHubで新しいバージョンを確認し、アプリをそのまま更新します。選択するまで何もインストールされず、一度スキップした更新が再び表示されることもありません。",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "次回の確認時に、Harborは最新のビルドを再び提案します。以前のビルドを使い続けるには、その更新をスキップしてください。",
+  "Disk cache": "ディスクキャッシュ",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "ストリームをメモリではなくディスク上のフォルダーにバッファします。メモリの少ないコンピューターや大きなリマックスに便利です。オフの場合はメモリでバッファします。",
+  "Cache streams on disk": "ストリームをディスクにキャッシュ",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv はバッファした動画をサイズ上限までキャッシュフォルダーに書き込みます。フォルダーは Harbor の終了時に空になり、この設定をオフにすると削除されます。再生を再開したときに適用されます。",
+  "Cache size limit": "キャッシュサイズの上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "1 本の動画のキャッシュに使う最大ディスク容量 (前方と後方)。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "空き容量に余裕のあるドライブを選んでください。Harbor は専用のサブフォルダー内にのみ書き込みます。",
+  "Disk cache folder": "ディスクキャッシュフォルダー",
+  "Local subtitles": "ローカル字幕",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "フォルダーを選択すると、映画やエピソードに対応する字幕を自動で読み込みます。",
+  "Subtitle folder": "字幕フォルダー",
+  "No folder selected": "フォルダーが選択されていません",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor はこのフォルダーを読み取れないため、ここから字幕は読み込まれません。もう一度選ぶか、別のフォルダーを選んでください。",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "このソースにこのエピソードのファイルが見つかりませんでした。別のソースを選んでください。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "デブリッドサービスがこのソースから選択したファイルを提供できませんでした。別のソースを選んでください。",
+  "Send anyway": "それでも送信",
+  "Discard message": "メッセージを破棄",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "このメッセージはすでに届いている可能性があります。もう一度送信すると二重に投稿されることがあります。",
+  "Save the last": "直近を保存",
+  Shorter: "短く",
+  Longer: "長く",
+  "Right-click or hold for more options": "右クリックまたは長押しでその他のオプション",
+  "Short seek": "短いシーク",
+  "Change seek steps": "シーク幅を変更",
+  Started: "開始しました",
+  Screenshots: "スクリーンショット",
+  GIFs: "GIF",
+  "Video clips": "ビデオクリップ",
+  "Player captures": "プレーヤーのキャプチャ",
+  "Pictures/Harbor": "ピクチャ/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "現在のフレーム（映像のみ、字幕なし）を PNG としてスクリーンショットのフォルダーに保存します。",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "動画の GIF 録画を開始または停止します（字幕なし）。GIF のフォルダーに保存します。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "動画の直近の数秒（クリップの長さで設定）を音声付きクリップとして、字幕のありなしを選んで保存します。ビデオクリップのフォルダーに保存します。",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "視聴中の動画のダウンロードを開始するか、進行中のダウンロードをキャンセルします。",
+  "Open the list of devices to cast to.": "キャスト先のデバイス一覧を開きます。",
+  "Cycle audio tracks backward": "音声トラックを逆順に切り替え",
+  "Switch to the previous audio track.": "前の音声トラックに切り替えます。",
+  "Drop here": "ここにドロップ",
+  "Drop here to hide": "ここにドロップして非表示",
+  "Click any control to edit it, or drag it to a new spot.":
+    "コントロールをクリックして編集するか、新しい場所へドラッグします。",
+  "Show {label}, or drag it onto the player": "{label} を表示、またはプレーヤーへドラッグ",
+  "Open the layout editor over the video, without leaving playback.":
+    "再生を止めずに、動画の上でレイアウトエディターを開きます。",
+  Example: "例",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "Harborアカウントにサインインすると、Discordを一度連携するだけですべてのデバイスで使えます。",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "開いたDiscordのページでHarborを許可してください。コードを求められたら、これを入力します：",
+  "Discord didn't link. Try again.": "Discordを連携できませんでした。もう一度お試しください。",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "Discordを一度連携すれば、Harborアカウントにサインインしているすべてのデバイスで使えます。許可はHarborのサーバーに暗号化して保管され、連携を解除するまで残ります。",
+  "Open Discord": "Discordを開く",
+  "Scan this with your phone, or open the address and enter the code.":
+    "スマートフォンでスキャンするか、アドレスを開いてコードを入力してください。",
 };
 
 export default settingsRefinements;

@@ -9,7 +9,6 @@ const manga: Record<string, string> = {
   "A folder you already have": "Un dossier que vous possédez déjà",
   "About this series": "À propos de cette série",
   "Add a local folder": "Ajouter un dossier local",
-  "Add a repository": "Ajouter un dépôt",
   "Add chapter folders of images, or .cbz / .zip files.":
     "Ajoutez des dossiers contenant les images des chapitres, ou des fichiers .cbz / .zip.",
   "Add favorite": "Ajouter aux favoris",
@@ -214,7 +213,6 @@ const manga: Record<string, string> = {
   "reads the attribute off the item itself.": "lit l’attribut directement sur l’élément.",
   "reads the text inside the first match.": "lit le texte contenu dans le premier résultat.",
   "Related series": "Séries associées",
-  "Remove all": "Tout supprimer",
   "Remove favorite": "Retirer des favoris",
   "Remove from continue reading": "Retirer de Continuer la lecture",
   "Remove repository": "Supprimer le dépôt",
@@ -269,7 +267,6 @@ const manga: Record<string, string> = {
   "This only takes a moment the first time.": "La première fois, cela ne prend qu’un instant.",
   "This reads pages a browser can already load. It does not, and must not be made to, bypass a login, password, paywall, or any access control.":
     "Cette fonction lit les pages qu’un navigateur peut déjà charger. Elle ne permet pas, et ne doit pas être modifiée pour permettre, de contourner une connexion, un mot de passe, un péage payant ou tout autre contrôle d’accès.",
-  "This repository lists no plugins.": "Ce dépôt ne répertorie aucun plugin.",
   "This source did not respond": "Cette source n’a pas répondu",
   "This source returned nothing": "Cette source n’a rien renvoyé",
   "This title would not open": "Impossible d’ouvrir ce titre",
@@ -320,6 +317,7 @@ const manga: Record<string, string> = {
   "{page} of {count}": "{page} sur {count}",
   "← folder or .cbz / .zip": "← dossier ou .cbz / .zip",
   "← name it like the manga": "← donnez-lui le même nom que le manga",
+  "This item is no longer available.": "Cet élément n'est plus disponible.",
 };
 
 export default manga;

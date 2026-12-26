@@ -9,7 +9,7 @@ export function HomeGroups({ title, groups }: { title?: string; groups: LibraryG
   const { setView } = useView();
   if (!groups.length) return null;
   return (
-    <Row title={title ?? t("My Groups")} min={220} shape="tile">
+    <Row title={title ?? t("My Groups")} min={220} shape="tile" scrollKey="home:groups">
       {groups.map((group) => (
         <button
           key={group.id}

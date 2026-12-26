@@ -1,19 +1,24 @@
+import { bpTrackParkLeft, bpTrackRemaining } from "./bp-track-scroll";
+import type { SceneItem } from "../home/scene-model";
+import { sceneHomeEnabled } from "../home/scene-home";
+import { BpEpisodeScene } from "./bp-episode-scene";
+import { useSettings } from "@/lib/settings";
 import { useEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import type { PlayEpisode } from "@/lib/view";
 import { SFX } from "@/lib/sfx";
-import { BpEpisodeCard } from "./detail/bp-episode-card";
+import { BpEpisodeCard, episodeLabels } from "./detail/bp-episode-card";
 import { BP_DETAIL_HEADING } from "./detail/bp-detail-chrome";
 import { BP_EPISODE_STRIP } from "./bp-episode-still";
 import {
   bpTrackHoldsRing,
   BpEpisodeSpacer,
+  BpEpisodeTrack,
   BP_EPISODE_GROW_EDGE,
-  BP_EPISODE_GROW_STEP,
 } from "./bp-episode-window";
 import { bpRailRoute } from "./bp-focus-core";
 import { readBpRowPosition, rememberBpRowPosition } from "./bp-restore";
-import type { BpEpisodeStripState } from "./detail/use-bp-episode-strip";
+import { useBpEpisodeMedia, type BpEpisodeStripState } from "./detail/use-bp-episode-strip";
 import { useBpT } from "./bp-i18n";
 
 export { useBpEpisodeStrip } from "./detail/use-bp-episode-strip";
@@ -61,7 +66,7 @@ function useBpParkedTrack(rowKey: string, index: number, base: number, stamp: st
       }
       parkedRef.current = stamp;
       track.scrollTo({
-        left: Math.max(0, track.scrollLeft + (c.left - t0.left) - 24),
+        left: bpTrackParkLeft(track.scrollLeft, t0, c, getComputedStyle(track).direction === "rtl"),
         behavior: "auto",
       });
       // Never over a real one. The viewer's own last cell in this row outranks a
@@ -135,46 +140,97 @@ export function BpEpisodeStrip({
   state: BpEpisodeStripState;
   onPlay: (e: PlayEpisode) => void;
 }) {
+  const t = useBpT();
+  const { settings } = useSettings();
   const { active, resumeIndex, base, end } = state;
+  const { stillsOf, factOf } = useBpEpisodeMedia(state);
   const trackRef = useBpParkedTrack(ROW_KEY, resumeIndex, base, `${active}:${resumeIndex}`);
 
   if (state.seasons.length === 0) return null;
 
-  return (
+  const fallback = () => (
     <section data-bp-row data-bp-row-key={ROW_KEY} className="relative">
       {state.seasons.length <= 1 && <BpEpisodesHeading />}
       <div
         ref={trackRef}
+        data-bp-linear
         data-bp-scroll-x
         className={BP_EPISODE_STRIP}
         onScroll={(e) => {
           const el = e.currentTarget;
-          if (el.scrollWidth - el.scrollLeft - el.clientWidth >= 1200) return;
+          if (bpTrackRemaining(el) >= 1200) return;
           if (!bpTrackHoldsRing(el)) state.anchor(end - 1);
-          state.grow(end + BP_EPISODE_GROW_STEP);
+          state.grow();
         }}
       >
-        <BpEpisodeSpacer count={base} />
-        {state.episodes.map((ep, i) => {
-          const at = base + i;
-          return (
-            <BpEpisodeCard
-              key={ep.key}
-              ep={ep}
-              stills={state.stillsOf(ep)}
-              backdrop={state.backdrop}
-              fact={state.factOf(ep)}
-              onPlay={onPlay}
-              watched={state.watchedOf(ep)}
-              progress={state.progressOf(ep)}
-              onFocus={() => {
-                state.anchor(at);
-                if (at >= end - BP_EPISODE_GROW_EDGE) state.grow(end + BP_EPISODE_GROW_STEP);
-              }}
-            />
-          );
-        })}
+        <BpEpisodeTrack>
+          <BpEpisodeSpacer count={base} />
+          {state.episodes.map((ep, i) => {
+            const at = base + i;
+            return (
+              <BpEpisodeCard
+                key={ep.key}
+                ep={ep}
+                stills={stillsOf(ep)}
+                backdrop={state.backdrop}
+                fact={factOf(ep)}
+                absoluteNumber={state.absoluteOf(ep)}
+                onPlay={onPlay}
+                watched={state.watchedOf(ep)}
+                spoiler={state.spoilerFor(ep)}
+                progress={state.progressOf(ep)}
+                onFocus={() => {
+                  state.anchor(at);
+                  if (at >= end - BP_EPISODE_GROW_EDGE) state.grow();
+                }}
+              />
+            );
+          })}
+        </BpEpisodeTrack>
       </div>
     </section>
+  );
+  if (!sceneHomeEnabled() || !state.total || state.total > 250) return fallback();
+  const items: SceneItem[] = [];
+  for (const ep of state.all) {
+    const mask = state.spoilerFor(ep);
+    const fact = factOf(ep);
+    if (mask.thumb || mask.desc || mask.title) return fallback();
+    const stills = stillsOf(ep);
+    const { epLabel, tag, name, facts, overview, rating } = episodeLabels(
+      t,
+      ep,
+      fact,
+      state.absoluteOf(ep),
+    );
+    items.push({
+      meta: { id: "bp-ep:" + ep.key, type: "other", name: name || epLabel, poster: stills[0] },
+      progress: state.progressOf(ep),
+      episode: {
+        tag,
+        number: ep.label,
+        airDate: ep.airDate ?? fact?.airDate ?? undefined,
+        facts: facts.join(" · "),
+        watched: state.watchedOf(ep),
+        synopsis: (settings.showEpisodeDescription !== false && overview) || undefined,
+        rating: settings.showEpisodeRating !== false ? (rating ?? undefined) : undefined,
+        imdb: !!fact?.ratingIsImdb,
+        alternatives: stills.slice(1),
+      },
+      activate() {
+        SFX.click();
+        onPlay(stills[0] ? { ...ep, still: stills[0] } : ep);
+      },
+    });
+  }
+  return (
+    <BpEpisodeScene
+      scope={String(active)}
+      start={resumeIndex}
+      items={items}
+      heading={state.seasons.length <= 1 && <BpEpisodesHeading />}
+    >
+      {fallback}
+    </BpEpisodeScene>
   );
 }

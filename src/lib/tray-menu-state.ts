@@ -1,4 +1,6 @@
-import { DEFAULT_THEME, resolveTokens, type ThemeSettings } from "./theme";
+import { DEFAULT_THEME, relativeLuminance, resolveTokens, type ThemeSettings } from "./theme";
+
+export { relativeLuminance };
 
 export type TrayThemeEntry = { id: string; name: string };
 
@@ -93,15 +95,6 @@ export function trayMenuWidths(
       Math.max(220, Math.ceil(widest(themes.map((theme) => theme.name)) + 64)),
     ),
   };
-}
-
-function channel(value: number): number {
-  const scaled = value / 255;
-  return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
-}
-
-export function relativeLuminance(color: TrayRgb): number {
-  return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
 }
 
 export function contrastRatio(a: TrayRgb, b: TrayRgb): number {

@@ -669,7 +669,8 @@ input[type="radio"] {
   box-shadow: 0 2px 0 var(--kw-pink-hot-drop), 0 0 0 4px var(--kw-pink-soft) !important;
 }
 
-[role="switch"]:not(.hset-row), .hset-switch {
+/* A switch is the button itself, or a track inside a button that is the whole row. */
+button[role="switch"]:not(.hset-row, :has(.rounded-full > .rounded-full)), [role="switch"] .rounded-full:has(> .rounded-full), .hset-switch {
   background: var(--kw-cream-deep) !important;
   background-image: none !important;
   border-radius: 999px !important;
@@ -677,12 +678,12 @@ input[type="radio"] {
   transition: background-color 220ms ease-in-out, box-shadow 220ms ease-in-out !important;
 }
 
-[role="switch"][aria-checked="true"]:not(.hset-row), .hset-row[aria-checked="true"] .hset-switch {
+button[role="switch"][aria-checked="true"]:not(.hset-row, :has(.rounded-full > .rounded-full)), [role="switch"][aria-checked="true"] .rounded-full:has(> .rounded-full), .hset-row[aria-checked="true"] .hset-switch {
   background: var(--kw-pink) !important;
   box-shadow: inset 0 0 0 2px var(--kw-pink-deep) !important;
 }
 
-[role="switch"]:not(.hset-row) > span, .hset-switch > span {
+button[role="switch"]:not(.hset-row, :has(.rounded-full > .rounded-full)) > span, [role="switch"] .rounded-full:has(> .rounded-full) > span, .hset-switch > span {
   background: #ffffff !important;
   border-radius: 50% !important;
   box-shadow: 0 2px 0 rgba(169, 125, 99, 0.45) !important;
@@ -690,7 +691,7 @@ input[type="radio"] {
   transition-duration: 220ms !important;
 }
 
-[role="switch"][aria-checked="true"]:not(.hset-row) > span, .hset-row[aria-checked="true"] .hset-switch > span {
+button[role="switch"][aria-checked="true"]:not(.hset-row, :has(.rounded-full > .rounded-full)) > span, [role="switch"][aria-checked="true"] .rounded-full:has(> .rounded-full) > span, .hset-row[aria-checked="true"] .hset-switch > span {
   box-shadow: 0 2px 0 var(--kw-pink-hot-drop) !important;
 }
 
@@ -943,6 +944,7 @@ button.group:not([data-no-card-ring]):hover .harbor-card-ring::after {
 }
 
 
+/* A window marked data-own-ground paints no paper: its white words stand on its own dark ground. */
 .modal-panel .text-white:not([class*="bg-"]),
 .animate-dialog-in .text-white:not([class*="bg-"]),
 .animate-dialog-out .text-white:not([class*="bg-"]),
@@ -950,7 +952,7 @@ button.group:not([data-no-card-ring]):hover .harbor-card-ring::after {
 .animate-popover-in .text-white:not([class*="bg-"]),
 [role="menu"] .text-white:not([class*="bg-"]),
 [role="listbox"] .text-white:not([class*="bg-"]),
-[role="dialog"] .text-white:not([class*="bg-"]):not([class*="bp-"]) {
+[role="dialog"] .text-white:not([class*="bg-"]):not([class*="bp-"]):not(:where([data-own-ground] *)) {
   color: #7a5c4f !important;
 }
 
@@ -2028,5 +2030,10 @@ main:not(.fixed):not([data-live-page]) > :nth-child(1 of :not([class~="fixed"]))
 
 .harbor-service-glow {
   display: none;
+}
+
+html[data-harbor-phone-layout] .harbor-row-track {
+  background: none !important;
+  box-shadow: none !important;
 }
 `;

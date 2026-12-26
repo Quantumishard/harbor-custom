@@ -3,7 +3,7 @@ import { LogoOrText } from "./logo-or-text";
 import { CustomArtwork } from "@/components/custom-artwork";
 import { useT } from "@/lib/i18n";
 
-export function CinematicLoader({ meta }: { meta: Meta }) {
+export function CinematicLoader({ meta, silent }: { meta: Meta; silent: string[] }) {
   const t = useT();
   return (
     <div className="flex flex-col items-center gap-8 py-24">
@@ -14,9 +14,14 @@ export function CinematicLoader({ meta }: { meta: Meta }) {
         textClass="harbor-functional-pulse font-display text-[72px] font-medium leading-[0.96] tracking-tight text-ink drop-shadow-[0_18px_45px_rgba(0,0,0,0.55)]"
       />
       <CustomArtwork role="loading" className="h-32 w-32" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.42em] text-ink-subtle">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.42em] text-ink-muted">
         {t("Searching streams")}
       </p>
+      {silent.length > 0 && (
+        <p role="status" className="-mt-4 text-[13px] text-ink-muted">
+          {t("Still waiting for {names}", { names: silent.join(", ") })}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { setItemWithRecoveryDetailed } from "@/lib/storage-recovery";
 import { isSectionKey, registerSection } from "@/lib/profile-sync/sections";
 import { flushSyncNow, markSectionDirty, requestSyncPull } from "@/lib/profile-sync/scheduler";
 import { pushConfigToPairedHarbors } from "@/components/play-on-send";
@@ -85,9 +86,7 @@ function load(profileId: string): TvBundle {
 
 function commit(profileId: string, next: TvBundle): void {
   cache.set(profileId, next);
-  try {
-    localStorage.setItem(slot(profileId), JSON.stringify(next));
-  } catch {}
+  setItemWithRecoveryDetailed(slot(profileId), JSON.stringify(next));
   for (const fn of subs) fn();
 }
 
@@ -161,11 +160,12 @@ function adapterFor(wire: TvWire) {
         if (Object.keys(next).length === 0) return false;
         cache.set(profileId, { ...held, [wire]: next });
       }
-      try {
-        localStorage.setItem(slot(profileId), JSON.stringify(cache.get(profileId)));
-      } catch {}
+      const saved = setItemWithRecoveryDetailed(
+        slot(profileId),
+        JSON.stringify(cache.get(profileId)),
+      );
       for (const fn of subs) fn();
-      return true;
+      return saved.ok;
     },
   };
 }

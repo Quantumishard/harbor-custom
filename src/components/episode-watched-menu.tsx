@@ -1,5 +1,6 @@
 import { Ban, Check, Eye, EyeOff, ListPlus } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
+import { activeScopedProfileId } from "@/lib/active-profile-id";
 import { useT } from "@/lib/i18n";
 import {
   manualWatchedState,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/manual-watched";
 import { isEpisodeHidden, setEpisodeHidden } from "@/lib/hidden-episodes";
 import { useSettings } from "@/lib/settings";
-import { useProfiles } from "@/lib/profiles";
+import { useWhoIsThere } from "@/lib/who-is-there";
 import { clearResume, readResumeEntry } from "@/lib/resume";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import {
@@ -75,10 +76,10 @@ export function EpisodeWatchedMenu({
   const queueSurface = useQueueSurface();
   useQueue();
   const { settings } = useSettings();
-  const { activeId } = useProfiles();
+  const person = useWhoIsThere();
   const identity = useMemo(() => ({ metaId, target }), [metaId, target]);
   const presence = useLocalMenuPresence(true, identity, onClose);
-  const initialProfile = useRef(activeId);
+  const openedBy = useRef(person);
   const origin = useRef(
     target.origin ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null),
@@ -97,12 +98,13 @@ export function EpisodeWatchedMenu({
     if (restoreFocus && origin.current?.isConnected) origin.current.focus({ preventScroll: true });
   };
   useEffect(() => {
-    if (activeId !== initialProfile.current) {
+    if (person !== openedBy.current) {
       if (presence.enabled) presence.close();
       else onClose();
     }
-  }, [activeId, onClose]);
+  }, [person, onClose]);
   const runWatched = async (watched: boolean, episodes?: WatchedEpisode[]) => {
+    const owner = activeScopedProfileId();
     const result = await setContextWatched(
       {
         id: metaId,
@@ -136,7 +138,13 @@ export function EpisodeWatchedMenu({
         (outcome) => outcome.provider === "Harbor" && outcome.status === "updated",
       )
     )
-      clearResume(metaId, target.season, target.episode);
+      // Somebody else may have been chosen meanwhile.
+      clearResume(
+        metaId,
+        target.season,
+        target.episode,
+        owner === activeScopedProfileId() ? undefined : owner,
+      );
     requireMediaActionSuccess(result);
   };
   const actions = (): ContextAction[] => {
@@ -246,7 +254,7 @@ export function EpisodeWatchedMenu({
       <ActionItems
         source={{
           actions: () => latest.current(),
-          isValid: () => activeId === initialProfile.current && presence.isOpen(),
+          isValid: () => person === openedBy.current && presence.isOpen(),
           subscribe: subscribeManualWatched,
         }}
         onClose={close}

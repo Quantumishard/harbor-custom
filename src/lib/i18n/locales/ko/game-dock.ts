@@ -67,7 +67,7 @@ export default {
   "games.dock.empty": "내 게임을 가까이",
   "games.dock.emptyNote": "설치된 게임, 로컬 게임, 저장한 게임이 여기에 표시됩니다.",
   "games.dock.tryFilters": "다른 검색어를 입력하거나 필터를 초기화하세요.",
-  "games.badge.shown": "목록에 표시",
+  "games.badge.shown": "상태 배지",
   "games.badge.downloading": "다운로드 중",
   "games.badge.paused": "업데이트 일시 중지",
   "games.badge.validating": "파일 확인 중",

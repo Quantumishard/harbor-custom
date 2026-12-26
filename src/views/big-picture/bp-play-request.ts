@@ -1,9 +1,11 @@
+import type { RemotePlayback } from "@/lib/remote/protocol";
+
 const TTL_MS = 15_000;
 
 export type BpResumeAt = { season: number; episode: number };
-export type BpPlayIntent = { resumeAt: BpResumeAt | null };
+export type BpPlayIntent = { resumeAt: BpResumeAt | null; remote?: RemotePlayback };
 
-let pending: { metaId: string; at: number; resumeAt: BpResumeAt | null } | null = null;
+let pending: (BpPlayIntent & { metaId: string; at: number }) | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -16,8 +18,12 @@ const listeners = new Set<() => void>();
 // under instantPlay, and use-stremio-sync then writes S1E1 over the real resume
 // point in Stremio cloud. Unrecoverable, and it propagates to every device. Any
 // caller that already knows the episode must say so here.
-export function requestBpPlay(metaId: string, resumeAt?: BpResumeAt | null): void {
-  pending = { metaId, at: Date.now(), resumeAt: resumeAt ?? null };
+export function requestBpPlay(
+  metaId: string,
+  resumeAt?: BpResumeAt | null,
+  remote?: RemotePlayback,
+): void {
+  pending = { metaId, at: Date.now(), remote, resumeAt: resumeAt ?? null };
   version += 1;
   for (const fn of listeners) fn();
 }
@@ -55,6 +61,7 @@ export function bpPlayResumeAt(metaId: string): BpResumeAt | null {
 export function takeBpPlayIntent(metaId: string): BpPlayIntent | null {
   if (!bpPlayPending(metaId)) return null;
   const intent: BpPlayIntent = { resumeAt: pending?.resumeAt ?? null };
+  if (pending?.remote) intent.remote = pending.remote;
   pending = null;
   return intent;
 }

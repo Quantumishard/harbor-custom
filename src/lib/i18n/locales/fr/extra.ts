@@ -1,5 +1,4 @@
 const extra: Record<string, string> = {
-  "+ Watchlist": "+ Liste à voir",
   ", {hiddenCount} hidden": ", {hiddenCount} masqués",
   "1 episode": "1 épisode",
   "1 episode on disk": "1 épisode sur le disque",
@@ -117,7 +116,6 @@ const extra: Record<string, string> = {
     "Suivre automatiquement ce que vous regardez et enregistrer votre progression en temps réel.",
   "Average /10": "Moyenne /10",
   "Average Letterboxd rating out of 5.": "Note moyenne Letterboxd sur 5.",
-  "Avg ★ {rating}": "Moy. ★ {rating}",
   "Awards & Recognition": "Récompenses et distinctions",
   "Back 10s": "Reculer de 10s",
   "Back {n} seconds": "Reculer de {n} secondes",
@@ -271,7 +269,6 @@ const extra: Record<string, string> = {
   "Edit custom theme": "Modifier le thème personnalisé",
   "Edit filter": "Modifier le filtre",
   "Edit hover style": "Modifier le style au survol",
-  "Edit row": "Modifier la ligne",
   "Enable injected ad skip": "Activer le saut des publicités injectées",
   "Enable User Ratings": "Activer les notes des utilisateurs",
   "Ends at": "Se termine à",
@@ -404,7 +401,6 @@ const extra: Record<string, string> = {
   "Last updated {ago}": "Dernière mise à jour {ago}",
   "Leave the show?": "Quitter la série ?",
   "Letterboxd Reviews": "Avis Letterboxd",
-  "Letterboxd unavailable right now.": "Letterboxd est actuellement indisponible.",
   "Live channel": "Chaîne en direct",
   "Live preview": "Aperçu en direct",
   "Live preview is on. Done and Save both keep what you've picked as your Custom theme. Reset reverts the editor to the saved palette.":
@@ -412,7 +408,6 @@ const extra: Record<string, string> = {
   "Load effect": "Effet de chargement",
   "Load more comments": "Charger plus de commentaires",
   "Loading friends' reviews…": "Chargement des avis de vos amis…",
-  "Loading Letterboxd…": "Chargement de Letterboxd…",
   "Loads full-resolution episode artwork (original) instead of lighter w300 images. Turn off for slow connections or low-end devices.":
     "Charge les illustrations d’épisodes en pleine résolution (originales) plutôt que les images w300 plus légères. Désactivez cette option si votre connexion est lente ou votre appareil peu puissant.",
   "Local library": "Médiathèque locale",
@@ -485,7 +480,6 @@ const extra: Record<string, string> = {
   nodes: "nœuds",
   None: "Aucun",
   "not downloaded": "non téléchargé",
-  "Not rated": "Non noté",
   "Not the one? Search every source again":
     "Ce n’est pas le bon ? Relancer la recherche dans toutes les sources",
   "Nothing here yet!": "Rien ici pour le moment !",
@@ -504,7 +498,6 @@ const extra: Record<string, string> = {
   Open: "Ouvrir",
   "Open AniList again": "Rouvrir AniList",
   "Open MyAnimeList again": "Rouvrir MyAnimeList",
-  "Open on Letterboxd": "Ouvrir sur Letterboxd",
   "Open preview": "Ouvrir l’aperçu",
   "Open review source": "Ouvrir la source de l’avis",
   "Opening AniList...": "Ouverture d’AniList...",
@@ -564,7 +557,6 @@ const extra: Record<string, string> = {
   "Pop-up position": "Position de la fenêtre contextuelle",
   "Popular on": "Populaire sur",
   Port: "Port",
-  Position: "Position",
   "Poster card style": "Style des cartes d’affiche",
   "Power tools & diagnostics": "Outils avancés et diagnostics",
   "Prefer my installed metadata addon": "Privilégier mon extension de métadonnées installée",
@@ -577,8 +569,6 @@ const extra: Record<string, string> = {
   "Profile details not available.": "Détails du profil indisponibles.",
   Profiles: "Profils",
   "Rate on SIMKL": "Noter sur SIMKL",
-  "Rate this film": "Noter ce film",
-  Rating: "Note",
   "Read full": "Lire en entier",
   "Read titles, ids, and any poster/logo/backdrop already saved next to your files. Missing images are filled from TMDB.":
     "Lit les titres, les identifiants et les affiches, logos ou arrière-plans déjà enregistrés à côté de vos fichiers. Les images manquantes sont récupérées sur TMDB.",
@@ -948,7 +938,6 @@ const extra: Record<string, string> = {
   "With subtitles": "Avec sous-titres",
   "Without subtitles": "Sans sous-titres",
   Worse: "Moins bien",
-  "You ★ {rating}": "Votre note : ★ {rating}",
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Vous utilisez la dernière version. Les versions précédentes apparaîtront ici à mesure que de nouvelles sortiront.",
   "You've reached the end · {count} titles": "Vous avez atteint la fin · {count} titres",
@@ -1001,12 +990,6 @@ const extra: Record<string, string> = {
     "{n} titres sont à vérifier, aidez-nous à les identifier.",
   "{title} image viewer": "Visionneuse d’images de {title}",
   "{title} overview": "Présentation de {title}",
-  "○ Mark watched": "○ Marquer comme vu",
-  "★ Rate": "★ Noter",
-  "★ {rating} — Change": "★ {rating} – Modifier",
-  "♡ Like": "♡ J’aime",
-  "♥ Liked": "♥ Aimé",
-  "✓ Watched": "✓ Vu",
 };
 
 export default extra;

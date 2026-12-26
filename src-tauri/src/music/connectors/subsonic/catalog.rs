@@ -233,7 +233,7 @@ mod tests {
                 base_url: "https://music.example.test".to_string(),
                 username: "alice".to_string(),
                 salt: "c19b2d".to_string(),
-                token: "26719a1196d2a940705a59634eb18eab".to_string(),
+                token: "0123456789abcdef0123456789abcdef".to_string(),
             },
         )
     }

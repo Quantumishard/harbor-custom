@@ -233,7 +233,9 @@ function oneStream(item: unknown, ctx: AdapterContext): Stream | null {
 
   const behaviorHints: NonNullable<Stream["behaviorHints"]> = {};
   if (line ?? filename) behaviorHints.filename = line ?? filename;
+  if (line && line !== filename) behaviorHints.filenameBuilt = true;
   if (size) behaviorHints.videoSize = size;
+  if (size && size !== o.size) behaviorHints.videoSizeRounded = true;
   if (bingeGroup) behaviorHints.bingeGroup = bingeGroup;
   if (headers) {
     behaviorHints.proxyHeaders = { request: headers };

@@ -101,6 +101,97 @@ const movie = (id: string): Meta => ({
   name: id,
 });
 
+test("automatic episode subscriptions persist, deduplicate, and respect manual removal", () => {
+  const h = harness();
+  const show: Meta = { id: "tt-show", type: "series", name: "Show" };
+  h.queue.toggleQueueSubscription(show, 100);
+  const subscription = h.queue.getQueueSubscriptions()[0];
+  const owner = h.queue.queueScope()!;
+  const episode = { season: 1, episode: 2 };
+  h.queue.applyQueueSubscriptionEpisodes(
+    owner,
+    subscription.id,
+    [{ episode, watched: false }],
+    200,
+  );
+  const queued = h.queue.useQueue();
+  assert.equal(queued.length, 1);
+  h.queue.queueRemove(queued[0].id);
+  h.queue.applyQueueSubscriptionEpisodes(
+    owner,
+    subscription.id,
+    [{ episode, watched: false }],
+    300,
+  );
+  assert.equal(h.queue.useQueue().length, 0);
+  const reloaded = harness(h.storage);
+  assert.deepEqual(reloaded.queue.getQueueSubscriptions()[0].handled, ["1:2"]);
+});
+
+test("late scans and subscription removal cannot change a different owner's queue", () => {
+  const h = harness();
+  const show: Meta = { id: "tt-show", type: "series", name: "Show" };
+  h.queue.toggleQueueSubscription(show, 100);
+  const subscription = h.queue.getQueueSubscriptions()[0];
+  const owner = h.queue.queueScope()!;
+  h.switchProfile("other");
+  h.queue.applyQueueSubscriptionEpisodes(
+    owner,
+    subscription.id,
+    [{ episode: { season: 1, episode: 2 }, watched: false }],
+    200,
+  );
+  assert.equal(h.queue.useQueue().length, 0);
+  assert.equal(h.queue.getQueueSubscriptions().length, 0);
+  h.switchProfile("primary");
+  h.queue.queueAdd(movie("manual"));
+  h.queue.removeQueueSubscriptions([subscription.id]);
+  h.queue.applyQueueSubscriptionEpisodes(
+    owner,
+    subscription.id,
+    [{ episode: { season: 1, episode: 3 }, watched: false }],
+    300,
+  );
+  assert.deepEqual(
+    h.queue.useQueue().map((item) => item.meta.id),
+    ["manual"],
+  );
+});
+
+test("watched episodes are handled without being added and bulk unfollow preserves queue items", () => {
+  const h = harness();
+  for (const id of ["first", "second"])
+    h.queue.toggleQueueSubscription({ id, type: "series", name: id }, 100);
+  const subscriptions = h.queue.getQueueSubscriptions();
+  h.queue.applyQueueSubscriptionEpisodes(
+    h.queue.queueScope()!,
+    subscriptions[0].id,
+    [{ episode: { season: 1, episode: 1 }, watched: true }],
+    200,
+  );
+  assert.equal(h.queue.useQueue().length, 0);
+  h.queue.queueAdd(movie("manual"));
+  h.queue.removeQueueSubscriptions(subscriptions.map((item) => item.id));
+  assert.equal(h.queue.getQueueSubscriptions().length, 0);
+  assert.equal(h.queue.useQueue().length, 1);
+});
+
+test("manual episode removal before the first scan is remembered", () => {
+  const h = harness();
+  const show: Meta = { id: "show", type: "series", name: "Show" };
+  const episode = { season: 1, episode: 1 };
+  h.queue.toggleQueueSubscription(show, 100);
+  h.queue.queueAdd(show, episode);
+  h.queue.queueClear();
+  h.queue.applyQueueSubscriptionEpisodes(
+    h.queue.queueScope()!,
+    h.queue.getQueueSubscriptions()[0].id,
+    [{ episode, watched: false }],
+    200,
+  );
+  assert.equal(h.queue.useQueue().length, 0);
+});
+
 test("profile switching isolates contents, resume position and sleep-at-end", () => {
   const h = harness();
   h.queue.queueAdd(movie("a"));

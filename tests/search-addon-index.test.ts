@@ -48,7 +48,10 @@ test("global addon search respects the adult-content setting for installed addon
       ["fixture.normal"],
     );
 
-    values.set("harbor.settings", JSON.stringify({ hideContent: { adult: false } }));
+    values.set(
+      "harbor.settings",
+      JSON.stringify({ hideContent: { adult: false, unifiedAdult: true } }),
+    );
     assert.deepEqual(
       searchAddonIndex("fixture").map((hit) => hit.id),
       ["fixture.flagged", "fixture.xxx", "fixture.normal"],

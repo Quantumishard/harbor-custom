@@ -5,6 +5,7 @@ import { getEpisodeProgress } from "@/lib/episode-progress";
 import { manualWatchedVersion, subscribeManualWatched } from "@/lib/manual-watched";
 import type { Episode } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
+import { watchedThreshold } from "@/lib/watched-threshold";
 import { spoilerMaskFor } from "@/lib/spoilers";
 import { EpisodeGridSkeleton } from "../episode-grid-skeleton";
 import { EpisodeRow } from "../series-episode-row";
@@ -24,6 +25,7 @@ export function OrderedEpisodes({
   onContextMenu,
   onSeasonVisible,
   showSeason,
+  pageActive,
 }: {
   meta: Meta;
   episodes: Episode[];
@@ -38,8 +40,10 @@ export function OrderedEpisodes({
   onContextMenu: (e: React.MouseEvent, season: number, episode: number, watched: boolean) => void;
   onSeasonVisible?: (season: number) => void;
   showSeason: boolean;
+  pageActive: boolean;
 }) {
   const { settings } = useSettings();
+  const watchedThresholdValue = watchedThreshold(settings, false, 85);
   const mwVersion = useSyncExternalStore(subscribeManualWatched, manualWatchedVersion);
   const ratingSeasons = useMemo(
     () => [...new Set(episodes.map((ep) => ep.seasonNumber))].filter((season) => season >= 1),
@@ -120,6 +124,8 @@ export function OrderedEpisodes({
           undefined,
           undefined,
           pmdbWatched,
+          undefined,
+          undefined,
         ),
       );
     }
@@ -134,6 +140,8 @@ export function OrderedEpisodes({
     simklWatched,
     pmdbWatched,
     mwVersion,
+    pageActive,
+    watchedThresholdValue,
   ]);
 
   const nextUpKey = useMemo(() => {

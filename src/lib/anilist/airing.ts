@@ -1,5 +1,6 @@
 import type { CalendarItem } from "@/lib/calendar";
 import { toLocalDateISO, toLocalTimeLabel } from "@/lib/calendar-time";
+import { htmlToText } from "@/lib/html-text";
 import { anilistRequest, AnilistApiError } from "./client";
 
 const AIRING_QUERY = `query ($start: Int, $end: Int, $page: Int) {
@@ -58,14 +59,6 @@ const MAX_PAGES = 30;
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
-}
-
-function stripHtml(s: string): string {
-  return s
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 export async function fetchAniListAiringCalendar(
@@ -130,7 +123,7 @@ export async function fetchAniListAiringCalendar(
         releaseTime: toLocalTimeLabel(new Date(airMs)),
         releaseAtMs: airMs,
         isAnime: true,
-        overview: media.description ? stripHtml(media.description) : "",
+        overview: media.description ? htmlToText(media.description).replace(/\s+/g, " ") : "",
         voteAverage: media.averageScore != null ? media.averageScore / 10 : 0,
       });
     }

@@ -1,6 +1,7 @@
 import type { Meta } from "@/lib/cinemeta";
 import { imdbapiOriginalLanguage } from "@/lib/providers/imdbapi/imdbapi-details";
 import { get } from "@/lib/providers/tmdb/tmdb-client";
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import { isKnownLanguage, normalizeLang } from "@/lib/subtitles/language";
 
@@ -12,11 +13,18 @@ type OriginalLanguageInput = {
 
 const tmdbCache = new Map<string, Promise<string>>();
 const wikidataCache = new Map<string, Promise<string>>();
+const failures = recentFailures();
 
+/** `run` throws when the service did not answer; "" means it knows no language. */
 function cache(cached: Map<string, Promise<string>>, key: string, run: () => Promise<string>) {
   const hit = cached.get(key);
   if (hit) return hit;
-  const pending = run().catch(() => "");
+  if (failures.has(key)) return Promise.resolve("");
+  const pending = run().catch(() => {
+    failures.add(key);
+    cached.delete(key);
+    return "";
+  });
   if (cached.size >= 500) {
     const oldest = cached.keys().next();
     if (!oldest.done) cached.delete(oldest.value);
@@ -40,7 +48,8 @@ function tmdbOriginalLanguage(input: OriginalLanguageInput): Promise<string> {
             ? "tv"
             : "movie";
         const raw = await get<Record<string, unknown>>(input.tmdbKey, `${kind}/${match[2]}`);
-        return typeof raw?.original_language === "string" ? raw.original_language : "";
+        if (!raw) throw new Error("no answer");
+        return typeof raw.original_language === "string" ? raw.original_language : "";
       }
       if (!input.imdbId?.startsWith("tt") && !input.meta.id.startsWith("tt")) return "";
       const imdbId = input.imdbId?.startsWith("tt") ? input.imdbId : input.meta.id;
@@ -48,10 +57,11 @@ function tmdbOriginalLanguage(input: OriginalLanguageInput): Promise<string> {
         movie_results?: Array<{ original_language?: string }>;
         tv_results?: Array<{ original_language?: string }>;
       }>(input.tmdbKey, `find/${imdbId}`, { external_source: "imdb_id" });
+      if (!find) throw new Error("no answer");
       const ordered =
         input.meta.type === "series"
-          ? [find?.tv_results?.[0], find?.movie_results?.[0]]
-          : [find?.movie_results?.[0], find?.tv_results?.[0]];
+          ? [find.tv_results?.[0], find.movie_results?.[0]]
+          : [find.movie_results?.[0], find.tv_results?.[0]];
       const language = ordered.find((hit) => typeof hit?.original_language === "string");
       return language?.original_language ?? "";
     },
@@ -76,7 +86,7 @@ function wikidataOriginalLanguage(imdbId: string): Promise<string> {
       `https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}&format=json`,
       { headers: { Accept: "application/sparql-results+json" } },
     );
-    if (!res.ok) return "";
+    if (!res.ok) throw new Error(`wikidata ${res.status}`);
     const data = (await res.json()) as {
       results?: { bindings?: Array<Record<string, { value?: string } | undefined>> };
     };

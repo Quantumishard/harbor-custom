@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Meta } from "../src/lib/cinemeta.ts";
-import { filterUnwatchedRecommendations } from "../src/lib/player/end-screen-watched.ts";
+import "./_localstorage-stub.ts";
+import { clearPlayback, savePlayback } from "../src/lib/playback-history.ts";
+import {
+  createRecommendationSnapshot,
+  filterUnwatchedRecommendations,
+} from "../src/lib/player/end-screen-watched.ts";
 
 const movie = (id: string, name = id): Meta => ({ id, type: "movie", name }) as Meta;
 const show = (id: string, name = id): Meta => ({ id, type: "series", name }) as Meta;
@@ -55,4 +60,25 @@ test("end screen drops titles from local playback history by id and title", () =
     result.map((item) => item.id),
     ["tt300"],
   );
+});
+
+test("only a change to visible recommendations updates the player after a history save", () => {
+  const cards = [movie("tt111"), movie("tt222", "Second choice")];
+  const snapshot = createRecommendationSnapshot(cards, true, {});
+  const unfiltered = createRecommendationSnapshot(cards, false, {});
+  const both = snapshot();
+  assert.deepEqual(both, cards);
+  savePlayback("tt999", { title: "Current film" });
+  assert.strictEqual(snapshot(), both);
+  savePlayback("tt111", { title: "First choice" });
+  const remaining = snapshot();
+  assert.deepEqual(remaining, [cards[1]]);
+  assert.strictEqual(unfiltered(), cards);
+  savePlayback("tt111", { title: "First choice again" });
+  assert.strictEqual(snapshot(), remaining);
+  clearPlayback("tt111");
+  savePlayback("tt333", { title: "Second choice (2026)" });
+  assert.deepEqual(snapshot(), [cards[0]]);
+  clearPlayback("tt333");
+  assert.deepEqual(snapshot(), cards);
 });

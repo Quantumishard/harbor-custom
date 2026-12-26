@@ -153,12 +153,13 @@ export async function gqlManga(client: SuwayomiClient, mangaId: string): Promise
 
 function mapGqlChapters(chapters: any[]): RestChapter[] {
   return chapters
-    .filter((ch: any) => ch?.id != null)
+    .filter((ch: any) => ch?.sourceOrder != null && isDigits(String(ch.sourceOrder)))
     .map((ch: any) => {
       const cn = Number(ch.chapterNumber);
       const pc = Number(ch.pageCount);
       return {
-        key: String(ch.id),
+        // REST indexes and GraphQL sourceOrder describe the same chapter position.
+        key: String(ch.sourceOrder),
         chapterNumber: Number.isFinite(cn) && cn >= 0 ? cn : null,
         name: ch.name || undefined,
         scanlator: ch.scanlator || undefined,
@@ -181,7 +182,7 @@ export async function gqlChapters(
   if (!isDigits(mangaId)) return [];
   const q = `query {
     chapters(condition: { mangaId: ${mangaId} }) {
-      nodes { id name chapterNumber scanlator uploadDate pageCount isDownloaded isRead lastPageRead }
+      nodes { id sourceOrder name chapterNumber scanlator uploadDate pageCount isDownloaded isRead lastPageRead }
     }
   }`;
   const data = await gql(client, q);
@@ -190,7 +191,7 @@ export async function gqlChapters(
     return mapGqlChapters(cachedNodes);
   const fq = `mutation {
     fetchChapters(input: { mangaId: ${mangaId} }) {
-      chapters { id name chapterNumber scanlator uploadDate pageCount isDownloaded isRead lastPageRead }
+      chapters { id sourceOrder name chapterNumber scanlator uploadDate pageCount isDownloaded isRead lastPageRead }
     }
   }`;
   const fdata = await gql(client, fq).catch((error: unknown) => {
@@ -202,6 +203,31 @@ export async function gqlChapters(
   if (Array.isArray(fetched)) return mapGqlChapters(fetched);
   if (Array.isArray(cachedNodes)) return mapGqlChapters(cachedNodes);
   throw new Error("suwayomi_graphql_shape");
+}
+
+/** Resolve a REST-compatible index in the requested manga, never treat it as a global ID. */
+export async function gqlChapterIdForIndex(
+  client: SuwayomiClient,
+  mangaId: string,
+  index: string,
+): Promise<string> {
+  if (!isDigits(mangaId) || !isDigits(index)) throw new Error("suwayomi_chapter_identity");
+  const data = await gqlData(
+    client,
+    `query { chapters(condition: { mangaId: ${mangaId}, sourceOrder: ${index} }) {
+      nodes { id mangaId sourceOrder }
+    } }`,
+  );
+  const nodes = data?.chapters?.nodes;
+  if (!Array.isArray(nodes) || nodes.length !== 1) throw new Error("suwayomi_chapter_identity");
+  const chapter = nodes[0];
+  if (
+    String(chapter.mangaId) !== mangaId ||
+    String(chapter.sourceOrder) !== index ||
+    !isDigits(String(chapter.id))
+  )
+    throw new Error("suwayomi_chapter_identity");
+  return String(chapter.id);
 }
 
 export async function gqlPageUrls(client: SuwayomiClient, chapterId: string): Promise<string[]> {

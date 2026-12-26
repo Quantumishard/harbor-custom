@@ -102,7 +102,9 @@ test("an observed session includes exact subtitle intent and both delays without
   assert.equal(JSON.stringify(result?.subtitle).includes("blob:"), false);
   assert.equal(result?.subDelaySec, 1.25);
   assert.equal(result?.audioDelaySec, -0.2);
-  const off = actualPlaybackSnapshot(src, { ...playing, subtitleTracks: [] }, 30, session, 101);
+  const waiting = { ...playing, subtitleTracks: [] };
+  assert.equal(actualPlaybackSnapshot(src, waiting, 30, session, 101)?.subtitle, undefined);
+  const off = actualPlaybackSnapshot(src, waiting, 30, session, 101, { off: true, updatedAt: 1 });
   assert.deepEqual(off?.subtitle, { off: true });
 });
 
@@ -114,7 +116,7 @@ test("an old initial subtitle override cannot replace the user's observed select
     session,
   );
   assert.equal(result?.src.subtitlePreselect, undefined);
-  assert.deepEqual(result?.subtitle, { off: true });
+  assert.equal(result?.subtitle, undefined);
 });
 
 test("EOF teardown cannot overwrite the remembered track delays with cleared native defaults", () => {

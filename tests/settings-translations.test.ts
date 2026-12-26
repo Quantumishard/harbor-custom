@@ -9,13 +9,7 @@ import { t, uiCatalogLoaded } from "../src/lib/i18n/translate";
 const variables = (text: string) =>
   [...text.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((match) => match[1]).sort();
 
-const SPOOKTOBER_STRINGS = new Set([
-  "Temporary seasonal settings for Spooktober.",
-  "Spooktober banner",
-  "Hide the banner, keep it small in the top-right corner of the hero, or show the full banner below the hero.",
-  "Small - Top Right",
-  "Below hero",
-]);
+const SPOOKTOBER_STRINGS = new Set(["Spooktober banner"]);
 
 test("settings translations load without missing text or interpolation variables", async () => {
   try {
@@ -23,11 +17,11 @@ test("settings translations load without missing text or interpolation variables
       await ensureUiLocale(code);
       assert.equal(uiCatalogLoaded(code), true, code);
       setUiLanguage(code);
-      for (const key of Object.keys(settingsStrings)) {
+      for (const [key, english] of Object.entries(settingsStrings)) {
         if (SPOOKTOBER_STRINGS.has(key)) continue;
         const result = t(key);
         assert.ok(result.trim(), code + ": " + key);
-        assert.deepEqual(variables(result), variables(key), code + ": " + key);
+        assert.deepEqual(variables(result), variables(english || key), code + ": " + key);
         if (key.split(/\s+/).length >= 5) assert.notEqual(result, key, code + ": " + key);
       }
       for (const key of [

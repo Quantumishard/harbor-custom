@@ -5,7 +5,7 @@
 // A Homebrew-linked build still launches on the machine that built it (the
 // package is installed there) and crashes on every Mac without it, so the
 // mistake is invisible until the artifact is live. This reads the .app.tar.gz
-// that publish-release.mjs uploads and rejects absolute non-system references
+// that the release workflow signs and rejects absolute non-system references
 // or relative ones the archive does not ship, even when the bundle was built
 // outside the verified CI workflow.
 //

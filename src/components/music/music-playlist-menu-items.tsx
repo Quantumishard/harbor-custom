@@ -1,3 +1,4 @@
+import { usesAndroidMpv } from "@/lib/platform";
 import {
   ChevronRight,
   ExternalLink,
@@ -67,7 +68,7 @@ export function harborPlaylistMenuItems({
       icon: pinned ? <PinOff size={14} /> : <Pin size={14} />,
       run: onTogglePin,
     });
-  if (onExport)
+  if (onExport && !usesAndroidMpv())
     items.push({
       id: "export",
       label: t("music.m3u.export"),

@@ -1,18 +1,16 @@
-import { loadEffective, persistEffective } from "@/lib/settings/profile-store";
+import { hasSharedSettings, loadEffective } from "@/lib/settings/profile-store";
 import type { Settings } from "@/lib/settings";
 
 /**
  * Injected by SettingsProvider, for the same reason the roster store is injected by
  * ProfilesProvider: the provider holds settings in React state and rewrites its own blob
  * on every change, so an external localStorage write to the ACTIVE profile is silently
- * clobbered on the next render. A write for any other profile is safe to do on disk,
- * because no live state is holding it.
+ * clobbered on the next render.
  */
 export type LayoutStore = {
   activeProfileId: () => string;
-  isLinked: (profileId: string) => boolean;
   readActive: () => Settings;
-  writeActive: (patch: Partial<Settings>) => void;
+  write: (profileId: string, patch: Partial<Settings>) => boolean;
 };
 
 let store: LayoutStore | null = null;
@@ -29,7 +27,8 @@ export function readSettingsFor(profileId: string): Settings | null {
   if (!store) return null;
   if (profileId === store.activeProfileId()) return store.readActive();
   try {
-    return loadEffective(profileId, store.isLinked(profileId));
+    const linked = hasSharedSettings(profileId);
+    return linked === null ? null : loadEffective(profileId, linked);
   } catch {
     return null;
   }
@@ -42,16 +41,5 @@ export function readSettingsFor(profileId: string): Settings | null {
  * Per-profile layouts only diverge once a profile is unlinked.
  */
 export function writeSettingsFor(profileId: string, patch: Partial<Settings>): boolean {
-  if (!store) return false;
-  if (profileId === store.activeProfileId()) {
-    store.writeActive(patch);
-    return true;
-  }
-  try {
-    const linked = store.isLinked(profileId);
-    persistEffective({ ...loadEffective(profileId, linked), ...patch }, profileId, linked);
-    return true;
-  } catch {
-    return false;
-  }
+  return store?.write(profileId, patch) ?? false;
 }

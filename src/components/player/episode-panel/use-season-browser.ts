@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
 import {
   animeSeriesFromStreamId,
+  fetchSeasonEpisodeCounts,
   fetchSeasonEpisodes,
   fetchSeasonList,
   isAnimeId,
@@ -27,6 +29,7 @@ export function useSeasonBrowser(
   episodes: PlayEpisode[];
   loading: boolean;
   imdbRatings: Map<string, number>;
+  absoluteFor: (ep: PlayEpisode) => number | undefined;
 } {
   const { settings } = useSettings();
   const effMeta = useMemo<Meta>(() => {
@@ -40,6 +43,7 @@ export function useSeasonBrowser(
   const [episodes, setEpisodes] = useState<PlayEpisode[]>([]);
   const [loading, setLoading] = useState(false);
   const [imdbRatings, setImdbRatings] = useState<Map<string, number>>(new Map());
+  const [offsets, setOffsets] = useState<Map<number, number>>(new Map());
   const loadedSeasonMetaRef = useRef<string | null>(null);
   const loadedEpisodeKeyRef = useRef("");
 
@@ -54,6 +58,38 @@ export function useSeasonBrowser(
       cancelled = true;
     };
   }, [open, effMeta.id]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setOffsets(new Map());
+    void fetchSeasonEpisodeCounts(effMeta, {
+      tmdbKey: settings.tmdbKey,
+      episodeSources: settings.metadataSources?.episodes,
+      tvdbKey: settings.tvdbKey,
+      tvdbSeasonType: settings.tvdbSeasonType,
+    })
+      .then((counts) => {
+        if (!cancelled) setOffsets(seasonOffsets(counts));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    open,
+    effMeta,
+    settings.tmdbKey,
+    settings.tvdbKey,
+    settings.tvdbSeasonType,
+    settings.metadataSources?.episodes,
+  ]);
+
+  // Display only: PlayEpisode.absoluteNumber feeds anime numbering, so the derived number is never written onto the episode.
+  const absoluteFor = useCallback(
+    (ep: PlayEpisode) => ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.season, ep.episode),
+    [offsets],
+  );
 
   useEffect(() => {
     if (!open || overrideMeta) return;
@@ -155,5 +191,5 @@ export function useSeasonBrowser(
     settings.metadataSources?.episodes,
   ]);
 
-  return { seasons, season, setSeason, episodes, loading, imdbRatings };
+  return { seasons, season, setSeason, episodes, loading, imdbRatings, absoluteFor };
 }

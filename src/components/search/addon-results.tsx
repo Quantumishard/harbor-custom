@@ -1,3 +1,6 @@
+import { isTvBuild } from "@/lib/platform";
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { Blocks, Star } from "lucide-react";
 import type { AddonResultGroup } from "@/lib/search-addons";
 import type { Meta } from "@/lib/cinemeta";
@@ -34,7 +37,7 @@ function AddonGroup({ group, onClose }: { group: AddonResultGroup; onClose: () =
     <div>
       <div className="mb-2.5 flex items-center gap-2">
         {group.logo ? (
-          <img
+          <PacedImage
             src={group.logo}
             alt=""
             loading="lazy"
@@ -48,11 +51,11 @@ function AddonGroup({ group, onClose }: { group: AddonResultGroup; onClose: () =
         )}
         <span className="truncate text-[13.5px] font-semibold text-ink-muted">{group.name}</span>
       </div>
-      <div className="grid gap-1">
+      <ResultList className="grid gap-1">
         {group.metas.map((m) => (
           <AddonResultRow key={m.id} meta={m} onClose={onClose} />
         ))}
-      </div>
+      </ResultList>
     </div>
   );
 }
@@ -69,7 +72,9 @@ function AddonResultRow({ meta, onClose }: { meta: Meta; onClose: () => void }) 
   );
   return (
     <button
-      onContextMenu={(event) => open(event, { kind: "meta", meta })}
+      onContextMenu={(event) =>
+        open(event, { kind: "meta", meta, posterForPicker: poster.defaultSrc })
+      }
       onClick={() => {
         openMeta(meta);
         onClose();
@@ -78,6 +83,8 @@ function AddonResultRow({ meta, onClose }: { meta: Meta; onClose: () => void }) 
     >
       <div className="h-[96px] w-[64px] shrink-0 overflow-hidden rounded-xl shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
         <Poster
+          cardWidth={isTvBuild() ? 64 : undefined}
+          paceArtwork
           src={poster.src}
           onError={poster.onError}
           seed={meta.id}

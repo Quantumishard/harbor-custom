@@ -15,6 +15,44 @@ import {
 import { clickedContent, dispatchKeyboardContextMenu } from "../src/lib/context-content.ts";
 import { executeContextAction } from "../src/lib/context-actions.ts";
 
+test("row scroll notifications without movement keep the menu open; source scrolling dismisses it", async () => {
+  const dom = new JSDOM(
+    "<div id='row'><button id='origin'>Continue</button></div><div id='root'></div>",
+  );
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  let menu!: ReturnType<typeof useContextMenu>;
+  function Observe() {
+    menu = useContextMenu();
+    return null;
+  }
+  const root = createRoot(document.getElementById("root")!);
+  try {
+    await act(() => root.render(createElement(ContextMenuProvider, null, createElement(Observe))));
+    document.getElementById("origin")!.focus();
+    await act(() =>
+      menu.openAt(
+        { x: 20, y: 20 },
+        { kind: "meta", meta: { id: "tt123", type: "series", name: "Show" } },
+      ),
+    );
+    const row = document.getElementById("row")!;
+    await act(() => row.dispatchEvent(new dom.window.Event("scroll")));
+    assert.equal(menu.state?.phase, "open");
+    row.scrollLeft = 30;
+    await act(() => row.dispatchEvent(new dom.window.Event("scroll")));
+    assert.equal(menu.state?.phase, "closing");
+  } finally {
+    await act(() => root.unmount());
+    dom.window.close();
+  }
+});
+
 test("unrelated provider renders do not notify menu consumers, while menu state changes do", async () => {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
   Object.assign(globalThis, {

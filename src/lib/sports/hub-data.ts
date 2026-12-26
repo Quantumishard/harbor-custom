@@ -1,6 +1,7 @@
 import { allowDirectHost, safeFetch } from "@/lib/safe-fetch";
 import { isFinishedStatus, publishedDateOnly } from "./event-status";
-import { LEAGUES, LEAGUE_GROUPS, SITE_BASE } from "./espn-leagues";
+import { t } from "@/lib/i18n/translate";
+import { getLeagueLabel, LEAGUES, LEAGUE_GROUPS, SITE_BASE } from "./espn-leagues";
 import { parseEvents } from "./espn-parse";
 import { isGameOnLocalDay, sportsDbTimestamp } from "./slice-calendar";
 import type { LeagueDef, SportsGame } from "./espn-types";
@@ -135,6 +136,13 @@ export const HUB_DEFAULTS = [
   "CS2",
   "VALORANT",
 ];
+export function failedFeedLabel(feed: string): string {
+  const key = feed.split("@")[0];
+  if (key === "SOCCER_ALL") return t("Soccer");
+  const league = HUB_LEAGUES.find((l) => l.key === key);
+  return league ? getLeagueLabel(league) : t("Sports");
+}
+
 export const hubLeague = (tag: string) => HUB_LEAGUES.find((l) => l.tag === tag);
 export const dayStamp = (d: Date) =>
   `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;

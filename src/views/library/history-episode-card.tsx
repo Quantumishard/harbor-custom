@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type Meta } from "@/lib/cinemeta";
 import { useContextMenu, useContextTarget, type ContextMenuTarget } from "@/lib/context-menu";
 import { captureMembershipProfile, isMembershipProfileCurrent } from "@/lib/membership-operations";
+import { formatMomentDate } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
@@ -95,6 +96,7 @@ export function HistoryEpisodeCard({
     const profile = captureMembershipProfile();
     return {
       kind: "meta",
+      hidePosterPicker: true,
       meta: entry.meta,
       ...(isEpisode
         ? {
@@ -196,7 +198,7 @@ export function HistoryEpisodeCard({
             </p>
           )}
           {entry.watchedAt && (
-            <p className="text-[11px] text-ink-subtle">{formatShortDate(entry.watchedAt)}</p>
+            <p className="text-[11px] text-ink-subtle">{formatMomentDate(entry.watchedAt)}</p>
           )}
         </div>
       </button>
@@ -240,13 +242,6 @@ function RemoveButton({ onRemove }: { onRemove: () => void }) {
 
 function downscale(url: string): string {
   return url.replace(/\/t\/p\/(original|w1280|w780|w500)\//, "/t/p/w500/");
-}
-
-function formatShortDate(ts: number): string {
-  const d = new Date(ts);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${mm}/${dd}/${d.getFullYear()}`;
 }
 
 function formatRemaining(

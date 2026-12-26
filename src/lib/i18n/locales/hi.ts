@@ -1,6 +1,28 @@
+import discoverWords from "./hi/discover-words";
+import playerWords from "./hi/player-words";
+import pickerWords from "./hi/picker-words";
+import sourceFailure from "./hi/source-failure";
+import interfaceFill from "./hi/interface-fill";
+import interfaceFill2 from "./hi/interface-fill-2";
+import accountSync from "./hi/account-sync";
+import letterboxd from "./hi/letterboxd";
+import profilePrivacy from "./hi/profile-privacy";
+import readerTools from "./hi/reader-tools";
 import seekSteps from "./hi/seek-steps";
+import searchShortcuts from "./hi/search-shortcuts";
+import torboxLibrary from "./hi/torbox-library";
+import noSources from "./hi/no-sources";
+import libraryDetails from "./hi/library-details";
+import episodeHeatmap from "./hi/episode-heatmap";
+import screensaver from "./hi/screensaver";
 import reviews from "./hi/reviews";
+import personWords from "./hi/person-words";
+import simklRemoval from "./hi/simkl-removal";
+import listRemoval from "./hi/list-removal";
 import playOrders from "./hi/play-orders";
+import pickerModern from "./hi/picker-modern";
+import androidConnect from "./hi/android-connect";
+import hdrAuto from "./hi/hdr-auto";
 import gameRomLibrary from "./hi/game-rom-library";
 import gameNotes from "./hi/game-notes";
 import gameLibraryRefinements from "./hi/game-library-refinements";
@@ -69,6 +91,7 @@ import gameCompanion from "./hi/game-companion";
 import gameWow from "./hi/game-wow";
 import gameSearch from "./hi/game-search";
 import mediaStart from "./hi/media-start";
+import christmas from "./hi/christmas";
 import spooktober from "./hi/spooktober";
 import listenTogether from "./hi/listen-together";
 import music from "./hi/music";
@@ -96,6 +119,7 @@ import plugins from "./hi/plugins";
 import brands from "./hi/brands";
 import bpSports from "./hi/bp-sports";
 import queueBasket from "./hi/queue-basket";
+import smartPicture from "./hi/smart-picture";
 import liveWeb from "./hi/live-web";
 
 import nytTv from "./hi/nyt-tv";
@@ -109,6 +133,12 @@ const hi: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "प्लेबैक शुरू होने पर उम्र की रेटिंग और कॉन्टेंट की जानकारी।",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "गेम",
   "games.explore": "खोजें",
@@ -123,7 +153,6 @@ const hi: Record<string, string> = {
   Translations: "अनुवाद",
   "Translating…": "अनुवाद हो रहा है…",
   "Showing {lang}": "{lang} दिखाया जा रहा है",
-  "Show all": "सभी दिखाएँ",
   "games.download.speed.title": "डाउनलोड की गति",
   "games.download.speed.note":
     "इस प्रोफ़ाइल के सीधे डाउनलोड और टोरेंट के बीच साझा सीमा। किसी टोरेंट की अपनी सीमा इससे कम हो सकती है।",
@@ -266,7 +295,10 @@ const hi: Record<string, string> = {
   "games.cache.price": "मौजूदा कीमत देखने के लिए Steam खोलें।",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -360,8 +392,15 @@ const hi: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Refract सिंक",
@@ -417,7 +456,23 @@ const hi: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract वॉचलिस्ट में बदलाव की पुष्टि नहीं कर सका। फिर कोशिश करें।",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default hi;
 import videoCast from "./hi/video-cast";
+import castStudio from "./hi/cast-studio";
+import externalAudio from "./hi/external-audio";
+import themeHarbor from "./hi/theme-harbor";
+import awardWords from "./hi/award-words";

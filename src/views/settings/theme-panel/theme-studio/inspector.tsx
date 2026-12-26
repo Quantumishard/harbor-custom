@@ -61,7 +61,7 @@ export function Inspector({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-1 pt-4">
-        <div className="flex items-center gap-1 rounded-md bg-raised p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-md bg-raised p-1">
           {TABS.map((item) => {
             const active = tab === item.id;
             return (
@@ -70,7 +70,7 @@ export function Inspector({
                 type="button"
                 onClick={() => setTab(item.id)}
                 aria-pressed={active}
-                className={`harbor-studio-tab flex h-11 flex-1 items-center justify-center rounded-md text-[15.5px] font-semibold transition-colors ${
+                className={`harbor-studio-tab flex min-h-11 flex-auto items-center justify-center rounded-sm px-2 [overflow-wrap:anywhere] text-[15.5px] font-semibold transition-colors ${
                   active
                     ? "bg-canvas text-ink ring-1 ring-edge"
                     : "text-ink-muted hover:bg-surface hover:text-ink"

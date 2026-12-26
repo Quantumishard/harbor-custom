@@ -66,6 +66,10 @@ export type Stream = {
     videoSize?: number;
     filename?: string;
     fileName?: string;
+    /** `filename` was built by Harbor for its own parser; it is not a file's name. */
+    filenameBuilt?: boolean;
+    /** `videoSize` was converted, for example from "1.4 GB"; it is not a file's exact size. */
+    videoSizeRounded?: boolean;
     countryWhitelist?: string[];
     notWebReady?: boolean;
     proxyHeaders?: ProxyHeaders;
@@ -89,6 +93,9 @@ export type AudioInfo = {
   bitDepth?: number;
 };
 
+/** An anime source: dubbed, in its own language with subtitles, or both. */
+export type DubSub = "dub" | "sub" | "dual";
+
 export type Container = "mkv" | "mp4" | "m4v" | "avi" | "webm" | "mov" | "ts" | "wmv";
 
 export type ParsedStream = Stream & {
@@ -100,6 +107,13 @@ export type ParsedStream = Stream & {
   source: Source;
   audio: AudioInfo;
   audioLanguages: string[];
+  /**
+   * What an anime source says it is: null when it says nothing, undefined when it was never read.
+   * Only shown: `audioLanguages` stays what ranks and filters.
+   */
+  dubSub?: DubSub | null;
+  /** The languages the source says are spoken, without those of its subtitles. Only shown. */
+  soundLanguages?: string[];
   size: number | null;
   seeders: number | null;
   cached: Partial<Record<DebridSlug, boolean>>;
@@ -116,6 +130,11 @@ export type ParsedStream = Stream & {
   episode: number | null;
   episodeEnd: number | null;
   seasonPack: boolean;
+  /**
+   * A file out of a torrent whose name is not one episode's: for an episode, a batch. The picker
+   * shows it for episodes only; nothing ranks by it.
+   */
+  fromBatch?: boolean;
   discIndex: number | null;
   repackIteration: number;
   proper: boolean;

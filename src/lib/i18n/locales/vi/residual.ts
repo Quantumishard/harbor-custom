@@ -192,7 +192,6 @@ const residual: Record<string, string> = {
   "unavailable: {error}": "không khả dụng: {error}",
   App: "Ứng dụng",
   OS: "Hệ điều hành",
-  Viewport: "Khung hiển thị",
   Locale: "Ngôn ngữ và khu vực",
   "TMDB key": "Khóa TMDB",
   yes: "có",

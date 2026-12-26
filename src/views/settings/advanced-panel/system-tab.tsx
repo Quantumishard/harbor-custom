@@ -1,3 +1,5 @@
+import { isAndroidSettings } from "../desktop-only";
+import { SettingRow } from "../kit";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { Section, Segmented } from "../shared";
@@ -38,27 +40,32 @@ export function SystemTab() {
           <TrayRow />
         </Section>
       )}
-      {isTauri && isWindows && (
-        <Section
-          title={t("Graphics")}
-          subtitle={t(
-            "Leave this on Automatic unless Harbor's interface flickers or stutters. This controls the app window, not video playback.",
-          )}
-        >
-          <Segmented<GfxBackend>
-            value={settings.uiGraphicsBackend}
-            options={[
-              { value: "auto", label: t("Automatic") },
-              { value: "d3d11", label: t("Direct3D") },
-              { value: "opengl", label: t("OpenGL") },
-              { value: "vulkan", label: t("Vulkan") },
-              { value: "software", label: t("Software") },
-            ]}
-            onChange={(uiGraphicsBackend) => update({ uiGraphicsBackend })}
-            label={t("Rendering backend")}
-            sub={t("Takes effect the next time Harbor starts.")}
-          />
-        </Section>
+      {isAndroidSettings() ? (
+        <SettingRow desktopOnly label={t("Rendering backend")} />
+      ) : (
+        isTauri &&
+        isWindows && (
+          <Section
+            title={t("Graphics")}
+            subtitle={t(
+              "Leave this on Automatic unless Harbor's interface flickers or stutters. This controls the app window, not video playback.",
+            )}
+          >
+            <Segmented<GfxBackend>
+              value={settings.uiGraphicsBackend}
+              options={[
+                { value: "auto", label: t("Automatic") },
+                { value: "d3d11", label: t("Direct3D") },
+                { value: "opengl", label: t("OpenGL") },
+                { value: "vulkan", label: t("Vulkan") },
+                { value: "software", label: t("Software") },
+              ]}
+              onChange={(uiGraphicsBackend) => update({ uiGraphicsBackend })}
+              label={t("Rendering backend")}
+              sub={t("Takes effect the next time Harbor starts.")}
+            />
+          </Section>
+        )
       )}
     </>
   );

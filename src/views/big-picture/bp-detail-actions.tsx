@@ -95,6 +95,7 @@ export function BpDetailActions({
   return (
     <section
       data-bp-row
+      data-bp-hero-actions
       onFocus={(e) => scrollHeroIntoView(e.currentTarget)}
       // The line names the icon under the ring, so it has to go out with the
       // ring. Down into the episodes left the last icon's label sitting under

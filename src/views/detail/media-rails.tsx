@@ -9,10 +9,16 @@ import { CastCard } from "./cast-card";
 import { CharacterCard } from "./character-card";
 import type { GraphReason } from "./use-graph-reasons";
 
-export const DetailCastRail = memo(function DetailCastRail({ cast }: { cast: CastEntry[] }) {
+export const DetailCastRail = memo(function DetailCastRail({
+  cast,
+  scrollKey,
+}: {
+  cast: CastEntry[];
+  scrollKey: string;
+}) {
   const t = useT();
   return (
-    <Row title={t("Cast · {n}", { n: cast.length })} min={128}>
+    <Row title={t("Cast · {n}", { n: cast.length })} min={128} scrollKey={scrollKey}>
       {cast.map((entry, index) => (
         <CastCard key={`${entry.id}-${index}`} cast={entry} />
       ))}
@@ -22,12 +28,14 @@ export const DetailCastRail = memo(function DetailCastRail({ cast }: { cast: Cas
 
 export const DetailProviderCastRail = memo(function DetailProviderCastRail({
   cast,
+  scrollKey,
 }: {
   cast: string[];
+  scrollKey: string;
 }) {
   const t = useT();
   return (
-    <Row title={t("Cast · {n}", { n: cast.length })} min={128}>
+    <Row title={t("Cast · {n}", { n: cast.length })} min={128} scrollKey={scrollKey}>
       {cast.map((name, index) => (
         <CastCard
           key={`${name}-${index}`}
@@ -40,12 +48,14 @@ export const DetailProviderCastRail = memo(function DetailProviderCastRail({
 
 export const DetailCharacterRail = memo(function DetailCharacterRail({
   characters,
+  scrollKey,
 }: {
   characters: AnimeCharacter[];
+  scrollKey: string;
 }) {
   const t = useT();
   return (
-    <Row title={t("Characters · {n}", { n: characters.length })} min={128}>
+    <Row title={t("Characters · {n}", { n: characters.length })} min={128} scrollKey={scrollKey}>
       {characters.map((character) => (
         <CharacterCard key={character.id} character={character} />
       ))}
@@ -57,13 +67,15 @@ export const DetailRecommendationRail = memo(function DetailRecommendationRail({
   title,
   items,
   reasons,
+  scrollKey,
 }: {
   title: string;
   items: Meta[];
   reasons?: Map<string, GraphReason>;
+  scrollKey: string;
 }) {
   return (
-    <Row title={title}>
+    <Row title={title} scrollKey={scrollKey}>
       {items.map((item) => (
         <PickCard
           key={item.id}

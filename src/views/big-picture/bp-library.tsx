@@ -10,7 +10,13 @@ import { BpGridScroller } from "./bp-grid";
 import { BpChip, BpChipRow } from "./bp-library-chips";
 import { BpLibraryFilters, type BpFilterGroup } from "./bp-library-filters";
 import { BpLibrarySearch } from "./bp-library-search";
-import { BpLibrarySections } from "./bp-library-sections";
+import {
+  BpLibrarySections,
+  LIB_POSTER_COLUMNS,
+  WIDE_COLUMNS,
+  WIDE_GAP,
+} from "./bp-library-sections";
+import { BpMediaGrid } from "./bp-media-grid";
 import {
   buildBpSections,
   capBpSections,
@@ -170,7 +176,7 @@ export function BpLibrary({ onSelect }: { onSelect: (m: Meta) => void }) {
     setLibrary(
       section === "media-servers" && saved.library && saved.library !== "all" ? saved.library : "",
     );
-    setGenres(new Set(saved.genres ?? []));
+    setGenres((old) => (!old.size && !saved.genres?.length ? old : new Set(saved.genres ?? [])));
     setQuery("");
     // The desktop library can persist filter values Big Picture cannot render
     // (e.g. Collections); fall back to All instead of an empty grid.
@@ -227,6 +233,9 @@ export function BpLibrary({ onSelect }: { onSelect: (m: Meta) => void }) {
     [visible, ownedTab, ownedSort, sortDir, sort, flat],
   );
   const paged = useMemo(() => capBpSections(sections, limit), [sections, limit]);
+  const wide = tab === "history" && episodes;
+  const hasMore = paged.shown < visible.length;
+  const more = () => setLimit((n) => n + PAGE);
 
   const groupCount = useMemo(() => {
     const out = new Map<string, number>();
@@ -383,99 +392,111 @@ export function BpLibrary({ onSelect }: { onSelect: (m: Meta) => void }) {
 
   return (
     <div className="flex h-full flex-col gap-[clamp(6px,0.8vh,14px)] px-[var(--bp-gutter)] pt-[var(--bp-page-top)]">
-      <BpChipRow
-        trailing={
-          <span className="ms-auto shrink-0 text-[clamp(11px,1.5vh,17px)] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-            {visible.length > 0 ? t("{n} titles", { n: visible.length }) : ""}
-          </span>
-        }
-      >
-        {tabs.map((item) => (
-          <BpChip
-            key={item.id}
-            label={t(item.label)}
-            selected={tab === item.id}
-            // The one state with no grid to seed. Named here rather than left to
-            // recoverBpFocus, which lands on whatever bpFocusables(scope)[0]
-            // happens to be and moves the day the markup is reordered.
-            autofocus={(showEmpty || first) && tab === item.id}
-            onSelect={() => setTab(item.id)}
-          />
-        ))}
-      </BpChipRow>
+      <>
+        <BpChipRow
+          trailing={
+            <span className="ms-auto shrink-0 text-[clamp(11px,1.5vh,17px)] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+              {visible.length > 0 ? t("{n} titles", { n: visible.length }) : ""}
+            </span>
+          }
+        >
+          {tabs.map((item) => (
+            <BpChip
+              key={item.id}
+              label={t(item.label)}
+              selected={tab === item.id}
+              // The one state with no grid to seed. Named here rather than left to
+              // recoverBpFocus, which lands on whatever bpFocusables(scope)[0]
+              // happens to be and moves the day the markup is reordered.
+              autofocus={(showEmpty || first) && tab === item.id}
+              onSelect={() => setTab(item.id)}
+            />
+          ))}
+        </BpChipRow>
 
-      {/* Three stops, not eighteen, and each of the three is a different KIND of
+        {/* Three stops, not eighteen, and each of the three is a different KIND of
           thing: what you are looking at, what you are looking for, and go get it
           again. Refresh is an action rather than a filter, so it stays out of
           the filter panel however tempting the tidiness is. */}
-      <BpChipRow>
-        <BpChip
-          label={summary}
-          ariaLabel={`${t("Filters")}: ${summary}`}
-          icon={<SlidersHorizontal size={16} strokeWidth={2.3} />}
-          selected={Boolean(group) || Boolean(library) || genres.size > 0 || type !== "all"}
-          onSelect={() => {
-            SFX.open();
-            setFiltering(true);
-          }}
-        />
-
-        <BpChip
-          label={query || t("Search")}
-          icon={<Search size={16} strokeWidth={2.3} />}
-          selected={Boolean(query)}
-          onSelect={() => setSearching(true)}
-        />
-
-        {NETWORK_TABS.has(tab) && (
+        <BpChipRow>
           <BpChip
-            label={t("Refresh")}
-            icon={
-              <RefreshCw
-                size={16}
-                strokeWidth={2.3}
-                className={
-                  feed.status === "loading" ? "animate-spin motion-reduce:animate-none" : ""
-                }
-              />
-            }
+            label={summary}
+            ariaLabel={`${t("Filters")}: ${summary}`}
+            icon={<SlidersHorizontal size={16} strokeWidth={2.3} />}
+            selected={Boolean(group) || Boolean(library) || genres.size > 0 || type !== "all"}
             onSelect={() => {
               SFX.open();
-              feed.refresh();
+              setFiltering(true);
             }}
           />
-        )}
-      </BpChipRow>
 
-      <BpGridScroller>
-        {first && <BpCollectionSkeleton />}
-
-        {!showEmpty && !first && (
-          <BpLibrarySections
-            sections={paged.sections}
-            episodes={tab === "history" && episodes}
-            shown={paged.shown}
-            hasMore={paged.shown < visible.length}
-            onMore={() => setLimit((n) => n + PAGE)}
-            onSelect={onSelect}
+          <BpChip
+            label={query || t("Search")}
+            icon={<Search size={16} strokeWidth={2.3} />}
+            selected={Boolean(query)}
+            onSelect={() => setSearching(true)}
           />
-        )}
 
-        {showEmpty && (
-          <div className="flex h-full min-h-[40vh] items-center justify-center">
-            <p className="max-w-[46ch] text-center text-[clamp(13.5px,1.95vh,22px)] font-medium text-ink-subtle">
-              {emptyCopy({
-                t,
-                tab,
-                status: feed.status,
-                signedIn: feed.signedIn,
-                total: scoped.length,
-                hidden: feed.hidden ?? 0,
-              })}
-            </p>
-          </div>
-        )}
-      </BpGridScroller>
+          {NETWORK_TABS.has(tab) && (
+            <BpChip
+              label={t("Refresh")}
+              icon={
+                <RefreshCw
+                  size={16}
+                  strokeWidth={2.3}
+                  className={
+                    feed.status === "loading" ? "animate-spin motion-reduce:animate-none" : ""
+                  }
+                />
+              }
+              onSelect={() => {
+                SFX.open();
+                feed.refresh();
+              }}
+            />
+          )}
+        </BpChipRow>
+      </>
+
+      <BpMediaGrid
+        title={t(tabLabel)}
+        groups={showEmpty || first ? [] : paged.sections}
+        wide={wide}
+        columns={wide ? WIDE_COLUMNS : LIB_POSTER_COLUMNS}
+        gap={wide ? WIDE_GAP : undefined}
+        more={hasMore ? more : undefined}
+        onSelect={onSelect}
+      >
+        <BpGridScroller>
+          {first && <BpCollectionSkeleton />}
+
+          {!showEmpty && !first && (
+            <BpLibrarySections
+              sections={paged.sections}
+              episodes={wide}
+              shown={paged.shown}
+              hasMore={hasMore}
+              onMore={more}
+              onSelect={onSelect}
+            />
+          )}
+
+          {showEmpty && (
+            <div className="flex h-full min-h-[40vh] items-center justify-center">
+              <p className="max-w-[46ch] text-center text-[clamp(13.5px,1.95vh,22px)] font-medium text-ink-subtle">
+                {emptyCopy({
+                  t,
+                  tab,
+                  status: feed.status,
+                  signedIn: feed.signedIn,
+                  total: scoped.length,
+                  hidden: feed.hidden ?? 0,
+                })}
+              </p>
+            </div>
+          )}
+        </BpGridScroller>
+      </BpMediaGrid>
 
       {filtering && <BpLibraryFilters groups={filterGroups} onClose={() => setFiltering(false)} />}
 

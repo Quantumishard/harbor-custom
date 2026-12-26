@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useAnilist } from "@/lib/anilist/provider";
 import { fetchMediaListCollection, readCachedCollection } from "@/lib/anilist/lists";
@@ -99,5 +99,5 @@ export function useAnilistAnimeRailsState(): AnilistRailsState & { retry: () => 
     };
   }, [isConnected, session?.userId, session?.accessToken, attempt]);
 
-  return { ...state, retry };
+  return useMemo(() => ({ ...state, retry }), [state, retry]);
 }

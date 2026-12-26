@@ -21,6 +21,7 @@ import {
   usePinnedMusicPlaylists,
   type MusicPinnedPlaylist,
 } from "@/lib/music/pinned-playlists";
+import { forWhoBegan } from "@/components/music/for-who-began";
 import {
   importSpotifyCollection,
   loadSpotifyPlaylist,
@@ -108,7 +109,8 @@ function PinnedToHome({ ctx, title }: { ctx: MusicBandContext; title: string }) 
   };
 
   const importEntry = async (entry: MusicPinnedPlaylist) => {
-    await importSpotifyCollection({ kind: "playlist", playlistId: entry.id, name: entry.name });
+    const { id, name } = entry;
+    await forWhoBegan(() => importSpotifyCollection({ kind: "playlist", playlistId: id, name }));
   };
 
   const editEntry = async (entry: MusicPinnedPlaylist) => {

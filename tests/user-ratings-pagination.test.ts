@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import * as chosenParts from "../src/lib/chosen.ts";
 
 function deferred() {
   let resolve!: (page: any) => void;
@@ -95,10 +96,22 @@ function ratingsHarness(options: { failRate?: boolean; deferRates?: boolean } = 
   const rates: Array<{ itemKey: string; score: number; review?: string }> = [];
   const rateJobs: Array<ReturnType<typeof deferred>> = [];
   const mocks: Record<string, any> = {
+    "@/components/ratings/profile-review-actions": { ProfileReviewActions: () => null },
+    "@/components/dropdown": { Dropdown: "dropdown" },
+    "@/lib/social/profile-rating-engagement": {
+      loadProfileRatingEngagement: async () =>
+        new Map([
+          ["movie:a", { likes: 2, comments: 9 }],
+          ["movie:b", { likes: 8, comments: 1 }],
+          ["movie:c", { likes: 5, comments: 4 }],
+        ]),
+    },
     react,
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "react-dom": { createPortal: (child: any) => child },
     "lucide-react": {
+      ArrowDownWideNarrow: "sort",
+      Heart: "heart",
       ChevronDown: "chevron-down",
       ChevronUp: "chevron-up",
       Eye: "eye",
@@ -119,9 +132,13 @@ function ratingsHarness(options: { failRate?: boolean; deferRates?: boolean } = 
     },
     "@/lib/social/profile-media-meta": { profileMediaMeta: () => ({}) },
     "@/components/context-menu/use-title-context": { useTitleContext: () => () => {} },
+    "@/lib/chosen": chosenParts,
     "@/lib/i18n": { useT: () => (value: string) => value },
     "@/views/profile/profile-theme-context": { useProfileThemeSurfaceStyle: () => ({}) },
     "@/components/icons/search-icon": { Search: "search" },
+    "@/components/icons/written-review-icon": { WrittenReviewIcon: "written-review-icon" },
+    "@/components/ratings/mutual-match-badge": { MutualMatchBadge: () => null },
+    "./mutual-ratings": { MutualRatings: () => null },
     "@/lib/ratings/actions": {
       REVIEW_MAX: 4000,
       rate(target: any, score: number, extra: any) {
@@ -248,18 +265,9 @@ function ratingsHarness(options: { failRate?: boolean; deferRates?: boolean } = 
       render();
     },
     order(which: string) {
-      const target =
-        which === "default"
-          ? nodes(tree).find(
-              (n) => n.props?.["aria-pressed"] === true && n.props?.["aria-label"] !== undefined,
-            )
-          : nodes(tree).find(
-              (n) =>
-                n.props?.["aria-label"] ===
-                (which === "high" ? "Highest rated first" : "Lowest rated first"),
-            );
+      const target = nodes(tree).find((n) => n.props?.ariaLabel === "Sort ratings");
       assert.ok(target, `missing ordering control for ${which}`);
-      target.props.onClick();
+      target.props.onChange(which);
       render();
     },
     startSubmitRow(itemKey: string, score: number, review?: string) {
@@ -492,6 +500,20 @@ test("ordering by lowest rating sorts ascending", async () => {
   h.order("low");
   assert.deepEqual(h.ids(), ["b", "a", "c"]);
   assert.equal(h.requests.length, 1, "a fully loaded list needs no further page");
+});
+
+test("engagement sorts include later pages and work for ratings without written reviews", async () => {
+  const h = ratingsHarness();
+  await h.resolve(0, page(["a", "b"], "next"));
+  h.order("liked");
+  await h.resolve(1, page(["c"]));
+  await h.settle();
+  assert.deepEqual(h.ids(), ["b", "c", "a"]);
+  h.order("commented");
+  await h.settle();
+  assert.deepEqual(h.ids(), ["a", "c", "b"]);
+  h.order("default");
+  assert.deepEqual(h.ids(), ["a", "b", "c"]);
 });
 
 test("returning to the default order restores the server order without a walk", async () => {
@@ -793,5 +815,40 @@ test("clearing a review keeps its filtered editor and error visible until the sa
     h.ids(),
     [],
     "after a successful clear the review-only filter can remove the row",
+  );
+});
+
+test("review discussion and quoting on a profile are separate actions", async () => {
+  const h = ratingsHarness();
+  const quoted: any[] = [];
+  h.render({
+    onQuoteProfile: (rating: any) => quoted.push(rating),
+    initialDiscussion: { itemKey: "one", mediaType: "movie" },
+  });
+  await h.resolve(0, page(["one"]));
+  const nodes = h.rowView("one");
+  const quote = nodes.find(
+    (node) => node.type === "button" && treeText(node.props.children).trim() === "Quote on profile",
+  );
+  assert.ok(quote);
+  assert.equal(quote.props.title, "Post a separate profile comment quoting this rating.");
+  assert.ok(!h.rowText("one").includes("Comment on it"));
+  const review = nodes.find((node) => node.props?.rating?.itemKey === "one");
+  assert.ok(review);
+  assert.equal(review.props.handle, "alice");
+  assert.equal(review.props.initiallyOpen, true);
+  quote.props.onClick();
+  assert.equal(quoted[0].itemKey, "one");
+  h.render({ quoteDisabled: true });
+  const disabled = h
+    .rowView("one")
+    .find(
+      (node) =>
+        node.type === "button" && treeText(node.props.children).trim() === "Quote on profile",
+    );
+  assert.equal(disabled.props.disabled, true);
+  assert.ok(
+    h.rowView("one").find((node) => node.props?.rating?.itemKey === "one"),
+    "hiding profile comments must keep review discussion available",
   );
 });

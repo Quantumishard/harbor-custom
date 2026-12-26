@@ -28,13 +28,27 @@ export function ScreensaverBrand() {
   );
 }
 
-export function ScreensaverClockFace({ time, date }: { time: string; date: string }) {
+export function ScreensaverClockFace({
+  time,
+  date,
+  timeClassName = "text-white",
+  dateClassName = "text-white/60",
+}: {
+  time: string;
+  date: string;
+  timeClassName?: string;
+  dateClassName?: string;
+}) {
   return (
     <div className="flex flex-col">
-      <span className="text-[15px] font-medium uppercase tracking-[0.22em] text-white/60 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
+      <span
+        className={`text-[15px] font-medium uppercase tracking-[0.22em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] ${dateClassName}`}
+      >
         {date}
       </span>
-      <span className="mt-1 text-[92px] font-light leading-none tabular-nums text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
+      <span
+        className={`mt-1 whitespace-nowrap text-[clamp(64px,19vw,92px)] font-light leading-none tabular-nums drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)] ${timeClassName}`}
+      >
         {time}
       </span>
     </div>

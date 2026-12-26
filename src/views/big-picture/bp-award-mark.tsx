@@ -1,32 +1,8 @@
 import { useState } from "react";
-import { laurelColorFor } from "@/components/icons/award-logo";
-import { Laurel } from "@/components/icons/laurel";
+import { defaultAwardIcon, laurelColorFor } from "@/components/icons/award-logo";
+import { laurelFace } from "@/components/icons/laurel";
 import { useAwardIcon } from "@/lib/award-icons";
 import type { AwardType } from "@/lib/providers/wikidata";
-
-// defaultAwardIcon() only maps ten of the eighteen bodies and drops the rest on
-// a generic trophy, even though every real mark ships in public/awards.
-const MARKS: Record<AwardType, string> = {
-  oscar: "/awards/oscar.png",
-  emmy: "/awards/emmy.png",
-  golden_globe: "/awards/golden-globe.png",
-  bafta: "/awards/bafta.png",
-  bafta_tv: "/awards/bafta.png",
-  sag: "/awards/sag.png",
-  critics_choice: "/awards/critics-choice.png",
-  cannes: "/awards/cannestrophy.png",
-  venice: "/awards/venice.webp",
-  berlin: "/awards/berlin.png",
-  annie: "/awards/annie.png",
-  spirit: "/awards/spirit.png",
-  saturn: "/awards/saturn.png",
-  cesar: "/awards/cesar.png",
-  goya: "/awards/goya.png",
-  blue_dragon: "/awards/blue_dragon.png",
-  baeksang: "/awards/baeksang.png",
-  bifa: "/awards/bifa.png",
-  other: "/awards/trophy.png",
-};
 
 // Twin of the NOUN map in components/card-award.tsx, which is not exported. The
 // award-catalog shorthand cannot stand in: it is "The Oscars", so a three-time
@@ -71,10 +47,6 @@ export function bpAwardTint(type: AwardType): string {
   return laurelColorFor(type);
 }
 
-export function bpAwardMarkSrc(type: AwardType): string {
-  return MARKS[type] ?? MARKS.other;
-}
-
 export function BpAwardMark({
   type,
   size,
@@ -85,16 +57,16 @@ export function BpAwardMark({
   laurel?: boolean;
 }) {
   const pack = useAwardIcon(type);
-  const [broken, setBroken] = useState(false);
-  const src = pack ?? bpAwardMarkSrc(type);
-  const mark = broken ? null : (
+  const [broken, setBroken] = useState<string>();
+  const src = pack && pack !== broken ? pack : defaultAwardIcon(type);
+  const mark = (
     <img
       src={src}
       alt=""
       draggable={false}
       loading="lazy"
       decoding="async"
-      onError={() => setBroken(true)}
+      onError={src === pack ? () => setBroken(src) : undefined}
       className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)]"
     />
   );
@@ -107,6 +79,10 @@ export function BpAwardMark({
     );
   }
 
+  return awardMarkFace(type, size, mark);
+}
+
+export function awardMarkFace(type: AwardType, size: string, mark: React.ReactNode) {
   // Laurel is authored around a pixel number and every Big Picture size is a
   // clamp(), so its boxes are re-expressed as percentages of whatever it lands in.
   return (
@@ -114,7 +90,7 @@ export function BpAwardMark({
       className={`flex items-center justify-center ${FLUID_LAUREL}`}
       style={{ color: bpAwardTint(type), width: size, height: `calc(${size} * 0.841)` }}
     >
-      <Laurel size={100}>{mark}</Laurel>
+      {laurelFace({ size: 100, children: mark })}
     </span>
   );
 }

@@ -223,8 +223,9 @@ pub fn tray_set_custom_themes(app: AppHandle, themes: Vec<CustomThemeEntry>) {
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "tray_show", "Show Harbor", true, None::<&str>)?;
-    let themes: [(&str, &str); 14] = [
-        ("cool-grey", "Harbor default"),
+    let themes: [(&str, &str); 15] = [
+        ("harbor", "Harbor"),
+        ("cool-grey", "Harbor Classic"),
         ("nord", "Nord"),
         ("stremio", "Stremio"),
         ("crunch", "Crunchy"),

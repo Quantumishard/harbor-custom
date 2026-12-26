@@ -44,4 +44,5 @@ export default {
   "games.modHub.viewOnSource": "作者页面",
   "games.modHub.filesPending": "正在加载项目文件…",
   "games.modHub.picked": "MTS 精选",
+  "common.refresh": "刷新",
 };

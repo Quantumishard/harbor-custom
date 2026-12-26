@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import { seasonPill } from "@/lib/season-name";
 import { NewBadge } from "../badges";
@@ -156,13 +157,19 @@ export function SeasonArcPicker({
       {menu &&
         createPortal(
           <div
+            data-back-layer
             ref={menuRef}
             onMouseDown={(e) => e.stopPropagation()}
-            style={{ right: menu.right, top: menu.top, bottom: menu.bottom }}
-            className="animate-fade-in fixed z-[200] w-72 overflow-hidden rounded-lg border border-edge bg-elevated py-1.5 shadow-[0_18px_44px_-12px_rgba(0,0,0,0.6)]"
+            style={{
+              right: `min(${menu.right}px, calc(100vw - 18rem - 16px))`,
+              top: menu.top,
+              bottom: menu.bottom,
+              maxHeight: menu.maxH,
+            }}
+            className="animate-fade-in fixed z-[200] flex w-72 flex-col overflow-hidden rounded-lg border border-edge bg-elevated py-1.5 shadow-[0_18px_44px_-12px_rgba(0,0,0,0.6)]"
           >
             {mode && onModeChange && (
-              <div className="flex items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1">
+              <div className="flex shrink-0 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1">
                 {(["seasons", "arcs"] as const).map((m) => (
                   <button
                     key={m}
@@ -170,13 +177,14 @@ export function SeasonArcPicker({
                     className={`h-8 flex-1 rounded-full px-3 text-[13px] font-medium transition-colors ${
                       mode === m ? "bg-ink text-canvas" : "text-ink-muted hover:text-ink"
                     }`}
+                    {...chosen(mode === m)}
                   >
                     {m === "seasons" ? t("Seasons") : t("Arcs")}
                   </button>
                 ))}
               </div>
             )}
-            <div className="overflow-y-auto" style={{ maxHeight: menu.maxH }}>
+            <div className="min-h-0 overflow-y-auto">
               {mainItems.map(renderRow)}
               {extraItems.length > 0 && (
                 <div className="mt-2 px-4 pb-1.5 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">

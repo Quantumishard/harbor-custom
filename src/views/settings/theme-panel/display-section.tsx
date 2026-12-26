@@ -5,6 +5,7 @@ import { GamesIcon } from "@/components/icons/games-icon";
 import harborCursorIcon from "@/assets/harbor-cursor.svg";
 import {
   Droplet,
+  Clock,
   Hourglass,
   Image,
   Library,
@@ -33,7 +34,7 @@ import { previewScreensaver } from "@/lib/screensaver/media";
 import { PosterCardSection } from "./display/poster-card-section";
 import { ScreensaverMediaManager } from "./screensaver-media";
 import { SFX } from "@/lib/sfx";
-import { isSpooktoberSeason } from "@/lib/spooktober-season";
+import { SeasonalEventsSection } from "./seasonal-section";
 
 export function AmbienceSection() {
   const t = useT();
@@ -71,9 +72,9 @@ export function AmbienceSection() {
           />
           <SettingRow
             label={t("Screensaver style")}
-            desc={t(
+            desc={`${t(
               "Default drifts through backdrops from what's trending. Boat plays a hand drawn illustration. Custom plays your own videos, GIFs, or images.",
-            )}
+            )} ${t("Black screen keeps the display dark while Harbor is idle.")}`}
             icon={<Sailboat size={18} strokeWidth={2} />}
           >
             <div className="flex items-center gap-2">
@@ -87,6 +88,7 @@ export function AmbienceSection() {
                   { value: "catBoat", label: t("Boat") },
                   { value: "halloween", label: t("Halloween") },
                   { value: "custom", label: t("Custom") },
+                  { value: "dark", label: t("Black screen") },
                 ]}
               />
               <button type="button" className={ROW_ACTION} onClick={previewScreensaver}>
@@ -97,6 +99,23 @@ export function AmbienceSection() {
           {settings.screensaverStyle === "custom" && (
             <Nested>
               <ScreensaverMediaManager />
+              <ToggleRow
+                label={t("Show clock")}
+                value={settings.screensaverCustomClock}
+                onChange={(v) => update({ screensaverCustomClock: v })}
+                leading={<Clock size={18} strokeWidth={2} />}
+              />
+            </Nested>
+          )}
+          {settings.screensaverStyle === "dark" && (
+            <Nested>
+              <ToggleRow
+                label={t("Show clock")}
+                sub={t("Show the time while the dark screensaver is active.")}
+                value={settings.screensaverDarkClock}
+                onChange={(v) => update({ screensaverDarkClock: v })}
+                leading={<Clock size={18} strokeWidth={2} />}
+              />
             </Nested>
           )}
           {settings.screensaver && (
@@ -201,33 +220,7 @@ export function DisplaySection() {
     : 25;
   return (
     <>
-      {isSpooktoberSeason() && (
-        <Section title="Spooktober" subtitle={t("Temporary seasonal settings for Spooktober.")}>
-          <SettingGroup>
-            <SettingRow
-              label={t("Spooktober banner")}
-              desc={t(
-                "Hide the banner, keep it small in the top-right corner of the hero, or show the full banner below the hero.",
-              )}
-              icon={<Moon size={18} />}
-            >
-              <Dropdown
-                value={settings.spooktoberBanner ?? "small"}
-                options={[
-                  { value: "disabled", label: t("Disabled") },
-                  { value: "small", label: t("Small - Top Right") },
-                  { value: "below-hero", label: t("Below hero") },
-                ]}
-                onChange={(value) =>
-                  update({
-                    spooktoberBanner: value as NonNullable<typeof settings.spooktoberBanner>,
-                  })
-                }
-              />
-            </SettingRow>
-          </SettingGroup>
-        </Section>
-      )}
+      <SeasonalEventsSection />
       {libraryAvailable && (
         <Section title={t("music.library")}>
           <SettingGroup>

@@ -25,7 +25,10 @@ function store() {
     ).outputText;
     const module = { exports: {} as any };
     new Function("require", "module", "exports", "localStorage", code)(
-      () => ({ useSyncExternalStore() {} }),
+      (name: string) =>
+        name === "@/lib/durable-store"
+          ? { durableSetItem: (key: string, value: string) => storage.setItem(key, value) }
+          : { useSyncExternalStore() {} },
       module,
       module.exports,
       storage,

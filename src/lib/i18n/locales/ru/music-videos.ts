@@ -15,5 +15,13 @@ const musicVideos: Record<string, string> = {
   "music.videos.more": "Другие музыкальные клипы",
   "music.videos.playbackError":
     "Не удалось загрузить это видео. Повторите попытку или откройте его на YouTube.",
+  "music.videos.rateLimited":
+    "YouTube ограничивает количество запросов видео. Подождите несколько минут перед повторной попыткой.",
+  "music.videos.browserVerification":
+    "YouTube требует проверки в браузере. Попробуйте позже или откройте видео на YouTube.",
+  "music.videos.restricted":
+    "YouTube ограничивает запросы или требует проверки в браузере. Попробуйте позже.",
+  "music.videos.expand": "Развернуть мини-плеер",
+  "music.videos.collapse": "Свернуть мини-плеер",
 };
 export default musicVideos;

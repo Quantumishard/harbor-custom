@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Link2, Loader2, Star, Tv, X } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useFavorites } from "@/lib/iptv/favorites";
 import { computeTvgIdCounts, epgProgramsForChannel } from "@/lib/iptv/epg-resolver";
 import { findCurrent } from "@/lib/iptv/xmltv";
@@ -90,7 +91,13 @@ export function ChannelPicker({
   const showLoading = loading && scopedChannels.length === 0;
 
   return (
-    <div className="fixed inset-0 z-[300] flex animate-[mvpicker-in_180ms_ease-out] flex-col bg-canvas">
+    <div
+      role="dialog"
+      aria-label={t("Add to tile {n}", { n: slot + 1 })}
+      data-tv-focus-scope
+      className="fixed inset-0 z-[300] flex animate-[mvpicker-in_180ms_ease-out] flex-col bg-canvas"
+    >
+      <TvMenuKeys onClose={onClose} />
       <style>{MVPICKER_KEYFRAMES}</style>
       <header className="flex shrink-0 items-center gap-3 border-b border-edge-soft/60 px-7 py-4">
         <span className="font-display text-[18px] font-medium tracking-tight text-ink">
@@ -315,7 +322,11 @@ function PlaylistDropdown({
         />
       </button>
       {open && (
-        <div className="absolute start-0 top-[calc(100%+6px)] z-[310] w-[240px] overflow-hidden rounded-xl border border-edge-soft bg-elevated shadow-[0_18px_50px_-15px_rgba(0,0,0,0.6)]">
+        <div
+          data-tv-focus-scope
+          className="absolute start-0 top-[calc(100%+6px)] z-[310] w-[240px] overflow-hidden rounded-xl border border-edge-soft bg-elevated shadow-[0_18px_50px_-15px_rgba(0,0,0,0.6)]"
+        >
+          <TvMenuKeys onClose={() => setOpen(false)} />
           <PlaylistOption
             label={t("All playlists")}
             sub={total === 1 ? t("{n} channel", { n: total }) : t("{n} channels", { n: total })}
@@ -367,6 +378,7 @@ function PlaylistOption({
   return (
     <button
       type="button"
+      data-tv-initial-focus={active || undefined}
       onClick={onClick}
       className={`flex w-full flex-col gap-0.5 px-3.5 py-2.5 text-start transition-colors ${
         active ? "bg-raised text-ink" : "text-ink-muted hover:bg-raised hover:text-ink"
@@ -386,7 +398,7 @@ function sumChannels(playlists: Map<string, IptvPlaylist>): number {
 
 function RailSkeleton() {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-loading-boxes className="flex flex-col gap-1.5">
       {Array.from({ length: 9 }).map((_, i) => (
         <div
           key={i}
@@ -400,7 +412,10 @@ function RailSkeleton() {
 
 function CardGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div
+      data-loading-boxes
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+    >
       {Array.from({ length: 15 }).map((_, i) => (
         <div
           key={i}

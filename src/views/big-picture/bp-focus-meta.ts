@@ -1,3 +1,4 @@
+import { bpSettledUpdate } from "./bp-ring-motion";
 import { useEffect, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { LibraryItem } from "@/lib/stremio";
@@ -91,7 +92,7 @@ export function readBpCwItem(): LibraryItem | null {
   return currentCw && currentCw._id === current?.id ? currentCw : null;
 }
 
-export function useBpFocusedMeta(settleMs = 0): Meta | null {
+export function useBpFocusedMeta(settleMs = 0, burstMs = 0): Meta | null {
   const [meta, setMeta] = useState<Meta | null>(current);
 
   useEffect(() => {
@@ -100,18 +101,21 @@ export function useBpFocusedMeta(settleMs = 0): Meta | null {
       setMeta(current);
       return () => void subs.delete(setMeta);
     }
-    let timer = 0;
-    const onChange = (m: Meta | null) => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setMeta(m), settleMs);
+    const update = bpSettledUpdate(() => setMeta(current));
+    let lastChange = -Infinity;
+    const onChange = () => {
+      const now = performance.now();
+      const delay = now - lastChange < burstMs ? burstMs : settleMs;
+      lastChange = now;
+      update.schedule(delay);
     };
     subs.add(onChange);
     setMeta(current);
     return () => {
-      window.clearTimeout(timer);
+      update.dispose();
       subs.delete(onChange);
     };
-  }, [settleMs]);
+  }, [settleMs, burstMs]);
 
   return meta;
 }

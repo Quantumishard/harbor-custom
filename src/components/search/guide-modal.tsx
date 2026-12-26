@@ -1,5 +1,5 @@
 import { Loader2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Meta } from "@/lib/cinemeta";
 import { getCachedPlaylist } from "@/lib/iptv/store";
@@ -47,18 +47,35 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
   const nowMs = useNowTick(30_000);
 
   useEffect(() => {
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  // Otherwise the search box behind the guide keeps the cursor, and both the
+  // typing and Escape still go to it.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected)
+        before.focus({ preventScroll: true });
     };
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      // Search listens for the same key and would close as well.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
 
   const onPlay = (ch: IptvChannel) => {
@@ -73,7 +90,16 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[260] flex flex-col bg-canvas/95 backdrop-blur-xl">
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("TV Guide")}
+      tabIndex={-1}
+      data-back-layer
+      data-tv-focus-scope
+      className="fixed inset-0 z-[260] flex flex-col bg-canvas/95 outline-none backdrop-blur-xl"
+    >
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-edge-soft/40 px-8 py-5">
         <div className="flex items-center gap-4">
           <h2 className="font-display text-[22px] font-medium tracking-tight text-ink">
@@ -96,6 +122,7 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
+          data-tv-modal-close
           aria-label={t("Close guide")}
           className="flex h-10 items-center gap-2 rounded-full border border-edge-soft bg-elevated/70 ps-3 pe-4 text-[13px] font-medium text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
         >

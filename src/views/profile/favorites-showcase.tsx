@@ -150,15 +150,17 @@ function ArtistTile({ item }: { item: FavoriteMedia }) {
 }
 
 export function FavoritesRow({
+  handle,
   kind,
   items,
 }: {
+  handle: string;
   kind: FavoriteMedia["kind"];
   items: FavoriteMedia[];
 }) {
   const circular = kind === "music";
   return (
-    <ArrowedScrollRow className="-mx-5 px-4">
+    <ArrowedScrollRow className="-mx-5 px-4" scrollKey={`profile:${handle}:${kind}`}>
       {items.map((item) =>
         circular ? (
           <ArtistTile key={item.id} item={item} />

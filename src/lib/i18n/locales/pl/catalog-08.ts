@@ -151,11 +151,9 @@ const catalog08: Record<string, string> = {
   Nerve: "Napięcie",
   Netflix: "Netflix",
   "Netflix Originals": "Oryginalne produkcje Netflixa",
-  Network: "Stacja",
   "Network discovery needs the desktop app.": "Wykrywanie w sieci wymaga aplikacji komputerowej.",
   "Network error": "Błąd sieci",
   "Network's best": "Najlepsze z tej stacji",
-  Networks: "Stacje",
   "Neural upscalers, sharpeners, and HDR tone-mapping ported for mpv. Each is hosted by its author, not bundled with Harbor. Download the ones you want; Harbor chains them in the right order and applies them in the player.":
     "Neuralne skalery obrazu, filtry wyostrzające i mapowanie tonów HDR przeniesione do mpv. Każdy z nich jest hostowany przez swojego autora i nie jest dołączony do Harbor. Pobierz wybrane shadery, a Harbor połączy je we właściwej kolejności i zastosuje w odtwarzaczu.",
   Never: "Nigdy",
@@ -510,7 +508,7 @@ const catalog08: Record<string, string> = {
     "Nie znaleziono napisów. Spróbuj wybrać inny tytuł powyżej albo zmień sezon i odcinek.",
   "No such captain": "Nie ma takiego kapitana",
   "No tabs selected": "Nie wybrano żadnych kart",
-  "No telemetry, no servers, no bundled keys.": "Bez telemetrii, serwerów i dołączonych kluczy.",
+  "You choose your sources. No bundled keys.": "Sam wybierasz źródła. Bez dołączonych kluczy.",
   "No themes match your filter.": "Żaden motyw nie pasuje do filtra.",
   "No themes match your search.": "Żaden motyw nie pasuje do wyszukiwania.",
   "No themes to share yet": "Nie masz jeszcze motywów do udostępnienia",
@@ -577,7 +575,6 @@ const catalog08: Record<string, string> = {
   "Not on this source": "Niedostępne w tym źródle",
   "Not out yet": "Jeszcze bez premiery",
   "Not provided": "Nie podano",
-  "Not rated": "Brak oceny",
   "Not right?": "Coś się nie zgadza?",
   "Not running": "Nie działa",
   "Not set": "Nie ustawiono",
@@ -710,8 +707,8 @@ const catalog08: Record<string, string> = {
     "Domyślnie wyłączone. Pozwól odwiedzającym zobaczyć, co ostatnio oglądasz",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "Domyślnie wyłączone. Pokazuj w profilu, co oglądasz w tej chwili lub w jakim wspólnym seansie uczestniczysz. Zmiana obowiązuje natychmiast",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "Domyślnie wyłączone. Pokazuje nazwę, listy i liczbę filmów z Letterboxd na Twoim profilu każdej odwiedzającej go osobie. Samym połączeniem możesz zarządzać w Ustawieniach, w sekcji Letterboxd.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "Domyślnie wyłączone. Pokazuje nazwę, listy i liczbę filmów z Letterboxd na Twoim profilu. Widzisz je tylko Ty. Samym połączeniem możesz zarządzać w Ustawieniach, w sekcji Letterboxd.",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
     "Domyślnie wyłączone. Pokazuje awatar, nazwę i statystyki oglądania z Simkl na Twoim profilu każdej odwiedzającej go osobie. Samym połączeniem możesz zarządzać w Ustawieniach, w sekcji Simkl.",
   "Off keeps your font, background, and canvas as a private preview.":
@@ -732,7 +729,6 @@ const catalog08: Record<string, string> = {
     "W Cloudflare kliknij {b1}, następnie znajdź {b2} i kliknij {b3}.",
   "On Edge": "Na krawędzi",
   "On Hold": "Wstrzymane",
-  "On Letterboxd": "Na Letterboxd",
   "On Shelf": "Na półce",
   "On Simkl": "W Simkl",
   "On Stremio-Addons": "W Stremio-Addons",

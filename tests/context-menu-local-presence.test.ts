@@ -41,7 +41,8 @@ function harness(presentation: "baseline" | "popout") {
       setEpisodeHidden: (...args: unknown[]) => writes.push(args),
     },
     "@/lib/settings": { useSettings: () => ({ settings: { episodeHiding: true } }) },
-    "@/lib/profiles": { useProfiles: () => ({ activeId: "fixture" }) },
+    "@/lib/active-profile-id": { activeScopedProfileId: () => "fixture" },
+    "@/lib/who-is-there": { useWhoIsThere: () => "fixture" },
     "@/lib/resume": { clearResume() {}, readResumeEntry: () => null },
     "@/lib/providers/tmdb": { useTmdbImdbId: () => "tt-fixture" },
     "@/lib/media-context-actions": {
@@ -51,7 +52,7 @@ function harness(presentation: "baseline" | "popout") {
     "@/lib/membership-operations": { captureMembershipProfile: () => ({ activeId: "fixture" }) },
     "@/lib/membership-actions": { membershipFailureMessage: () => "Error" },
     "@/lib/queue": { queueAdd() {}, queueIndexOf: () => -1, useQueue: () => [] },
-    "@/hooks/use-queue-surface": { useQueueSurface: () => false },
+    "@/hooks/use-queue-surface": { useQueueSurface: () => false, useCanQueueHere: () => false },
     "@/components/lists/list-toast": { emitListToast() {} },
     "@/lib/page-collection-rows": {
       COLLECTION_ROW_PAGES: [{ id: "home", label: "Home" }],

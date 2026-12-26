@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pause, Play, Rewind, FastForward } from "lucide-react";
 import { SkipBackIcon, SkipIcon } from "@/components/icons/harbor-glyphs";
 import { useSettings } from "@/lib/settings";
@@ -62,7 +63,11 @@ function BpControl({
  * It is deliberately only transport: panels belong on the rail, and a shell
  * that renders no focusable at all is a stuck screen with no way out.
  */
-export function BpPlayerControls({ playback }: { playback: BpPlayback }) {
+export const BpPlayerControls = memo(function BpPlayerControls({
+  playback,
+}: {
+  playback: BpPlayback;
+}) {
   const t = useBpT();
   const { settings } = useSettings();
   const back = settings.seekBackStepSec || 10;
@@ -124,4 +129,4 @@ export function BpPlayerControls({ playback }: { playback: BpPlayback }) {
       )}
     </div>
   );
-}
+});

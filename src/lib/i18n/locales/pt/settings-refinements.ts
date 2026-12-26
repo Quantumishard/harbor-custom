@@ -1,4 +1,19 @@
 const settingsRefinements: Record<string, string> = {
+  "View on Harbor": "Ver no Harbor",
+  "View Episode on Harbor": "Ver episódio no Harbor",
+  "Answer three questions to turn off the adult content filter.":
+    "Responda a três perguntas para desativar o filtro de conteúdo adulto.",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "Oculta conteúdo adulto e impede a execução de complementos e plugins para adultos. Ativado por padrão.",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "Para instalar este complemento, desative “Ocultar conteúdo adulto” nas configurações.",
+  "Lock controls": "Bloquear controles",
+  "Change these in Settings.": "Pode alterar isto nas Definições.",
+  "Hide shortcut in tooltip": "Ocultar atalho na dica",
+  "Show shortcut in tooltip": "Mostrar atalho na dica",
+  "Show player shortcuts in tooltips": "Mostrar atalhos do reprodutor nas dicas",
+  "Display player shortcuts in tooltips throughout the player.":
+    "Mostrar atalhos do reprodutor em todas as dicas do reprodutor.",
   "Prefer IMDb IDs for anime": "Preferir IDs do IMDb para anime",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "Usa IDs do IMDb na busca de fontes de anime quando houver um mapeamento verificado. Caso contrário, usa os IDs de anime habituais.",
@@ -88,7 +103,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "Explorar páginas",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "Veja suas listas de animes no Harbor e atualize seu progresso enquanto assiste. Entre no AniList para conectar.",
-  "Browser details": "Detalhes do navegador",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "Crie um filtro com nome e aplique no seletor de fontes para reduzir a lista de streams ao que você procura.",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -444,8 +458,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "Reproduza um trailer na área de destaque após uma breve pausa.",
   "Play preview": "Reproduzir prévia",
-  "Playback and navigation preferences stay as they are.":
-    "As preferências de reprodução e navegação permanecem como estão.",
+  "settings.hotkeys.resetEffects":
+    "Os atalhos voltarão aos valores padrão. Os atalhos ocultos voltarão a aparecer nas dicas de ferramentas ativadas.",
   "Playback buffering": "Buffer de reprodução",
   "Playback controls": "Controles de reprodução",
   "Please check the details you entered and try again.":
@@ -511,6 +525,10 @@ const settingsRefinements: Record<string, string> = {
   "Saving {name}…": "Salvando {name}…",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "Busque legendas em vários idiomas no SUBDL. Requer uma chave de API.",
+  "Wyzie API key": "Chave de API do Wyzie",
+  "Paste your Wyzie API key": "Cole sua chave de API do Wyzie",
+  "Wyzie returns nothing until a key is saved here.":
+    "O Wyzie não retornará resultados até que uma chave seja salva aqui.",
   "Search the Subsource community database. Requires an API key.":
     "Busque na base da comunidade Subsource. Requer uma chave de API.",
   "Secondary copy sits here": "O texto secundário fica aqui",
@@ -697,6 +715,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "Tamanhos desconhecidos continuam sendo aceitos. Deixe em branco ou digite 0 para aceitar qualquer tamanho.",
   "Unrecognized file.": "Arquivo não reconhecido.",
+  "Translate missing text": "Traduzir textos em falta",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "Quando o TMDB não tem tradução, traduz automaticamente títulos e descrições para o idioma acima. O Harbor envia esse texto ao seu provedor de busca com IA ou, sem chave, ao Google Tradutor.",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "Textos sem tradução permanecem em inglês. Escolha um idioma e selecione Aplicar e recarregar.",
   "Unwatched episodes": "Episódios não assistidos",
@@ -760,8 +781,8 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "Sua sessão expirou. Entre novamente.",
   "Your sign-in, the services that track what you watch, and your relay.":
     "Seu acesso, os serviços que registram o que você assiste e seu relay.",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "Seus {n} atalhos personalizados voltarão aos valores padrão.",
+  "settings.hotkeys.resetCounts":
+    "Atalhos personalizados ({bindings}) · Dicas de atalhos ocultas ({hints})",
   code: "código",
   "each poster": "cada pôster",
   "on hover": "ao passar o cursor",
@@ -800,6 +821,189 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "A barra lateral das configurações usa um conjunto separado de ícones, que não foi desenhado por Abiyyu.",
   "Controller button glyphs:": "Símbolos dos botões dos controles:",
+  "Previous season": "Temporada anterior",
+  "Next season": "Próxima temporada",
+  "Jump to the next unwatched episode": "Ir para o próximo episódio não assistido",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Rola a lista até o primeiro episódio que você não assistiu ao abrir uma série ou trocar de temporada.",
+  "Loading releases…": "Carregando lançamentos…",
+  "Checking {done} of {total} titles": "Verificando {done} de {total} títulos",
+  "Undo skip": "Desfazer pulo",
+  "Hide Undo skip": "Ocultar Desfazer pulo",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Volta para onde você estava antes do último pulo, enquanto Desfazer pulo estiver visível.",
+  "Skip intro / credits": "Pular abertura / créditos",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Pula a abertura, o resumo, os créditos ou o anúncio que está passando agora.",
+  "Auto-skip": "Pular automaticamente",
+  Recaps: "Resumos",
+  Credits: "Créditos",
+  "Injected ads": "Anúncios inseridos",
+  "Scroll over the speed button to change speed": "Role sobre o botão de velocidade para alterá-la",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Rolar para cima acelera e para baixo desacelera a reprodução, pelo passo de velocidade acima.",
+  Resumed: "Retomado",
+  "Speed pop-up": "Indicador de velocidade",
+  "Speed pop-up while watching": "Indicador de velocidade durante a exibição",
+  "Speed pop-up position": "Posição do indicador de velocidade",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Mostra a velocidade de reprodução quando você a altera com um atalho ou o menu de velocidade.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Recarregue a página do controle remoto do Harbor para atualizar os controles do leitor.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Este controle não está pareado. Escaneie novamente o código QR nas configurações do Harbor no seu computador.",
+  "Pair {name} with this Harbor?": "Parear {name} com este Harbor?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Digite este código naquele computador. Pareie apenas computadores em que você confia.",
+  "Another computer": "Outro computador",
+  "Paired computers": "Computadores pareados",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Estes computadores estão pareados com este Harbor e podem enviar títulos a ele com Play on.",
+  "No computer has paired with this Harbor yet.":
+    "Nenhum computador foi pareado com este Harbor ainda.",
+  "Review theme script": "Revisar script do tema",
+  "{name} includes JavaScript.": "{name} inclui JavaScript.",
+  "Import with script off": "Importar com o script desativado",
+  "Import and run script": "Importar e executar o script",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "O Harbor bloqueou este script porque o tema contém código inseguro.",
+  "This theme's script is turned off": "O script deste tema está desativado",
+  "This theme's script is running": "O script deste tema está em execução",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Os scripts de temas têm acesso total ao Harbor e aos seus arquivos. Execute apenas o script de um tema em que você confia.",
+  "Run this theme's script": "Executar o script deste tema",
+  "Turn off script": "Desativar script",
+  "Previous channel (Live TV)": "Canal anterior (TV ao vivo)",
+  "Stop GIF recording": "Parar gravação de GIF",
+  "Save the last {n} seconds": "Salvar os últimos {n} segundos",
+  "Clip length": "Duração do clipe",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Quantos segundos Salvar clipe de vídeo guarda, contando para trás a partir de onde você está.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Salva os últimos segundos do vídeo, conforme a duração do clipe, como um clipe com áudio, com ou sem legendas. Salva em Pictures/Harbor.",
+  "Cycle subtitles backward": "Alternar legendas para trás",
+  "Cycle through subtitle tracks in reverse order.":
+    "Percorre as faixas de legendas em ordem inversa.",
+  "Set loop start (A)": "Definir início do loop (A)",
+  "Mark where the A-B loop starts.": "Marca onde o loop A-B começa.",
+  "Set loop end (B)": "Definir fim do loop (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Marca onde o loop A-B termina; depois a reprodução se repete entre as duas marcas.",
+  "Clear the A-B loop and play on normally.":
+    "Limpa o loop A-B e continua a reprodução normalmente.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Clique em um atalho para alterá-lo. Pressione Esc durante a captura para cancelar. Shift conta, então K e Shift+K podem fazer coisas diferentes.",
+  "A-B loop": "Loop A-B",
+  "Looping {a} – {b}": "Repetindo {a} – {b}",
+  "Start set at {a}": "Início em {a}",
+  "Show stats": "Mostrar estatísticas",
+  "Hide stats": "Ocultar estatísticas",
+  "Open search": "Abrir pesquisa",
+  "Open or close the search overlay.": "Abre ou fecha a pesquisa.",
+  "Next room": "Próxima seção",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Vai para a próxima seção da barra lateral. Desativado com o player aberto.",
+  "Previous room": "Seção anterior",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Vai para a seção anterior da barra lateral. Desativado com o player aberto.",
+  "Go to room 1-9": "Ir para a seção 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Segure este modificador e pressione 1-9 para abrir essa seção da barra lateral. Para mudar, pressione qualquer dígito com o modificador desejado, ou Delete para desativar. Desativado com o player aberto.",
+  "Toggle window fullscreen": "Alternar tela cheia da janela",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Faz a janela do Harbor ocupar a tela, ou a restaura.",
+  "Toggle memory monitor": "Alternar monitor de memória",
+  "Show or hide the memory and cache monitor.": "Mostra ou oculta o monitor de memória e cache.",
+  "Show test error page": "Mostrar página de erro de teste",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Abre a página de erro do Harbor com um erro de exemplo para ver como ela fica.",
+  "Jump through video 0-9": "Pular pelo vídeo 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "Pressione 0-9 para ir a esse décimo do vídeo (0 é o início, 5 o meio). Para mudar, pressione qualquer dígito com o modificador desejado.",
+  "Write a chat message": "Escrever mensagem no chat",
+  "Open the watch-party chat box (in a Together room).":
+    "Abre a caixa de chat da sessão em grupo (em uma sala Together).",
+  "Enter or exit fullscreen while reading.": "Entra ou sai da tela cheia durante a leitura.",
+  "Press {key}": "Pressione {key}",
+  "Press a modifier + digit…": "Pressione um modificador + dígito…",
+  Developer: "Desenvolvedor",
+  "Jump to {time}": "Ir para {time}",
+  "Start set": "Início definido",
+  "End set": "Fim definido",
+  "Checking GitHub for a newer build.": "Verificando GitHub em busca de uma build mais recente.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "O Harbor verifica o GitHub em busca de novas versões e as instala no local. Nada é instalado até você decidir, e uma atualização dispensada nunca mais incomoda.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "O Harbor volta a oferecer a build mais recente na próxima verificação. Dispense essa atualização para continuar na build anterior.",
+  "Disk cache": "Cache em disco",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Armazena os streams em uma pasta no disco em vez da memória. Útil em computadores com pouca memória ou para remuxes grandes. Desativado, o buffer continua na memória.",
+  "Cache streams on disk": "Armazenar streams em cache no disco",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "O mpv grava o vídeo em buffer na pasta de cache, até o limite de tamanho. A pasta é esvaziada quando o Harbor fecha e removida quando você desativa esta opção. Vale quando a reprodução reinicia.",
+  "Cache size limit": "Limite de tamanho do cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Espaço máximo em disco para o cache de um vídeo, à frente e atrás.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Escolha uma unidade com espaço de sobra. O Harbor só grava dentro da própria subpasta.",
+  "Disk cache folder": "Pasta do cache em disco",
+  "Local subtitles": "Legendas locais",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Escolha uma pasta para carregar automaticamente as legendas correspondentes a filmes e episódios.",
+  "Subtitle folder": "Pasta de legendas",
+  "No folder selected": "Nenhuma pasta selecionada",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "O Harbor não consegue ler esta pasta, então nenhuma legenda será carregada dela. Escolha-a novamente ou escolha outra pasta.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "O Harbor não encontrou o arquivo deste episódio nesta fonte. Escolha outra fonte.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Seu serviço debrid não conseguiu fornecer o arquivo selecionado desta fonte. Escolha outra fonte.",
+  "Send anyway": "Enviar mesmo assim",
+  "Discard message": "Descartar mensagem",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Esta mensagem pode já ter sido entregue. Enviá-la novamente pode publicá-la duas vezes.",
+  "Save the last": "Salvar os últimos",
+  Shorter: "Mais curto",
+  Longer: "Mais longo",
+  "Right-click or hold for more options":
+    "Clique com o botão direito ou mantenha pressionado para mais opções",
+  "Short seek": "Salto curto",
+  "Change seek steps": "Alterar os saltos",
+  Started: "Iniciado",
+  Screenshots: "Capturas de tela",
+  GIFs: "GIFs",
+  "Video clips": "Clipes de vídeo",
+  "Player captures": "Capturas do player",
+  "Pictures/Harbor": "Imagens/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Salva o quadro atual (só o vídeo, sem legendas) como PNG na pasta de capturas de tela.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Inicia ou para a gravação de um GIF do vídeo (sem legendas). Salva na pasta de GIFs.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Salva os últimos segundos do vídeo, conforme a duração do clipe, como um clipe com áudio, com ou sem legendas. Salva na pasta de clipes de vídeo.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Começa a baixar o vídeo que você está assistindo ou cancela um download em andamento.",
+  "Open the list of devices to cast to.": "Abre a lista de dispositivos para transmitir.",
+  "Cycle audio tracks backward": "Percorrer faixas de áudio para trás",
+  "Switch to the previous audio track.": "Muda para a faixa de áudio anterior.",
+  "Drop here": "Solte aqui",
+  "Drop here to hide": "Solte aqui para ocultar",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Clique em um controle para editá-lo ou arraste-o para outro lugar.",
+  "Show {label}, or drag it onto the player": "Mostrar {label} ou arrastá-lo para o player",
+  "Open the layout editor over the video, without leaving playback.":
+    "Abre o editor de layout sobre o vídeo, sem sair da reprodução.",
+  Example: "Exemplo",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "Entre na sua conta Harbor para vincular o Discord uma única vez em todos os seus dispositivos.",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "Autorize o Harbor na página do Discord que se abriu. Se pedir um código, digite este:",
+  "Discord didn't link. Try again.": "O Discord não foi vinculado. Tente novamente.",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "Vincule o Discord uma vez e ele funciona em todos os dispositivos conectados à sua conta Harbor. O servidor do Harbor guarda a permissão, criptografada, até você desvincular.",
+  "Open Discord": "Abrir o Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "Escaneie com o celular ou abra o endereço e digite o código.",
 };
 
 export default settingsRefinements;

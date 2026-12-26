@@ -8,7 +8,6 @@ const downloads: Record<string, string> = {
   "No downloads yet": "Загрузок пока нет",
   "Open any movie or show, hover an episode, and click the download icon. Pick the exact source you want and it saves here for offline watching.":
     "Откройте фильм или сериал, наведите курсор на эпизод и нажмите значок загрузки. Выберите нужный источник, и файл сохранится здесь для просмотра офлайн.",
-  "Failed: {error}": "Ошибка: {error}",
   "Interrupted: re-download to finish": "Прервано: загрузите заново, чтобы завершить",
   "Cancel download": "Отменить загрузку",
   "Delete download and file": "Удалить загрузку и файл",

@@ -30,10 +30,8 @@ import { Section } from "../shared";
 import { ProfileAudioSetting } from "../profile-audio-setting";
 import { AvatarRing } from "./avatar-ring";
 import { resizeAvatar } from "./avatar-utils";
-import { pushAvatarToEcosystem } from "@/lib/account/avatar-sync";
 
 import {
-  updateNuvioProfile,
   resolveNuvioAvatar,
   pullNuvioProfiles,
   NUVIO_PROFILE_COLORS,
@@ -42,7 +40,7 @@ import {
 export function IdentityTab() {
   const t = useT();
   const { user } = useAuth();
-  const { settings, update } = useSettings();
+  const { settings } = useSettings();
   const { displayName, setDisplayName } = useTogether();
   const { profiles, activeProfile, updateProfile } = useProfiles();
   const [harborAuthor, setHarborAuthor] = useState(currentAuthor);
@@ -104,34 +102,16 @@ export function IdentityTab() {
     previousScopeRef.current = { accountId: harborAuthor?.id, profileId: activeProfile?.id };
   }, [currentDisplayName, harborAuthor?.id, activeProfile?.id]);
 
-  const pushIdentity = (patch: { harborColor?: string; harborAvatar?: string | null }) => {
-    if (patch.harborAvatar !== undefined) {
-      void pushAvatarToEcosystem(patch.harborAvatar);
-    }
-    if (isNuvio && activeNuvioProfile) {
-      const nuvioPatch: { avatarColorHex?: string; avatarUrl?: string | null } = {};
-      if (patch.harborColor !== undefined) nuvioPatch.avatarColorHex = patch.harborColor;
-      if (patch.harborAvatar !== undefined) nuvioPatch.avatarUrl = patch.harborAvatar;
-      void updateNuvioProfile(activeNuvioProfile.profile_index, nuvioPatch);
-      return;
-    }
-    update(patch);
-    if (!activeProfile) return;
-    const profilePatch: { color?: string; avatar?: string | null } = {};
-    if (patch.harborColor !== undefined) profilePatch.color = patch.harborColor;
-    if (patch.harborAvatar !== undefined) profilePatch.avatar = patch.harborAvatar;
-    if (Object.keys(profilePatch).length > 0) updateProfile(activeProfile.id, profilePatch);
+  const pushIdentity = (patch: { color?: string; avatar?: string | null }) => {
+    if (activeProfile) updateProfile(activeProfile.id, patch);
   };
 
   const pushDisplayName = (next: string) => {
     const trimmed = next.trim();
     if (nameEquals(trimmed, currentDisplayName)) return;
     setDisplayName(trimmed);
-    if (isNuvio && activeNuvioProfile) {
-      updateNuvioProfile(activeNuvioProfile.profile_index, { name: trimmed });
-    } else if (activeProfile && trimmed && trimmed !== activeProfile.name) {
+    if (activeProfile && trimmed && trimmed !== activeProfile.name)
       updateProfile(activeProfile.id, { name: trimmed });
-    }
   };
 
   const stremioAvatar = user?.avatar ?? null;
@@ -139,7 +119,7 @@ export function IdentityTab() {
   const nuvioProfileLegacy = nuvioState.profiles.find((p) => p.profile_index === nuvioSlot);
   const customAvatar = isNuvio
     ? activeNuvioProfile?.avatar_url || activeNuvioProfile?.avatar_id || null
-    : (activeProfile?.avatar ?? settings.harborAvatar ?? null);
+    : (activeProfile?.avatar ?? null);
 
   const effectiveAvatar =
     isNuvio && activeNuvioProfile
@@ -151,10 +131,7 @@ export function IdentityTab() {
   const nameDirty = !nameEquals(nameDraft.trim(), currentDisplayName);
   const commitName = () => pushDisplayName(draftRef.current.trim() || currentDisplayName);
 
-  const color =
-    isNuvio && activeNuvioProfile?.avatar_color_hex
-      ? activeNuvioProfile.avatar_color_hex
-      : settings.harborColor;
+  const color = activeProfile?.color ?? HARBOR_COLOR_SWATCHES[0];
   const isPresetColor = HARBOR_COLOR_SWATCHES.includes(color.toLowerCase());
 
   const onPickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -163,7 +140,7 @@ export function IdentityTab() {
     if (!file) return;
     try {
       const dataUrl = await resizeAvatar(file, 320);
-      pushIdentity({ harborAvatar: dataUrl });
+      pushIdentity({ avatar: dataUrl });
     } catch (err) {
       console.warn("[avatar] resize failed", err);
     }
@@ -279,13 +256,13 @@ export function IdentityTab() {
             </button>
             <AvatarFan
               onClick={() => setAvatarPickerOpen(true)}
-              onRandomize={(value) => pushIdentity({ harborAvatar: value })}
+              onRandomize={(value) => pushIdentity({ avatar: value })}
             />
             {(customAvatar ||
               (isNuvio && (activeNuvioProfile?.avatar_url || activeNuvioProfile?.avatar_id))) && (
               <button
                 type="button"
-                onClick={() => pushIdentity({ harborAvatar: null })}
+                onClick={() => pushIdentity({ avatar: null })}
                 className={ROW_ACTION_DANGER}
               >
                 {isNuvio
@@ -317,7 +294,7 @@ export function IdentityTab() {
                 <button
                   key={hex}
                   type="button"
-                  onClick={() => pushIdentity({ harborColor: hex })}
+                  onClick={() => pushIdentity({ color: hex })}
                   aria-label={hex}
                   aria-pressed={selected}
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-elevated"
@@ -356,14 +333,14 @@ export function IdentityTab() {
         width={380}
         actions={<ModalButton onClick={() => setColorOpen(false)}>{t("Done")}</ModalButton>}
       >
-        <CustomColorPanel value={color} onChange={(c) => pushIdentity({ harborColor: c })} />
+        <CustomColorPanel value={color} onChange={(c) => pushIdentity({ color: c })} />
       </SettingsModal>
 
       {avatarPickerOpen && (
         <AvatarCatalogModal
           current={effectiveAvatar}
           onPick={(value) => {
-            pushIdentity({ harborAvatar: value });
+            pushIdentity({ avatar: value });
             setAvatarPickerOpen(false);
           }}
           onClose={() => setAvatarPickerOpen(false)}

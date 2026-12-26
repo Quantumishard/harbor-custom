@@ -1,11 +1,13 @@
+mod lenient;
 mod pokemon_bank;
+mod pokemon_reply;
 mod pokemon_save_discovery;
 mod retro_save_path;
 mod pokemon_workspace;
 mod pokemon_files;
 mod save_activity;
 #[tauri::command]
-pub async fn games_pokemon(app: tauri::AppHandle, profile: String, request: serde_json::Value) -> Result<serde_json::Value, String> { pokemon_bank::dispatch(app, profile, request).await }
+pub async fn games_pokemon(app: tauri::AppHandle, profile: String, request: serde_json::Value) -> Result<pokemon_reply::Reply, String> { pokemon_bank::dispatch(app, profile, request).await.map(lenient::object) }
 mod emulation;
 mod embedded;
 #[tauri::command]
@@ -178,7 +180,7 @@ pub fn games_minecraft_pack_cancel(profile: String, operation_id: String) { mine
 #[tauri::command]
 pub fn games_minecraft_pack_discard(profile: String, token: String) { minecraft_pack_install::discard(&profile, &token); }
 #[tauri::command]
-pub async fn games_minecraft_catalog(args: minecraft_catalog::Request) -> Result<serde_json::Value, String> { minecraft_catalog::request(args).await.map_err(String::from) }
+pub async fn games_minecraft_catalog(args: minecraft_catalog::Request) -> Result<modrinth_reply::ModrinthReply, String> { let kind = args.kind.clone(); minecraft_catalog::request(args).await.and_then(|value| modrinth_reply::read(&kind, value)).map_err(String::from) }
 
 fn minecraft_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     use tauri::Manager;
@@ -341,6 +343,7 @@ pub async fn games_observe_setup(app: tauri::AppHandle, profile: String, id: Str
 mod p2p;
 mod p2p_files;
 mod modrinth;
+mod modrinth_reply;
 mod mod_files;
 mod mods;
 mod fabric_mods;
@@ -631,7 +634,7 @@ pub async fn games_cloud_pm_download(args:cloud_files::Request)->Result<cloud_fi
 pub async fn games_cloud_pm_retry(args:cloud_files::Request)->Result<(),String>{cloud_files::pm_retry(args).await.map_err(String::from)}
 
 #[tauri::command]
-pub async fn games_modrinth(kind:String,query:String,loader:String,game:String,offset:u32,sort:String)->Result<serde_json::Value,String>{modrinth::json(&modrinth::client()?,modrinth::route(&kind,&query,&loader,&game,offset,&sort)?).await.map_err(String::from)}
+pub async fn games_modrinth(kind:String,query:String,loader:String,game:String,offset:u32,sort:String)->Result<modrinth_reply::ModrinthReply,String>{modrinth::json(&modrinth::client()?,modrinth::route(&kind,&query,&loader,&game,offset,&sort)?).await.and_then(|value|modrinth_reply::read(&kind,value)).map_err(String::from)}
 #[tauri::command]
 pub async fn games_mod_workspace(profile:String,path:String,loader:Option<String>,game:Option<String>)->Result<mod_files::Workspace,String>{mods::workspace(profile,path,loader,game).await.map_err(String::from)}
 #[tauri::command]
@@ -1048,10 +1051,19 @@ fn scan() -> steam_scan::Scan {
 }
 
 #[tauri::command]
-pub async fn games_scan_steam() -> Result<SteamScan, String> {
+pub async fn games_scan_steam(app: tauri::AppHandle) -> Result<SteamScan, String> {
     let result = tauri::async_runtime::spawn_blocking(scan)
         .await
         .map_err(|_| "scan_failed")?;
+    crate::fs_scope::allow_asset_files(
+        &app,
+        result.apps.iter().flat_map(|game| {
+            let art = &game.artwork;
+            [&art.capsule, &art.portrait, &art.library_hero, &art.logo]
+                .into_iter()
+                .flatten()
+        }),
+    );
     Ok(SteamScan {
         steam_found: result.steam_root.is_some(),
         libraries: result
@@ -1106,4 +1118,70 @@ pub async fn games_launch_steam(app_id: u32) -> Result<(), String> {
     }
     tauri_plugin_opener::open_url(format!("steam://rungameid/{app_id}"), None::<&str>)
         .map_err(|_| "steam_launch_failed".into())
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::*;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            hydra_import::Request::decl(&cfg),
+            minecraft_catalog::Request::decl(&cfg),
+            source_public_files::Request::decl(&cfg),
+            source_public_files::batch::Request::decl(&cfg),
+            sims_mts::Request::decl(&cfg),
+            sims_lot51::Request::decl(&cfg),
+            sims_catalog::Request::decl(&cfg),
+            saves::SaveRequest::decl(&cfg),
+            wow_addon_reviews::Request::decl(&cfg),
+            cloud_files::Request::decl(&cfg),
+            cloud_files::LinkRequest::decl(&cfg),
+            cloud_files::AdPrepare::decl(&cfg),
+            cloud_files::AdRequest::decl(&cfg),
+            download_metadata::DownloadGame::decl(&cfg),
+            p2p::StartTorrent::decl(&cfg),
+            preparation_intake::Draft::decl(&cfg),
+            download_preparation::Engine::decl(&cfg),
+            download_preparation::Target::decl(&cfg),
+            download_preparation::Configure::decl(&cfg),
+            transfers::TorboxOrigin::decl(&cfg),
+            transfers::NewTransfer::decl(&cfg),
+            transfers::BatchFile::decl(&cfg),
+            transfers::NewBatch::decl(&cfg),
+            transfers::Relink::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("games-requests-ipc.ts", "src/games/mod.rs", &decls);
+    }
+
+    #[test]
+    fn export_modrinth_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            modrinth_reply::ModrinthCategory::decl(&cfg),
+            modrinth_reply::ModrinthFile::decl(&cfg),
+            modrinth_reply::ModrinthGameVersion::decl(&cfg),
+            modrinth_reply::ModrinthLicense::decl(&cfg),
+            modrinth_reply::ModrinthProject::decl(&cfg),
+            modrinth_reply::ModrinthRelease::decl(&cfg),
+            modrinth_reply::ModrinthSearch::decl(&cfg),
+            modrinth_reply::ModrinthVersion::decl(&cfg),
+            modrinth_reply::ModrinthVersionDependency::decl(&cfg),
+            modrinth_reply::ModrinthReply::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("games-modrinth-ipc.ts", "src/games/mod.rs", &decls);
+    }
+
+    #[test]
+    fn export_pokemon_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            pokemon_reply::HistoryEntry::decl(&cfg),
+            pokemon_reply::Reply::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("games-pokemon-ipc.ts", "src/games/mod.rs", &decls);
+    }
 }

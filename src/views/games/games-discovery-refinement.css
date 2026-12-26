@@ -804,7 +804,7 @@
   position: relative;
   isolation: isolate;
   min-height: 375px;
-  overflow: hidden;
+  overflow: clip;
   background: var(--color-canvas);
 }
 .games-season-event-frame {

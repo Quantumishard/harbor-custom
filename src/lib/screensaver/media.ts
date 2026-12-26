@@ -28,13 +28,65 @@ export function screensaverKind(path: string): ScreensaverMediaKind | null {
   return null;
 }
 
-export function screensaverMediaSrc(path: string): string {
-  if (!isTauri()) return path;
+function isLocalPath(path: string): boolean {
+  if (/[\t\r\n]/.test(path)) return false;
+  return /^([a-z]:[\\/]|\/(?![\\/]))/i.test(path) || (isTauri() && /^content:\/\//i.test(path));
+}
+
+function backdropUrl(path: string): URL | null {
   try {
-    return convertFileSrc(path);
+    const url = new URL(path);
+    if (
+      url.origin !== "https://image.tmdb.org" ||
+      url.username ||
+      url.password ||
+      !url.pathname.startsWith("/t/p/") ||
+      screensaverKind(url.pathname) !== "image"
+    )
+      return null;
+    return url;
   } catch {
-    return path;
+    return null;
   }
+}
+
+function mediaSrc(path: string, kind: ScreensaverMediaKind, size: string): string | null {
+  if (isLocalPath(path)) {
+    if (!isTauri()) return path;
+    try {
+      return convertFileSrc(path);
+    } catch {
+      return null;
+    }
+  }
+  const url = kind === "image" ? backdropUrl(path) : null;
+  if (!url) return null;
+  url.pathname = url.pathname.replace(/^\/t\/p\/w780\//, "/t/p/" + size + "/");
+  return url.href;
+}
+
+export function screensaverMediaSrc(
+  path: string,
+  kind: ScreensaverMediaKind = "image",
+  compact = false,
+) {
+  return mediaSrc(path, kind, compact ? "w1280" : "original");
+}
+
+export function screensaverThumbnailSrc(path: string, kind: ScreensaverMediaKind = "image") {
+  return mediaSrc(path, kind, "w300");
+}
+
+function createMedia(path: string, kind: ScreensaverMediaKind, name: string): ScreensaverMedia {
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { id, path, kind, name };
+}
+
+export function newScreensaverBackdrop(path: string, name: string): ScreensaverMedia | null {
+  return backdropUrl(path) ? createMedia(path, "image", name) : null;
 }
 
 export function sanitizeScreensaverMedia(value: unknown): ScreensaverMedia[] {
@@ -50,7 +102,7 @@ export function sanitizeScreensaverMedia(value: unknown): ScreensaverMedia[] {
       m.kind === "video" || m.kind === "gif" || m.kind === "image"
         ? m.kind
         : screensaverKind(m.path);
-    if (!kind) continue;
+    if (!kind || (!isLocalPath(m.path) && (kind !== "image" || !backdropUrl(m.path)))) continue;
     seen.add(m.id);
     out.push({
       id: m.id,
@@ -72,12 +124,7 @@ export function activeScreensaverMedia(
 
 export function newScreensaverMedia(path: string): ScreensaverMedia | null {
   const kind = screensaverKind(path);
-  if (!kind) return null;
-  const id =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  return { id, path, kind, name: screensaverFileName(path) };
+  return kind && isLocalPath(path) ? createMedia(path, kind, screensaverFileName(path)) : null;
 }
 
 export async function pickScreensaverFiles(): Promise<string[]> {

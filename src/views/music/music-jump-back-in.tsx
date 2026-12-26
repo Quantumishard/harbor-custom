@@ -278,7 +278,12 @@ function JumpBackIn({ ctx, title }: { ctx: MusicBandContext; title: string }) {
     return (
       <section className="flex min-w-0 flex-col gap-3">
         <MusicSectionHead title={title} />
-        <div className="music-jump-grid" role="status" aria-label={t("music.loading")}>
+        <div
+          data-loading-boxes
+          className="music-jump-grid"
+          role="status"
+          aria-label={t("music.loading")}
+        >
           {Array.from({ length: TILES }).map((_, at) => (
             <span key={at} className="music-jump-tile music-jump-skeleton">
               <span className="music-jump-art" />

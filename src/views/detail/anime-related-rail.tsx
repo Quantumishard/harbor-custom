@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Poster } from "@/components/poster";
 import { ArrowedScrollRow } from "@/components/arrowed-scroll-row";
 import type { AnilistRelatedNode } from "@/lib/anilist/media-details";
@@ -18,7 +19,7 @@ export function AnimeRelatedRail({
   return (
     <section className="flex min-w-0 flex-col">
       <h3 className="mb-3 text-[15px] font-semibold text-ink">{title}</h3>
-      <ArrowedScrollRow className="-mx-1 pb-1">
+      <ArrowedScrollRow className="-mx-1 pb-1" scrollKey={`related:${title}:${nodes[0].anilistId}`}>
         {nodes.map((node) => (
           <RelatedCard
             key={node.anilistId}
@@ -41,6 +42,7 @@ function RelatedCard({
   onOpen?: (node: AnilistRelatedNode) => void;
   badgeCollections?: boolean;
 }) {
+  const t = useT();
   const meta = [
     node.format,
     node.year ? String(node.year) : undefined,
@@ -66,7 +68,7 @@ function RelatedCard({
         </span>
         {node.upcoming && (
           <span className="pointer-events-none absolute end-1.5 top-1.5 rounded-full bg-canvas/80 px-2 py-0.5 text-[10px] text-ink backdrop-blur">
-            Upcoming
+            {t("Upcoming")}
           </span>
         )}
         {badgeCollections && node.mediaType === "manga" && (

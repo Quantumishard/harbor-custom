@@ -6,10 +6,15 @@ import { useT } from "@/lib/i18n";
 import { useView } from "@/lib/view";
 import { openLinkOut } from "@/lib/social/link-out";
 import { socialPatch } from "@/lib/social/client";
-import type { SimklAccountType, SimklProfile, SimklProfileStats } from "@/lib/simkl/profile";
+import {
+  visitorLastWatched,
+  type SimklAccountType,
+  type SimklProfile,
+  type SimklProfileStats,
+} from "@/lib/simkl/profile";
 import { Avatar, compactNumber, timeAgo } from "./profile-bits";
 import type { SimklPublished } from "./profile-types";
-import { useSimklCard } from "./use-simkl-card";
+import { simklPublishSnapshot, useSimklCard } from "./use-simkl-card";
 
 const TILE = "flex flex-col items-center rounded-md bg-elevated px-2 py-2.5 ring-1 ring-edge-soft";
 const LABEL = "text-[10.5px] uppercase tracking-[0.1em] text-ink-subtle";
@@ -84,7 +89,9 @@ function Identity({
     profile?.profileUrl || (username ? `https://simkl.com/${encodeURIComponent(username)}` : "");
   const vip = profile?.accountType === "vip" || profile?.accountType === "vip_plus";
   const sub = lastWatchedAt
-    ? t("Last watched {when}", { when: timeAgo(lastWatchedAt) })
+    ? !isOwner && Date.now() - Date.parse(lastWatchedAt) < 3_600_000
+      ? t("profile.simkl.recent")
+      : t("Last watched {when}", { when: timeAgo(lastWatchedAt) })
     : username && username !== name
       ? `@${username}`
       : "";
@@ -159,7 +166,7 @@ function PublishedSimklCard({
         <Identity
           profile={profile}
           username={published.username}
-          lastWatchedAt={stats?.lastWatchedAt ?? null}
+          lastWatchedAt={visitorLastWatched(stats?.lastWatchedAt ?? null)}
           isOwner={false}
         />
         <div className="px-4 py-4">
@@ -193,34 +200,13 @@ export function SimklCard({
   const pushedRef = useRef("");
   useEffect(() => {
     if (!isOwner) return;
-    let snap: SimklPublished | null;
-    if (state.kind === "ready") {
-      const s = state.stats.kind === "ready" ? state.stats.stats : null;
-      snap = {
-        username: username || null,
-        displayName: state.profile.displayName || null,
-        avatar: state.profile.avatarUrl || null,
-        profileUrl: state.profile.profileUrl || null,
-        accountType: state.profile.accountType || null,
-        stats: s
-          ? {
-              moviesCompleted: s.moviesCompleted,
-              showsCompleted: s.showsCompleted,
-              totalCompleted: s.totalCompleted,
-              lastWatchedAt: s.lastWatchedAt,
-            }
-          : null,
-      };
-    } else if (state.kind === "disconnected") {
-      snap = null;
-    } else {
-      return;
-    }
+    const snap = simklPublishSnapshot(state, username, published);
+    if (snap === undefined) return;
     const key = JSON.stringify(snap);
     if (key === pushedRef.current) return;
     pushedRef.current = key;
     void socialPatch("/social/me/profile", { simkl: snap }).catch(() => {});
-  }, [isOwner, state, username]);
+  }, [isOwner, state, username, published]);
 
   if (!isOwner) {
     if (!published || (!published.displayName && !published.username)) return null;

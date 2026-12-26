@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { IptvChannel } from "./types";
+import { durableSetItem } from "@/lib/durable-store";
 
 const STORAGE_KEY = "harbor.iptv.favorites.v2";
 const LEGACY_KEY = "harbor.iptv.favorites.v1";
@@ -103,7 +104,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(items.values())));
+      durableSetItem(STORAGE_KEY, JSON.stringify(Array.from(items.values())));
     } catch {}
   }, [items]);
 

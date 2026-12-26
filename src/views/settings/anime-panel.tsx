@@ -1,3 +1,5 @@
+import { SettingRow } from "./kit";
+import { isAndroid } from "@/lib/platform";
 import { Info } from "./icons";
 import { useState } from "react";
 import { useSettings } from "@/lib/settings";
@@ -15,7 +17,7 @@ export function AnimePanel() {
   const t = useT();
   const [tab, setTab] = useState<Tab>("smooth");
   useSubTabs(
-    isTauri
+    isTauri && !isAndroid()
       ? [
           { id: "smooth", label: t("Motion") },
           { id: "svp", label: t("SVP") },
@@ -43,7 +45,7 @@ export function AnimePanel() {
     );
   }
 
-  const svpDriving = settings.playerSvp && !!settings.svpVpyPath;
+  const svpDriving = !isAndroid() && settings.playerSvp && !!settings.svpVpyPath;
 
   return (
     <div key={tab} className="harbor-cascade flex flex-col gap-10">
@@ -70,7 +72,11 @@ export function AnimePanel() {
           </Section>
         </>
       )}
-      {tab === "svp" && <SvpSection />}
+      {isAndroid() ? (
+        <SettingRow desktopOnly label={t("SVP frame interpolation")} />
+      ) : (
+        tab === "svp" && <SvpSection />
+      )}
     </div>
   );
 }

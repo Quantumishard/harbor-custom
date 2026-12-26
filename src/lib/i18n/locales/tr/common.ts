@@ -18,7 +18,6 @@ const common: Record<string, string> = {
   "Award Winning Anime": "Ödüllü animeler",
   "B / Circle": "B / Daire",
   "BG Art": "Arka Plan Görseli",
-  Back: "Geri",
   Board: "Pano",
   "Born {date}": "{date} tarihinde doğdu",
   Browsing: "Göz atılıyor",
@@ -78,7 +77,6 @@ const common: Record<string, string> = {
   "Featured tonight": "Bu gece öne çıkanlar",
   "Fine-tune how far you push the stick before it registers and how quickly held directions repeat.":
     "Analog çubuğun algılanması için ne kadar itilmesi gerektiğini ve basılı tutulan yönlerin ne kadar hızlı yineleneceğini hassas biçimde ayarlayın.",
-  "First aired": "İlk yayın tarihi",
   "First page": "İlk sayfa",
   "Global Impact": "Küresel Etki",
   "Go Back": "Geri Dön",
@@ -156,7 +154,6 @@ const common: Record<string, string> = {
   "Original title": "Orijinal başlık",
   "Other Work": "Diğer çalışmaları",
   "Other sources": "Diğer kaynaklar",
-  Overview: "Genel Bakış",
   "PIN & sidebar locks": "PIN ve kenar çubuğu kilitleri",
   "PIN off": "PIN kapalı",
   "PIN on": "PIN açık",
@@ -185,7 +182,6 @@ const common: Record<string, string> = {
   "Reset to default": "Varsayılana sıfırla",
   "Rest the cursor on a poster to peek at the rating, runtime, and story without opening it.":
     "İçeriği açmadan puanını, süresini ve konusunu görmek için imleci posterin üzerinde bekletin.",
-  Retry: "Yeniden Dene",
   "Rotten Tomatoes Audience": "Rotten Tomatoes İzleyicileri",
   "Rotten Tomatoes Critics": "Rotten Tomatoes Eleştirmenleri",
   "Save changes": "Değişiklikleri kaydet",
@@ -392,6 +388,7 @@ const common: Record<string, string> = {
   "{start}-{end} of {total}": "{total} içinde {start}-{end}",
   "{s}s ago": "{s} sn önce",
   "{s}s left": "{s} sn kaldı",
+  "This item is no longer available.": "Bu öğe artık mevcut değil.",
 };
 
 export default common;

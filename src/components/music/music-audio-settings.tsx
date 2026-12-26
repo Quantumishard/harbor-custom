@@ -1,3 +1,4 @@
+import { soundFiltersAvailable } from "@/lib/music/phone-limits";
 import { useEffect, useRef, useState } from "react";
 import { MusicServiceLogo } from "./music-service-logo";
 import { musicSourceName } from "@/lib/music/recovery";
@@ -14,6 +15,7 @@ import { useMusicAppearance } from "@/lib/music/appearance";
 import { openDjDeck } from "@/lib/music/dj-deck";
 import djDeckPreview from "@/assets/settings-preview/dj-deck.png";
 import { useT } from "@/lib/i18n";
+import { usesAndroidMpv } from "@/lib/platform";
 import {
   MUSIC_VIDEO_QUALITIES,
   setDefaultMusicVideoQuality,
@@ -51,6 +53,9 @@ import { useMusicAudioMeter } from "@/lib/music/audio-meter";
 import { MusicSignalDetails } from "./music-signal-details";
 import "./music-audio-settings.css";
 
+// Android picks the output itself, and has no video, broadcast or DJ deck engine.
+const phone = usesAndroidMpv();
+
 function PreferredSourceRow() {
   const t = useT();
   const [value, setValue] = useState(preferredMusicSource);
@@ -76,7 +81,7 @@ function PreferredSourceRow() {
         <label>{t("music.audio.preferredSource")}</label>
       </div>
       <Dropdown
-        value={value}
+        value={ids.includes(value) ? value : (ids[0] ?? value)}
         ariaLabel={t("music.audio.preferredSource")}
         className="music-audio-output"
         onChange={(next) => {
@@ -125,6 +130,7 @@ export function MusicAudioSettings({
     setDraft(state.settings);
   }, [state.settings]);
   useEffect(() => {
+    if (phone) return;
     let cancelled = false;
     setScanning(true);
     setDeviceFailed(false);
@@ -192,250 +198,264 @@ export function MusicAudioSettings({
       )}
       <fieldset disabled={!state.ready || state.saving}>
         <PreferredSourceRow />
-        <section className="music-audio-section">
-          <div className="music-audio-row">
-            <label>{t("music.audio.videoQuality")}</label>
-          </div>
-          <Dropdown
-            value={videoQuality}
-            ariaLabel={t("music.audio.videoQuality")}
-            className="music-audio-output"
-            onChange={(next) => setDefaultMusicVideoQuality(next as typeof videoQuality)}
-            options={MUSIC_VIDEO_QUALITIES.map((quality) => ({
-              value: quality,
-              label: quality === "auto" ? t("Auto") : `${quality}p`,
-            }))}
-          />
-          <p>{t("music.audio.videoQualityHint")}</p>
-        </section>
-        <ListeningProfiles draft={draft} update={update} />
-        <section className="music-audio-section">
-          <div className="music-audio-row">
-            <label>{t("music.audio.output")}</label>
-            <button
-              type="button"
-              onClick={() => setRefresh((value) => value + 1)}
-              disabled={scanning}
-              aria-label={t("music.audio.refresh")}
-            >
-              <RefreshCw size={16} />
-              {t("music.audio.refresh")}
-            </button>
-          </div>
-          <Dropdown
-            value={draft.device}
-            ariaLabel={t("music.audio.output")}
-            className="music-audio-output"
-            onChange={(device) => update({ device })}
-            options={[
-              { value: "auto", label: t("music.audio.system") },
-              ...(missing ? [{ value: draft.device, label: t("music.audio.missing") }] : []),
-              ...devices
-                .filter((device) => device.name !== "auto")
-                .map((device) => ({
-                  value: device.name,
-                  label: device.description || device.name,
-                })),
-            ]}
-          />
-          <p>{t("music.audio.detect")}</p>
-          <label htmlFor="music-equipment-label">{t("music.audio.equipment")}</label>
-          <input
-            id="music-equipment-label"
-            type="text"
-            maxLength={100}
-            value={draft.equipmentLabel}
-            onChange={(event) => {
-              setSaved(false);
-              setDraft((current) => ({ ...current, equipmentLabel: event.target.value }));
-            }}
-          />
-          <p>{t("music.audio.equipmentHelp")}</p>
-          <OutputControls draft={draft} update={update} />
-          {deviceFailed && <p role="status">{t("music.audio.deviceError")}</p>}
-          {missing && !scanning && !deviceFailed && (
-            <p role="status">{t("music.audio.missingHelp")}</p>
-          )}
-        </section>
-        <SpeedSection draft={draft} live={live} />
-        <MusicBroadcast />
-        <section className="music-audio-section music-deck-preview">
-          <div className="music-deck-preview-copy">
+        {!phone && (
+          <section className="music-audio-section">
             <div className="music-audio-row">
-              <span className="music-audio-title">{t("dj.title")}</span>
+              <label>{t("music.audio.videoQuality")}</label>
             </div>
-            <p>{t("dj.blurb")}</p>
-            <button
-              type="button"
-              className="music-speed-chip-add"
-              onClick={() => void openDjDeck().catch(() => {})}
-            >
-              <Disc3 size={14} />
-              {t("dj.open")}
-            </button>
-          </div>
-          <img
-            className="music-deck-preview-image"
-            src={djDeckPreview}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-          />
-        </section>
-        <section className="music-audio-section">
-          <div className="music-audio-row">
-            <label className="music-audio-toggle">
-              <input
-                type="checkbox"
-                checked={draft.eqEnabled}
-                onChange={(event) => update({ eqEnabled: event.target.checked })}
-              />
-              {t("music.lab.equalizer")}
-            </label>
-            <button
-              type="button"
-              onClick={() =>
-                update(
-                  draft.eqMode === "graphic" ? { eqBands: Array(10).fill(0) } : { peqFilters: [] },
-                )
-              }
-            >
-              {t("music.audio.reset")}
-            </button>
-          </div>
-          <p>{t("music.audio.eqHelp")}</p>
-          <div className="music-audio-row music-eq-modes">
-            <span className="music-eq-mode-field">
-              <label>{t("music.lab.mode")}</label>
-              <Dropdown
-                value={draft.eqMode}
-                ariaLabel={t("music.lab.mode")}
-                onChange={(value) => update({ eqMode: value as MusicAudioSettingsValue["eqMode"] })}
-                options={[
-                  { value: "graphic", label: t("music.audio.equalizer") },
-                  { value: "parametric", label: t("music.lab.parametric") },
-                ]}
-              />
-            </span>
-            <span className="music-eq-mode-field">
-              <label>{t("music.audio.presets")}</label>
-              {draft.eqMode === "parametric" ? (
-                <Dropdown
-                  value={matchPeqPreset(draft.peqFilters, MUSIC_EQ_FREQUENCIES)}
-                  ariaLabel={t("music.audio.presets")}
-                  onChange={(value) => {
-                    const preset = MUSIC_EQ_PRESETS.find((item) => item.id === value);
-                    if (preset)
-                      update({
-                        peqFilters: peqPresetFilters(preset, MUSIC_EQ_FREQUENCIES),
-                        eqEnabled: true,
-                      });
-                  }}
-                  options={[
-                    ...(matchPeqPreset(draft.peqFilters, MUSIC_EQ_FREQUENCIES) === "custom"
-                      ? [{ value: "custom", label: t("music.eq.preset.custom") }]
-                      : []),
-                    ...MUSIC_EQ_PRESETS.map((preset) => ({
-                      value: preset.id,
-                      label: t(preset.labelKey),
-                    })),
-                  ]}
-                />
-              ) : (
-                <Dropdown
-                  value={matchEqPreset(draft.eqBands)}
-                  ariaLabel={t("music.audio.presets")}
-                  onChange={(value) => {
-                    const preset = MUSIC_EQ_PRESETS.find((item) => item.id === value);
-                    if (preset) update({ eqBands: [...preset.bands], eqEnabled: true });
-                  }}
-                  options={[
-                    ...(matchEqPreset(draft.eqBands) === "custom"
-                      ? [{ value: "custom", label: t("music.eq.preset.custom") }]
-                      : []),
-                    ...MUSIC_EQ_PRESETS.map((preset) => ({
-                      value: preset.id,
-                      label: t(preset.labelKey),
-                    })),
-                  ]}
-                />
-              )}
-            </span>
-          </div>
-          {draft.eqMode === "parametric" ? (
-            <ParametricEditor draft={draft} applied={state.settings} update={update} />
-          ) : (
-            <>
-              <MusicEqCurve
-                bands={draft.eqBands}
-                disabled={!draft.eqEnabled}
-                onChange={(bands) => update({ eqBands: bands })}
-              />
-              <div className="music-audio-bands">
-                {MUSIC_EQ_FREQUENCIES.map((frequency, index) => (
-                  <label key={frequency}>
-                    <span dir="ltr">
-                      {frequency >= 1000 ? `${frequency / 1000}k` : frequency} Hz
-                    </span>
-                    <input
-                      type="range"
-                      min={-12}
-                      max={12}
-                      step={0.5}
-                      value={draft.eqBands[index]}
-                      disabled={!draft.eqEnabled}
-                      aria-label={t("music.audio.band", { frequency })}
-                      aria-valuetext={`${draft.eqBands[index]} dB`}
-                      onChange={(event) =>
-                        update({
-                          eqBands: draft.eqBands.map((gain, i) =>
-                            i === index ? Number(event.target.value) : gain,
-                          ),
-                        })
-                      }
-                    />
-                    <output dir="ltr">
-                      {draft.eqBands[index] > 0 ? "+" : ""}
-                      {draft.eqBands[index]} dB
-                    </output>
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
-          <label className="music-audio-toggle">
-            <input
-              type="checkbox"
-              checked={draft.autoHeadroom}
-              disabled={!draft.eqEnabled}
-              onChange={(event) => update({ autoHeadroom: event.target.checked })}
+            <Dropdown
+              value={videoQuality}
+              ariaLabel={t("music.audio.videoQuality")}
+              className="music-audio-output"
+              onChange={(next) => setDefaultMusicVideoQuality(next as typeof videoQuality)}
+              options={MUSIC_VIDEO_QUALITIES.map((quality) => ({
+                value: quality,
+                label: quality === "auto" ? t("Auto") : `${quality}p`,
+              }))}
             />
-            {t("music.audio.headroom")}
-          </label>
-          {draft.eqMode === "graphic" && <p>{t("music.audio.headroomHelp")}</p>}
-        </section>
-        <section className="music-audio-section">
-          <div className="music-audio-row">
-            <label htmlFor="music-balance">{t("music.audio.balance")}</label>
-            <output>
-              {draft.balance === 0
-                ? t("music.audio.center")
-                : `${t(draft.balance < 0 ? "music.audio.left" : "music.audio.right")} ${Math.round(Math.abs(draft.balance) * 100)}%`}
-            </output>
-          </div>
-          <input
-            id="music-balance"
-            className="harbor-slider"
-            type="range"
-            min={-1}
-            max={1}
-            step={0.05}
-            value={draft.balance}
-            onChange={(event) => update({ balance: Number(event.target.value) })}
-          />
-          <p>{t("music.audio.balanceHelp")}</p>
-        </section>
+            <p>{t("music.audio.videoQualityHint")}</p>
+          </section>
+        )}
+        {soundFiltersAvailable && <ListeningProfiles draft={draft} update={update} />}
+        {!phone && (
+          <section className="music-audio-section">
+            <div className="music-audio-row">
+              <label>{t("music.audio.output")}</label>
+              <button
+                type="button"
+                onClick={() => setRefresh((value) => value + 1)}
+                disabled={scanning}
+                aria-label={t("music.audio.refresh")}
+              >
+                <RefreshCw size={16} />
+                {t("music.audio.refresh")}
+              </button>
+            </div>
+            <Dropdown
+              value={draft.device}
+              ariaLabel={t("music.audio.output")}
+              className="music-audio-output"
+              onChange={(device) => update({ device })}
+              options={[
+                { value: "auto", label: t("music.audio.system") },
+                ...(missing ? [{ value: draft.device, label: t("music.audio.missing") }] : []),
+                ...devices
+                  .filter((device) => device.name !== "auto")
+                  .map((device) => ({
+                    value: device.name,
+                    label: device.description || device.name,
+                  })),
+              ]}
+            />
+            <p>{t("music.audio.detect")}</p>
+            <label htmlFor="music-equipment-label">{t("music.audio.equipment")}</label>
+            <input
+              id="music-equipment-label"
+              type="text"
+              maxLength={100}
+              value={draft.equipmentLabel}
+              onChange={(event) => {
+                setSaved(false);
+                setDraft((current) => ({ ...current, equipmentLabel: event.target.value }));
+              }}
+            />
+            <p>{t("music.audio.equipmentHelp")}</p>
+            <OutputControls draft={draft} update={update} />
+            {deviceFailed && <p role="status">{t("music.audio.deviceError")}</p>}
+            {missing && !scanning && !deviceFailed && (
+              <p role="status">{t("music.audio.missingHelp")}</p>
+            )}
+          </section>
+        )}
+        <SpeedSection draft={draft} live={live} />
+        {!phone && <MusicBroadcast />}
+        {!phone && (
+          <section className="music-audio-section music-deck-preview">
+            <div className="music-deck-preview-copy">
+              <div className="music-audio-row">
+                <span className="music-audio-title">{t("dj.title")}</span>
+              </div>
+              <p>{t("dj.blurb")}</p>
+              <button
+                type="button"
+                className="music-speed-chip-add"
+                onClick={() => void openDjDeck().catch(() => {})}
+              >
+                <Disc3 size={14} />
+                {t("dj.open")}
+              </button>
+            </div>
+            <img
+              className="music-deck-preview-image"
+              src={djDeckPreview}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          </section>
+        )}
+        {soundFiltersAvailable && (
+          <>
+            <section className="music-audio-section">
+              <div className="music-audio-row">
+                <label className="music-audio-toggle">
+                  <input
+                    type="checkbox"
+                    checked={draft.eqEnabled}
+                    onChange={(event) => update({ eqEnabled: event.target.checked })}
+                  />
+                  {t("music.lab.equalizer")}
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update(
+                      draft.eqMode === "graphic"
+                        ? { eqBands: Array(10).fill(0) }
+                        : { peqFilters: [] },
+                    )
+                  }
+                >
+                  {t("music.audio.reset")}
+                </button>
+              </div>
+              <p>{t("music.audio.eqHelp")}</p>
+              <div className="music-audio-row music-eq-modes">
+                <span className="music-eq-mode-field">
+                  <label>{t("music.lab.mode")}</label>
+                  <Dropdown
+                    value={draft.eqMode}
+                    ariaLabel={t("music.lab.mode")}
+                    onChange={(value) =>
+                      update({ eqMode: value as MusicAudioSettingsValue["eqMode"] })
+                    }
+                    options={[
+                      { value: "graphic", label: t("music.audio.equalizer") },
+                      { value: "parametric", label: t("music.lab.parametric") },
+                    ]}
+                  />
+                </span>
+                <span className="music-eq-mode-field">
+                  <label>{t("music.audio.presets")}</label>
+                  {draft.eqMode === "parametric" ? (
+                    <Dropdown
+                      value={matchPeqPreset(draft.peqFilters, MUSIC_EQ_FREQUENCIES)}
+                      ariaLabel={t("music.audio.presets")}
+                      onChange={(value) => {
+                        const preset = MUSIC_EQ_PRESETS.find((item) => item.id === value);
+                        if (preset)
+                          update({
+                            peqFilters: peqPresetFilters(preset, MUSIC_EQ_FREQUENCIES),
+                            eqEnabled: true,
+                          });
+                      }}
+                      options={[
+                        ...(matchPeqPreset(draft.peqFilters, MUSIC_EQ_FREQUENCIES) === "custom"
+                          ? [{ value: "custom", label: t("music.eq.preset.custom") }]
+                          : []),
+                        ...MUSIC_EQ_PRESETS.map((preset) => ({
+                          value: preset.id,
+                          label: t(preset.labelKey),
+                        })),
+                      ]}
+                    />
+                  ) : (
+                    <Dropdown
+                      value={matchEqPreset(draft.eqBands)}
+                      ariaLabel={t("music.audio.presets")}
+                      onChange={(value) => {
+                        const preset = MUSIC_EQ_PRESETS.find((item) => item.id === value);
+                        if (preset) update({ eqBands: [...preset.bands], eqEnabled: true });
+                      }}
+                      options={[
+                        ...(matchEqPreset(draft.eqBands) === "custom"
+                          ? [{ value: "custom", label: t("music.eq.preset.custom") }]
+                          : []),
+                        ...MUSIC_EQ_PRESETS.map((preset) => ({
+                          value: preset.id,
+                          label: t(preset.labelKey),
+                        })),
+                      ]}
+                    />
+                  )}
+                </span>
+              </div>
+              {draft.eqMode === "parametric" ? (
+                <ParametricEditor draft={draft} applied={state.settings} update={update} />
+              ) : (
+                <>
+                  <MusicEqCurve
+                    bands={draft.eqBands}
+                    disabled={!draft.eqEnabled}
+                    onChange={(bands) => update({ eqBands: bands })}
+                  />
+                  <div className="music-audio-bands">
+                    {MUSIC_EQ_FREQUENCIES.map((frequency, index) => (
+                      <label key={frequency}>
+                        <span dir="ltr">
+                          {frequency >= 1000 ? `${frequency / 1000}k` : frequency} Hz
+                        </span>
+                        <input
+                          type="range"
+                          min={-12}
+                          max={12}
+                          step={0.5}
+                          value={draft.eqBands[index]}
+                          disabled={!draft.eqEnabled}
+                          aria-label={t("music.audio.band", { frequency })}
+                          aria-valuetext={`${draft.eqBands[index]} dB`}
+                          onChange={(event) =>
+                            update({
+                              eqBands: draft.eqBands.map((gain, i) =>
+                                i === index ? Number(event.target.value) : gain,
+                              ),
+                            })
+                          }
+                        />
+                        <output dir="ltr">
+                          {draft.eqBands[index] > 0 ? "+" : ""}
+                          {draft.eqBands[index]} dB
+                        </output>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+              <label className="music-audio-toggle">
+                <input
+                  type="checkbox"
+                  checked={draft.autoHeadroom}
+                  disabled={!draft.eqEnabled}
+                  onChange={(event) => update({ autoHeadroom: event.target.checked })}
+                />
+                {t("music.audio.headroom")}
+              </label>
+              {draft.eqMode === "graphic" && <p>{t("music.audio.headroomHelp")}</p>}
+            </section>
+            <section className="music-audio-section">
+              <div className="music-audio-row">
+                <label htmlFor="music-balance">{t("music.audio.balance")}</label>
+                <output>
+                  {draft.balance === 0
+                    ? t("music.audio.center")
+                    : `${t(draft.balance < 0 ? "music.audio.left" : "music.audio.right")} ${Math.round(Math.abs(draft.balance) * 100)}%`}
+                </output>
+              </div>
+              <input
+                id="music-balance"
+                className="harbor-slider"
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={draft.balance}
+                onChange={(event) => update({ balance: Number(event.target.value) })}
+              />
+              <p>{t("music.audio.balanceHelp")}</p>
+            </section>
+          </>
+        )}
         <section className="music-audio-section">
           <div className="music-audio-row">
             <label>{t("music.audio.replayGain")}</label>
@@ -479,7 +499,7 @@ export function MusicAudioSettings({
           </div>
           <p>{t("music.audio.boostHelp")}</p>
         </section>
-        <ListeningControls draft={draft} update={update} />
+        {soundFiltersAvailable && <ListeningControls draft={draft} update={update} />}
         <MusicDockParts />
         <footer data-dirty={dirty || undefined} data-companion={dockCompanion || undefined}>
           <button
@@ -650,7 +670,9 @@ function SpeedSection({
       </div>
       <p>{t("music.speed.help")}</p>
       <div className="music-speed-presets">
-        {SPEED_PRESETS.map((preset) => (
+        {SPEED_PRESETS.filter(
+          (preset) => soundFiltersAvailable || (!preset.reverb && !preset.pitch),
+        ).map((preset) => (
           <button
             key={preset.id}
             type="button"
@@ -679,24 +701,28 @@ function SpeedSection({
           readout={`${draft.speed.toFixed(2)}×`}
           onChange={(speed) => live({ speed })}
         />
-        <SpeedSlider
-          label={t("music.speed.pitch")}
-          value={draft.pitch}
-          min={-12}
-          max={12}
-          step={0.5}
-          readout={`${semitones} st`}
-          onChange={(pitch) => live({ pitch })}
-        />
-        <SpeedSlider
-          label={t("music.speed.reverb")}
-          value={draft.reverb}
-          min={0}
-          max={1}
-          step={0.01}
-          readout={`${Math.round(draft.reverb * 100)}%`}
-          onChange={(reverb) => live({ reverb })}
-        />
+        {soundFiltersAvailable && (
+          <>
+            <SpeedSlider
+              label={t("music.speed.pitch")}
+              value={draft.pitch}
+              min={-12}
+              max={12}
+              step={0.5}
+              readout={`${semitones} st`}
+              onChange={(pitch) => live({ pitch })}
+            />
+            <SpeedSlider
+              label={t("music.speed.reverb")}
+              value={draft.reverb}
+              min={0}
+              max={1}
+              step={0.01}
+              readout={`${Math.round(draft.reverb * 100)}%`}
+              onChange={(reverb) => live({ reverb })}
+            />
+          </>
+        )}
       </div>
       <div className="music-speed-key">
         <label className="music-audio-toggle">

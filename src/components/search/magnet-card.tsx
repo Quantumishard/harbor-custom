@@ -2,12 +2,18 @@ import { AlertCircle, FileVideo, Loader2, Magnet } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parse } from "parse-torrent-title";
-import { awaitCastServerReady, remoteStreamServerUrl } from "@/lib/stremio-server";
+import {
+  awaitCastServerReady,
+  remoteStreamServerStrict,
+  remoteStreamServerUrl,
+} from "@/lib/stremio-server";
 import { parseMagnet } from "@/lib/torrent/magnet";
 import {
   buildTorrentStreamUrl,
   createAndListFiles,
   isVideoFile,
+  localTorrentAllowed,
+  torrentsDisabled,
   type TorrentFile,
 } from "@/lib/torrent/stremio-stream";
 import {
@@ -125,6 +131,16 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
     setMode("starting");
     setError(null);
 
+    if (torrentsDisabled() || (!remoteStreamServerUrl() && !localTorrentAllowed())) {
+      setMode("error");
+      setError(
+        t(
+          "Direct torrent streaming is turned off. Turn it on in Settings > P2P & servers to stream torrents without a debrid.",
+        ),
+      );
+      return;
+    }
+
     if (remoteStreamServerUrl()) {
       const ready = await awaitCastServerReady(8000);
       if (!ready) {
@@ -147,6 +163,12 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
         return;
       }
       void startPlay(videos[0]?.idx ?? null, videos[0]?.name);
+      return;
+    }
+
+    if (remoteStreamServerStrict()) {
+      setMode("error");
+      setError(t("Your remote streaming server is not reachable. Check its address in Settings."));
       return;
     }
 
@@ -256,6 +278,7 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
         <div className="h-[64px] w-[44px] shrink-0 overflow-hidden rounded-lg shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
           <ResultPoster
             id={match.meta.id}
+            type={match.meta.type}
             poster={match.meta.poster}
             className="block h-full w-full"
           />

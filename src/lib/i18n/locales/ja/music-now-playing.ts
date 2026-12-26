@@ -39,6 +39,9 @@ const musicNowPlaying: Record<string, string> = {
   "music.dock.part.quality": "品質バッジ",
   "music.dock.part.source": "ソース",
   "music.dock.part.time": "時間",
+  "Full-page lyrics": "全画面の歌詞",
+  "Follow lyrics": "歌詞に追従",
+  "Compact lyrics": "コンパクト歌詞",
   "music.dock.part.queue": "音楽キュー",
   "music.dock.part.like": "お気に入り",
 

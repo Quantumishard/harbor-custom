@@ -1,4 +1,5 @@
 import { normalizeMusicAudio, type MusicAudioSettingsValue } from "./audio-settings";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type ListeningProfile = { id: string; name: string; settings: MusicAudioSettingsValue };
 const KEY = "harbor.music.listening-profiles.v1";
@@ -37,7 +38,7 @@ export function readListeningProfiles(): ListeningProfile[] {
 
 export function writeListeningProfiles(profiles: ListeningProfile[]): void {
   // Do not report a saved equipment profile if persistent storage rejected it.
-  localStorage.setItem(KEY, JSON.stringify(profiles.slice(0, MAX_LISTENING_PROFILES)));
+  durableSetItem(KEY, JSON.stringify(profiles.slice(0, MAX_LISTENING_PROFILES)));
 }
 
 export function loadListeningProfile(

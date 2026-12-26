@@ -1,0 +1,96 @@
+const readerTools: Record<string, string> = {
+  "manga.reader.rateLimited": "Trop de requêtes. Patientez avant de réessayer.",
+  "manga.reader.invalidImage": "Le serveur a renvoyé une image non valide.",
+  "manga.reader.timeout": "Le chargement de l’image a expiré. Réessayez.",
+  "manga.reader.decodeFailed": "Harbor n’a pas pu décoder l’image.",
+  "Enhances eligible pages locally and caches the result. Page color is detected automatically.":
+    "Améliore localement les pages compatibles et met le résultat en cache. La couleur de la page est détectée automatiquement.",
+  "Adaptive enhancement": "Amélioration adaptative",
+  "Adapts to screen pixel density and page softness. Manual models remain available for book mode and phone remote.":
+    "S’adapte à la densité de pixels de l’écran et à la douceur de l’image. Les modèles manuels restent disponibles en mode livre et avec la télécommande du téléphone.",
+  "Black & white": "Noir et blanc",
+  "Color pages and smoothly shaded monochrome pages use Fast to preserve their artwork.":
+    "Les pages en couleur et les pages monochromes aux ombrages doux utilisent Fast pour préserver le dessin.",
+  "Download missing models in Manga Shaders settings.":
+    "Téléchargez les modèles manquants dans les paramètres des shaders manga.",
+  "Original test illustration, compared with the actual 2× model output at the same framing. Previewing a model does not change your reading settings.":
+    "Illustration de test originale comparée au résultat réel du modèle à 2×, avec le même cadrage. La prévisualisation ne modifie pas vos réglages de lecture.",
+  "Sample artwork": "Illustration d’exemple",
+  "Preview model": "Modèle de prévisualisation",
+  "Download Fast in Model downloads to enable manga upscaling.":
+    "Téléchargez Fast dans Téléchargements de modèles pour activer l’agrandissement des mangas.",
+  "Choose the model for black-and-white pages. Color pages use the Fast 2x model.":
+    "Choisissez le modèle pour les pages en noir et blanc. Les pages en couleur utilisent le modèle Fast 2x.",
+  "Download MangaJaNai in Model downloads to use it.":
+    "Téléchargez MangaJaNai dans Téléchargements de modèles pour l’utiliser.",
+  "Lightweight upscaling": "Agrandissement léger",
+  "Preserves linework and screentones": "Préserve les traits et les trames",
+  "Model downloads": "Téléchargements de modèles",
+  "Fast is shared by both page types and used when another model is unavailable.":
+    "Fast est utilisé pour les deux types de pages et lorsqu’un autre modèle est indisponible.",
+  "Download behavior": "Comportement des téléchargements",
+  "Cache and storage": "Cache et stockage",
+  "Read privately": "Lire en privé",
+  "Private reading": "Lecture privée",
+  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
+    "L’historique, les services de suivi et la présence manga sur Discord sont suspendus. L’historique existant et les images en cache sont conservés.",
+  "Crop blank borders": "Rogner les marges vides",
+  "Desktop display": "Affichage du bureau",
+  "Auto-scroll": "Défilement automatique",
+  "Auto-scroll controls": "Commandes de défilement automatique",
+  "Collapse auto-scroll": "Réduire le défilement automatique",
+  "Collapse music mini-player": "Réduire le mini-lecteur musical",
+  "Double tap to reset": "Touchez deux fois pour réinitialiser",
+  "Drag to pan · Pinch to zoom": "Glissez pour déplacer · Pincez pour zoomer",
+  "Intelligent double-page detection": "Détection intelligente des doubles pages",
+  "Keep screen awake": "Maintenir l’écran allumé",
+  "Music controls": "Commandes musicales",
+  "Music mini-player": "Mini-lecteur musical",
+  "Music position": "Position de lecture",
+  "Music queue": "File d’attente musicale",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "Les pages améliorées inutilisées les plus anciennes sont supprimées lorsque la limite de stockage est atteinte.",
+  "Page thumbnails": "Miniatures des pages",
+  "Pause auto-scroll": "Mettre en pause le défilement automatique",
+  "Pause music": "Mettre la musique en pause",
+  "Play music": "Lire la musique",
+  "Precision touchpad": "Pavé tactile de précision",
+  "Precision zoom": "Zoom de précision",
+  "Reader tools": "Outils de lecture",
+  "Screen wake lock unavailable": "Maintien de l’écran allumé indisponible",
+  "Scrolling speed": "Vitesse de défilement",
+  "Show first page alone": "Afficher la première page seule",
+  "Start auto-scroll": "Démarrer le défilement automatique",
+  "Time per page": "Durée par page",
+  "Upscaling cache limit": "Limite du cache de mise à l’échelle",
+  "{n} MB": "{n} Mo",
+  "{size} MB stored": "{size} Mo stockés",
+  "Previous track": "Piste précédente",
+  "Next track": "Piste suivante",
+  "Music volume": "Volume de la musique",
+  "reader.paper.dark": "Sombre",
+  "reader.paper.dim": "Atténué",
+  "reader.paper.light": "Clair",
+  "Night reading": "Lecture nocturne",
+  "Page brightness": "Luminosité des pages",
+  "Color warmth": "Chaleur des couleurs",
+  "Invert colors": "Inverser les couleurs",
+  "Start time": "Heure de début",
+  "End time": "Heure de fin",
+  "Only the displayed pages change. Downloads and cached images stay original.":
+    "Seules les pages affichées changent. Les téléchargements et les images en cache restent intacts.",
+  "Toggle night reading while reading manga.":
+    "Activer ou désactiver la lecture nocturne des mangas.",
+  "Reading status": "État de lecture",
+  "Caught up": "À jour",
+  "Mark as completed": "Marquer comme terminé",
+  "Mark as reading": "Marquer comme en cours de lecture",
+  "Completed manga": "Mangas terminés",
+  "Chapter read": "Chapitre lu",
+  "Mark read up to here": "Marquer comme lu jusqu’ici",
+  "HDR white limit for upscaled pages (nits)": "Limite du blanc HDR des pages agrandies (nits)",
+  "Applies even when night reading is off.":
+    "S’applique même si la lecture de nuit est désactivée.",
+};
+
+export default readerTools;

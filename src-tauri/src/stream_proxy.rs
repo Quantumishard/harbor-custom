@@ -21,6 +21,7 @@ use tokio::sync::{watch, RwLock};
 use uuid::Uuid;
 
 use crate::cast_hls::HlsState;
+use crate::cast_transcode::CastJob;
 use crate::transcode::{handle_transcode, TranscodeProfile};
 #[path = "cast_audio.rs"]
 mod cast_audio;
@@ -37,7 +38,16 @@ struct Session {
     profile: TranscodeProfile,
     burn_sub: Option<(String, String)>,
     prebuffer: Option<watch::Receiver<PrebufferState>>,
-    created_at: Instant,
+    /// Refreshed by every request, so cleanup drops only sessions nobody fetches any more.
+    last_used: Instant,
+    /// Held by each response still sending this session's data; a stream played for hours is never dropped.
+    streaming: Arc<()>,
+    /// A cast conversion served as one continuous MPEG-TS response (DLNA).
+    cast: Option<Arc<CastJob>>,
+    /// Ends every response of this session when the cast is stopped or replaced.
+    cancel: tokio_util::sync::CancellationToken,
+    /// The response currently converting this cast stream (MPEG-TS), so a new request ends it.
+    current_response: Arc<std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>>,
 }
 
 #[derive(Clone)]
@@ -74,29 +84,32 @@ pub struct ProxyState {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RegisterResult {
     pub session_id: String,
     pub url: String,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct RegisterArgs {
     pub url: String,
     #[serde(default)]
     pub audio_url: Option<String>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub headers: HashMap<String, String>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub transcode: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub prebuffer_bytes: Option<usize>,
     #[serde(default)]
     pub profile: Option<TranscodeProfile>,
     #[serde(default)]
     pub target_host: Option<String>,
-    #[serde(default)]
-    pub start_time_sec: Option<f64>,
     #[serde(default)]
     pub burn_sub_path: Option<String>,
     #[serde(default)]
@@ -229,6 +242,15 @@ impl ProxyState {
         Ok(url)
     }
 
+    /// The address and headers behind one of this proxy's own links. None for anything else.
+    pub async fn upstream(&self, link: &str) -> Option<(String, HashMap<String, String>)> {
+        let path = link.strip_prefix(&format!("http://127.0.0.1:{}/s/", self.port))?;
+        let id = path.split(['?', '#', '/', '.']).next()?;
+        let sessions = self.sessions.read().await;
+        let session = sessions.get(id)?;
+        Some((session.url.clone(), session.headers.clone()))
+    }
+
     pub async fn register(&self, args: RegisterArgs) -> RegisterResult {
         let id = Uuid::new_v4().to_string();
         if !args.transcode {
@@ -242,7 +264,11 @@ impl ProxyState {
                     profile: args.profile.unwrap_or_default(),
                     burn_sub: None,
                     prebuffer: None,
-                    created_at: Instant::now(),
+                    last_used: Instant::now(),
+                    streaming: Default::default(),
+                    cast: None,
+                    cancel: tokio_util::sync::CancellationToken::new(),
+                    current_response: Default::default(),
                 };
                 self.sessions.write().await.insert(id.clone(), session);
                 let qs = query.map(|q| format!("?{}", q)).unwrap_or_default();
@@ -276,7 +302,11 @@ impl ProxyState {
             profile: args.profile.unwrap_or_default(),
             burn_sub: None,
             prebuffer,
-            created_at: Instant::now(),
+            last_used: Instant::now(),
+            streaming: Default::default(),
+            cast: None,
+            cancel: tokio_util::sync::CancellationToken::new(),
+            current_response: Default::default(),
         };
         self.sessions.write().await.insert(id.clone(), session);
         let suffix = if args.transcode { ".ts" } else { "" };
@@ -295,38 +325,12 @@ impl ProxyState {
             .and_then(reachable_ip_for)
             .or_else(lan_ip)
             .unwrap_or_else(|| "127.0.0.1".to_string());
+        // Converted casts go through `register_cast_job`; a transcode requested here is served as
+        // one MPEG-TS response.
         let burn_sub = args
             .burn_sub_path
             .clone()
             .map(|path| (path, args.burn_sub_style.clone().unwrap_or_default()));
-        if args.transcode {
-            let seek = args.start_time_sec.unwrap_or(0.0).max(0.0);
-            match self
-                .hls
-                .register_with_seek(
-                    args.url.clone(),
-                    args.headers.clone(),
-                    seek,
-                    burn_sub.clone(),
-                )
-                .await
-            {
-                Ok(hid) => {
-                    let url = format!("http://{}:{}/cast/hls/{}/master.m3u8", host, self.port, hid);
-                    eprintln!(
-                        "[harbor::proxy] cast HLS session: {} (seek={:.1}s)",
-                        url, seek
-                    );
-                    return RegisterResult {
-                        session_id: hid,
-                        url,
-                    };
-                }
-                Err(e) => {
-                    eprintln!("[harbor::proxy] HLS register failed ({}); falling back to direct transcode", e);
-                }
-            }
-        }
         let playlist_parts = if args.transcode {
             None
         } else {
@@ -342,7 +346,11 @@ impl ProxyState {
                 profile: args.profile.unwrap_or_default(),
                 burn_sub: None,
                 prebuffer: None,
-                created_at: Instant::now(),
+                last_used: Instant::now(),
+                streaming: Default::default(),
+                cast: None,
+                cancel: tokio_util::sync::CancellationToken::new(),
+                current_response: Default::default(),
             };
             self.sessions.write().await.insert(id.clone(), session);
             let qs = query.map(|q| format!("?{}", q)).unwrap_or_default();
@@ -361,7 +369,11 @@ impl ProxyState {
             profile: args.profile.unwrap_or_default(),
             burn_sub,
             prebuffer: None,
-            created_at: Instant::now(),
+            last_used: Instant::now(),
+            streaming: Default::default(),
+            cast: None,
+            cancel: tokio_util::sync::CancellationToken::new(),
+            current_response: Default::default(),
         };
         self.sessions.write().await.insert(id.clone(), session);
         let suffix = if args.transcode { ".ts" } else { "" };
@@ -372,8 +384,53 @@ impl ProxyState {
         }
     }
 
+    /// The session a request asks for, marked as used so cleanup leaves it alone.
+    async fn touch_session(&self, id: &str) -> Option<Session> {
+        let mut map = self.sessions.write().await;
+        let session = map.get_mut(id)?;
+        session.last_used = Instant::now();
+        Some(session.clone())
+    }
+
     pub async fn unregister(&self, session_id: &str) {
         self.sessions.write().await.remove(session_id);
+    }
+
+    /// Starts serving a cast conversion: an HLS event playlist, or one continuous MPEG-TS response
+    /// for receivers (most DLNA TVs) that do not take HLS.
+    pub async fn register_cast_job(&self, job: CastJob, target_host: &str, hls: bool) -> Result<RegisterResult, String> {
+        let host = reachable_ip_for(target_host)
+            .or_else(lan_ip)
+            .unwrap_or_else(|| "127.0.0.1".to_string());
+        if self.port == 0 {
+            return Err("The cast server is not ready".into());
+        }
+        if hls {
+            let id = self.hls.register_job(job).await?;
+            let url = format!("http://{}:{}/cast/hls/{}/master.m3u8", host, self.port, id);
+            eprintln!("[harbor::proxy] cast HLS session: {url}");
+            return Ok(RegisterResult { session_id: id, url });
+        }
+        let id = format!("ts-{}", Uuid::new_v4());
+        let session = Session {
+            url: job.url.clone(),
+            audio_url: None,
+            base_url: None,
+            headers: job.headers.clone(),
+            transcode: true,
+            profile: TranscodeProfile::default(),
+            burn_sub: None,
+            prebuffer: None,
+            last_used: Instant::now(),
+            streaming: Default::default(),
+            cast: Some(Arc::new(job)),
+            cancel: tokio_util::sync::CancellationToken::new(),
+            current_response: Default::default(),
+        };
+        self.sessions.write().await.insert(id.clone(), session);
+        let url = format!("http://{}:{}/s/{}.ts", host, self.port, id);
+        eprintln!("[harbor::proxy] cast MPEG-TS session: {url}");
+        Ok(RegisterResult { session_id: id, url })
     }
 
     pub(crate) async fn register_audio_cast(&self, input: AudioCastInput) -> Result<RegisterResult, String> {
@@ -391,27 +448,54 @@ impl ProxyState {
 
     pub async fn stop_hls_session(&self, session_id: &str) -> bool {
         if session_id.starts_with("audio-") { return self.audio.stop(session_id).await; }
+        if session_id.starts_with("ts-") {
+            let removed = self.sessions.write().await.remove(session_id);
+            if let Some(session) = removed.as_ref() {
+                session.cancel.cancel();
+            }
+            return removed.is_some();
+        }
         self.hls.stop_session(session_id).await
     }
 
     pub async fn stop_all_hls(&self) -> usize {
         self.audio.stop_all().await;
+        {
+            let mut map = self.sessions.write().await;
+            map.retain(|_, session| {
+                if session.cast.is_some() {
+                    session.cancel.cancel();
+                    return false;
+                }
+                true
+            });
+        }
         self.hls.stop_all().await
     }
 
+    /// Marks the active cast's stream as in use. Casting status is polled every second while a cast
+    /// runs, so a receiver paused for longer than the idle limit keeps its stream.
+    pub async fn keep_alive(&self, session_id: &str) {
+        if !session_id.starts_with("ts-") && !session_id.starts_with("audio-") {
+            self.hls.touch_session(session_id).await;
+        }
+    }
+
     pub async fn gc_idle(&self) -> usize {
-        const PROXY_MAX_AGE: Duration = Duration::from_secs(3 * 60 * 60);
         const HLS_IDLE: Duration = Duration::from_secs(5 * 60);
         let now = Instant::now();
         let mut removed = {
             let mut map = self.sessions.write().await;
             let stale: Vec<String> = map
                 .iter()
-                .filter(|(_, s)| now.duration_since(s.created_at) > PROXY_MAX_AGE)
+                .filter(|(_, s)| session_expired(s, now))
                 .map(|(k, _)| k.clone())
                 .collect();
             for k in &stale {
-                map.remove(k);
+                // A response still streaming from it ends with it.
+                if let Some(session) = map.remove(k) {
+                    session.cancel.cancel();
+                }
             }
             stale.len()
         };
@@ -426,6 +510,26 @@ impl ProxyState {
         removed += self.audio.gc().await;
         removed
     }
+}
+
+const PROXY_MAX_AGE: Duration = Duration::from_secs(3 * 60 * 60);
+
+/// A relayed stream expires three hours after its last request and send; a cast conversion lasts as long as its cast.
+fn session_expired(session: &Session, now: Instant) -> bool {
+    session.cast.is_none()
+        && Arc::strong_count(&session.streaming) == 1
+        && now.duration_since(session.last_used) > PROXY_MAX_AGE
+}
+
+/// Keeps `session` alive for as long as `response` is still sending its body.
+fn hold_while_streaming(session: &Session, response: Response) -> Response {
+    let guard = session.streaming.clone();
+    let (parts, body) = response.into_parts();
+    let body = body.into_data_stream().map(move |chunk| {
+        let _streaming = &guard;
+        chunk
+    });
+    Response::from_parts(parts, Body::from_stream(body))
 }
 
 pub(crate) fn shutdown(app: &tauri::AppHandle) {
@@ -453,7 +557,11 @@ pub(crate) fn lan_ip() -> Option<String> {
 /// not the Tailscale/VPN interface that `lan_ip()` might pick up.
 pub(crate) fn reachable_ip_for(target_host: &str) -> Option<String> {
     let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect((target_host, 1u16)).ok()?;
+    // DLNA passes the renderer as "ip:port"; read as a host name it fails to resolve and the VPN address wins.
+    match target_host.parse::<std::net::SocketAddr>() {
+        Ok(addr) => socket.connect(addr).ok()?,
+        Err(_) => socket.connect((target_host, 1u16)).ok()?,
+    }
     let addr = socket.local_addr().ok()?;
     let ip = addr.ip();
     if ip.is_unspecified() || ip.is_loopback() {
@@ -877,9 +985,132 @@ fn prepared_prefix_response(session: &Session, headers: &HeaderMap) -> Option<Re
         .ok()
 }
 
+/// Makes `token` the one response converting a cast stream and ends the previous one. A TV that
+/// asks for the stream again (after a probe, a stall or its own retry) must not leave the earlier
+/// conversion running: two FFmpeg processes would share the GPU encoder and the disk for nothing.
+fn take_over_response(
+    current: &std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
+    token: tokio_util::sync::CancellationToken,
+) {
+    let previous = current.lock().ok().and_then(|mut slot| slot.replace(token));
+    if let Some(previous) = previous {
+        previous.cancel();
+    }
+}
+
+/// The start a DLNA `TimeSeekRange.dlna.org` request asks for: `npt=123.4-` or `npt=0:02:03.4-...`.
+fn requested_npt_start(value: &str) -> Option<f64> {
+    let start = value.trim().strip_prefix("npt=")?.split('-').next()?.trim();
+    let mut total = 0.0;
+    for part in start.split(':') {
+        total = total * 60.0 + part.parse::<f64>().ok()?;
+    }
+    Some(total).filter(|s| s.is_finite() && *s >= 0.0)
+}
+
+/// How far into a time-seekable cast stream the renderer asks to start, on its clock that reads zero at `seek_sec`.
+fn time_seek_offset(request: &HeaderMap, job: &CastJob) -> Option<f64> {
+    let left = job.duration_sec? - job.seek_sec;
+    let asked = request
+        .get("timeseekrange.dlna.org")
+        .and_then(|v| v.to_str().ok())
+        .and_then(requested_npt_start)?;
+    (asked < left).then_some(asked)
+}
+
+/// No data and no length, like the live GET: a UE40H6400 reads `Content-Length: 0` as an empty file and fails the load.
+fn unknown_length_body() -> Body {
+    Body::from_stream(futures_util::stream::empty::<Result<axum::body::Bytes, std::io::Error>>())
+}
+
+/// One continuous MPEG-TS response converted on the fly. A HEAD request (receivers probe before
+/// they play) is answered without starting FFmpeg.
+async fn serve_cast_ts(
+    job: Arc<CastJob>,
+    cancel: tokio_util::sync::CancellationToken,
+    current: Arc<std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>>,
+    request: &HeaderMap,
+    head: bool,
+) -> Response {
+    let mut headers = HeaderMap::new();
+    // Only DLNA renderers get this stream, and MPEG-TS is video/mpeg to them.
+    headers.insert("content-type", HeaderValue::from_static("video/mpeg"));
+    headers.insert("cache-control", HeaderValue::from_static("no-cache"));
+    headers.insert("transferMode.dlna.org", HeaderValue::from_static("Streaming"));
+    // A TV remote seeks only a stream that offers time-seek (OP=10); FFmpeg then restarts at the asked time.
+    headers.insert(
+        "contentFeatures.dlna.org",
+        HeaderValue::from_static(if job.duration_sec.is_some() {
+            "DLNA.ORG_OP=10;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        } else {
+            "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        }),
+    );
+    headers.insert("access-control-allow-origin", HeaderValue::from_static("*"));
+    let job = match (time_seek_offset(request, &job), job.duration_sec) {
+        (Some(offset), Some(duration)) => {
+            let left = duration - job.seek_sec;
+            if let Ok(range) = HeaderValue::from_str(&format!("npt={offset:.3}-{left:.3}/{left:.3}")) {
+                headers.insert("TimeSeekRange.dlna.org", range);
+            }
+            Arc::new(job.starting_later(offset))
+        }
+        _ => job,
+    };
+    if head {
+        return (StatusCode::OK, headers, unknown_length_body()).into_response();
+    }
+    let Some(ffmpeg) = crate::transcode::locate_ffmpeg() else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg not found").into_response();
+    };
+    // Ends with the cast (the session token) or with the next request for this stream.
+    let response = cancel.child_token();
+    take_over_response(&current, response.clone());
+    let caps = crate::cast_transcode::caps().await;
+    let mut cmd = tokio::process::Command::new(&ffmpeg);
+    // The receiver's reading paces the conversion through the pipe, so no read-rate limit.
+    cmd.args(job.input_args(false, &caps))
+        .args(&job.plan.output)
+        .args(["-f", "mpegts", "-mpegts_flags", "+resend_headers+initial_discontinuity", "-muxdelay", "0", "pipe:1"]);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    cmd.kill_on_drop(true)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    crate::proc_guard::configure_command(&mut cmd);
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, format!("ffmpeg spawn failed: {error}")).into_response();
+        }
+    };
+    crate::proc_guard::adopt(&child);
+    eprintln!(
+        "[harbor::proxy] cast MPEG-TS started seek={:.1} video={} audio={}",
+        job.seek_sec, job.plan.summary.video, job.plan.summary.audio
+    );
+    if let Some(stderr) = crate::child_pipe::take_stderr(&mut child) {
+        crate::cast_hls::watch_stderr(stderr, job.stats.clone(), "cast-ts");
+    }
+    let Some(stdout) = crate::child_pipe::take_stdout(&mut child) else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg stdout missing").into_response();
+    };
+    // The stream owns the child: when the receiver disconnects or the cast is stopped, dropping the
+    // body kills FFmpeg.
+    let body = tokio_util::io::ReaderStream::with_capacity(stdout, 64 * 1024)
+        .map(move |chunk| {
+            let _owned = &child;
+            chunk
+        })
+        .take_until(response.cancelled_owned());
+    (StatusCode::OK, headers, Body::from_stream(body)).into_response()
+}
+
 async fn handle_stream(
     State(state): State<ProxyState>,
     Path(id_with_ext): Path<String>,
+    method: axum::http::Method,
     headers: HeaderMap,
 ) -> Response {
     let id = id_with_ext.trim_end_matches(".ts").to_string();
@@ -892,18 +1123,16 @@ async fn handle_stream(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("(no-range)");
     eprintln!("[harbor::proxy] req id={id} ua={ua} range={range}");
-    let session = {
-        let map = state.sessions.read().await;
-        match map.get(&id) {
-            Some(s) => s.clone(),
-            None => {
-                return (StatusCode::NOT_FOUND, "session not found").into_response();
-            }
-        }
+    let Some(session) = state.touch_session(&id).await else {
+        return (StatusCode::NOT_FOUND, "session not found").into_response();
     };
 
+    if let Some(job) = session.cast.clone() {
+        return serve_cast_ts(job, session.cancel.clone(), session.current_response.clone(), &headers, method == axum::http::Method::HEAD).await;
+    }
+
     if session.transcode {
-        return handle_transcode(
+        let response = handle_transcode(
             &session.url,
             session.audio_url.as_deref(),
             &session.headers,
@@ -911,6 +1140,7 @@ async fn handle_stream(
             session.burn_sub.as_ref(),
         )
         .await;
+        return hold_while_streaming(&session, response);
     }
 
     if let Some(response) = prepared_prefix_response(&session, &headers) {
@@ -919,7 +1149,8 @@ async fn handle_stream(
     }
 
     let response = forward_upstream(&state, &session, &session.url, &headers, false).await;
-    manifest_route(&state, &session, &id, response).await
+    let response = manifest_route(&state, &session, &id, response).await;
+    hold_while_streaming(&session, response)
 }
 
 async fn handle_playlist(
@@ -937,12 +1168,8 @@ async fn handle_playlist(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("(no-range)");
     eprintln!("[harbor::proxy] playlist req id={id} path={rest} ua={ua} range={range}");
-    let session = {
-        let map = state.sessions.read().await;
-        match map.get(&id) {
-            Some(s) => s.clone(),
-            None => return (StatusCode::NOT_FOUND, "session not found").into_response(),
-        }
+    let Some(session) = state.touch_session(&id).await else {
+        return (StatusCode::NOT_FOUND, "session not found").into_response();
     };
     let base = match session.base_url.as_deref() {
         Some(b) => b,
@@ -1177,6 +1404,279 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_renderer_given_as_ip_and_port_still_picks_the_route_to_it() {
+        let Some(lan) = if_addrs::get_if_addrs()
+            .unwrap_or_default()
+            .into_iter()
+            .find_map(|iface| match iface.ip() {
+                std::net::IpAddr::V4(v4) if v4.is_private() => Some(v4.to_string()),
+                _ => None,
+            })
+        else {
+            return;
+        };
+        assert_eq!(reachable_ip_for(&format!("{lan}:7676")).as_deref(), Some(lan.as_str()));
+        assert_eq!(reachable_ip_for(&lan).as_deref(), Some(lan.as_str()));
+        assert_eq!(reachable_ip_for("not a host:7676"), None);
+    }
+
+    fn session_at(last_used: Instant, cast: Option<Arc<CastJob>>) -> Session {
+        Session {
+            url: "https://media.example/film.mkv".into(),
+            audio_url: None,
+            base_url: None,
+            headers: HashMap::new(),
+            transcode: cast.is_some(),
+            profile: TranscodeProfile::default(),
+            burn_sub: None,
+            prebuffer: None,
+            last_used,
+            streaming: Default::default(),
+            cast,
+            cancel: tokio_util::sync::CancellationToken::new(),
+            current_response: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_new_request_for_a_cast_stream_ends_the_previous_conversion() {
+        let session = tokio_util::sync::CancellationToken::new();
+        let current = std::sync::Mutex::new(None);
+        let first = session.child_token();
+        take_over_response(&current, first.clone());
+        assert!(!first.is_cancelled());
+        let second = session.child_token();
+        take_over_response(&current, second.clone());
+        assert!(first.is_cancelled(), "the earlier FFmpeg stops");
+        assert!(!second.is_cancelled());
+        // Stopping the cast still ends whichever response is running.
+        session.cancel();
+        assert!(second.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn a_head_for_a_cast_stream_declares_no_length() {
+        use axum::body::HttpBody;
+        let options = crate::cast_transcode::CastOptions::default();
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: None,
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: None,
+                burn_bitmap: None,
+                force_video_encode: false,
+                limits: Default::default(),
+            },
+            &Default::default(),
+        );
+        let job = Arc::new(CastJob {
+            url: "https://media.example/film.mkv".into(),
+            headers: HashMap::new(),
+            seek_sec: 0.0,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: None,
+        });
+        let response = serve_cast_ts(job, Default::default(), Default::default(), &HeaderMap::new(), true).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response.headers().get("content-length").is_none());
+        assert_eq!(response.body().size_hint().exact(), None, "axum would otherwise send Content-Length: 0");
+    }
+
+    #[test]
+    fn a_running_cast_stream_never_ages_out() {
+        let Some(long_ago) = Instant::now().checked_sub(PROXY_MAX_AGE + Duration::from_secs(60)) else {
+            return;
+        };
+        let options = crate::cast_transcode::CastOptions::default();
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: None,
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: None,
+                burn_bitmap: None,
+                force_video_encode: false,
+                limits: Default::default(),
+            },
+            &Default::default(),
+        );
+        let job = Arc::new(CastJob {
+            url: "C:/Films/film.mkv".into(),
+            headers: HashMap::new(),
+            seek_sec: 0.0,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: None,
+        });
+        let now = Instant::now();
+        assert!(session_expired(&session_at(long_ago, None), now), "a relayed stream still expires");
+        assert!(!session_expired(&session_at(long_ago, Some(job)), now), "a cast stream lasts as long as its cast");
+        assert!(!session_expired(&session_at(now, None), now));
+    }
+
+    #[tokio::test]
+    async fn cleanup_keeps_a_relayed_stream_that_is_still_fetched_or_sending() {
+        let Some(long_ago) = Instant::now().checked_sub(PROXY_MAX_AGE + Duration::from_secs(60)) else {
+            return;
+        };
+        let state = ProxyState::placeholder();
+        let sending = session_at(long_ago, None);
+        let response = hold_while_streaming(&sending, (StatusCode::OK, "bytes").into_response());
+        {
+            let mut map = state.sessions.write().await;
+            map.insert("idle".into(), session_at(long_ago, None));
+            map.insert("fetched".into(), session_at(long_ago, None));
+            map.insert("sending".into(), sending);
+        }
+        assert!(state.touch_session("fetched").await.is_some());
+        state.gc_idle().await;
+        {
+            let map = state.sessions.read().await;
+            assert!(!map.contains_key("idle"), "an abandoned session is dropped");
+            assert!(map.contains_key("fetched"), "a request marks the session as used");
+            assert!(map.contains_key("sending"), "a response still playing keeps its session");
+        }
+        drop(response);
+        state.gc_idle().await;
+        assert!(!state.sessions.read().await.contains_key("sending"), "once the response ends, idle time counts");
+    }
+
+    #[test]
+    fn a_remote_seek_restarts_the_conversion_at_the_asked_time() {
+        let options = crate::cast_transcode::CastOptions::default();
+        let burn = ("C:/subs/film.srt".to_string(), "Fontsize=11".to_string());
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: None,
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: Some(&burn),
+                burn_bitmap: None,
+                force_video_encode: true,
+                limits: Default::default(),
+            },
+            &Default::default(),
+        );
+        let job = CastJob {
+            url: "https://example.test/film.mkv".into(),
+            headers: HashMap::new(),
+            seek_sec: 600.0,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: Some(5400.0),
+        };
+        let asking = |value: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert("TimeSeekRange.dlna.org", HeaderValue::from_str(value).unwrap());
+            headers
+        };
+        assert_eq!(time_seek_offset(&asking("npt=120-"), &job), Some(120.0));
+        assert_eq!(time_seek_offset(&asking("npt=0:10:00.000-"), &job), Some(600.0));
+        assert_eq!(time_seek_offset(&asking("npt=4800-"), &job), None, "past the end");
+        assert_eq!(time_seek_offset(&asking("npt=now-"), &job), None);
+        assert_eq!(time_seek_offset(&HeaderMap::new(), &job), None);
+        let live = CastJob { duration_sec: None, ..job.clone() };
+        assert_eq!(time_seek_offset(&asking("npt=120-"), &live), None);
+
+        let later = job.starting_later(120.0);
+        assert_eq!(later.seek_sec, 720.0);
+        let vf = later.plan.output.iter().skip_while(|a| *a != "-vf").nth(1).unwrap();
+        assert!(vf.starts_with("setpts=PTS+120/TB,") && vf.contains(",subtitles="), "{vf}");
+        assert!(vf.ends_with(",setpts=PTS-STARTPTS"), "{vf}");
+        assert_eq!(job.starting_later(0.0).plan.output, job.plan.output);
+    }
+
+    /// End to end with FFmpeg: set `HARBOR_TEST_CAST_CLIP` to a local clip of at least 70 s, with `ffmpeg`/`ffprobe` on `PATH`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_tv_remote_seek_restarts_the_conversion_at_the_asked_time() {
+        let Ok(clip) = std::env::var("HARBOR_TEST_CAST_CLIP") else {
+            eprintln!("HARBOR_TEST_CAST_CLIP unset; skipping the FFmpeg time-seek check");
+            return;
+        };
+        let state = ProxyState::start().await.expect("cast server");
+        let probe = crate::cast_transcode::probe(&clip, &HashMap::new()).await.expect("ffprobe reads the clip");
+        let start = 30.0;
+        let left = probe.duration - start;
+        assert!(left >= 40.0, "the clip lasts {}s; use one of at least 70 s", probe.duration);
+        let options = crate::cast_transcode::CastOptions::default();
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: Some(&probe),
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: None,
+                burn_bitmap: None,
+                force_video_encode: false,
+                limits: Default::default(),
+            },
+            &crate::cast_transcode::caps().await,
+        );
+        let job = CastJob {
+            url: clip,
+            headers: HashMap::new(),
+            seek_sec: start,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: Some(probe.duration),
+        };
+        let registered = state.register_cast_job(job, "127.0.0.1", false).await.expect("register");
+        let client = reqwest::Client::new();
+        let head = client.head(&registered.url).send().await.unwrap();
+        assert!(head.headers()["contentfeatures.dlna.org"].to_str().unwrap().contains("OP=10;"));
+        // Ask for the point 30 s before the end, on the renderer's clock that starts at `start`.
+        let asked = left - 30.0;
+        let get = client
+            .get(&registered.url)
+            .header("TimeSeekRange.dlna.org", format!("npt={asked}-"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(get.status(), 200);
+        let range = get.headers()["timeseekrange.dlna.org"].to_str().unwrap().to_string();
+        assert!(range.starts_with(&format!("npt={asked:.3}-{left:.3}")), "{range}");
+        let body = get.bytes().await.unwrap();
+        assert_eq!(body[0], 0x47, "MPEG-TS sync byte");
+        // 30 s remain after the seek; serving from the session start would leave `left` seconds.
+        let span = pts_span_sec(&body).expect("PES timestamps in the stream");
+        assert!((25.0..40.0).contains(&span), "the stream lasts {span}s, not the 30 s left after the seek");
+        state.stop_hls_session(&registered.session_id).await;
+    }
+
+    /// Seconds between the first and last PES presentation timestamps in an MPEG-TS buffer.
+    fn pts_span_sec(ts: &[u8]) -> Option<f64> {
+        let mut first: Option<u64> = None;
+        let mut last = 0u64;
+        for packet in ts.chunks_exact(188) {
+            if packet[0] != 0x47 || packet[1] & 0x40 == 0 {
+                continue;
+            }
+            let mut i = 4;
+            if packet[3] & 0x20 != 0 {
+                i += 1 + packet[4] as usize;
+            }
+            let Some(pes) = packet.get(i..) else { continue };
+            if pes.len() < 14 || pes[..3] != [0, 0, 1] || pes[7] & 0x80 == 0 {
+                continue;
+            }
+            let p = &pes[9..14];
+            let ticks = ((p[0] as u64 >> 1) & 0x07) << 30
+                | (p[1] as u64) << 22
+                | ((p[2] as u64) >> 1) << 15
+                | (p[3] as u64) << 7
+                | (p[4] as u64) >> 1;
+            first.get_or_insert(ticks);
+            last = last.max(ticks);
+        }
+        first.map(|f| last.saturating_sub(f) as f64 / 90_000.0)
+    }
+
+    #[test]
     fn register_args_accept_a_separate_audio_url() {
         let args: RegisterArgs = serde_json::from_value(serde_json::json!({
             "url": "https://media.example/video.m3u8",
@@ -1238,5 +1738,23 @@ mod tests {
         assert!(!names_the_manifest(declared, "seg1.ts"));
 
         assert!(!names_the_manifest("https://host.tld", "anything"));
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{RegisterArgs, RegisterResult};
+    use crate::transcode::TranscodeProfile;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            RegisterArgs::decl(&cfg),
+            RegisterResult::decl(&cfg),
+            TranscodeProfile::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("stream-proxy-ipc.ts", "src/stream_proxy.rs", &decls);
     }
 }

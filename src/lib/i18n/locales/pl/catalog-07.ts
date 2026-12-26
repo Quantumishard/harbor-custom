@@ -227,9 +227,6 @@ const catalog07: Record<string, string> = {
   "Letter spacing": "Odstępy między literami",
   Letterboxd: "Letterboxd",
   "Letterboxd Reviews": "Recenzje z Letterboxd",
-  "Letterboxd connection": "Połączenie z Letterboxd",
-  "Letterboxd password": "Hasło do Letterboxd",
-  "Letterboxd unavailable right now.": "Letterboxd jest obecnie niedostępny.",
   "Letterboxd username": "Nazwa użytkownika Letterboxd",
   "Letterboxd, Trakt, Metacritic, and audience scores.":
     "Oceny z Letterboxd, Trakt, Metacritic i od widzów.",
@@ -255,7 +252,6 @@ const catalog07: Record<string, string> = {
   "Lights Out": "Światła zgaszone",
   "Like comment": "Polub komentarz",
   "Like list": "Polub listę",
-  "Liked Films": "Polubione filmy",
   "Likely cam": "Prawdopodobnie nagranie z kina",
   "Limit reached": "Osiągnięto limit",
   "Limited Series & Miniseries": "Seriale limitowane i miniseriale",
@@ -263,11 +259,10 @@ const catalog07: Record<string, string> = {
   "Line spacing": "Interlinia",
   "Line tracker": "Wskaźnik wiersza",
   "Line {line}": "Wiersz {line}",
+  "Legacy compatibility option": "Opcja zgodności ze starszymi systemami",
   "Line-free video mode": "Tryb obrazu bez linii",
   "Lineups not available yet.": "Składy nie są jeszcze dostępne.",
   Link: "Link",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "Połącz konto Letterboxd, a filmy i listy, które tam prowadzisz, pojawią się właśnie tutaj.",
   "Link Simkl and everything you watch shows up right here.":
     "Połącz konto Simkl, a wszystko, co oglądasz, pojawi się właśnie tutaj.",
   "Link a title": "Połącz tytuł",
@@ -336,7 +331,6 @@ const catalog07: Record<string, string> = {
   "Loaded {loaded} of {total} shows...": "Wczytano {loaded} z {total} seriali...",
   "Loaded {name}": "Wczytano {name}",
   Loading: "Wczytywanie",
-  "Loading Letterboxd…": "Wczytywanie Letterboxd…",
   "Loading book collections…": "Wczytywanie kolekcji książek…",
   "Loading channels…": "Ładowanie kanałów…",
   "Loading chapter": "Wczytywanie rozdziału",

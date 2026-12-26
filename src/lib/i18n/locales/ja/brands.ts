@@ -43,7 +43,6 @@ const brands: Record<string, string> = {
   "Through the decades": "年代別に見る",
   Discover: "見つける",
   Networks: "ネットワーク",
-  Studio: "スタジオ",
   Network: "ネットワーク",
   "Nothing matches those filters yet.": "この条件に合うものはまだありません。",
 };

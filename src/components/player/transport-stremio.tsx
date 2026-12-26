@@ -25,6 +25,7 @@ import { usePlayerNavigation } from "@/lib/view";
 import { useCastModalPlay } from "./use-cast-modal-play";
 import { ChapterMenu } from "./transport/chapter-menu";
 import { useReportPlayerControlsInset } from "@/lib/player/controls-inset";
+import type { PlayerExtras } from "./transport/player-extras";
 
 export type TransportStremioProps = {
   snap: PlayerSnapshot;
@@ -89,6 +90,7 @@ export type TransportStremioProps = {
   onOpenDvr?: () => void;
   sleep?: import("@/views/player/hooks/use-sleep-timer").SleepTimerState;
   homeServerQualityControl?: import("react").ReactNode;
+  extras?: PlayerExtras;
 };
 
 export function TransportStremio(p: TransportStremioProps) {
@@ -154,6 +156,7 @@ export function TransportStremio(p: TransportStremioProps) {
     onOpenDvr,
     sleep,
     homeServerQualityControl,
+    extras,
   } = p;
 
   const playing = snap.status === "playing";
@@ -165,6 +168,7 @@ export function TransportStremio(p: TransportStremioProps) {
   const [anime4kMenuOpen, setAnime4kMenuOpen] = useState(false);
   const [castModalOpen, setCastModalOpen] = useState(false);
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const [extraMenuOpen, setExtraMenuOpen] = useState(false);
   const [showRemaining, setShowRemaining] = useState(false);
   const [config, setConfig] = useState<PlayerChromeConfig>(() => readPlayerChromeConfig("stremio"));
   const isLiveChannel = isLivePlaybackSrc({ meta: meta ?? {}, isLive: p.isLive });
@@ -181,7 +185,8 @@ export function TransportStremio(p: TransportStremioProps) {
         speedMenuOpen ||
         aspectMenuOpen ||
         anime4kMenuOpen ||
-        chapterMenuOpen,
+        chapterMenuOpen ||
+        extraMenuOpen,
     );
   }, [
     audioMenuOpen,
@@ -190,6 +195,7 @@ export function TransportStremio(p: TransportStremioProps) {
     aspectMenuOpen,
     anime4kMenuOpen,
     chapterMenuOpen,
+    extraMenuOpen,
     onMenuOpenChange,
   ]);
 
@@ -259,6 +265,7 @@ export function TransportStremio(p: TransportStremioProps) {
     setSpeedMenuOpen,
     setAspectMenuOpen,
     setChapterMenuOpen,
+    setExtraMenuOpen,
     cropMode,
     onCropMode,
     setAnime4kMenuOpen,
@@ -291,10 +298,11 @@ export function TransportStremio(p: TransportStremioProps) {
     onDownloadReset,
     onOpenDvr,
     homeServerQualityControl,
+    extras,
   };
 
   const renderSlot = (slot: PlayerSlot) =>
-    controlsInSlot(config, slot).map((c) => (
+    controlsInSlot(config, slot, engine === "html5" && !isLiveChannel).map((c) => (
       <RenderedStremioControl key={c.id} id={c.id} ctx={ctx} />
     ));
 

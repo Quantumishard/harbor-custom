@@ -57,7 +57,7 @@ export function HalloweenOverlay({
         e.preventDefault();
         onDismiss();
       }}
-      className="fixed inset-0 z-[200] cursor-none select-none overflow-hidden"
+      className="fixed inset-0 z-[2000] cursor-none select-none overflow-hidden"
       style={{
         background: CANVAS,
         opacity: visible && ready ? 1 : 0,

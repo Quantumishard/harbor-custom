@@ -1,6 +1,5 @@
 const catalog08: Record<string, string> = {
   "Rather not set any of this up?": "직접 설정하고 싶지 않으신가요?",
-  Rating: "평점",
   "Rating /10": "평점 /10",
   "Rating removed": "평점이 삭제되었습니다",
   "Rating saved": "평점이 저장되었습니다",
@@ -21,7 +20,6 @@ const catalog08: Record<string, string> = {
     "환영 절차를 다시 실행하고 닫은 모든 팁을 초기화합니다.",
   "Re-sync from your Harbor profile picture": "Harbor 프로필 사진에서 다시 동기화",
   "Re-test": "다시 테스트",
-  Reach: "리치",
   "Reach the network with harbor.http(url, opts) and parse HTML with harbor.parseHtml(html). There is no fetch, DOM, or storage in the sandbox.":
     "harbor.http(url, opts)로 네트워크에 접근하고 harbor.parseHtml(html)로 HTML을 파싱하세요. 샌드박스에서는 fetch, DOM 또는 스토리지를 사용할 수 없습니다.",
   "Reaching your TV": "TV에 연결 중",
@@ -92,7 +90,6 @@ const catalog08: Record<string, string> = {
   "Receive early builds with the newest fixes before they reach the stable release. Betas can be rough around the edges; switch this off to return to stable at the next update.":
     "안정 버전에 출시되기 전에 최신 수정 사항이 포함된 초기 빌드를 받습니다. 베타 버전은 다소 불안정할 수 있습니다. 다음 업데이트에서 안정 버전으로 돌아가려면 끄세요.",
   Recent: "최근 항목",
-  "Recent activity": "최근 활동",
   "Recent errors": "최근 오류",
   "Recent picks": "최근 추천",
   "Recent releases": "최근 출시작",
@@ -105,7 +102,6 @@ const catalog08: Record<string, string> = {
   "Recommendations are temporarily unavailable.": "추천을 일시적으로 이용할 수 없습니다.",
   Recommended: "추천",
   "Recommended eBooks": "추천 eBook",
-  "Recommended for You": "회원님을 위한 추천",
   "Recommended for you": "회원님을 위한 추천",
   Reconfigure: "재설정",
   Reconnecting: "다시 연결하는 중",
@@ -115,7 +111,6 @@ const catalog08: Record<string, string> = {
   "Record GIF": "GIF 녹화",
   "Record from TV (DVR)": "TV에서 녹화(DVR)",
   "Record from live TV": "실시간 TV에서 녹화",
-  Recording: "녹화 중",
   "Recording finished": "녹화 완료",
   "Recording now": "현재 녹화 중",
   "Recording · {pct}% · {remaining} · click to manage":
@@ -222,7 +217,6 @@ const catalog08: Record<string, string> = {
   "Remotes are served by the desktop app. Open these settings on your computer's Harbor to get the links.":
     "리모컨은 데스크톱 앱에서 제공됩니다. 링크를 확인하려면 컴퓨터의 Harbor에서 이 설정을 여세요.",
   Remove: "제거",
-  "Remove all": "모두 삭제",
   "Remove all extensions ({n})": "모든 확장 프로그램 삭제({n})",
   "Remove bookmark": "북마크 삭제",
   "Remove cached source (all episodes)": "캐시된 소스 삭제(모든 에피소드)",
@@ -243,7 +237,6 @@ const catalog08: Record<string, string> = {
   "Remove from history": "기록에서 삭제",
   "Remove from library": "라이브러리에서 삭제",
   "Remove from list": "목록에서 제거",
-  "Remove from queue": "대기열에서 삭제",
   "Remove from saved": "저장 목록에서 제거",
   "Remove from showcase": "쇼케이스에서 제거",
   "Remove from watchlist": "관심 목록에서 제거",
@@ -263,9 +256,9 @@ const catalog08: Record<string, string> = {
   "Remove this folder and its {n} items? Files on your disk are not deleted.":
     "이 폴더와 항목 {n}개를 제거할까요? 디스크의 파일은 삭제되지 않습니다.",
   "Remove this folder and its {n} items? Files on your disk are not deleted.#few":
-    "이 폴더와 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.#few",
+    "이 폴더와 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.",
   "Remove this folder and its {n} items? Files on your disk are not deleted.#one":
-    "이 폴더와 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.#one",
+    "이 폴더와 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.",
   "Remove your community photo": "내 커뮤니티 사진 제거",
   "Remove {alias}": "{alias} 삭제",
   "Remove {font}": "{font} 제거",
@@ -275,9 +268,9 @@ const catalog08: Record<string, string> = {
   "Remove {n} items from your library? Files on your disk are not deleted.":
     "라이브러리에서 {n}개 항목을 제거하시겠습니까? 디스크의 파일은 삭제되지 않습니다.",
   "Remove {n} items from your library? Files on your disk are not deleted.#few":
-    "라이브러리에서 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.#few",
+    "라이브러리에서 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.",
   "Remove {n} items from your library? Files on your disk are not deleted.#one":
-    "라이브러리에서 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.#one",
+    "라이브러리에서 항목 {n}개를 삭제할까요? 디스크의 파일은 삭제되지 않습니다.",
   "Remove {query}": "{query} 삭제",
   "Remove?": "삭제할까요?",
   Removed: "삭제됨",
@@ -341,7 +334,6 @@ const catalog08: Record<string, string> = {
   "Report this pack": "이 팩 신고",
   Reported: "신고됨",
   "Reportedly real": "실제로 보고된 이야기",
-  Repositories: "저장소",
   "Repository update failed.": "저장소를 업데이트하지 못했습니다.",
   "Request a key": "키 요청",
   Requested: "요청됨",
@@ -436,7 +428,6 @@ const catalog08: Record<string, string> = {
   "Restoring...": "복원 중...",
   "Result order": "결과 정렬",
   "Result order (ranking / addon order)": "결과 순서(순위 / 애드온 순서)",
-  Results: "결과",
   'Results for "{query}"': '"{query}" 검색 결과',
   "Results from addons higher in this list come first. If one finds nothing, the next fills in.":
     "이 목록에서 위에 있는 애드온의 결과가 먼저 표시됩니다. 결과가 없으면 다음 애드온이 채웁니다.",
@@ -495,11 +486,11 @@ const catalog08: Record<string, string> = {
   "Rising Stars": "떠오르는 스타",
   "Rising star": "라이징 스타",
   "Rising · +{n} star in 24h": "급상승 · 24시간 동안 별 +{n}개",
-  "Rising · +{n} star in 24h#few": "급상승 · 24시간 동안 스타 +{n}개#few",
-  "Rising · +{n} star in 24h#one": "급상승 · 24시간 동안 스타 +{n}개#one",
+  "Rising · +{n} star in 24h#few": "급상승 · 24시간 동안 스타 +{n}개",
+  "Rising · +{n} star in 24h#one": "급상승 · 24시간 동안 스타 +{n}개",
   "Rising · +{n} stars in 24h": "급상승 · 24시간 동안 별 +{n}개",
-  "Rising · +{n} stars in 24h#few": "급상승 · 24시간 동안 스타 +{n}개#few",
-  "Rising · +{n} stars in 24h#one": "급상승 · 24시간 동안 스타 +{n}개#one",
+  "Rising · +{n} stars in 24h#few": "급상승 · 24시간 동안 스타 +{n}개",
+  "Rising · +{n} stars in 24h#one": "급상승 · 24시간 동안 스타 +{n}개",
   "Roku changed its OS to block the built-in Media Player from accepting video from other apps. Media Assistant is a free channel built to take over that job. One-time install on your Roku and casting works.":
     "Roku의 OS 변경으로 내장 Media Player가 다른 앱의 동영상을 수신할 수 없게 되었습니다. Media Assistant는 이 역할을 대신하도록 제작된 무료 채널입니다. Roku에 한 번 설치하면 전송할 수 있습니다.",
   Roles: "역할",
@@ -553,7 +544,6 @@ const catalog08: Record<string, string> = {
     "Cinemeta로 실행 중입니다. 원할 때 설정에서 TMDB 키를 추가하세요.",
   "Running self-test": "자체 테스트 실행 중",
   "Running the latest Watch Together protocol.": "최신 같이 보기 프로토콜을 실행 중입니다.",
-  Runs: "득점",
   "Runs after an upscaler to recover the detail and sharpness a doubler softens. Best paired with FSRCNNX or RAVU, not used alone.":
     "업스케일러 적용 후 실행되어 2배 확대 과정에서 뭉개진 디테일과 선명도를 복원합니다. 단독으로 사용하지 말고 FSRCNNX 또는 RAVU와 함께 사용하는 것이 가장 좋습니다.",
   "Runs in the app's WebView. You're modding your own client. No sandbox, no safety net. Errors land in the console.":
@@ -685,9 +675,9 @@ const catalog08: Record<string, string> = {
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.":
     "harbor-anime-diagnostics.txt를 저장했습니다({n}개 항목). 해당 파일을 보내 주세요.",
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.#few":
-    "harbor-anime-diagnostics.txt 저장 완료(항목 {n}개). 이 파일을 보내 주세요.#few",
+    "harbor-anime-diagnostics.txt 저장 완료(항목 {n}개). 이 파일을 보내 주세요.",
   "Saved harbor-anime-diagnostics.txt ({n} entries). Send us that file.#one":
-    "harbor-anime-diagnostics.txt 저장 완료(항목 {n}개). 이 파일을 보내 주세요.#one",
+    "harbor-anime-diagnostics.txt 저장 완료(항목 {n}개). 이 파일을 보내 주세요.",
   "Saved locally. Connect Trakt in Settings to sync.":
     "로컬에 저장되었습니다. 동기화하려면 설정에서 Trakt를 연결하세요.",
   "Saved locally; AniList sync is pending": "기기에 저장됨. AniList 동기화 대기 중",
@@ -717,9 +707,9 @@ const catalog08: Record<string, string> = {
   "Saved {n} entries to {path}. Send us that file.":
     "{n}개 항목을 {path}에 저장했습니다. 해당 파일을 보내 주세요.",
   "Saved {n} entries to {path}. Send us that file.#few":
-    "항목 {n}개를 {path}에 저장했습니다. 이 파일을 보내 주세요.#few",
+    "항목 {n}개를 {path}에 저장했습니다. 이 파일을 보내 주세요.",
   "Saved {n} entries to {path}. Send us that file.#one":
-    "항목 {n}개를 {path}에 저장했습니다. 이 파일을 보내 주세요.#one",
+    "항목 {n}개를 {path}에 저장했습니다. 이 파일을 보내 주세요.",
   "Saved {when} from Harbor {app}.": "Harbor {app}에서 {when}에 저장됨.",
   "Saved {when} from Harbor {app}. Your Stremio sign-in stays as is.":
     "Harbor {app}에서 {when}에 저장되었습니다. Stremio 로그인 상태는 그대로 유지됩니다.",
@@ -778,7 +768,6 @@ const catalog08: Record<string, string> = {
   "Sci-Fi": "SF",
   "Sci-Fi & Fantasy": "SF & 판타지",
   "Sci-fi, fantasy & horror": "SF, 판타지 및 호러",
-  Score: "점수",
   "Score /10": "점수 /10",
   "Scale TV score badges": "TV 카드 평점 배지 크기 조절",
   "Shrink the score stack when several ratings are enabled.":
@@ -863,18 +852,18 @@ const catalog08: Record<string, string> = {
   "Search {language}": "{language} 검색",
   "Search {name}": "{name} 검색",
   "Search {n} EPG channels": "EPG 채널 {n}개 검색",
-  "Search {n} EPG channels#few": "EPG 채널 {n}개 검색#few",
-  "Search {n} EPG channels#one": "EPG 채널 {n}개 검색#one",
+  "Search {n} EPG channels#few": "EPG 채널 {n}개 검색",
+  "Search {n} EPG channels#one": "EPG 채널 {n}개 검색",
   "Search {n} channel": "채널 {n}개 검색",
   "Search {n} channels": "채널 {n}개 검색",
-  "Search {n} channels#few": "채널 {n}개 검색#few",
-  "Search {n} channels#one": "채널 {n}개 검색#one",
+  "Search {n} channels#few": "채널 {n}개 검색",
+  "Search {n} channels#one": "채널 {n}개 검색",
   "Search {n} favorite": "즐겨찾기 {n}개 검색",
-  "Search {n} favorite#few": "즐겨찾기 {n}개 검색#few",
-  "Search {n} favorite#one": "즐겨찾기 {n}개 검색#one",
+  "Search {n} favorite#few": "즐겨찾기 {n}개 검색",
+  "Search {n} favorite#one": "즐겨찾기 {n}개 검색",
   "Search {n} favorites": "즐겨찾기 {n}개 검색",
-  "Search {n} favorites#few": "즐겨찾기 {n}개 검색#few",
-  "Search {n} favorites#one": "즐겨찾기 {n}개 검색#one",
+  "Search {n} favorites#few": "즐겨찾기 {n}개 검색",
+  "Search {n} favorites#one": "즐겨찾기 {n}개 검색",
   "Searches and streams directly off Easynews. No debrid needed. Just your Easynews login.":
     "Easynews에서 직접 검색하고 스트리밍합니다. 디브리드는 필요하지 않습니다. Easynews 로그인 정보만 있으면 됩니다.",
   "Searches when you stop typing": "입력을 멈추면 검색",
@@ -886,8 +875,8 @@ const catalog08: Record<string, string> = {
   "Searching works without a key. A key lets Harbor line subtitles up with the audio automatically.":
     "키 없이도 검색할 수 있습니다. 키가 있으면 Harbor가 자막을 오디오에 맞춰 자동으로 동기화합니다.",
   "Searching {count} sources…": "소스 {count}개 검색 중…",
-  "Searching {count} sources…#few": "소스 {count}개 검색 중…#few",
-  "Searching {count} sources…#one": "소스 {count}개 검색 중…#one",
+  "Searching {count} sources…#few": "소스 {count}개 검색 중…",
+  "Searching {count} sources…#one": "소스 {count}개 검색 중…",
   "Searching...": "검색 중...",
   "Searching…": "검색 중…",
   Season: "시즌",

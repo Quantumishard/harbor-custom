@@ -220,7 +220,7 @@ export function TmdbGuideModal({ open, onClose }: { open: boolean; onClose: () =
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 pb-5 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 px-6 pb-5 pt-4">
           <div className="flex items-center gap-1.5">
             {all.map((s, n) => (
               <button
@@ -239,7 +239,7 @@ export function TmdbGuideModal({ open, onClose }: { open: boolean; onClose: () =
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <button
               type="button"
               disabled={i === 0}

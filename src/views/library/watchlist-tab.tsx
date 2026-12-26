@@ -2,17 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { type Meta } from "@/lib/cinemeta";
-import {
-  CW_FINISHED_RATIO,
-  library,
-  libraryMetaType,
-  removeStremioBookmark,
-  type LibraryItem,
-} from "@/lib/stremio";
+import { CW_FINISHED_RATIO, library, libraryMetaType, type LibraryItem } from "@/lib/stremio";
+import { removeStremioBookmark } from "@/lib/stremio-bookmark";
 import { fetchWatchlist } from "@/lib/trakt/watchlist";
 import { useTrakt } from "@/lib/trakt/provider";
 import { traktItemToMeta } from "@/lib/trakt/to-meta";
 import type { TraktItem } from "@/lib/trakt/types";
+import { useStateOf } from "@/lib/use-state-of";
 import { stremioIdToTraktTarget } from "@/lib/trakt/ids";
 import { removeFromWatchlist as removeTraktWatchlist } from "@/lib/trakt/watchlist";
 import { stremioIdToSimklTarget } from "@/lib/simkl/ids";
@@ -23,6 +19,7 @@ import {
   readLocalEntries,
   removeFromWatchlist,
   removeFromWatchlistEntry,
+  prepareLocalRemoval,
   prepareRefractLibraryRemoval,
   subscribeWatchlist,
   type LocalEntry,
@@ -75,25 +72,18 @@ export function WatchlistTab({
   const { settings } = useSettings();
   const { isConnected: traktConnected } = useTrakt();
   const isNuvio = settings.accountProvider === "nuvio";
-  const [stremio, setStremio] = useState<LibraryItem[]>([]);
+  const [stremio, setStremio] = useStateOf<LibraryItem[]>(isNuvio ? null : authKey, []);
   const [nuvioItems, setNuvioItems] = useState<NuvioLibraryItem[]>(() => {
     if (settings.accountProvider !== "nuvio") return [];
     const slot = resolveNuvioProfileIndex();
     return readCachedNuvioLibrary(slot);
-  });
-  const [rawCount, setRawCount] = useState(() => {
-    if (settings.accountProvider === "nuvio") {
-      const slot = resolveNuvioProfileIndex();
-      return readCachedNuvioLibrary(slot).length;
-    }
-    return 0;
   });
   const [trakt, setTrakt] = useState<TraktItem[]>([]);
   const [localEntries, setLocalEntries] = useState<LocalEntry[]>(() => readLocalEntries());
   const [traktStatus, setTraktStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   // Keep the unfiltered library items: the Watchlist view needs their raw
   // watched state, and the lazy series check needs the series bitfield.
-  const [stremioItems, setStremioItems] = useState<LibraryItem[]>([]);
+  const [stremioItems, setStremioItems] = useStateOf<LibraryItem[]>(isNuvio ? null : authKey, []);
   const stremioFinished = useMemo(() => collectStremioFinishedIds(stremioItems), [stremioItems]);
   const movieWatched = useMovieWatchedIds();
   const watchedFlags = useWatchedFlagIds();
@@ -115,7 +105,6 @@ export function WatchlistTab({
         const accountId = getNuvioAccountId();
         const slot = resolveNuvioProfileIndex();
         const cached = readCachedNuvioLibrary(slot);
-        setRawCount(cached.length);
         setNuvioItems(cached);
         setNuvioAggregate(cached.map((i) => i.content_id).filter(Boolean));
 
@@ -132,13 +121,11 @@ export function WatchlistTab({
               loadNuvio();
               return;
             }
-            setRawCount(fresh.length);
             setNuvioItems(fresh);
             setNuvioAggregate(fresh.map((i) => i.content_id).filter(Boolean));
           })
           .catch(() => {});
       };
-      setStremioItems((prev) => (prev.length === 0 ? prev : []));
       loadNuvio();
 
       const onChange = () => {
@@ -168,7 +155,6 @@ export function WatchlistTab({
             loadStremio();
             return;
           }
-          setRawCount(items.filter((i) => !i.removed).length);
           setStremioItems(items);
           setStremio(filterLibrary(items, settings.libraryBookmarkedOnly, mode));
           setStremioAggregate(items.filter((i) => !i.removed && !i.temp).map((i) => i._id));
@@ -224,7 +210,6 @@ export function WatchlistTab({
             return !((t.ids.imdb && targetIds.has(t.ids.imdb)) || (tk && targetIds.has(tk)));
           }),
         );
-        setRawCount((c) => Math.max(0, c - 1));
 
         // 2. Queue exact Nuvio removals
         const item =
@@ -272,6 +257,7 @@ export function WatchlistTab({
         (entry) => entry.id === stremioId || entry.imdbId === stremioId,
       );
       const stremioMatch = stremio.find((entry) => entry._id === stremioId);
+      const takeOff = prepareLocalRemoval(twins.map(({ id }) => id));
       const syncRefractRemoval = prepareRefractLibraryRemoval({
         id: stremioId,
         type: localMatch?.type ?? stremioMatch?.type,
@@ -286,7 +272,6 @@ export function WatchlistTab({
           return !((t.ids.imdb && closure.has(t.ids.imdb)) || (tk && closure.has(tk)));
         }),
       );
-      setRawCount((c) => Math.max(0, c - 1));
       try {
         const tr = stremioIdToTraktTarget(stremioId);
         const simklTarget = (() => {
@@ -307,7 +292,7 @@ export function WatchlistTab({
         ]);
         if (results.some((result) => result.status === "rejected"))
           throw new Error("Watchlist removal failed");
-        for (const l of twins) removeFromWatchlist(l.id);
+        takeOff();
         syncRefractRemoval();
       } catch {
         setLocalEntries(readLocalEntries());
@@ -347,7 +332,6 @@ export function WatchlistTab({
         evictWatchlistAggregate(targetIds);
         setLocalEntries((prev) => prev.filter((x) => !targetIds.has(x.id)));
         setNuvioItems((prev) => prev.filter((i) => !targetIds.has(i.content_id)));
-        setRawCount((c) => Math.max(0, c - 1));
 
         for (const tid of targetIds) {
           removeNuvioLibraryItem(slot, tid, e.type);
@@ -385,7 +369,7 @@ export function WatchlistTab({
       });
       syncRefractRemoval();
     },
-    [trakt, isNuvio],
+    [trakt, isNuvio, setStremio, setStremioItems],
   );
 
   useEffect(() => {
@@ -469,6 +453,7 @@ export function WatchlistTab({
         traktStatus === "loading" ? tr("Syncing Trakt…") : tr("{n} on Trakt", { n: trakt.length }),
       );
     else parts.push(tr("Connect Trakt in Settings to sync"));
+    const rawCount = (isNuvio ? nuvioItems : stremioItems.filter((i) => !i.removed)).length;
     if (isNuvio && rawCount > 0) {
       parts.push(tr("{n} in your Nuvio library", { n: rawCount }));
     } else if (authKey && rawCount > 0) {
@@ -500,7 +485,7 @@ export function WatchlistTab({
         <span className="text-[12px] text-ink-muted">{subtitle}</span>
       </div>
       {merged.length === 0 ? (
-        <EmptyWatchlist connected={traktConnected} />
+        <EmptyWatchlist mode={mode} connected={traktConnected} />
       ) : visible.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-edge-soft bg-canvas/30 px-6 py-10 text-center text-[13px] text-ink-muted">
           {tr("No matches for these filters.")}

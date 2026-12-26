@@ -217,6 +217,13 @@ export function computeStartupMeasures(
     markValue(marks, "app.ready"),
   );
   add("app-ready→root-revealed", markValue(marks, "app.ready"), markValue(marks, "root.revealed"));
+  // How long the launch animation held Home back. Today's fade reveals first, so it reads 0.
+  add(
+    "reveal-called→root-revealed",
+    markValue(marks, "splash.reveal-called"),
+    markValue(marks, "root.revealed"),
+    true,
+  );
   add(
     "root-revealed→first-frame",
     markValue(marks, "root.revealed"),

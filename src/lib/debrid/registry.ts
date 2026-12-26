@@ -25,6 +25,14 @@ export function buildDebridClients(keys: DebridKeys): DebridStore[] {
   return clients;
 }
 
+/** Names each account by its key, to tell what was found with it from what another one finds. */
+export function debridAccounts(keys: DebridKeys): string[] {
+  const { rdKey, tbKey, adKey, pmKey, dlKey } = keys;
+  return Object.entries({ rdKey, tbKey, adKey, pmKey, dlKey })
+    .filter(([, key]) => key)
+    .map(([service, key]) => `${service}:${key}`);
+}
+
 export function useDebridClients(): DebridStore[] {
   const { settings } = useSettings();
   return useMemo(

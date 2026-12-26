@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { Poster } from "@/components/poster";
 import { useT } from "@/lib/i18n";
 import type { VodEpisode, VodSeries } from "@/lib/iptv/vod";
@@ -59,6 +60,7 @@ export function SeriesDetail({ series, loading = false, onBack, onPlay }: Props)
                   ? "bg-ink text-canvas"
                   : "bg-elevated text-ink-muted hover:bg-raised hover:text-ink"
               }`}
+              {...chosen(season === s)}
             >
               {t("Season {n}", { n: s })}
             </button>

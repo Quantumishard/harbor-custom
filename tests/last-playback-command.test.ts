@@ -73,6 +73,7 @@ async function fixture(target: ActualPlayback | null = last) {
   ).outputText;
   new Function("require", "exports", coverCode)((id: string) => {
     if (id === "react/jsx-runtime") return jsxRuntime;
+    if (id === "react") return React;
     assert.equal(id, "@/lib/remote-image-proxy");
     return { useProxiedImageSrc: (src: string) => src };
   }, coverImg);

@@ -1,6 +1,8 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import { SOURCE_SORTS, type SourceSort } from "@/lib/streams/source-sort";
+import { useCloseOnBack } from "@/lib/use-close-on-back";
 
 export function useSourceSortLabel() {
   const t = useT();
@@ -32,6 +34,7 @@ export function SourceSortMenu({
   onPick: (value: SourceSort) => void;
 }) {
   const t = useT();
+  useCloseOnBack(open, onClose);
   const label = useSourceSortLabel();
   const active = value !== "default";
   const Icon = value === "size-asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow;
@@ -54,7 +57,7 @@ export function SourceSortMenu({
           size={12}
           strokeWidth={2.4}
           className={`transition-transform duration-150 ${open ? "rotate-180" : ""} ${
-            active ? "text-canvas/70" : "text-ink-subtle"
+            active ? "text-canvas/70" : "text-ink-muted"
           }`}
         />
       </button>
@@ -66,13 +69,18 @@ export function SourceSortMenu({
             onClick={onClose}
             className="fixed inset-0 z-10 cursor-default"
           />
-          <div className="absolute start-0 top-full z-20 mt-1 min-w-[176px] rounded-xl bg-elevated p-1 ring-1 ring-edge shadow-[0_18px_44px_-14px_rgba(0,0,0,0.7)]">
+          <div
+            data-tv-focus-scope
+            className="absolute start-0 top-full z-20 mt-1 min-w-[176px] rounded-xl bg-elevated p-1 ring-1 ring-edge shadow-[0_18px_44px_-14px_rgba(0,0,0,0.7)]"
+          >
+            <TvMenuKeys onClose={onClose} />
             {SOURCE_SORTS.map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => onPick(option)}
                 aria-pressed={value === option}
+                data-tv-initial-focus={value === option ? "" : undefined}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] transition-colors hover:bg-raised ${
                   value === option ? "font-semibold text-ink" : "text-ink-muted"
                 }`}

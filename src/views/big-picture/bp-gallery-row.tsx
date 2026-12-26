@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SFX } from "@/lib/sfx";
 import { bpBoxCss, bpBoxPx, bpCardArt, bpHeroArt, type BpArtBox } from "./bp-art";
-import { BpArt } from "./bp-art-img";
+import { SceneTracks, sceneHomeEnabled } from "../home/scene-home";
+import type { SceneRow } from "../home/scene-model";
+import { BpArt, artClass } from "./bp-art-img";
 import { pushBpBack } from "./bp-back";
 import { bpOverscan } from "./bp-safe-area";
 import { BP_DETAIL_HEADING, BP_DETAIL_TRACK_TIGHT } from "./detail/bp-detail-chrome";
@@ -131,61 +133,127 @@ function BpGalleryLightbox({
   );
 }
 
-export function BpGalleryRow({
-  title,
-  images,
-  shape = "wide",
-  rowKey,
-}: {
-  title: string;
-  images: string[];
-  shape?: Shape;
-  rowKey?: string;
-}) {
-  const [open, setOpen] = useState<number | null>(null);
-  const box = BOX[shape];
-  const cellPx = bpBoxPx(box);
+export type Gallery = { key: string; title: string; images: string[]; shape: Shape };
 
+function galleryFace(
+  { shape, title }: Gallery,
+  index: number,
+  src: string,
+  open: () => void,
+  scene: boolean,
+) {
+  const box = BOX[shape];
+  return (
+    <button
+      key={src}
+      type="button"
+      data-bp-focusable
+      data-bp-tile
+      data-bp-restore-key={`bp-gallery:${index}`}
+      onClick={open}
+      aria-label={`${title} ${index + 1}`}
+      className="relative shrink-0 overflow-hidden rounded-[var(--bp-r-md)] bg-[var(--bp-panel)] transition-[transform,box-shadow] duration-[var(--bp-dur)] ease-[var(--bp-ease)]"
+      style={{ width: bpBoxCss(box), aspectRatio: RATIO[shape] }}
+    >
+      {scene ? (
+        <img alt="" className={artClass(FIT[shape])} />
+      ) : (
+        <BpArt src={bpCardArt(src, bpBoxPx(box))} className={FIT[shape]} />
+      )}
+    </button>
+  );
+}
+
+export const BpGalleryRows = memo(function BpGalleryRows({
+  galleries,
+  start,
+  scope,
+}: {
+  galleries: Gallery[];
+  start: number;
+  scope: string;
+}) {
+  const [open, setOpen] = useState<{ row: Gallery; index: number } | null>(null);
   const step = useCallback(
     (delta: number) =>
-      setOpen((cur) => (cur === null ? cur : (cur + delta + images.length) % images.length)),
-    [images.length],
+      setOpen((cur) => {
+        if (!cur) return null;
+        const n = cur.row.images.length;
+        return { ...cur, index: (cur.index + delta + n) % n };
+      }),
+    [],
   );
-
-  if (images.length === 0) return null;
-
+  function select(row: Gallery, index: number) {
+    SFX.open();
+    setOpen({ row, index });
+  }
+  const visible = galleries
+    .filter((row) => row.images.length)
+    .map((row) => ({ ...row, images: row.images.slice(0, 24) }));
+  if (!visible.length) return null;
+  const native = <GalleryTracks visible={visible} start={start} select={select} />;
+  const rows: (SceneRow & { trackClass: string })[] = sceneHomeEnabled()
+    ? visible.map((row) => ({
+        key: row.key,
+        title: row.title,
+        trackClass: BP_DETAIL_TRACK_TIGHT,
+        wide: row.shape !== "tall",
+        ranked: false,
+        items: row.images.map((src, i) => {
+          const activate = () => select(row, i);
+          return {
+            meta: {
+              id: row.key + ":" + i,
+              type: "other",
+              name: row.title + " " + (i + 1),
+              poster: src,
+            },
+            artWidth: bpBoxPx(BOX[row.shape]),
+            activate,
+            template: () => galleryFace(row, i, src, activate, true),
+          };
+        }),
+      }))
+    : [];
   return (
-    <section data-bp-row data-bp-row-key={rowKey ?? `gallery:${shape}`} className="relative">
-      <h2 className={BP_DETAIL_HEADING}>{title}</h2>
-      <div data-bp-scroll-x className={BP_DETAIL_TRACK_TIGHT}>
-        {images.slice(0, 24).map((src, i) => (
-          <button
-            key={src}
-            type="button"
-            data-bp-focusable
-            data-bp-tile
-            data-bp-restore-key={`bp-gallery:${i}`}
-            onClick={() => {
-              SFX.open();
-              setOpen(i);
-            }}
-            aria-label={`${title} ${i + 1}`}
-            className="relative shrink-0 overflow-hidden rounded-[var(--bp-r-md)] bg-[var(--bp-panel)] transition-[transform,box-shadow] duration-[var(--bp-dur)] ease-[var(--bp-ease)]"
-            style={{ width: bpBoxCss(box), aspectRatio: RATIO[shape] }}
-          >
-            <BpArt src={bpCardArt(src, cellPx)} className={FIT[shape]} />
-          </button>
-        ))}
-      </div>
-      {open !== null && (
+    <>
+      {rows.length ? (
+        <SceneTracks scope={scope} start={start} rows={rows}>
+          {native}
+        </SceneTracks>
+      ) : (
+        native
+      )}
+      {open && (
         <BpGalleryLightbox
-          images={images.slice(0, 24)}
-          index={open}
-          shape={shape}
+          images={open.row.images}
+          index={open.index}
+          shape={open.row.shape}
           onClose={() => setOpen(null)}
           onStep={step}
         />
       )}
-    </section>
+    </>
   );
+});
+
+function GalleryTracks({
+  visible,
+  start,
+  select,
+}: {
+  visible: Gallery[];
+  start: number;
+  select: (row: Gallery, index: number) => void;
+}) {
+  return visible.map((row, i) => (
+    <div key={row.key} data-bp-rail-row={start + i} className="empty:hidden">
+      <section data-bp-row data-bp-row-key={row.key} className="relative">
+        <h2 className={BP_DETAIL_HEADING}>{row.title}</h2>
+        <div data-bp-linear data-bp-scroll-x className={BP_DETAIL_TRACK_TIGHT}>
+          {row.images.map((src, j) => galleryFace(row, j, src, () => select(row, j), false))}
+        </div>
+      </section>
+    </div>
+  ));
 }

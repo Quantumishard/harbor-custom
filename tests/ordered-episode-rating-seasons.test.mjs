@@ -6,6 +6,7 @@ import ts from "typescript";
 function render(episodes, layout = "grid", ratings = new Map([["3:1", 8.3]])) {
   const requests = [];
   const mocks = {
+    "@/lib/watched-threshold": { watchedThreshold: () => 85 },
     react: {
       useMemo: (fn) => fn(),
       useSyncExternalStore: () => 0,

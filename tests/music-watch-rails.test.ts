@@ -91,7 +91,7 @@ test("what Up next shows is what advancing actually plays, shuffle included", ()
 test("the queue entry may be a song, so its kind is labelled rather than assumed", () => {
   const queue = [track("a"), track("b", "audio")];
   assert.equal(one(new MusicQueueOrder(), queue, 0)?.mediaKind, "audio");
-  assert.match(watchTsx, /<VideoNext item=\{queueUpNext\} queue=\{player\.queue\} badge \/>/);
+  assert.match(watchTsx, /<VideoNext item=\{item\} queue=\{player\.queue\} badge \/>/);
   assert.match(watchTsx, /\{badge && <MusicMediaBadge kind=\{item\.mediaKind\} compact \/>\}/);
 });
 
@@ -99,7 +99,7 @@ test("the music video page reads the same queue source the now-playing pull-out 
   assert.match(watchTsx, /import \{ musicUpcoming, useMusicTransport \} from "\.\/music-queue"/);
   assert.match(
     watchTsx,
-    /const queueUpNext = musicUpcoming\(player\.queue, player\.queueIndex, 1\)\[0\] \?\? null;/,
+    /const upcoming = musicUpcoming\(player\.queue, player\.queueIndex, 40\);/,
   );
   assert.match(watchTsx, /useMusicTransport\(\);/);
 });
@@ -109,12 +109,12 @@ test("Up next renders nothing at all when there is no next entry, never a bare h
     watchTsx.indexOf('<aside className="music-watch-next">'),
     watchTsx.indexOf("</aside>"),
   );
-  assert.match(aside, /\{queueUpNext && \(/);
-  const guard = aside.indexOf("{queueUpNext && (");
+  assert.match(aside, /\{upNext.length > 0 && \(/);
+  const guard = aside.indexOf("{upNext.length > 0 && (");
   assert.ok(guard !== -1 && guard < aside.indexOf('t("music.row.upNext")'));
 });
 
-test("a singular Up next sits above the related rail, which is now After that", () => {
+test("Up next sits above the remainder of the actual listening queue", () => {
   const aside = watchTsx.slice(
     watchTsx.indexOf('<aside className="music-watch-next">'),
     watchTsx.indexOf("</aside>"),
@@ -152,20 +152,14 @@ test("the loading skeletons still belong to the related rail alone", () => {
   assert.match(watchTsx, /function VideoNextSkeleton/);
 });
 
-test("the entry shown as Up next is not repeated as the first row of After that", () => {
+test("the upcoming rail is actual listening order, with separate deduplicated discovery", () => {
+  assert.match(watchTsx, /const upNext = upcoming\.slice\(0, 5\)/);
+  assert.match(watchTsx, /const afterThat = upcoming\.slice\(5\)/);
   assert.match(
     watchTsx,
-    /const related = queueUpNext\s*\? similar\.filter\(\(?item\)? => searchTrackKey\(item\) !== searchTrackKey\(queueUpNext\)\)\s*: similar;/,
+    /freshContinuationTracks\(allowedVideos, \[playing, \.\.\.player.queue\], true\)/,
   );
-  assert.match(watchTsx, /const upNext = related\.slice\(0, 4\);/);
-  assert.match(watchTsx, /const moreVideos = related\.slice\(4\);/);
-  assert.doesNotMatch(
-    watchTsx,
-    /queue=\{similar\}/,
-    "the rails must queue the list they display, or clicking row two skips a video",
-  );
-});
-
-test("both rails identify a track the way the rest of music search does", () => {
-  assert.match(watchTsx, /import \{ searchTrackKey \} from "@\/lib\/music\/now-search";/);
+  assert.match(watchTsx, /playMusic\(selected, current.queue, new Set\(\), true\)/);
+  assert.match(watchTsx, /onToggleLike: \(\) => toggleMusicLiked\(item\)/);
+  assert.match(watchTsx, /onAddToPlaylist: \(\) => openPlaylistPicker\(item\)/);
 });

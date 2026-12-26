@@ -1,5 +1,6 @@
 import { activeProfileId } from "@/lib/active-profile-id";
-import { kitsuToAnilist } from "@/lib/providers/anime-mapping";
+import { createTrackerWriteQueue } from "@/lib/tracker-write-queue";
+import { kitsuToAnilist, kitsuToAnilistConfirmed } from "@/lib/providers/anime-mapping";
 import { AnilistApiError, anilistRequest } from "./client";
 import { isAuthenticated, getSession } from "./session";
 
@@ -130,13 +131,18 @@ function leadingInt(value: string): number | null {
 
 const MAL_QUERY = `query ($idMal: Int) { Media(idMal: $idMal, type: ANIME) { id } }`;
 
-async function malToAnilist(idMal: number): Promise<number | null> {
+async function malToAnilistStrict(idMal: number): Promise<number | null> {
   try {
     const data = await anilistRequest<{ Media: { id: number } | null }>(MAL_QUERY, { idMal });
     return data?.Media?.id ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof AnilistApiError && error.isNotFound) return null;
+    throw error;
   }
+}
+
+function malToAnilist(idMal: number): Promise<number | null> {
+  return malToAnilistStrict(idMal).catch(() => null);
 }
 
 export async function resolveAnilistMediaId(harborId: string): Promise<number | null> {
@@ -150,6 +156,24 @@ export async function resolveAnilistMediaId(harborId: string): Promise<number | 
     return m != null ? malToAnilist(m) : null;
   }
   return null;
+}
+
+/**
+ * Strict counterpart for callers that show the answer: null means no AniList
+ * id can be found for this id (nothing maps it, or its kind is not mapped at
+ * all), and a lookup that could not be completed rejects instead, so "ask
+ * again later" and "nothing to show" stay apart.
+ */
+export async function resolveAnilistMediaIdStrict(harborId: string): Promise<number | null> {
+  if (harborId.startsWith("kitsu:")) {
+    const k = leadingInt(harborId.slice(6));
+    return k != null ? kitsuToAnilistConfirmed(k) : null;
+  }
+  if (harborId.startsWith("mal:")) {
+    const m = leadingInt(harborId.slice(4));
+    return m != null ? malToAnilistStrict(m) : null;
+  }
+  return resolveAnilistMediaId(harborId);
 }
 
 const ENTRY_QUERY = `query ($id: Int) {
@@ -282,19 +306,28 @@ type RewatchDoneResponse = {
   SaveMediaListEntry: { id: number; progress: number; status: string; repeat: number } | null;
 };
 
-const inflight = new Set<string>();
+const queueWrite = createTrackerWriteQueue();
 const watchingMarked = new Set<string>();
 // A rewatch we just finished keeps its finale emitting progress events; without
 // this the next tick would read COMPLETED and start the rewatch all over again.
 const rewatchCompleted = new Map<string, number>();
 
 export function resetForProfile(): void {
-  inflight.clear();
   watchingMarked.clear();
   rewatchCompleted.clear();
 }
 
-export async function markAnimeWatching(harborId: string, title: string): Promise<void> {
+export function markAnimeWatching(harborId: string, title: string): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(session, `${profile}|watching|${harborId}`, async () => {
+    if (activeProfileId() === profile && getSession() === session)
+      await markAnimeWatchingNow(harborId, title);
+  });
+}
+
+async function markAnimeWatchingNow(harborId: string, title: string): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
   const session = getSession();
@@ -324,12 +357,74 @@ export async function markAnimeWatching(harborId: string, title: string): Promis
   }
 }
 
-export async function syncAnimeProgress(
+/** Lowers progress to `target` after an unmark; completed and re-watching entries stay as the user set them. */
+export function rewindAnimeProgress(harborId: string, target: number): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(session, null, async () => {
+    if (activeProfileId() === profile && getSession() === session)
+      await rewindAnimeProgressNow(harborId, target);
+  });
+}
+
+async function rewindAnimeProgressNow(harborId: string, target: number): Promise<void> {
+  if (!isAuthenticated() || !Number.isInteger(target) || target < 0) return;
+  const profile = activeProfileId();
+  const session = getSession();
+  const owned = () => activeProfileId() === profile && getSession() === session;
+  try {
+    const mediaId = await resolveAnilistMediaId(harborId);
+    if (!owned() || mediaId == null) return;
+    const cur = await anilistRequest<EntryResponse>(ENTRY_QUERY, { id: mediaId });
+    const entry = cur?.Media?.mediaListEntry;
+    if (!owned() || !entry) return;
+    if (entry.status === "COMPLETED" || entry.status === "REPEATING") return;
+    if (entry.progress <= target) return;
+    await anilistRequest<SaveResponse>(SAVE_MUTATION, {
+      mediaId,
+      progress: target,
+      status: entry.status,
+    });
+    if (!owned()) return;
+    // Sent ticks above the new count would otherwise skip re-watching those episodes.
+    const sent = loadSent();
+    for (const key of Object.keys(sent)) {
+      if (key.startsWith(`${harborId}|`) && (sentProgress(sent, key)?.p ?? 0) > target)
+        delete sent[key];
+    }
+    saveSent(sent);
+  } catch {
+    return;
+  }
+}
+
+export function syncAnimeProgress(
   harborId: string,
   episode: number | undefined,
   title: string,
   season?: number,
   countRewatches = true,
+): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(
+    session,
+    `${profile}|progress|${harborId}|${season ?? ""}|${episode ?? 1}|${countRewatches}`,
+    async () => {
+      if (activeProfileId() === profile && getSession() === session)
+        await syncAnimeProgressNow(harborId, episode, title, season, countRewatches);
+    },
+  );
+}
+
+async function syncAnimeProgressNow(
+  harborId: string,
+  episode: number | undefined,
+  title: string,
+  season: number | undefined,
+  countRewatches: boolean,
 ): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
@@ -366,12 +461,6 @@ export async function syncAnimeProgress(
   ) {
     return;
   }
-
-  const flightKey = `${profile}|${harborId}|${ep}`;
-  if (inflight.has(flightKey)) {
-    return;
-  }
-  inflight.add(flightKey);
 
   try {
     const mediaId = await resolveAnilistMediaId(harborId);
@@ -517,7 +606,5 @@ export async function syncAnimeProgress(
     if (!owned()) return;
     if (e instanceof AnilistApiError && e.status === 401) return;
     emit({ kind: "error", title, error: "unreachable" });
-  } finally {
-    inflight.delete(flightKey);
   }
 }

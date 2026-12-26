@@ -1,7 +1,7 @@
 import { CURATED_ADDONS, curatedById } from "./addons-store/curated";
 import { adultContentHidden } from "./addons-store/adult-filter";
 import { isAdultAddon } from "./addons-store/store";
-import { loadInstalled, isInstalled } from "./addon-store";
+import { loadInstalled } from "./addon-store";
 
 export type AddonHit = {
   id: string;
@@ -35,7 +35,11 @@ export function searchAddonIndex(query: string, limit = 6): AddonHit[] {
   const adultsAllowed = !adultContentHidden();
   const out = new Map<string, AddonHit>();
 
-  for (const a of loadInstalled()) {
+  const installed = loadInstalled();
+  for (const a of installed) {
+    const name = a.manifest?.name ?? prettyHost(a.transportUrl);
+    const hay = `${name} ${a.manifest?.description ?? ""} ${a.id} ${a.transportUrl}`.toLowerCase();
+    if (!hay.includes(q)) continue;
     if (
       !adultsAllowed &&
       isAdultAddon({
@@ -47,9 +51,6 @@ export function searchAddonIndex(query: string, limit = 6): AddonHit[] {
       })
     )
       continue;
-    const name = a.manifest?.name ?? prettyHost(a.transportUrl);
-    const hay = `${name} ${a.manifest?.description ?? ""} ${a.id} ${a.transportUrl}`.toLowerCase();
-    if (!hay.includes(q)) continue;
     out.set(a.id, {
       id: a.id,
       name,
@@ -75,7 +76,7 @@ export function searchAddonIndex(query: string, limit = 6): AddonHit[] {
       name,
       transportUrl: e.transportUrl,
       blurb: e.curatorNote,
-      installed: isInstalled(e.id),
+      installed: installed.some((a) => a.id === e.id),
     });
   }
 

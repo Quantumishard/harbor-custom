@@ -1,0 +1,14 @@
+/* Words on a large picture. The two greys are made for the dark ground: over a light picture nobody
+   can read them, not even with the page's shade over it. There they are the ink, let through a
+   little. In a narrow window the shade ends before the words do, so they bring some of it. */
+html:not([data-big-picture="true"]) [data-harbor-over-art] {
+  --color-ink-muted: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  --color-ink-subtle: var(--color-ink-muted);
+  text-shadow:
+    0 0 2px color-mix(in srgb, var(--color-canvas) 60%, transparent),
+    0 0 8px color-mix(in srgb, var(--color-canvas) 80%, transparent),
+    0 0 20px color-mix(in srgb, var(--color-canvas) 70%, transparent);
+}
+html:not([data-big-picture="true"]) [data-harbor-over-art] :is(button, svg) {
+  text-shadow: none;
+}

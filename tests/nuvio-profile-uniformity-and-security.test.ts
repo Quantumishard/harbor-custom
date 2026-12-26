@@ -8,7 +8,6 @@ const editorView = read("../src/components/profile-picker/editor-view.tsx");
 const pickerModal = read("../src/components/profile-picker/picker-modal.tsx");
 const nuvioProfiles = read("../src/lib/nuvio/nuvio-profiles.ts");
 const profilesModule = read("../src/lib/profiles.tsx");
-const accountMenu = read("../src/chrome/account-menu/use-account-menu.ts");
 
 test("StartupDefaults strictly isolates Nuvio profiles from Stremio and filters out PIN-protected profiles", () => {
   // Checks provider awareness
@@ -36,8 +35,6 @@ test("EditorView provides 1:1 layout uniformity for Nuvio with identical styling
   assert.match(editorView, /t\("Use separate addons"\)/);
   // Stremio account section is strictly hidden in Nuvio mode
   assert.match(editorView, /!isNuvio && canShare && primary/);
-  // Handles Nuvio custom avatar upload via uploadNuvioCustomAvatar
-  assert.match(editorView, /uploadNuvioCustomAvatar/);
 });
 
 test("Security tab locks are supported and persisted for Nuvio profiles with sports logo", () => {
@@ -76,20 +73,9 @@ test("PIN switch security strictly prevents bypassing PIN when changing profiles
     pickerModal,
     /setPickerView\(\{\s*kind:\s*"unlock",\s*profileId:\s*String\(p\.profile_index\)\s*\}\)/,
   );
-  // account-menu triggers unlock picker for PIN-protected Nuvio profiles
-  assert.match(accountMenu, /if \(p\.pin_enabled\)/);
-  assert.match(
-    accountMenu,
-    /openPicker\(\{\s*kind:\s*"unlock",\s*profileId:\s*String\(p\.profile_index\)\s*\}\)/,
-  );
 });
 
-test("Smooth profile save with optimistic local state updates and loading spinner", () => {
-  // createNuvioProfile updates local state optimistically
-  assert.match(nuvioProfiles, /OPTIMISTIC LOCAL UPDATE: Immediately add to local state/);
-  // updateNuvioProfile updates local state optimistically
-  assert.match(nuvioProfiles, /OPTIMISTIC LOCAL UPDATE: Apply updates immediately to local state/);
-  // EditorView has saving state with spinner feedback
+test("Saving a profile shows a loading spinner", () => {
   assert.match(editorView, /const \[saving, setSaving\] = useState\(false\)/);
   assert.match(editorView, /saving && <Loader2 size=\{16\} className="animate-spin"/);
 });

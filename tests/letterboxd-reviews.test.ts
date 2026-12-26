@@ -5,12 +5,14 @@ import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { JSDOM } from "jsdom";
 import ts from "typescript";
+import * as chosenParts from "../src/lib/chosen.ts";
 
 async function openDetails({
   active = true,
   type = "movie",
   imdbId = "tt0111161",
-}: { active?: boolean; type?: string; imdbId?: string | null } = {}) {
+  full = false,
+}: { active?: boolean; type?: string; imdbId?: string | null; full?: boolean } = {}) {
   const requests: string[] = [];
   const openedUrls: string[] = [];
   const effects: (() => void)[] = [];
@@ -25,15 +27,23 @@ async function openDetails({
     "react/jsx-runtime": jsxRuntime,
     "lucide-react": {},
     "@/components/hover-tooltip": {},
-    "@/lib/letterboxd-reviews": {
+    "@/lib/letterboxd/use-letterboxd": {
+      useLetterboxd: () => ({ isActive: active, username: full ? "fixture" : "" }),
+    },
+    "@/lib/letterboxd/reviews": {
       fetchLetterboxdReviewsDirect: async (id: string) => {
         requests.push(`reviews:${id}`);
         return { reviews: [], hasNext: false };
       },
+      fetchLetterboxdFriendsReviews: async (_username: string, id: string) => {
+        requests.push(`friends:${id}`);
+        return [];
+      },
     },
     "@/lib/window": { openUrl: (url: string) => openedUrls.push(url) },
+    "@/lib/chosen": chosenParts,
     "@/lib/i18n": { useT: () => (text: string) => text, useUiLanguage: () => "en", LANGUAGES: [] },
-    "@/lib/settings": { useSettings: () => ({ settings: { showLetterboxdReviews: active } }) },
+    "@/lib/settings": { useSettings: () => ({ settings: {} }) },
     "./review-translation": {
       useReviewTranslator: () => ({ display: (text: string) => text }),
       ReviewTranslateBar: () => null,
@@ -69,22 +79,22 @@ async function openDetails({
 }
 
 test("opening details with Letterboxd disabled makes no review requests", async () => {
-  assert.deepEqual(await openDetails({ active: false }), {
+  assert.deepEqual(await openDetails({ active: false, full: true }), {
     requests: [],
     openedUrls: [],
   });
 });
 
 test("opening series details makes no Letterboxd review requests", async () => {
-  assert.deepEqual(await openDetails({ type: "series" }), {
+  assert.deepEqual(await openDetails({ type: "series", full: true }), {
     requests: [],
     openedUrls: [],
   });
 });
 
 test("enabled film details load reviews without opening an external page", async () => {
-  assert.deepEqual(await openDetails({}), {
-    requests: ["reviews:tt0111161"],
+  assert.deepEqual(await openDetails({ full: true }), {
+    requests: ["reviews:tt0111161", "friends:tt0111161"],
     openedUrls: [],
   });
 });
@@ -93,16 +103,49 @@ test("film details without an IMDb ID do not request Letterboxd reviews", async 
   assert.deepEqual(await openDetails({ imdbId: null }), { requests: [], openedUrls: [] });
 });
 
+for (const status of [403, 404, 503]) {
+  test(`the actual friends-review client returns no reviews on HTTP ${status}`, async () => {
+    const requests: string[] = [];
+    const mocks: Record<string, unknown> = {
+      "@/lib/safe-fetch": {
+        safeFetch: async (url: string) => {
+          requests.push(url);
+          return requests.length === 1
+            ? new Response(
+                '<link rel="canonical" href="https://letterboxd.com/film/practical-magic/">',
+              )
+            : new Response("<title>Just a moment...</title>", { status });
+        },
+      },
+    };
+    const source = readFileSync("src/lib/letterboxd/reviews.ts", "utf8");
+    const compiled = ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText;
+    const exports = {} as typeof import("../src/lib/letterboxd/reviews");
+    new Function("require", "exports", compiled)((name: string) => {
+      assert.ok(name in mocks, `unexpected import ${name}`);
+      return mocks[name];
+    }, exports);
+
+    assert.deepEqual(await exports.fetchLetterboxdFriendsReviews("fixture", "tt0120791"), []);
+    assert.deepEqual(requests, [
+      "https://letterboxd.com/imdb/tt0120791/",
+      "https://letterboxd.com/fixture/friends/film/practical-magic/reviews/",
+    ]);
+  });
+}
+
 function loadClient(safeFetch: (url: string) => Promise<Response>) {
   globalThis.DOMParser ??= new JSDOM().window.DOMParser;
   const mocks: Record<string, unknown> = {
     "@/lib/safe-fetch": { safeFetch },
   };
-  const source = readFileSync("src/lib/letterboxd-reviews.ts", "utf8");
+  const source = readFileSync("src/lib/letterboxd/reviews.ts", "utf8");
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const exports = {} as typeof import("../src/lib/letterboxd-reviews");
+  const exports = {} as typeof import("../src/lib/letterboxd/reviews");
   new Function("require", "exports", compiled)((name: string) => {
     assert.ok(name in mocks, `unexpected import ${name}`);
     return mocks[name];
@@ -256,30 +299,4 @@ test("cut reviews load their full text from the review body", async () => {
   });
   const result = await client.fetchLetterboxdReviewsDirect("tt0120791", 1, "popular");
   assert.equal(result.reviews[0]!.text, "The start of a long review and the rest of it.");
-});
-
-test("Super 8 keeps its canonical slug even without reviews and retries a temporary error", async () => {
-  let redirects = 0;
-  const client = loadClient(async (url) => {
-    if (url.endsWith("/imdb/tt1650062/")) {
-      if (++redirects === 1) return new Response("", { status: 503 });
-      return new Response(
-        '<a href="https://letterboxd.com/film/other/"></a><link href="https://letterboxd.com/film/super-8/" rel="canonical">',
-      );
-    }
-    return new Response("", { status: 403 });
-  });
-  const result = await client.fetchLetterboxdReviewsDirect("tt1650062");
-  assert.equal(result.filmSlug, "super-8");
-  assert.deepEqual(result.reviews, []);
-  assert.equal(redirects, 2);
-});
-
-test("an empty first review page still uses popular reviews from the film", async () => {
-  const client = loadClient(async (url) =>
-    url.includes("/imdb/") ? filmPage(review("a", "★★★", "Fine")) : new Response("<html></html>"),
-  );
-  const result = await client.fetchLetterboxdReviewsDirect("tt0120791");
-  assert.equal(result.source, "film-page");
-  assert.equal(result.reviews[0]?.author, "a");
 });

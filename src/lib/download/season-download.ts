@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import { resolveBestDownload } from "@/lib/auto-download/resolve";
 import type { Meta } from "@/lib/cinemeta";
@@ -102,7 +103,7 @@ function packFileForEpisode(files: EngineFile[], ep: PlayEpisode): number {
   const vids = files.filter((f) => isVideoFile(f.name));
   const pool = vids.length > 0 ? vids : files;
   const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.name),
+    pool.map((f) => f.path),
     { season: ep.imdbSeason ?? ep.season ?? null, episode: ep.imdbEpisode ?? ep.episode ?? null },
   );
   return mi >= 0 ? pool[mi].idx : -1;
@@ -211,6 +212,11 @@ export async function downloadSeasonFromPack({
           false,
           { season: ep.season ?? null, episode: ep.episode ?? null },
           true,
+          true,
+          selectionContextForMetaType(meta.type, packStream, {
+            season: ep.season ?? null,
+            episode: ep.episode ?? null,
+          }),
         ).catch(() => null);
         if (!resolved?.ok || signal.aborted) {
           if (!signal.aborted) result.failed += 1;

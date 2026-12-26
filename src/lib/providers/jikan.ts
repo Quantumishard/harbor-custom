@@ -176,34 +176,34 @@ async function metasFromJikan(items: JikanAnime[]): Promise<Meta[]> {
 
 const inflight = new Map<string, Promise<Meta[]>>();
 
-async function jikanQuery(
-  path: string,
-  params: Record<string, string | number> = {},
-): Promise<Meta[]> {
-  if (addonOnlyMetadata()) return [];
-  const effective = adultContentHidden() ? { sfw: "true", ...params } : params;
+type QueryParams = Record<string, string | number>;
+
+function queryKey(path: string, params: QueryParams) {
+  const effective = adultContentHidden() ? { ...params, sfw: "true" } : params;
   const qs = new URLSearchParams();
   // Pin the page size: Midnight's default is 50, while Tenrai's is 25.
   qs.set("limit", "25");
   for (const [k, v] of Object.entries(effective)) qs.set(k, String(v));
-  const key = `${path}?${qs.toString()}`;
+  return `${path}?${qs.toString()}`;
+}
 
+async function fetchPage(key: string): Promise<Meta[]> {
+  const j = await animeCatalogRequest<JikanAnime[]>(key);
+  if (!Array.isArray(j.data)) throw new Error("Invalid anime catalog list");
+  return metasFromJikan(j.data);
+}
+
+async function loadPage(key: string, load: () => Promise<Meta[]>): Promise<Meta[]> {
+  if (addonOnlyMetadata()) return [];
   const hit = catalogGet(key);
   if (hit) return hit;
-
   const existing = inflight.get(key);
   if (existing) return existing;
 
-  const p = (async () => {
-    const j = await animeCatalogRequest<JikanAnime[]>(
-      `${path}${qs.toString() ? `?${qs.toString()}` : ""}`,
-    );
-    if (!Array.isArray(j.data)) throw new Error("Invalid anime catalog list");
-    const metas = await metasFromJikan(j.data);
+  const p = load().then((metas) => {
     catalogSet(key, metas);
     return metas;
-  })();
-
+  });
   inflight.set(key, p);
   try {
     return await p;
@@ -212,22 +212,35 @@ async function jikanQuery(
   }
 }
 
-export const jikanAiringNow = (page = 1) => jikanQuery("/seasons/now", { page });
-export const jikanUpcoming = (page = 1) => jikanQuery("/seasons/upcoming", { page });
-export const jikanTopAnime = (page = 1) => jikanQuery("/top/anime", { page });
-export const jikanTopAiring = (page = 1) => jikanQuery("/top/anime", { filter: "airing", page });
-export const jikanTopPopular = (page = 1) =>
-  jikanQuery("/top/anime", { filter: "bypopularity", page });
-export const jikanTopMovies = (page = 1) => jikanQuery("/top/anime", { type: "movie", page });
-export const jikanTopTv = (page = 1) => jikanQuery("/top/anime", { type: "tv", page });
-export const jikanNewReleases = (page = 1) =>
-  jikanQuery("/anime", {
-    order_by: "start_date",
-    sort: "desc",
-    status: "airing",
-    min_score: 6,
-    page,
-  });
+// The initial render can only read memory. Resolve the same key with the
+// current content policy for both that read and a later network request.
+function catalogPages(keyFor: (page: number) => string, load?: (page: number) => Promise<Meta[]>) {
+  return Object.assign(
+    (page = 1) => {
+      const key = keyFor(page);
+      return loadPage(key, () => (load ? load(page) : fetchPage(key)));
+    },
+    { peek: (page = 1) => (addonOnlyMetadata() ? null : catalogGet(keyFor(page))) },
+  );
+}
+
+function catalog(path: string, params: QueryParams = {}) {
+  return catalogPages((page) => queryKey(path, { ...params, page }));
+}
+
+export const jikanAiringNow = catalog("/seasons/now");
+export const jikanUpcoming = catalog("/seasons/upcoming");
+export const jikanTopAnime = catalog("/top/anime");
+export const jikanTopAiring = catalog("/top/anime", { filter: "airing" });
+export const jikanTopPopular = catalog("/top/anime", { filter: "bypopularity" });
+export const jikanTopMovies = catalog("/top/anime", { type: "movie" });
+export const jikanTopTv = catalog("/top/anime", { type: "tv" });
+export const jikanNewReleases = catalog("/anime", {
+  order_by: "start_date",
+  sort: "desc",
+  status: "airing",
+  min_score: 6,
+});
 
 export const GENRE = {
   Action: 1,
@@ -248,22 +261,21 @@ export const GENRE = {
   Psychological: 40,
 } as const;
 
-export const jikanByGenre = (genreId: number, page = 1) =>
-  jikanQuery("/anime", {
+export const jikanGenreCatalog = (genreId: number) =>
+  catalog("/anime", {
     genres: genreId,
     order_by: "score",
     sort: "desc",
     min_score: 7,
     sfw: "true",
-    page,
   });
 
-export const jikanSearchByTitle = (title: string, limit = 1) =>
-  jikanQuery("/anime", {
-    q: title,
-    limit,
-    sfw: "true",
-  });
+export const jikanByGenre = (genreId: number, page = 1) => jikanGenreCatalog(genreId)(page);
+
+export function jikanSearchByTitle(title: string, limit = 1) {
+  const key = queryKey("/anime", { q: title, limit, sfw: "true" });
+  return loadPage(key, () => fetchPage(key));
+}
 
 // null means jikan answered and knows no such title. A transport failure REJECTS
 // instead, because the caller persists this result forever and a failure cached
@@ -290,16 +302,18 @@ export async function jikanRecommendationsForMalId(malId: number): Promise<Meta[
   return metasFromJikan(animes);
 }
 
-export const jikanByEra = (start: string, end: string, page = 1) =>
-  jikanQuery("/anime", {
+export const jikanEraCatalog = (start: string, end: string) =>
+  catalog("/anime", {
     start_date: start,
     end_date: end,
     order_by: "score",
     sort: "desc",
     min_score: 7.5,
     sfw: "true",
-    page,
   });
+
+export const jikanByEra = (start: string, end: string, page = 1) =>
+  jikanEraCatalog(start, end)(page);
 
 const GEM_MEMBER_CEILING = 350_000;
 const GEM_SCORED_BY_FLOOR = 4_000;
@@ -322,15 +336,9 @@ async function fetchRawAnimePage(params: Record<string, string | number>): Promi
   return j.data;
 }
 
-export async function jikanUnderratedGems(page = 1): Promise<Meta[]> {
-  if (addonOnlyMetadata()) return [];
-  const key = `/gems?page=${page}`;
-  const hit = catalogGet(key);
-  if (hit) return hit;
-  const existing = inflight.get(key);
-  if (existing) return existing;
-
-  const p = (async () => {
+export const jikanUnderratedGems = catalogPages(
+  (page) => `/gems?page=${page}`,
+  async (page) => {
     const [p1, p2] = await Promise.all([
       fetchRawAnimePage({
         order_by: "members",
@@ -361,15 +369,6 @@ export async function jikanUnderratedGems(page = 1): Promise<Meta[]> {
       filtered.push(a);
     }
     filtered.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-    const metas = await metasFromJikan(filtered);
-    if (metas.length > 0) catalogSet(key, metas);
-    return metas;
-  })();
-
-  inflight.set(key, p);
-  try {
-    return await p;
-  } finally {
-    inflight.delete(key);
-  }
-}
+    return metasFromJikan(filtered);
+  },
+);

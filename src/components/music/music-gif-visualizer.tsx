@@ -7,6 +7,7 @@ import { useMusicGif } from "@/lib/music/gif-asset";
 import { useMusicAppearance } from "@/lib/music/appearance";
 import type { MusicTrack } from "@/lib/music/types";
 import "./music-gif-visualizer.css";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 export function MusicGifCanvas({
   animation,
@@ -67,7 +68,7 @@ export function MusicGifCanvas({
         clock.retime();
       }
       const animate =
-        playing && inView && !document.hidden && !motion.matches && !!surface.offsetWidth;
+        playing && inView && isPageVisible() && !motion.matches && !!surface.offsetWidth;
       const analyze = animate && track && track.mediaKind !== "video";
       if (!analyze) {
         release?.();
@@ -97,7 +98,7 @@ export function MusicGifCanvas({
       reconcile();
     });
     intersection.observe(surface);
-    document.addEventListener("visibilitychange", reconcile);
+    const stopPageVisible = onPageVisibleChange(reconcile);
     motion.addEventListener("change", reconcile);
     return () => {
       release?.();
@@ -105,7 +106,7 @@ export function MusicGifCanvas({
       resize.disconnect();
       intersection.disconnect();
       refresh.current = null;
-      document.removeEventListener("visibilitychange", reconcile);
+      stopPageVisible();
       motion.removeEventListener("change", reconcile);
     };
   }, [animation]);

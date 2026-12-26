@@ -1,9 +1,11 @@
-import { ArrowLeftRight, Check, Sun } from "lucide-react";
+import { ArrowLeftRight, Check, Sun, Monitor } from "lucide-react";
 import { useMobileRemote } from "../mobile-remote";
 import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetDrag, useSheetPresence } from "../remote-extras";
 import { useT } from "@/lib/i18n";
+import { READER_PAPER_LABEL } from "@/lib/reader-paper";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { RemoteUpscaleControl } from "../manga-read/remote-upscale-control";
 import type { RemoteMangaState } from "@/lib/remote/protocol";
 
 type Fit = RemoteMangaState["fit"];
@@ -16,9 +18,9 @@ const FITS: Array<{ v: Fit; label: string }> = [
 ];
 
 const BGS: Array<{ v: Bg; label: string; color: string }> = [
-  { v: "dark", label: "Dark", color: "#0b0b0d" },
-  { v: "gray", label: "Dim", color: "#404040" },
-  { v: "light", label: "Light", color: "#f5f5f5" },
+  { v: "dark", label: READER_PAPER_LABEL.dark, color: "#0b0b0d" },
+  { v: "gray", label: READER_PAPER_LABEL.dim, color: "#404040" },
+  { v: "light", label: READER_PAPER_LABEL.light, color: "#f5f5f5" },
 ];
 
 export function MangaSettingsSheet({
@@ -62,6 +64,106 @@ export function MangaSettingsSheet({
         </div>
 
         <div className="flex flex-col gap-5 px-4 pb-2">
+          <RemoteUpscaleControl />
+          {manga.display && (
+            <section className="flex shrink-0 flex-col gap-3 rounded-2xl border border-edge-soft/60 bg-surface/50 p-4">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                <Monitor size={17} className="text-accent" />
+                {t("Desktop display")}
+              </div>
+              <div className="flex gap-2">
+                <OptionButton
+                  active={manga.display.fullscreen}
+                  label={t("Fullscreen")}
+                  onPick={() =>
+                    sendCommand({
+                      action: "mangaSetDisplay",
+                      display: { fullscreen: !manga.display!.fullscreen },
+                    })
+                  }
+                />
+                <OptionButton
+                  active={manga.display.focusMode}
+                  label={t("Focus mode")}
+                  onPick={() =>
+                    sendCommand({
+                      action: "mangaSetDisplay",
+                      display: { focusMode: !manga.display!.focusMode },
+                    })
+                  }
+                />
+              </div>
+              <SettingSwitch
+                active={!!manga.display.cropBorders}
+                label={t("Crop blank borders")}
+                onPick={() =>
+                  sendCommand({
+                    action: "mangaSetDisplay",
+                    display: { cropBorders: !manga.display!.cropBorders },
+                  })
+                }
+              />
+              <SettingSwitch
+                active={!!manga.display.privateReading}
+                label={t("Private reading")}
+                description={t(
+                  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+                )}
+                onPick={() =>
+                  sendCommand({
+                    action: "mangaSetDisplay",
+                    display: { privateReading: !manga.display!.privateReading },
+                  })
+                }
+              />
+              {(manga.mode === "double" || manga.mode === "book") && (
+                <>
+                  <SettingSwitch
+                    active={manga.display.smartSpreads}
+                    label={t("Intelligent double-page detection")}
+                    onPick={() =>
+                      sendCommand({
+                        action: "mangaSetDisplay",
+                        display: { smartSpreads: !manga.display!.smartSpreads },
+                      })
+                    }
+                  />
+                  <SettingSwitch
+                    active={manga.display.singleCover}
+                    label={t("Show first page alone")}
+                    onPick={() =>
+                      sendCommand({
+                        action: "mangaSetDisplay",
+                        display: { singleCover: !manga.display!.singleCover },
+                      })
+                    }
+                  />
+                  {manga.mode === "double" && (
+                    <label className="flex flex-col gap-2 text-[12px] font-semibold text-ink-muted">
+                      <span className="flex justify-between">
+                        {t("Page gap")} <span>{manga.display.doubleGap}px</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={48}
+                        step={2}
+                        aria-label={t("Double page gap")}
+                        value={manga.display.doubleGap}
+                        onChange={(e) =>
+                          sendCommand({
+                            action: "mangaSetDisplay",
+                            display: { doubleGap: Number(e.target.value) },
+                          })
+                        }
+                        className="reader-slider w-full"
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+            </section>
+          )}
           <section className="flex flex-col gap-2">
             <span className="px-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
               {t("Direction")}
@@ -156,6 +258,46 @@ export function MangaSettingsSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function SettingSwitch({
+  active,
+  label,
+  description,
+  onPick,
+}: {
+  active: boolean;
+  label: string;
+  description?: string;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={active}
+      onClick={onPick}
+      className="flex min-h-14 w-full shrink-0 items-center gap-4 rounded-xl bg-surface px-4 py-3 text-start ring-1 ring-edge-soft/60 transition-colors active:bg-elevated"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-[14px] font-semibold leading-snug text-ink">{label}</span>
+        {description && (
+          <span className="text-[12px] font-normal leading-relaxed text-ink-subtle">
+            {description}
+          </span>
+        )}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${active ? "justify-end bg-accent" : "justify-start bg-ink/15"}`}
+      >
+        <span
+          className={`h-5 w-5 rounded-full shadow-sm ${active ? "bg-canvas" : "bg-ink-muted"}`}
+        />
+      </span>
+    </button>
   );
 }
 

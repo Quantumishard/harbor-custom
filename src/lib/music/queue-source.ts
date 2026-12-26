@@ -8,6 +8,9 @@ import type { MusicSourceCandidate, MusicTrack } from "./types";
 export function adoptRequestedIdentity(selected: MusicTrack, original: MusicTrack): MusicTrack {
   return {
     ...selected,
+    ...(original.mediaKind === "video" && original.videoSearch
+      ? { mediaKind: "video" as const, videoSearch: true }
+      : {}),
     title: original.title || selected.title,
     artist: original.artist || selected.artist,
     album: original.album ?? selected.album,

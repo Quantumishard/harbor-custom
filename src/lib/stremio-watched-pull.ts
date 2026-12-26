@@ -1,3 +1,4 @@
+import { readActiveStremioAuthKey } from "@/lib/auth";
 import { meta as fetchCinemetaMeta } from "@/lib/cinemeta";
 import type { LibraryItem } from "@/lib/stremio";
 import { decodeWatchedEpisodes } from "@/lib/stremio-watched";
@@ -8,6 +9,7 @@ import {
   unwatchedAt,
 } from "@/lib/manual-watched";
 import { isMovieWatchedLocal, setMovieWatchedLocal } from "@/lib/movie-watched";
+import { unsentMarks } from "@/lib/stremio-unsent-marks";
 import { detectAnimeForCw, isDetectedAnime } from "@/lib/anime-detect";
 
 const reconciled = new Set<string>();
@@ -28,10 +30,14 @@ function isSeries(i: LibraryItem): boolean {
 }
 
 export function reconcileRemoteWatched(items: LibraryItem[]): void {
+  const account = readActiveStremioAuthKey();
+  // The account does not know yet what was marked here last.
+  const unsent = new Set(unsentMarks().map(({ cid }) => cid));
   for (const i of items) {
+    if (unsent.has(i._id)) continue;
     if (i.removed && !i.temp) continue;
     if (ANIME_ID.test(i._id) || i.isAnime === true || isDetectedAnime(i._id)) continue;
-    const key = `${i._id}|${String(i._mtime ?? "")}`;
+    const key = `${account}|${i._id}|${String(i._mtime ?? "")}`;
     if (reconciled.has(key)) continue;
     reconciled.add(key);
     if (!isSeries(i)) {
@@ -45,12 +51,18 @@ export function reconcileRemoteWatched(items: LibraryItem[]): void {
     if (typeof watched === "string" && watched.length > 0) {
       const rawMt = i._mtime as unknown;
       const mtime = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
-      void applySeries(i._id, watched, Number.isFinite(mtime) ? mtime : 0);
+      void applySeries(i._id, watched, Number.isFinite(mtime) ? mtime : 0, account, key);
     }
   }
 }
 
-async function applySeries(id: string, watched: string, remoteMtime: number): Promise<void> {
+async function applySeries(
+  id: string,
+  watched: string,
+  remoteMtime: number,
+  account: string | null,
+  key: string,
+): Promise<void> {
   if (!id.startsWith("tt")) return;
   if (!isDetectedAnime(id)) await detectAnimeForCw([{ _id: id, type: "series" }]);
   if (isDetectedAnime(id)) return;
@@ -58,6 +70,11 @@ async function applySeries(id: string, watched: string, remoteMtime: number): Pr
   const videos = full?.videos;
   if (!videos?.length) return;
   const keys = await decodeWatchedEpisodes(watched, videos).catch(() => new Set<string>());
+  // The marks are kept for whoever is there, and by now that may be somebody else.
+  if (readActiveStremioAuthKey() !== account) {
+    reconciled.delete(key);
+    return;
+  }
   if (keys.size === 0) return;
   const add: Array<{ season: number; episode: number }> = [];
   for (const k of keys) {
@@ -72,7 +89,8 @@ async function applySeries(id: string, watched: string, remoteMtime: number): Pr
     }
   }
   const unset: Array<{ season: number; episode: number }> = [];
-  const canUnset = remoteMtime > (lastPullMtime.get(id) ?? 0);
+  const pulled = `${account}|${id}`;
+  const canUnset = remoteMtime > (lastPullMtime.get(pulled) ?? 0);
   if (canUnset) {
     for (const rk of remoteWatchedKeys(id)) {
       if (keys.has(rk)) continue;
@@ -84,5 +102,5 @@ async function applySeries(id: string, watched: string, remoteMtime: number): Pr
     }
   }
   applyRemoteWatched(id, add, unset);
-  if (canUnset) lastPullMtime.set(id, remoteMtime);
+  if (canUnset) lastPullMtime.set(pulled, remoteMtime);
 }

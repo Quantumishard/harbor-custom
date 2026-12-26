@@ -8,7 +8,7 @@ import { submitAdReport, type AdRange } from "@/lib/ad-report/submit";
 import { withinAdWindow } from "@/lib/ad-report/window";
 import { sourceKey } from "@/lib/skip-intro/fingerprint";
 import { activeSegment, type SkipSegment } from "@/lib/skip-intro";
-import { usePlaybackPosition } from "@/lib/player/playback-clock";
+import { usePlaybackSample } from "@/lib/player/playback-clock";
 import { nextEpisodeLead } from "@/views/player/skip-pill-container";
 import { shouldShowAdReport } from "@/views/player/should-show-adreport";
 import { AdReportModal } from "./ad-report-modal";
@@ -32,7 +32,6 @@ export function AdReportButton({
   const { settings, update } = useSettings();
   const t = useT();
   const [open, setOpen] = useState(false);
-  const positionSec = usePlaybackPosition();
 
   const source = sourceKey(src.streamRef, src.url);
   const isDirectStream = !!src.isLive || source.startsWith("u_");
@@ -42,13 +41,19 @@ export function AdReportButton({
     isDirectStream,
     recentRelease: withinAdWindow(meta),
   });
-  if (!show) return null;
-
   const leadSec = nextEpisodeLead(settings.nextEpisodeLeadSec, durationSec);
-  const remainingSec = durationSec - positionSec;
-  const pillInSlot =
-    !!activeSegment(skipSegments, positionSec) ||
-    (hasNextEp && leadSec > 0 && remainingSec > 0 && remainingSec <= leadSec);
+  const watchEnd = hasNextEp && leadSec > 0;
+  const pillInSlot = usePlaybackSample(
+    show && visible && (skipSegments.length > 0 || watchEnd),
+    (pos) => {
+      const remainingSec = durationSec - pos;
+      return (
+        !!activeSegment(skipSegments, pos) ||
+        (watchEnd && remainingSec > 0 && remainingSec <= leadSec)
+      );
+    },
+  );
+  if (!show) return null;
   const buttonVisible = visible && !pillInSlot;
 
   const dismissTip = () => {

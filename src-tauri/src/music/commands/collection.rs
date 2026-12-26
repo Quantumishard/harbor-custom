@@ -27,6 +27,8 @@ pub fn music_db_init(
         .path()
         .app_data_dir()
         .map_err(|error| error.to_string())?;
+    #[cfg(target_os = "android")]
+    let directory = super::super::private_directory(directory);
     state
         .db
         .initialize(&directory.join(music_db_file(profile.as_deref())))?;

@@ -25,7 +25,10 @@ export function PersonTopMatch({
     openPerson(person.id);
   };
   return (
-    <section className="overflow-hidden rounded-2xl border border-edge-soft bg-elevated">
+    <section
+      data-search-top-match
+      className="overflow-hidden rounded-2xl border border-edge-soft bg-elevated"
+    >
       <button
         type="button"
         onClick={open}
@@ -54,7 +57,10 @@ export function PersonTopMatch({
         aria-label={t("Explore {name}", { name: person.name })}
         className="group flex w-full items-center gap-5 p-4 text-start transition-colors duration-150 hover:bg-raised active:scale-[0.997]"
       >
-        <div className="h-[112px] w-[112px] shrink-0 overflow-hidden rounded-full ring-1 ring-edge-soft">
+        <div
+          data-search-result-image
+          className="h-[112px] w-[112px] shrink-0 overflow-hidden rounded-full ring-1 ring-edge-soft"
+        >
           <img
             src={`https://image.tmdb.org/t/p/h632${person.profile}`}
             alt=""
@@ -76,7 +82,10 @@ export function PersonTopMatch({
             <p className="mt-1.5 truncate text-[13px] text-ink-muted">{person.knownFor}</p>
           )}
         </div>
-        <div className="me-1 inline-flex h-10 shrink-0 items-center gap-2 self-center rounded-full bg-ink px-5 text-[13.5px] font-semibold text-canvas transition-opacity group-hover:opacity-90">
+        <div
+          data-search-result-action
+          className="me-1 inline-flex h-10 shrink-0 items-center gap-2 self-center rounded-full bg-ink px-5 text-[13.5px] font-semibold text-canvas transition-opacity group-hover:opacity-90"
+        >
           {t("Explore")}
           <ArrowRight size={14} strokeWidth={2.4} className="dir-icon" />
         </div>

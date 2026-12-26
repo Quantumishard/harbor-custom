@@ -3,40 +3,63 @@ import { useT } from "@/lib/i18n";
 import type { ReaderNavPos } from "./reader-types";
 
 const SIZE = "h-12 w-12";
+const INSET = { left: "left-3", right: "right-3" };
 
+/** The button on the side where the next page lies turns to the next page. */
 export function ReaderNav({
   pos,
+  nextLeft,
   onPrev,
   onNext,
 }: {
   pos: ReaderNavPos;
+  nextLeft: boolean;
   onPrev: () => void;
   onNext: () => void;
 }) {
   const t = useT();
+  const prevSide = nextLeft ? "right" : "left";
+  const nextSide = nextLeft ? "left" : "right";
   if (pos === "sides") {
     return (
       <>
         <NavArrow
-          dir="left"
+          dir={prevSide}
+          physical
           onClick={onPrev}
           label={t("Previous page")}
-          className={`fixed start-3 top-1/2 z-[90] -translate-y-1/2 ${SIZE}`}
+          className={`fixed ${INSET[prevSide]} top-1/2 z-[90] -translate-y-1/2 ${SIZE}`}
         />
         <NavArrow
-          dir="right"
+          dir={nextSide}
+          physical
           onClick={onNext}
           label={t("Next page")}
-          className={`fixed end-3 top-1/2 z-[90] -translate-y-1/2 ${SIZE}`}
+          className={`fixed ${INSET[nextSide]} top-1/2 z-[90] -translate-y-1/2 ${SIZE}`}
         />
       </>
     );
   }
   if (pos === "bottom") {
     return (
-      <div className="fixed inset-x-0 bottom-28 z-[90] flex justify-center gap-4">
-        <NavArrow dir="left" onClick={onPrev} label={t("Previous page")} className={SIZE} />
-        <NavArrow dir="right" onClick={onNext} label={t("Next page")} className={SIZE} />
+      <div
+        dir={nextLeft ? "rtl" : "ltr"}
+        className="fixed inset-x-0 bottom-28 z-[90] flex justify-center gap-4"
+      >
+        <NavArrow
+          dir={prevSide}
+          physical
+          onClick={onPrev}
+          label={t("Previous page")}
+          className={SIZE}
+        />
+        <NavArrow
+          dir={nextSide}
+          physical
+          onClick={onNext}
+          label={t("Next page")}
+          className={SIZE}
+        />
       </div>
     );
   }

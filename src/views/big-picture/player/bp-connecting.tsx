@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { CustomArtwork } from "@/components/custom-artwork";
 import {
   useCallback,
@@ -11,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { ArrowLeft, RotateCcw, X } from "lucide-react";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
-import { useMedia } from "@/components/hover-preview/scene";
+import { useMedia } from "@/hooks/use-media";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { isLocalUrl } from "@/lib/player/local-url";
 import { getPlaybackPosition, usePlaybackFlag } from "@/lib/player/playback-clock";
@@ -39,8 +40,8 @@ const ACTION_QUIET = `${ACTION} border border-[var(--bp-edge-2)] text-ink`;
 const ACTION_LOUD = `${ACTION} bg-[var(--bp-on)] text-ink`;
 
 function BpConnectMark({ logo, title }: { logo: string | null; title: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!logo || failed) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!logo || failed === logo) {
     return (
       <h1 className="font-display text-[clamp(30px,5.4vh,78px)] font-semibold leading-[1.02] tracking-[-0.025em] text-ink [text-wrap:balance]">
         {title}
@@ -48,11 +49,12 @@ function BpConnectMark({ logo, title }: { logo: string | null; title: string }) 
     );
   }
   return (
-    <img
+    <TitleLogo
+      keep={title}
       src={logo}
       alt={title}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setFailed(logo)}
       className="max-h-[clamp(78px,17vh,238px)] w-auto max-w-[min(100%,720px)] object-contain drop-shadow-[0_24px_60px_rgba(0,0,0,0.62)]"
     />
   );
@@ -70,7 +72,7 @@ export function BpConnecting({
   src,
   snap,
   forceShow,
-  failed,
+  failure,
   engineStats = null,
   onCancel,
   onRetry,
@@ -79,7 +81,7 @@ export function BpConnecting({
   src: PlayerSrc;
   snap: PlayerSnapshot;
   forceShow?: boolean;
-  failed?: boolean;
+  failure?: { title: string; detail: string; back: string };
   engineStats?: EngineStats | null;
   onCancel: () => void;
   onRetry?: () => void;
@@ -110,8 +112,9 @@ export function BpConnecting({
   }
 
   const showing =
+    !!failure ||
     forceShow ||
-    (!everPlayedRef.current && !failed && snap.errorCode == null && snap.status !== "ended");
+    (!everPlayedRef.current && snap.errorCode == null && snap.status !== "ended");
   const done = !showing && snap.errorCode == null;
   const [mounted, setMounted] = useState(showing);
 
@@ -133,11 +136,11 @@ export function BpConnecting({
     url: src.url,
     infoHash: src.streamRef?.infoHash ?? null,
     fileIdx: src.streamRef?.fileIdx ?? null,
-    active: showing,
+    active: showing && !failure,
     stats: engineStats,
     streamBytes,
   });
-  const terminal = status.torrent && status.phase === "no-peers";
+  const terminal = !!failure || (status.torrent && status.phase === "no-peers");
 
   const cancel = useCallback(() => {
     SFX.close();
@@ -147,9 +150,9 @@ export function BpConnecting({
   const retry = status.retry;
   const tryAgain = useCallback(() => {
     SFX.click();
-    retry();
+    if (!failure) retry();
     onRetry?.();
-  }, [retry, onRetry]);
+  }, [retry, onRetry, failure]);
 
   useEffect(() => {
     if (!showing) return;
@@ -234,7 +237,7 @@ export function BpConnecting({
     if (marked?.isConnected && root.contains(marked)) return;
     const first = root.querySelector<HTMLElement>("[data-bp-focusable]");
     if (first) setBpFocus(first, { silent: true });
-  }, [mounted, showing, terminal, slow]);
+  }, [mounted, showing, terminal, slow, !!failure]);
 
   const heavy = status.torrent && streamBytes != null && streamBytes > HEAVY_BYTES;
   const note = useMemo(() => {
@@ -279,45 +282,36 @@ export function BpConnecting({
   const source = [quality, streamBytes ? formatBpBytes(streamBytes) : null]
     .filter(Boolean)
     .join(" · ");
-  const label = bpStageLabel(status, snap.buffering, local, t);
+  const label = failure?.title ?? bpStageLabel(status, snap.buffering, local, t);
   const overscan = bpOverscan();
-  const actions = terminal
-    ? [
-        {
-          key: "back",
-          label: t("Go back"),
-          icon: <ArrowLeft size={20} strokeWidth={2.4} />,
-          loud: true,
-          run: cancel,
-        },
-        {
-          key: "retry",
-          label: t("Try again"),
-          icon: <RotateCcw size={19} strokeWidth={2.4} />,
-          loud: false,
-          run: tryAgain,
-        },
-      ]
-    : [
-        {
-          key: "cancel",
-          label: t("Cancel"),
-          icon: <X size={19} strokeWidth={2.4} />,
-          loud: false,
-          run: cancel,
-        },
-        ...(slow
-          ? [
-              {
-                key: "retry",
-                label: t("Try again"),
-                icon: <RotateCcw size={19} strokeWidth={2.4} />,
-                loud: false,
-                run: tryAgain,
-              },
-            ]
-          : []),
-      ];
+  const retryAction = {
+    key: "retry",
+    label: failure ? t("Retry") : t("Try again"),
+    icon: <RotateCcw size={19} strokeWidth={2.4} />,
+    loud: !!failure,
+    run: tryAgain,
+  };
+  const backAction = {
+    key: "back",
+    label: failure?.back ?? t("Go back"),
+    icon: <ArrowLeft size={20} strokeWidth={2.4} />,
+    loud: !failure,
+    run: cancel,
+  };
+  const actions = failure
+    ? [retryAction, backAction]
+    : terminal
+      ? [backAction, retryAction]
+      : [
+          {
+            key: "cancel",
+            label: t("Cancel"),
+            icon: <X size={19} strokeWidth={2.4} />,
+            loud: false,
+            run: cancel,
+          },
+          ...(slow ? [retryAction] : []),
+        ];
   const rootStyle = {
     visibility: "visible",
     pointerEvents: showing ? "auto" : "none",
@@ -333,6 +327,7 @@ export function BpConnecting({
       ref={rootRef}
       data-bp-root
       data-bp-connect
+      data-bp-on-art=""
       data-bp-overlay={showing ? "true" : undefined}
       role="dialog"
       aria-modal="true"
@@ -406,7 +401,7 @@ export function BpConnecting({
                 {label}
               </p>
               <p className="max-w-[46ch] text-[clamp(14px,1.95vh,23px)] font-medium leading-snug text-ink-subtle">
-                {note}
+                {failure?.detail ?? note}
               </p>
             </div>
           )}
@@ -417,7 +412,7 @@ export function BpConnecting({
           <div className="flex flex-wrap items-center gap-[clamp(10px,1vw,20px)] pt-[clamp(3px,0.5vh,9px)]">
             {actions.map((a, at) => (
               <button
-                key={a.key}
+                key={failure ? "failure-" + a.key : a.key}
                 type="button"
                 data-bp-focusable
                 data-bp-chip

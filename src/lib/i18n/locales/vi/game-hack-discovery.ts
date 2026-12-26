@@ -67,7 +67,6 @@ export default {
   "games.hub.findVideos": "Tìm video lối chơi",
   "games.hub.resources": "Cộng đồng ROM hacking",
   "games.patch.open": "Áp dụng bản vá",
-  "games.emulation.openLibrary": "Mở thư viện retro",
   "games.atlas.search": "Tìm trong bộ sưu tập này",
   "games.catalog.showing": "Đang hiển thị {count} trò chơi",
   "games.atlas.sort.discussed": "Nhiều lượt đánh giá nhất",

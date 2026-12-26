@@ -107,6 +107,7 @@ function loadHub() {
       useView: () => ({ openMeta: unexpected, openManga: unexpected }),
     },
     "@/components/back-to-top": { BackToTop: empty },
+    "@/lib/section-back": { useSectionBack: empty },
     "@/components/poster": { posterPlate: () => "transparent" },
     "@/components/search/result-poster": { ResultPoster: empty },
     "@/components/together-modal/avatar": { Avatar: empty },

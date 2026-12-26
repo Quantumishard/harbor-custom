@@ -135,6 +135,20 @@ function listUrl(source: RankSource, dept: PeopleDept, country: string | null): 
   return `${FEED_BASE}/${source}-${dept.toLowerCase()}-${country ?? "all"}.json`;
 }
 
+function once<T>(list: T[], idOf: (entry: T) => string | number): T[] {
+  const seen = new Set<string | number>();
+  return list.filter((entry) => !seen.has(idOf(entry)) && seen.add(idOf(entry)));
+}
+
+/** The lists name some people twice, and some films twice under two of their titles. */
+function withoutDoubles<T extends { id: number; topTitles?: TopTitle[] }>(list: T[]): T[] {
+  return once(list, (person) => person.id).map((person) =>
+    person.topTitles
+      ? { ...person, topTitles: once(person.topTitles, (title) => title.metaId) }
+      : person,
+  );
+}
+
 function buildResult(source: RankSource, raw: unknown): RankListResult | null {
   const list = Array.isArray(raw)
     ? raw
@@ -143,9 +157,9 @@ function buildResult(source: RankSource, raw: unknown): RankListResult | null {
       : null;
   if (!list) return null;
   if (source === "harbor") {
-    return { source: "harbor", list: list as HarborRankExplanation[] };
+    return { source: "harbor", list: withoutDoubles(list as HarborRankExplanation[]) };
   }
-  return { source, list: list as PersonRankEntry[] };
+  return { source, list: withoutDoubles(list as PersonRankEntry[]) };
 }
 
 type MemEntry = { at: number; result: RankListResult };
@@ -234,6 +248,16 @@ export function peekRankSnapshot(
   if (mem) return mem.result;
   void warmRankSnapshot(source, dept, country);
   return null;
+}
+
+/** The person's entry in every ranking that is in memory. */
+export function rankedPeople(id: number): Array<HarborRankExplanation | PersonRankEntry> {
+  const found: Array<HarborRankExplanation | PersonRankEntry> = [];
+  for (const { result } of listMem.values()) {
+    const entry = result.list.find((person) => person.id === id);
+    if (entry) found.push(entry);
+  }
+  return found;
 }
 
 const warming = new Set<string>();

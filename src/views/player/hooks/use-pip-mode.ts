@@ -1,5 +1,13 @@
+import { isAndroid } from "@/lib/platform";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { PlayerBridge } from "@/lib/player/bridge";
+import {
+  giveWindowBack,
+  isHarborSmall,
+  ownWindowIsGone,
+  playsSmall,
+  playSmall,
+} from "@/lib/player/small-window";
 import { useSettings } from "@/lib/settings";
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 
@@ -10,17 +18,25 @@ export function usePipMode(params: {
   onDetach?: () => void;
   /** Leaving detached PiP makes the player the page again. */
   onReattach?: () => void;
+  /** The viewer stops the film in its own window. */
+  onStop?: () => void;
+  /** A broadcast on a page of Harbor. */
+  isDocked: boolean;
 }) {
-  const { bridgeRef, setChromeHidden, onDetach, onReattach } = params;
+  const { bridgeRef, setChromeHidden, onDetach, onReattach, onStop, isDocked } = params;
   const { settings } = useSettings();
   const onDetachRef = useRef(onDetach);
   onDetachRef.current = onDetach;
   const onReattachRef = useRef(onReattach);
   onReattachRef.current = onReattach;
+  const onStopRef = useRef(onStop);
+  onStopRef.current = onStop;
+  const isDockedRef = useRef(isDocked);
+  isDockedRef.current = isDocked;
+  const isLeaving = useRef(false);
   // Detached moves the live surface into its own window; resize shrinks Harbor itself.
   const detached = settings.pipBehavior === "native";
-  const [pipMode, setPipMode] = useState(false);
-  const nativeDetached = useRef(false);
+  const [pipMode, setPipMode] = useState(isHarborSmall);
   const setChromeHiddenRef = useRef(setChromeHidden);
   setChromeHiddenRef.current = setChromeHidden;
 
@@ -36,9 +52,6 @@ export function usePipMode(params: {
         try {
           window.dispatchEvent(new Event("resize"));
           window.dispatchEvent(new Event("harbor:mpv-refresh-geom"));
-          void import("@tauri-apps/api/core").then(({ invoke }) =>
-            invoke("hdr_overlay_sync").catch(() => {}),
-          );
         } catch {}
       };
       requestAnimationFrame(fire);
@@ -67,21 +80,27 @@ export function usePipMode(params: {
       // player closes back to whatever the viewer was on.
       const onDetachedEntered = makeSafeTauriUnlisten(
         await listen("pip://detached-entered", () => {
-          nativeDetached.current = true;
           setPipMode(true);
           onDetachRef.current?.();
         }),
       );
       const onDetachedExited = makeSafeTauriUnlisten(
         await listen("pip://detached-exited", () => {
-          nativeDetached.current = false;
+          ownWindowIsGone();
           setPipMode(false);
-          onReattachRef.current?.();
+          if (!isLeaving.current) onReattachRef.current?.();
           kickLayout();
         }),
       );
+      const onDetachedStop = makeSafeTauriUnlisten(
+        await listen("pip://detached-stop", () => {
+          isLeaving.current = true;
+          onStopRef.current?.();
+        }),
+      );
+      const ofItsOwnWindow = [onDetachedEntered, onDetachedExited, onDetachedStop];
       if (cancelled) {
-        for (const off of [onEntered, onExited, onDetachedEntered, onDetachedExited]) {
+        for (const off of [onEntered, onExited, ...ofItsOwnWindow]) {
           try {
             off();
           } catch {}
@@ -90,7 +109,7 @@ export function usePipMode(params: {
       }
       unlistenEntered = onEntered;
       unlistenExited = onExited;
-      unlistenDetached = [onDetachedEntered, onDetachedExited];
+      unlistenDetached = ofItsOwnWindow;
     })();
     return () => {
       cancelled = true;
@@ -108,33 +127,32 @@ export function usePipMode(params: {
       unlistenDetached = [];
       unlistenEntered = null;
       unlistenExited = null;
-      if (nativeDetached.current) {
-        nativeDetached.current = false;
-        void import("@tauri-apps/api/core")
-          .then(({ invoke }) => invoke("pip_window_exit"))
-          .catch(() => {});
-      }
+      // Its own window goes with the film. A small Harbor stays for the next episode, see App.tsx,
+      // but the page below a broadcast needs the room.
+      if (!isHarborSmall() || isDockedRef.current) void giveWindowBack().catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const togglePipMode = useCallback(async () => {
     const isTauri = "__TAURI__" in window || "__TAURI_INTERNALS__" in window;
+    if (isAndroid() && bridgeRef.current?.capabilities().pictureInPicture) {
+      await bridgeRef.current
+        .requestPiP()
+        .catch((error) => console.warn("[player] PiP unavailable", error));
+      return;
+    }
     if (!isTauri) {
       bridgeRef.current?.requestPiP();
       return;
     }
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      if (pipMode) {
+      if (playsSmall()) {
         setPipMode(false);
         setChromeHidden(false);
-        await invoke(nativeDetached.current ? "pip_window_exit" : "window_pip_exit");
+        await giveWindowBack();
       } else {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen().catch(() => {});
-        }
-        await invoke(detached ? "pip_window_enter" : "window_pip_enter");
+        await playSmall(detached);
       }
     } catch (e) {
       console.warn("[player] pip toggle failed, reverting", e);
@@ -142,17 +160,20 @@ export function usePipMode(params: {
       setChromeHidden(false);
       bridgeRef.current?.requestPiP();
     }
-  }, [pipMode, setChromeHidden, detached]);
+  }, [setChromeHidden, detached]);
 
   const exitPip = useCallback(async () => {
-    if (!pipMode) return;
+    if (!playsSmall()) return;
     setPipMode(false);
     setChromeHidden(false);
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke(nativeDetached.current ? "pip_window_exit" : "window_pip_exit");
-    } catch {}
-  }, [pipMode, setChromeHidden, detached]);
+    await giveWindowBack().catch(() => {});
+  }, [setChromeHidden]);
 
-  return { pipMode, togglePipMode, exitPip };
+  /** Before the film goes: it does not become the page once more. */
+  const leavePip = useCallback(async () => {
+    isLeaving.current = true;
+    await exitPip();
+  }, [exitPip]);
+
+  return { pipMode, togglePipMode, exitPip, leavePip };
 }

@@ -21,6 +21,7 @@ import {
 import type { MusicTrack } from "@/lib/music/types";
 import type { MusicMeterStream } from "./music-dock-visualizer";
 import "./music-miku-visualizer.css";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 // Expanding Now playing or temporarily hiding the dock must not restart the
 // repertoire at the first dance on every song.
@@ -343,16 +344,16 @@ export function MusicMikuVisualizer({
     };
     const visible = () => {
       reconcileTrack();
-      setState("ambient", String(!document.hidden && !motion.matches && !!host.offsetWidth));
+      setState("ambient", String(isPageVisible() && !motion.matches && !!host.offsetWidth));
       videoPlaying =
-        video && playingRef.current && !document.hidden && !motion.matches && !!host.offsetWidth;
-      if (!playingRef.current || document.hidden || motion.matches || !host.offsetWidth) {
+        video && playingRef.current && isPageVisible() && !motion.matches && !!host.offsetWidth;
+      if (!playingRef.current || !isPageVisible() || motion.matches || !host.offsetWidth) {
         if (release && !playingRef.current) groove.suspend();
         release?.();
         release = undefined;
         target = 0;
         audibleAt = 0;
-        if (motion.matches || document.hidden || !host.offsetWidth) {
+        if (motion.matches || !isPageVisible() || !host.offsetWidth) {
           cancelAnimationFrame(frame);
           frame = 0;
           lift = 0;
@@ -392,7 +393,7 @@ export function MusicMikuVisualizer({
     visible();
     const size = new ResizeObserver(visible);
     size.observe(host);
-    document.addEventListener("visibilitychange", visible);
+    const stopPageVisible = onPageVisibleChange(visible);
     motion.addEventListener("change", visible);
     return () => {
       disposed = true;
@@ -401,7 +402,7 @@ export function MusicMikuVisualizer({
       size.disconnect();
       for (const sheet of sheets.values()) sheet.onload = null;
       refresh.current = undefined;
-      document.removeEventListener("visibilitychange", visible);
+      stopPageVisible();
       motion.removeEventListener("change", visible);
       energy = 0;
       lift = 0;

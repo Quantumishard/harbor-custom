@@ -45,6 +45,7 @@ function matchEntry(entry: LibraryEntry, query: LibraryQuery): MatchInfo | null 
   if (entry.files && entry.files.length > 0) {
     for (let idx = 0; idx < entry.files.length; idx++) {
       const f = entry.files[idx];
+      if (!VIDEO_FILE_RE.test(f.name)) continue;
       const m = checkText(f.name, query, idx);
       if (m) return m;
     }
@@ -71,6 +72,18 @@ function positionalMatch(entry: LibraryEntry, query: LibraryQuery): MatchInfo | 
   if (query.type !== "series" || query.episode == null) return null;
   if (!entry.files || entry.files.length < 2) return null;
   if (!titleMatchesEntry(entry, query)) return null;
+  // Position stands in for the episode number only when nothing names a different season.
+  if (query.season != null) {
+    const texts = [entry.name, ...entry.files.map((f) => f.name)];
+    if (
+      texts.some((t) => {
+        const season = parse(t).season;
+        return season != null && season !== query.season;
+      })
+    ) {
+      return null;
+    }
+  }
   const vids = entry.files
     .map((f, idx) => ({ name: f.name, idx }))
     .filter((f) => VIDEO_FILE_RE.test(f.name) && !NON_EPISODE_RE.test(f.name));
@@ -104,7 +117,9 @@ function checkText(
   ) {
     return null;
   }
-  if (query.season != null && ptt.season != null && ptt.season !== query.season) return null;
+  if (query.season != null && ptt.season !== query.season) {
+    if (query.type === "series" || ptt.season != null) return null;
+  }
   if (query.episode != null && ptt.episode != null && ptt.episode !== query.episode) return null;
   if (query.type === "series" && (query.season != null || query.episode != null)) {
     if (ptt.season == null && ptt.episode == null) return null;

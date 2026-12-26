@@ -46,6 +46,7 @@ function harness() {
     "@/lib/manual-watched": {
       manualWatchedState,
       createManualWatchedReader: () => manualWatchedState,
+      lastUnwatchedAt: () => 0,
     },
     "@/lib/publicmetadb/watched-order": watchedOrder,
     "@/lib/resume": {
@@ -56,12 +57,16 @@ function harness() {
         return resumes.get(key(id, season, episode)) ?? null;
       },
     },
+    "@/lib/watched-threshold": {
+      watchedThresholdForId: () => 85,
+    },
   });
   const { useAnimeProgressMap } = load(
     "src/views/detail/anime-episodes/use-anime-progress-map.ts",
     {
       react: { useMemo: (fn) => fn() },
       "@/lib/episode-progress": progress,
+      "@/lib/watched-threshold": { watchedThreshold: (_settings, isAnime) => (isAnime ? 85 : 85) },
       "@/lib/manual-watched": { manualWatchedState },
       "@/lib/spoilers": { spoilerMaskFor },
       "../helpers": { airedOnly },
@@ -157,7 +162,10 @@ function finishPlayback(owner, season, episode, mappedSeason = season) {
   playback.clock(1550);
   playback.tick();
   playback.unmount();
-  assert.deepEqual(playback.watched, [[owner, mappedSeason, episode, true]]);
+  const expected = [[owner, mappedSeason, episode, true]];
+  // An anime entry also gets the mark at its own season, where its page reads it.
+  if (owner !== IMDB && season !== mappedSeason) expected.push([owner, season, episode, true]);
+  assert.deepEqual(playback.watched, expected);
   return playback.watched;
 }
 
@@ -335,7 +343,7 @@ test("production bulk watched and unwatch keep the primary IMDb storage coordina
       react: { useMemo: (fn) => fn() },
       "@/lib/manual-watched": h,
       "@/lib/nuvio/nuvio-client": {
-        isNuvioSignedIn: () => false,
+        getNuvioAccountId: () => null,
         isNuvioProviderActive: () => false,
       },
       "@/lib/nuvio/nuvio-sync": {
@@ -348,6 +356,8 @@ test("production bulk watched and unwatch keep the primary IMDb storage coordina
       "@/lib/cw-dismiss": { undismissCw: () => {} },
       "@/lib/anilist/sync": {},
       "@/lib/mal/sync": {},
+      "@/lib/simkl/anime-marks": { pushSimklAnimeMarks: async () => {} },
+      "@/lib/stremio-episode-watched": { syncSeriesWatchedToStremio: async () => true },
       "@/lib/settings": { useSettings: () => ({ settings: {} }) },
       "../helpers": { airedOnly },
       "./anime-season-key": { animeSeasonKey },
@@ -413,6 +423,7 @@ test("PMDB resolver and targeted history preserve a verified single-season absol
     },
     "@/lib/providers/anime-mapping": {},
     "@/lib/providers/tmdb/tmdb-client": {},
+    "@/lib/settings/tmdb-key": { getTmdbKey: () => "" },
   });
   const target = await resolvePmdbEpisodeTarget("kitsu:43247", {
     season: 1,

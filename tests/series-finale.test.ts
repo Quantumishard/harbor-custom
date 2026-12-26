@@ -30,7 +30,9 @@ const meta = { id: "tt123", type: "series", name: "Test" };
 const current = { season: 1, episode: 12 };
 const opts = { tmdbKey: "" };
 
-test("Mashle S2E12 matches its entry-relative Kitsu stream despite franchise season numbering", async () => {
+test("Mashle S2E12 matches its entry-relative Kitsu stream despite franchise season numbering", async (t) => {
+  // A sequel that has started blocks the finale, so the clock stays before the sequel's start date.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01") });
   const check = finale({
     animeSeriesFromStreamId: () => "kitsu:47671",
     fetchEpisodeList: async () =>

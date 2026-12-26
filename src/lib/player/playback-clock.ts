@@ -8,6 +8,25 @@ let downloadedFraction = 0;
 // cache dot only exposes the P2P cache state, never the plain HTTP buffer.
 let downloadedFromP2p = false;
 const listeners = new Set<() => void>();
+// Persistence captures the actual outgoing position before a load/teardown
+// resets the clock. UI subscribers still receive coalesced notifications.
+const positionListeners = new Set<() => void>();
+type EndPromptCompletion = { positionSec: number; durationSec: number };
+const completionListeners = new Set<(completion: EndPromptCompletion) => void>();
+
+/** A user explicitly accepts the final credits/up-next prompt, not a generic skip. */
+export function requestPlaybackCompletion(durationSec: number): void {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return;
+  const completion = { positionSec, durationSec };
+  for (const listener of completionListeners) listener(completion);
+}
+
+export function subscribePlaybackCompletion(
+  cb: (completion: EndPromptCompletion) => void,
+): () => void {
+  completionListeners.add(cb);
+  return () => completionListeners.delete(cb);
+}
 let clockNotification: ReturnType<typeof setTimeout> | null = null;
 const CLOCK_NOTIFY_MS = 100;
 function notifyClock(): void {
@@ -31,8 +50,10 @@ export function resolvePlaybackDownloadedFraction(input: {
 
 export function setPlaybackClock(pos: number, buf: number) {
   if (pos === positionSec && buf === bufferedSec) return;
+  const changedPosition = positionSec !== pos;
   positionSec = pos;
   bufferedSec = buf;
+  if (changedPosition) for (const listener of positionListeners) listener();
   notifyClock();
 }
 
@@ -61,7 +82,11 @@ export function getPlaybackDownloaded(): number {
   return downloadedFraction;
 }
 
-export function subscribePlaybackClock(cb: () => void): () => void {
+export function subscribePlaybackClock(cb: () => void, immediate = false): () => void {
+  if (immediate) {
+    positionListeners.add(cb);
+    return () => positionListeners.delete(cb);
+  }
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
@@ -112,6 +137,16 @@ const NEVER = () => () => {};
 
 export function usePlaybackFlag(predicate: () => boolean): boolean {
   return useSyncExternalStore(subscribePlaybackClock, predicate, predicate);
+}
+
+// Select the value the control displays. Unchanged primitive snapshots
+// let React skip a render without reducing the precision of the clock.
+export function usePlaybackSample<T extends number | boolean | null>(
+  active: boolean,
+  select: (position: number) => T,
+): T {
+  const read = () => select(positionSec);
+  return useSyncExternalStore(active ? subscribePlaybackClock : NEVER, read, read);
 }
 
 export function usePlaybackPositionGated(active: boolean): number {

@@ -8,35 +8,15 @@ function delayVar(delay: number): CSSProperties {
   return { "--ai-delay": `${delay}ms` } as CSSProperties;
 }
 
-export function LoadingState({ hero }: { hero: boolean }) {
+export function LoadingState() {
   return (
-    <div className="flex flex-col gap-4" aria-busy="true">
-      {hero && <HeroSkeleton />}
-      <ul className="flex flex-col gap-4">
-        {Array.from({ length: 6 }, (_, i) => (
-          <li key={i}>
-            <RowSkeleton delay={i * 60} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function HeroSkeleton() {
-  return (
-    <div className="flex items-end gap-6 rounded-lg bg-elevated p-8">
-      <div
-        className="harbor-shimmer relative h-[188px] w-[128px] shrink-0 rounded-lg"
-        style={delayVar(0)}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pb-2">
-        <div className="harbor-shimmer relative h-3 w-24 rounded-md" style={delayVar(60)} />
-        <div className="harbor-shimmer relative h-12 w-3/5 rounded-lg" style={delayVar(120)} />
-        <div className="harbor-shimmer relative h-4 w-2/5 rounded-md" style={delayVar(180)} />
-        <div className="harbor-shimmer relative mt-2 h-10 w-32 rounded-lg" style={delayVar(240)} />
-      </div>
-    </div>
+    <ul className="flex flex-col gap-4" aria-busy="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <li key={i}>
+          <RowSkeleton delay={i * 60} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

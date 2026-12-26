@@ -11,9 +11,11 @@ const prune = readFileSync(at("src-tauri/src/temp_prune.rs"), "utf8");
 const lib = readFileSync(at("src-tauri/src/lib.rs"), "utf8");
 const bridge = readFileSync(at("src/lib/player/mpv.ts"), "utf8");
 
-test("mpv keeps stream buffering in RAM instead of writing a disk cache", () => {
+test("mpv keeps stream buffering in RAM unless the disk cache setting is on", () => {
   assert.match(mpv, /set_property\("cache-on-disk", "no"\)/);
-  assert.doesNotMatch(mpv, /cache-on-disk", "yes"/);
+  assert.match(mpv, /return vec!\[\("cache-on-disk", "no"\.to_string\(\)\)\];/);
+  assert.match(mpv, /if args\.disk_cache != Some\(true\) \|\| args\.is_live == Some\(true\)/);
+  assert.match(mpv, /apply_disk_cache\(&mpv, disk_cache\.as_ref\(\)\);/);
   assert.doesNotMatch(mpv, /set_property\("demuxer-cache-dir"/);
   assert.doesNotMatch(mpv, /full_download/);
   assert.doesNotMatch(mpv, /48GiB|100000/);
@@ -21,8 +23,8 @@ test("mpv keeps stream buffering in RAM instead of writing a disk cache", () => 
   assert.match(mpv, /demuxer-max-back-bytes/);
 });
 
-test("the player bridge no longer carries a disk cache folder or preload flag", () => {
-  assert.doesNotMatch(bridge, /cacheDir/);
+test("the player bridge carries no legacy cache folder or preload flag", () => {
+  assert.doesNotMatch(bridge, /\bcacheDir/);
   assert.doesNotMatch(bridge, /fullDownload/);
 });
 

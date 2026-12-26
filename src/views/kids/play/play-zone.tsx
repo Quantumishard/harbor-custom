@@ -1,6 +1,7 @@
 import { ArrowLeft, Fish, Gamepad2, Hash, Puzzle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { pushOverlayPin } from "@/lib/overlay-pin";
 import { useT } from "@/lib/i18n";
 import { BubblePop } from "./bubble-pop";
@@ -90,7 +91,14 @@ export function KidsPlayZone({ onClose }: { onClose: () => void }) {
   const active = ACTIVITIES.find((a) => a.id === activity) ?? null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex flex-col overflow-hidden animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-label={t("Play Zone")}
+      data-own-ground
+      data-tv-focus-scope
+      className="fixed inset-0 z-[150] flex flex-col overflow-hidden animate-in fade-in duration-200"
+    >
+      <TvMenuKeys key={activity} onClose={goBack} />
       <UnderwaterScene />
       <header
         data-tauri-drag-region
@@ -138,6 +146,7 @@ export function KidsPlayZone({ onClose }: { onClose: () => void }) {
                   <button
                     key={a.id}
                     type="button"
+                    data-tv-initial-focus={i === 0 || undefined}
                     onClick={() => setActivity(a.id)}
                     className="kids-card group flex items-center gap-5 rounded-2xl border-4 border-white/35 bg-white/90 px-7 py-6 text-start shadow-[0_24px_60px_-20px_rgba(0,20,40,0.6)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
                     style={{ animationDelay: `${i * 90}ms` }}

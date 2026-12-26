@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useState } from "react";
 import { useBpT } from "../bp-i18n";
 import type { BpPlayback } from "./use-bp-playback";
@@ -12,7 +13,9 @@ function episodeLine(playback: BpPlayback): string | null {
 function sourceLine(playback: BpPlayback): string | null {
   const s = playback.source;
   if (!s) return null;
-  const parts = [s.resolution, s.quality, s.releaseGroup].filter(Boolean) as string[];
+  const parts = [
+    ...new Set([s.resolution, ...(s.quality?.split(" · ") ?? []), s.releaseGroup].filter(Boolean)),
+  ];
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -23,8 +26,8 @@ function sourceLine(playback: BpPlayback): string | null {
  */
 export function BpPlayerIdentity({ playback }: { playback: BpPlayback }) {
   const t = useBpT();
-  const [logoFailed, setLogoFailed] = useState(false);
-  const logo = logoFailed ? null : playback.logoUrl;
+  const [failed, setFailed] = useState<string | null>(null);
+  const logo = playback.logoUrl === failed ? null : playback.logoUrl;
   const episode = episodeLine(playback);
   const source = sourceLine(playback);
   const quiet = [episode, source].filter(Boolean) as string[];
@@ -32,11 +35,12 @@ export function BpPlayerIdentity({ playback }: { playback: BpPlayback }) {
   return (
     <div className="flex min-w-0 max-w-[min(58ch,62vw)] flex-col gap-[clamp(5px,0.7vh,11px)]">
       {logo ? (
-        <img
+        <TitleLogo
+          keep={playback.title}
           src={logo}
           alt={playback.title}
-          onError={() => setLogoFailed(true)}
-          className="max-h-[clamp(44px,7.4vh,104px)] w-auto max-w-full self-start object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
+          onError={() => setFailed(logo)}
+          className="max-h-[clamp(44px,7.4vh,104px)] w-auto max-w-full self-start object-contain object-left rtl:object-right drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
         />
       ) : (
         <h2 className="line-clamp-2 font-display text-[clamp(22px,3.4vh,46px)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
@@ -44,7 +48,7 @@ export function BpPlayerIdentity({ playback }: { playback: BpPlayback }) {
         </h2>
       )}
       {quiet.length > 0 && (
-        <p className="line-clamp-1 text-[clamp(12px,1.6vh,18px)] font-medium text-ink-subtle">
+        <p className="line-clamp-1 text-[clamp(12px,1.6vh,18px)] font-medium text-ink-muted [text-shadow:0_1px_6px_rgba(0,0,0,0.85)]">
           {quiet.join("  ·  ")}
         </p>
       )}

@@ -3,7 +3,8 @@ import { Loader2, X } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
-import { searchAll } from "@/lib/search";
+import { searchSharedTitles } from "@/lib/social/shared-title-search";
+import { readActiveStremioAuthKey } from "@/lib/auth";
 import { mediaTag } from "@/lib/social/bbcode";
 import { Poster } from "@/components/poster";
 
@@ -39,12 +40,20 @@ export function MediaPicker({
     const term = q.trim();
     if (term.length < 2) {
       setHits([]);
+      setBusy(false);
       return;
     }
+    setBusy(true);
+    setHits([]);
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
       setBusy(true);
-      void searchAll(settings.tmdbKey ?? "", term)
+      void searchSharedTitles(term, {
+        authKey: readActiveStremioAuthKey(),
+        tmdbKey: settings.tmdbKey ?? "",
+        order: settings.metadataSources?.search,
+        signal: ctrl.signal,
+      })
         .then((r) => {
           if (ctrl.signal.aborted) return;
           const out: Hit[] = [];
@@ -91,7 +100,7 @@ export function MediaPicker({
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [q, settings.tmdbKey]);
+  }, [q, settings.tmdbKey, settings.metadataSources?.search]);
 
   return (
     <div className="flex flex-col gap-2.5 rounded-[12px] bg-canvas/50 p-3 ring-1 ring-edge-soft">
@@ -153,9 +162,7 @@ export function MediaPicker({
       )}
 
       {!busy && q.trim().length >= 2 && hits.length === 0 && (
-        <p className="px-1 text-[12px] text-ink-subtle">
-          {settings.tmdbKey ? t("Nothing found.") : t("Add your TMDB key in Settings to search.")}
-        </p>
+        <p className="px-1 text-[12px] text-ink-subtle">{t("Nothing found.")}</p>
       )}
     </div>
   );

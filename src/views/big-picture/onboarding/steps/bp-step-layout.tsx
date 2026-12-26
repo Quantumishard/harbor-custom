@@ -56,7 +56,7 @@ export function BpStepLayout() {
                   // dead button on the one screen with two cells and no skip.
                   advanceBpOnboardRing();
                 }}
-                className={`flex min-w-0 flex-1 flex-col gap-[clamp(10px,1.3vh,18px)] rounded-[var(--bp-r-md)] border p-[clamp(14px,1.4vw,28px)] text-start transition-colors duration-[var(--bp-dur-fast)] ${
+                className={`text-ink flex min-w-0 flex-1 flex-col gap-[clamp(10px,1.3vh,18px)] rounded-[var(--bp-r-md)] border p-[clamp(14px,1.4vw,28px)] text-start transition-colors duration-[var(--bp-dur-fast)] ${
                   selected
                     ? "border-transparent bg-[var(--bp-glass)]"
                     : "border-[var(--bp-edge)] bg-[var(--bp-panel)]"
@@ -64,7 +64,7 @@ export function BpStepLayout() {
               >
                 <Sketch mode={id} />
                 <span className="flex flex-col gap-[clamp(2px,0.35vh,6px)]">
-                  <span className="text-[clamp(15px,2.2vh,27px)] font-semibold text-ink">
+                  <span className="text-[clamp(15px,2.2vh,27px)] font-semibold">
                     {copy[id].label}
                   </span>
                   <span className="text-[clamp(12px,1.65vh,19px)] leading-relaxed text-ink-subtle">

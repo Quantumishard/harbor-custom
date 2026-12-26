@@ -99,8 +99,6 @@ const surfaces2: Record<string, string> = {
   Soon: "Скоро",
   "MAL Score": "Оценка MAL",
   "AniList Favorites": "В избранном AniList",
-  Win: "Победа",
-  Wins: "Победы",
   Nomination: "Номинация",
   Nominations: "Номинации",
   "Recognized at the {award}.": "Отмечено премией {award}.",

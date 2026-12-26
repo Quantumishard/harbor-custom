@@ -15,6 +15,7 @@ import {
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
 import { useT } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
 import { useContentDrag } from "@/lib/window-drag";
 import { FeedShelf } from "@/components/feed-shelf";
 import { CatalogShelf } from "./catalogs/catalog-shelf";
@@ -35,6 +36,7 @@ function pluginCatalogs(all: BrowseCatalog[]): BrowseCatalog[] {
 export function Plugins({ active = true }: { active?: boolean }) {
   const t = useT();
   const { authKey } = useAuth();
+  const { settings } = useSettings();
   const { openSettings, openGrid } = useView();
   const contentDrag = useContentDrag();
   const [catalogs, setCatalogs] = useState<BrowseCatalog[]>([]);
@@ -68,7 +70,7 @@ export function Plugins({ active = true }: { active?: boolean }) {
       setCatalogs(pluginCatalogs(list));
       setLoading(false);
     });
-  }, [authKey]);
+  }, [authKey, settings.hideContent.adult]);
 
   useEffect(() => {
     // Subscribed before the first load, because a look that can answer synchronously would
@@ -80,6 +82,7 @@ export function Plugins({ active = true }: { active?: boolean }) {
     // when it was last opened.
     const stop = subscribeBrowseCatalogs(() => void load());
     const stopPlugins = subscribeStreamPlugins(() => void load());
+    setCatalogs([]);
     setLoading(true);
     void load();
     return () => {
@@ -159,7 +162,7 @@ export function Plugins({ active = true }: { active?: boolean }) {
       .catch(() => {
         if (gen === searchGen.current) setResults([]);
       });
-  }, [asked, askRun]);
+  }, [asked, askRun, settings.hideContent.adult]);
 
   useEffect(() => () => void (searchGen.current += 1), []);
 

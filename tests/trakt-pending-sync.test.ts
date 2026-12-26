@@ -66,7 +66,10 @@ test("online arming is safe without a window", () => {
 
 test("provider records failed stops and flushes on session", () => {
   const src = readFileSync(new URL("../src/lib/trakt/provider.tsx", import.meta.url), "utf8");
-  assert.match(src, /recordPendingStop\(args\.metaId, args\.episode, progress\)/);
+  assert.match(
+    src,
+    /beginPendingStop\(\s*args\.metaId,\s*args\.episode,\s*progress,\s*args\.watchedThresholdPct,\s*args\.verifiedTarget,?\s*\)/,
+  );
   assert.match(src, /armOnlineFlush\(\{/);
   assert.match(src, /flushPendingStops\(\)/);
 });
@@ -89,5 +92,13 @@ test("flush uses injected deps and honors session gate", async () => {
   assert.equal(r.flushed, 1);
   assert.equal(r.remaining, 0);
   assert.equal(listPendingStops().length, 0);
+  clearPending();
+});
+
+test("a long time without a connection loses none of the episodes", () => {
+  clearPending();
+  for (let episode = 1; episode <= 200; episode += 1)
+    recordPendingStop("tt1234567", { season: 1, episode }, 100);
+  assert.equal(listPendingStops().length, 200);
   clearPending();
 });

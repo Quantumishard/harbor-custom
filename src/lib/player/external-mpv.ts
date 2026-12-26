@@ -15,6 +15,7 @@ import {
   type PlayerSnapshot,
   type PlayerSource,
 } from "./bridge";
+import { isTruncatedEnd } from "./playback-end";
 import { PreparedSubtitleCleanupRegistry } from "./prepared-subtitle-cleanups";
 
 /** This tells Harbor when mpv has closed, so it leaves the player screen. */
@@ -151,20 +152,21 @@ export function createExternalMpvBridge(opts: ExternalMpvOptions): PlayerBridge 
     if (starting) early.push({ exit: false, s });
     if (s.session !== session) return;
     const wasLoaded = snap.firstFrameReady;
+    snap.durationSec = s.durationSec;
     if (s.error) {
       snap.status = "error";
       snap.errorCode = "source";
       snap.errorMessage = s.error;
     } else if (s.eof) {
       snap.status = "ended";
-      if (s.durationSec > 0) s.positionSec = s.durationSec;
+      // A stream that breaks off ends too, and keeps its place.
+      if (s.durationSec > 0 && !isTruncatedEnd(snap, s.positionSec)) s.positionSec = s.durationSec;
     } else if (!s.loaded) {
       snap.status = "loading";
     } else {
       snap.status = s.paused ? "paused" : "playing";
     }
     snap.positionSec = s.positionSec;
-    snap.durationSec = s.durationSec;
     snap.buffering = s.buffering;
     snap.firstFrameReady = s.loaded;
     snap.videoWidth = s.width;
@@ -211,6 +213,8 @@ export function createExternalMpvBridge(opts: ExternalMpvOptions): PlayerBridge 
       snap = { ...snap, status: "ended" };
       emit();
     }
+    // The player says that it broke off, or opens it again.
+    if (isTruncatedEnd(snap, snap.positionSec)) return;
     // With mpv gone the player view has nothing left to show. Harbor normally starts the
     // next episode or leaves by itself, but it stays when playback began near the end.
     const finishedLoad = loadId;

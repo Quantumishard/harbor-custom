@@ -250,7 +250,6 @@ export default {
     "لم تستجب بعض المصادر. لا تزال الأحداث المتاحة معروضة.",
   "Some schedules are unavailable": "بعض الجداول غير متاحة",
   "Sports navigation": "التنقل في الرياضات",
-  Standings: "الترتيب",
   "Start with what you love. You can explore everything else anytime.":
     "ابدأ بما تحب. يمكنك استكشاف الباقي في أي وقت.",
   "Strong match": "تطابق قوي",
@@ -305,7 +304,6 @@ export default {
   League: "الدوري",
   Lineups: "التشكيلات",
   Match: "المباراة",
-  Points: "النقاط",
   Pos: "المركز",
   pts: "نقطة",
   vs: "ضد",
@@ -558,11 +556,8 @@ export default {
   "Official fight card": "بطاقة النزالات الرسمية",
   "Schedule published by the event promoter. Visit the official fight card for the latest lineup and broadcast details.":
     "الجدول منشور من الجهة المنظمة للحدث. راجع بطاقة النزالات الرسمية لمعرفة أحدث قائمة للمواجهات وتفاصيل البث.",
-  "Team profile": "ملف الفريق",
   Overview: "نظرة عامة",
   Roster: "التشكيلة",
-  Statistics: "الإحصاءات",
-  Results: "النتائج",
   Honors: "البطولات والجوائز",
   "Loading team details…": "جارٍ تحميل تفاصيل الفريق…",
   "Team details could not be loaded.": "تعذّر تحميل تفاصيل الفريق.",

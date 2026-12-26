@@ -71,9 +71,12 @@ function genresFromIds(ids: number[] | undefined, kind: "movie" | "tv"): string[
   return names.length > 0 ? names : undefined;
 }
 
-export const movieMeta = (m: RawMovie, englishName?: string, language?: string): Meta => {
-  const st = loadStoredSettings();
-  const translate = st.translateTitles;
+export const movieMeta = (
+  m: RawMovie,
+  englishName?: string,
+  language?: string,
+  translate = loadStoredSettings().translateTitles,
+): Meta => {
   const anime = isAnimeItem(m);
   let name: string;
   if (translate) {
@@ -110,9 +113,12 @@ export const movieMeta = (m: RawMovie, englishName?: string, language?: string):
   };
 };
 
-export const seriesMeta = (s: RawSeries, englishName?: string, language?: string): Meta => {
-  const st = loadStoredSettings();
-  const translate = st.translateTitles;
+export const seriesMeta = (
+  s: RawSeries,
+  englishName?: string,
+  language?: string,
+  translate = loadStoredSettings().translateTitles,
+): Meta => {
   const anime = isAnimeItem(s);
   let name: string;
   if (translate) {

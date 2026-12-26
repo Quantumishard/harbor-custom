@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Trophy } from "lucide-react";
 import {
   allAwardSources,
@@ -8,12 +8,16 @@ import {
   type AnimeAwardCategory,
   type AwardSourceId,
 } from "@/lib/anime-awards";
+import { safeFetch } from "@/lib/safe-fetch";
 import { resolveAwardIcon, useAwardPacks } from "@/lib/award-icons";
 import { pushBigPicture } from "@/lib/big-picture";
 import type { Meta } from "@/lib/cinemeta";
 import { SFX } from "@/lib/sfx";
 import { useSettings } from "@/lib/settings";
 import { BpChip, BpChipRow } from "./bp-library-chips";
+import { useBpEntryState } from "./bp-view-state";
+import { useBpAutoPage } from "./use-bp-auto-page";
+import { sceneHomeEnabled } from "@/lib/scene/scene-page";
 import { useBpT } from "./bp-i18n";
 
 const COLUMNS = "repeat(auto-fill, minmax(clamp(230px, 21vw, 400px), 1fr))";
@@ -40,17 +44,14 @@ export function BpAnimeAward({
 }) {
   const t = useBpT();
   const { custom } = useAwardPacks();
-  const [source, setSource] = useState<AwardSourceId>(sourceId ?? "crunchyroll");
-  const [year, setYear] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!sourceId) return;
-    setSource(sourceId);
-  }, [sourceId]);
-
-  useEffect(() => {
-    setYear(null);
-  }, [source]);
+  // Restore the visible categories and filters together after visiting a winner.
+  const pageSize = sceneHomeEnabled() ? 4 : Number.POSITIVE_INFINITY;
+  const [{ source, year, limit }, setView] = useBpEntryState("anime-award-" + sourceId, {
+    source: sourceId ?? "crunchyroll",
+    year: null as number | null,
+    limit: pageSize,
+  });
+  const setYear = (year: number | null) => setView({ source, year, limit: pageSize });
 
   const data = useMemo(() => readAnimeAwardSource(source), [source]);
   const sources = useMemo(() => allAwardSources(), []);
@@ -68,6 +69,10 @@ export function BpAnimeAward({
       .map((c) => ({ ...c, winners: c.winners.filter((w) => w.year === year) }))
       .filter((c) => c.winners.length > 0);
   }, [data.categories, year]);
+
+  const sentinel = useBpAutoPage(limit, limit < categories.length, () => {
+    setView((view) => ({ ...view, limit: view.limit + pageSize }));
+  });
 
   const perYear = useMemo(() => {
     const counts = new Map<number, number>();
@@ -126,7 +131,9 @@ export function BpAnimeAward({
               key={id}
               label={awardSourceMeta(id).name}
               selected={id === source}
-              onSelect={() => setSource(id)}
+              onSelect={() => {
+                if (id !== source) setView({ source: id, year: null, limit: pageSize });
+              }}
             />
           ))}
         </BpChipRow>
@@ -163,8 +170,8 @@ export function BpAnimeAward({
               : t("No winners match these filters.")}
           </p>
         ) : (
-          <div className="flex flex-col gap-[clamp(18px,2.6vh,42px)]">
-            {categories.map((c) => (
+          <div data-bp-grid-stack className="flex flex-col gap-[clamp(18px,2.6vh,42px)]">
+            {categories.slice(0, limit).map((c) => (
               <BpAwardCategory
                 key={c.key}
                 category={c}
@@ -174,12 +181,13 @@ export function BpAnimeAward({
             ))}
           </div>
         )}
+        <div ref={sentinel} className="h-px w-full" />
       </div>
     </div>
   );
 }
 
-function BpAwardCategory({
+const BpAwardCategory = memo(function BpAwardCategory({
   category,
   showLatest,
   onSelect,
@@ -223,7 +231,7 @@ function BpAwardCategory({
       </div>
     </section>
   );
-}
+});
 
 function BpAwardWinner({
   year,
@@ -316,7 +324,7 @@ async function searchTmdb(
   if (type === "movie") params.set("year", String(year));
   else params.set("first_air_date_year", String(year));
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
+    const res = await safeFetch(`https://api.themoviedb.org/3/search/${type}?${params}`);
     if (!res.ok) return null;
     const data = (await res.json()) as { results?: Array<{ id?: number }> };
     return data.results?.[0]?.id ?? null;

@@ -10,8 +10,8 @@ function StatusLine({ phrases }: { phrases: string[] }) {
     return () => window.clearInterval(id);
   }, [phrases.length]);
   return (
-    <span className="flex items-center text-[13px] text-ink-muted">
-      <span key={i} className="animate-ai-status">
+    <span className="flex min-w-0 items-center text-[13px] text-ink-muted">
+      <span key={i} className="animate-ai-status min-w-0 truncate">
         {phrases[i]}
       </span>
       <span className="dots-anim ms-0.5" />
@@ -34,12 +34,12 @@ export function AiThinking({
   return (
     <div className="animate-ai-entrance flex flex-col gap-4">
       <div className="flex items-center gap-3.5">
-        <span className="relative flex h-11 w-11 items-center justify-center">
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
           <span className="ai-thinking-ring absolute inset-0" />
           <ProviderLogo provider={provider} size={22} round />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <span className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             {label || t("AI search")}
           </span>
           <StatusLine phrases={phrases} />

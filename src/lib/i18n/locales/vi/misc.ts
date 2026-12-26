@@ -147,7 +147,6 @@ const misc: Record<string, string> = {
     "Nhấn vào các thể loại bạn muốn xem nhiều hơn. Lựa chọn này sẽ định hướng hàng Đề xuất hàng đầu ở đầu trang.",
   "None yet": "Chưa có",
   Installed: "Đã cài đặt",
-  Updated: "Đã cập nhật",
   Removed: "Đã gỡ",
   Filters: "Bộ lọc",
   Reconfigure: "Cấu hình lại",
@@ -296,7 +295,6 @@ const misc: Record<string, string> = {
   Windowed: "Chế độ cửa sổ",
   Inactive: "Không hoạt động",
   Idle: "Chờ",
-  Recording: "Đang ghi",
   Complete: "Hoàn tất",
   Error: "Lỗi",
   "Title & info": "Tiêu đề & thông tin",
@@ -349,7 +347,6 @@ const misc: Record<string, string> = {
   "Top Documentary": "Tài liệu hàng đầu",
   "Top Romance": "Lãng mạn hàng đầu",
   "Top Horror": "Kinh dị hàng đầu",
-  Discover: "Khám phá",
   Adult: "Người lớn",
   Hide: "Ẩn",
   Starters: "Khởi đầu",
@@ -431,8 +428,7 @@ const misc: Record<string, string> = {
     "Thịnh hành, đang chiếu rạp và nội dung trên mọi dịch vụ phát trực tuyến.",
   "Your Stremio library + addons sync in untouched.":
     "Thư viện Stremio và tiện ích bổ sung của bạn được đồng bộ nguyên vẹn.",
-  "No telemetry, no servers, no bundled keys.":
-    "Không thu thập dữ liệu từ xa, không máy chủ, không khóa đi kèm.",
+  "You choose your sources. No bundled keys.": "Bạn chọn nguồn của mình. Không có khóa đi kèm.",
   "Built for Adventure!": "Được tạo ra cho cuộc phiêu lưu!",
   "Hero, Top 10, Trending, In Theaters, per-service rails. Your addons append underneath.":
     "Nổi bật, Top 10, Thịnh hành, Đang chiếu rạp và các hàng theo từng dịch vụ. Tiện ích bổ sung của bạn sẽ được thêm bên dưới.",
@@ -442,8 +438,8 @@ const misc: Record<string, string> = {
   "You can switch later in Settings under Library & metadata.":
     "Bạn có thể đổi sau trong Cài đặt, tại Thư viện & siêu dữ liệu.",
   "Step 1 · Metadata": "Bước 1 · Siêu dữ liệu",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Đăng ký miễn phí trong hai phút. Mở khóa Thịnh hành, Đang chiếu rạp, Được đánh giá cao nhất và danh mục theo từng dịch vụ phát trực tuyến (Netflix, Disney+, Hulu, …). Khóa của bạn chỉ được lưu trên thiết bị này.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Đăng ký miễn phí trong hai phút. Mở khóa Thịnh hành, Đang chiếu rạp, Được đánh giá cao nhất và danh mục theo từng dịch vụ phát trực tuyến (Netflix, Disney+, Hulu, …).",
   "Get a free key at themoviedb.org": "Nhận khóa miễn phí tại themoviedb.org",
   "Skip if you'd rather just use Cinemeta. Harbor still works, you'll just see fewer rails.":
     "Bỏ qua nếu bạn chỉ muốn dùng Cinemeta. Harbor vẫn hoạt động, nhưng sẽ hiển thị ít hàng hơn.",

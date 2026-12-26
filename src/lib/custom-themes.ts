@@ -9,11 +9,16 @@ import {
   type ThemeLayout,
 } from "./theme";
 import { setItemWithRecovery } from "./storage-recovery";
-import { themeKvGet, themeKvPut } from "./theme-storage";
+import { grantThemeJsConsent, hasThemeJsConsent, restoredTheme } from "./theme-js-consent";
+import { CUSTOM_THEMES_KEY as IDB_KEY, themeKvPut, themeKvRead } from "./theme-storage";
 
 const STORAGE_KEY = "harbor.custom-themes.v1";
-const IDB_KEY = "custom-themes";
 const PREFIX = "user:";
+
+export function isCustomThemeId(id: string): boolean {
+  return id.startsWith(PREFIX);
+}
+
 const HEX_RE = /^#[0-9a-f]{6,8}$/i;
 const COLOR_FN_RE = /^(rgba?|hsla?|oklch|oklab|color)\(/i;
 const isColor = (s: string) => HEX_RE.test(s) || COLOR_FN_RE.test(s);
@@ -38,6 +43,8 @@ export type CustomTheme = Omit<ThemePreset, "id"> & {
   js?: string;
   html?: string;
   customFontId?: string | null;
+  // Set only by the file import; parseThemeJson never reads it, so a file cannot mark itself.
+  origin?: "imported";
 };
 
 const subscribers = new Set<() => void>();
@@ -63,67 +70,125 @@ function readRaw(): CustomTheme[] {
 }
 
 let idbReady = false;
+let idbUnreadable = false;
 let hydrating: Promise<void> | null = null;
+/** Removed in this session, so that a list read later does not bring them back. */
+const removedIds = new Set<string>();
 
 function hydrateFromIDB(): Promise<void> {
-  if (hydrating) return hydrating;
-  hydrating = (async () => {
-    const stored = await themeKvGet(IDB_KEY);
-    if (stored !== null) {
-      idbReady = true;
-      const live = cache ?? [];
-      const merged = [...live];
-      for (const t of [...parseThemesArray(stored), ...readRaw()]) {
-        if (!merged.some((m) => m.id === t.id)) merged.push(t);
-      }
-      cache = merged;
-      const ok = await themeKvPut(IDB_KEY, JSON.stringify(merged));
-      if (ok) {
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch {
-          void 0;
-        }
-      }
-      emit();
-      return;
-    }
-    const migrated = await themeKvPut(IDB_KEY, JSON.stringify(cache ?? readRaw()));
-    if (migrated) {
-      idbReady = true;
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        void 0;
-      }
-    }
-  })();
+  if (idbReady) return Promise.resolve();
+  hydrating ??= takeOverStored().finally(() => {
+    hydrating = null;
+  });
   return hydrating;
+}
+
+/** The themes stored in IndexedDB and their text, or null when they are out of reach. Not the same as
+ *  none: a list written then would replace them all. */
+async function readStored(): Promise<{ raw: string | null; themes: CustomTheme[] } | null> {
+  try {
+    const raw = await themeKvRead(IDB_KEY);
+    if (raw !== null && !Array.isArray(JSON.parse(raw))) return null;
+    return { raw, themes: parseThemesArray(raw) };
+  } catch {
+    return null;
+  }
+}
+
+/** Stores the list in IndexedDB and says whether it is there. The copy that an earlier refused write
+ *  left in localStorage goes then: the next start would take it for the newer one. */
+async function putStored(text: string): Promise<boolean> {
+  if (!(await themeKvPut(IDB_KEY, text))) return false;
+  dropCopy();
+  return true;
+}
+
+function dropCopy(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    void 0;
+  }
+}
+
+async function takeOverStored(): Promise<void> {
+  const stored = await readStored();
+  idbUnreadable = stored === null;
+  if (stored === null) return;
+  const merged: CustomTheme[] = [];
+  const add = (themes: CustomTheme[]) => {
+    for (const t of themes) {
+      if (!removedIds.has(t.id) && !merged.some((m) => m.id === t.id)) merged.push(t);
+    }
+  };
+  add([...(cache ?? []), ...readRaw()]);
+  const changed = merged.length > 0 || stored.themes.some((t) => removedIds.has(t.id));
+  add(stored.themes);
+  idbReady = true;
+  // A late IndexedDB read with no additions must not invalidate the active theme and rebuild its
+  // scenes.
+  if (merged.length !== (cache ?? []).length) {
+    cache = merged;
+    emit();
+  }
+  const text = JSON.stringify(merged);
+  if (text === stored.raw) dropCopy();
+  else if (changed) await putStored(text);
 }
 
 function writeRaw(themes: CustomTheme[]): boolean {
   if (idbReady) {
-    void themeKvPut(IDB_KEY, JSON.stringify(themes)).then((ok) => {
+    void putStored(JSON.stringify(themes)).then((ok) => {
       if (!ok) setItemWithRecovery(STORAGE_KEY, JSON.stringify(themes));
     });
     return true;
   }
   const ok = setItemWithRecovery(STORAGE_KEY, JSON.stringify(themes));
-  if (!ok && typeof indexedDB !== "undefined") {
-    void themeKvPut(IDB_KEY, JSON.stringify(themes)).then((saved) => {
-      if (saved) {
-        idbReady = true;
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch {
-          void 0;
-        }
-        emit();
-      }
-    });
-    return true;
+  if (typeof indexedDB === "undefined") return ok;
+  void hydrateFromIDB();
+  return ok || !idbUnreadable;
+}
+
+/** Every self-made theme as it is stored, for a backup. Rejects when the storage does not answer:
+ *  a backup without them would say nothing about it. */
+export async function backupCustomThemes(): Promise<string> {
+  await hydrateCustomThemes();
+  if (idbUnreadable) throw new Error("The themes could not be read.");
+  return JSON.stringify(getCustomThemes());
+}
+
+const sameTheme = (a: CustomTheme, b: CustomTheme) =>
+  JSON.stringify({ ...a, previewImage: "", origin: undefined }) ===
+  JSON.stringify({ ...b, previewImage: "", origin: undefined });
+
+/** Adds the themes of a backup and says whether they are stored. A theme that was changed since
+ *  gives its id to the one from the backup, as the settings in there mean that one, and stays
+ *  beside it. */
+export async function restoreCustomThemes(raw: string): Promise<boolean> {
+  await hydrateCustomThemes();
+  if (idbUnreadable) return false;
+  const here = getCustomThemes();
+  const restored = parseThemesArray(raw).map((theme) => restoredTheme(theme, here));
+  const next = [...here];
+  for (const theme of restored) {
+    const at = next.findIndex((t) => t.id === theme.id);
+    if (at < 0) {
+      next.push(theme);
+    } else if (!sameTheme(next[at], theme)) {
+      const id = `${theme.id}-${Date.now().toString(36)}`;
+      const kept = { ...next[at], id, name: `${next[at].name} (2)` };
+      if (hasThemeJsConsent(next[at])) grantThemeJsConsent(kept);
+      next.push(kept);
+      next[at] = theme;
+    }
   }
-  return ok;
+  const text = JSON.stringify(next);
+  if (!(idbReady && (await putStored(text))) && !setItemWithRecovery(STORAGE_KEY, text))
+    return false;
+  for (const theme of restored) removedIds.delete(theme.id);
+  cache = next;
+  emit();
+  return true;
 }
 
 function isCustomTheme(t: unknown): t is CustomTheme {
@@ -256,6 +321,8 @@ export async function hydrateCustomThemes(): Promise<void> {
 
 export function subscribeCustomThemes(fn: () => void): () => void {
   subscribers.add(fn);
+  // Somebody shows the themes now: a storage that did not answer before is asked again.
+  if (idbUnreadable) void hydrateFromIDB();
   return () => {
     subscribers.delete(fn);
   };
@@ -362,15 +429,20 @@ function makeId(name: string): string {
   return `${PREFIX}${slug}-${Date.now().toString(36)}`;
 }
 
+/** False when no storage took the theme. It is not in the list then either, so that nobody
+ *  counts on a theme that is gone at the next start. */
 export function saveCustomTheme(theme: CustomTheme): boolean {
-  const list = getCustomThemes().filter((t) => t.id !== theme.id);
-  cache = [...list, theme];
+  removedIds.delete(theme.id);
+  const before = getCustomThemes();
+  cache = [...before.filter((t) => t.id !== theme.id), theme];
   const ok = writeRaw(cache);
+  if (!ok) cache = before;
   emit();
   return ok;
 }
 
 export function removeCustomTheme(id: string): void {
+  removedIds.add(id);
   cache = getCustomThemes().filter((t) => t.id !== id);
   writeRaw(cache);
   emit();

@@ -144,7 +144,6 @@ const misc: Record<string, string> = {
   "Delete current": "Supprimer l’élément actuel",
   Deselect: "Désélectionner",
   Disabled: "Désactivé",
-  Discover: "Découvrir",
   Documentary: "Documentaire",
   Documentation: "Documentation",
   "Does Harbor {version} feel better or worse than the version you had before?":
@@ -191,8 +190,8 @@ const misc: Record<string, string> = {
   France: "France",
   "Free key unlocks Trending, In Theaters, and per-service catalogs. 60 seconds.":
     "La clé gratuite débloque les tendances, les films au cinéma et les catalogues par service. 60 secondes.",
-  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …). Your key stays on this machine.":
-    "Inscription gratuite en deux minutes. Débloque les tendances, les films actuellement au cinéma, les mieux notés et les catalogues par service de streaming (Netflix, Disney+, Hulu, …). Votre clé reste sur cet appareil.",
+  "Free, two-minute signup. Unlocks Trending, In Theaters Now, Top Rated, and per-streaming catalogs (Netflix, Disney+, Hulu, …).":
+    "Inscription gratuite en deux minutes. Débloque les tendances, les films actuellement au cinéma, les mieux notés et les catalogues par service de streaming (Netflix, Disney+, Hulu, …).",
   "Freshest on stremio-addons.net": "Les plus récents sur stremio-addons.net",
   Full: "Complet",
   FX: "FX",
@@ -305,8 +304,7 @@ const misc: Record<string, string> = {
   "No program info": "Aucune information sur le programme",
   "No source returned a stream": "Aucune source n’a renvoyé de flux",
   "No streaming sources yet": "Aucune source de streaming pour le moment",
-  "No telemetry, no servers, no bundled keys.":
-    "Aucune télémétrie, aucun serveur, aucune clé intégrée.",
+  "You choose your sources. No bundled keys.": "Vous choisissez vos sources. Aucune clé intégrée.",
   "No threads for this title yet.": "Aucune discussion sur ce titre pour le moment.",
   "No velocity data yet": "Aucune donnée de vitesse pour le moment",
   "None yet": "Rien pour le moment",
@@ -376,7 +374,6 @@ const misc: Record<string, string> = {
   "Recent searches": "Recherches récentes",
   "Recommended for you": "Recommandé pour vous",
   Reconfigure: "Reconfigurer",
-  Recording: "Enregistrement",
   "Remember me": "Se souvenir de moi",
   Remove: "Supprimer",
   "Remove from Continue Watching": "Retirer de Continuer à regarder",
@@ -577,7 +574,6 @@ const misc: Record<string, string> = {
   "update.ready": "Mise à jour prête à être installée",
   "update.restartAuto": "Harbor redémarrera automatiquement.",
   "update.tryAgain": "Réessayer",
-  Updated: "Mis à jour",
   Updating: "Mise à jour",
   "URLs can carry debrid keys or tokens; reveal when you need to copy":
     "Les URL peuvent contenir des clés ou des jetons de débridage ; affichez-les lorsque vous devez les copier",

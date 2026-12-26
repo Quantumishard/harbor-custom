@@ -97,8 +97,9 @@ export function RelayDocs({ onBack }: { onBack: () => void }) {
               {t("Click")} <DocsKbd>{t("Deploy a relay")}</DocsKbd>.
             </li>
             <li>
-              {t("Generate a Cloudflare API token with")} <DocsCode>Workers Scripts: Edit</DocsCode>{" "}
-              {t("and")} <DocsCode>Account: Read</DocsCode> {t("permissions at")}{" "}
+              {t("Generate a Cloudflare API token with")}{" "}
+              <DocsCode>{t("Workers Scripts: Edit")}</DocsCode> {t("and")}{" "}
+              <DocsCode>{t("Account: Read")}</DocsCode> {t("permissions at")}{" "}
               <DocsCode>dash.cloudflare.com/profile/api-tokens</DocsCode>.{" "}
               {t("Paste it into Harbor.")}
             </li>

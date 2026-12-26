@@ -12,7 +12,14 @@ import type { EsportsMatch } from "@/lib/sports/esports-feeds";
 import { officialBroadcastSource } from "@/lib/sports/esports-streams";
 import { getGroupLabel, getLeagueLabel, type SportsGame } from "@/lib/sports/espn";
 import { involvesTeam, useFavourites } from "@/lib/sports/favourites";
-import { dayStamp, HUB_DEFAULTS, HUB_GROUPS, HUB_LEAGUES, hubLeague } from "@/lib/sports/hub-data";
+import {
+  dayStamp,
+  failedFeedLabel,
+  HUB_DEFAULTS,
+  HUB_GROUPS,
+  HUB_LEAGUES,
+  hubLeague,
+} from "@/lib/sports/hub-data";
 import { syncSportsReminders } from "@/lib/sports/reminders";
 import { diverseEvents, featuredEvents } from "@/lib/sports/hub-discovery";
 import { currentLiveGames, liveDateRange, liveScoreboardKeys } from "@/lib/sports/live-schedule";
@@ -281,20 +288,11 @@ function SportsHubView({ active = false }: { active?: boolean }) {
       ? 0
       : board.failed + (tab === "live" ? 0 : upcoming.failed);
   const statusStale = board.stale || (tab !== "live" && upcoming.stale);
-  const brokenLeagues = useMemo(
-    () => [
-      ...new Set(
-        [...board.failedKeys, ...(tab === "live" ? [] : upcoming.failedKeys)]
-          .map((key) => key.split("@")[0])
-          .map((key) =>
-            key === "SOCCER_ALL"
-              ? "Soccer"
-              : HUB_LEAGUES.find((l) => l.key === key)?.labelEn || key,
-          ),
-      ),
-    ],
-    [board.failedKeys, upcoming.failedKeys, tab],
-  );
+  const brokenLeagues = [
+    ...new Set(
+      [...board.failedKeys, ...(tab === "live" ? [] : upcoming.failedKeys)].map(failedFeedLabel),
+    ),
+  ];
   const brokenShown =
     brokenLeagues.slice(0, 3).join(", ") +
     (brokenLeagues.length > 3 ? ` +${brokenLeagues.length - 3}` : "");
@@ -314,7 +312,7 @@ function SportsHubView({ active = false }: { active?: boolean }) {
     >
       <header className="sh-masthead">
         <div>
-          <span className="sh-eyebrow">HARBOR SPORTS</span>
+          <span className="sh-eyebrow">{t("HARBOR SPORTS")}</span>
           <h1>{t("Every game. Your game.")}</h1>
         </div>
         <SportsPersonalizeHint active={active && !setup} onPersonalize={() => setSetup(true)} />

@@ -17,21 +17,13 @@ export default {
     "このROMハックの追加ポケモンデータをまだ保持できないため、バンクへの書き出しは準備中です。セーブデータの確認と編集は利用できます。",
   "games.pokemon.error.pokemon_save_running":
     "編集を保存する前に、Harborでこのゲームを終了してください。プレビューはそのまま残ります。",
-  "games.pokemon.title": "あなたのポケモンの冒険",
-  "games.pokemon.intro": "次の道を見つけよう。仲間を育てよう。ポケモンと、どこまでも。",
   "games.pokemon.browse": "このポケモンのゲームを調べる",
   "games.pokemon.walkthrough": "攻略ガイド",
-  "games.pokemon.walkthroughHint": "冒険の始まりからクリアまで",
   "games.pokemon.dex": "ポケモン図鑑",
-  "games.pokemon.dexHint": "次の仲間を見つけよう",
   "games.pokemon.encounters": "出現場所",
-  "games.pokemon.encountersHint": "どこで出会えるか調べよう",
   "games.pokemon.maps": "マップ",
   "games.pokemon.mapsHint": "道路・洞窟・街を確認",
   "games.pokemon.videos": "動画",
-  "games.pokemon.videosHint": "実際のプレイで確認",
-  "games.pokemon.bank": "ポケモンバンク",
-  "games.pokemon.bankHint": "ゲームを越えて、仲間と一緒に",
   "games.pokemon.levelRange": "Lv. {min}～{max}",
   "games.pokemon.level": "Lv. {level}",
   "games.pokemon.levelLabel": "レベル",
@@ -77,8 +69,6 @@ export default {
     "動画が見つかりません。道路、ボス、ポケモンの名前で検索してみてください。",
   "games.pokemon.sources":
     "ポケモンデータ：PokeAPI · 攻略：Bulbapedia · マップ：Bulbagarden Archives · 動画：YouTube。情報の範囲は作品によって異なります。",
-  "games.pokemon.bankIntro":
-    "セーブデータを開き、ポケモンを編集して、変更を確認してから保存できます。",
   "games.pokemon.openSave": "セーブデータを開く",
   "games.pokemon.importPokemon": "ポケモンファイルを読み込む",
   "games.pokemon.engineMissing":

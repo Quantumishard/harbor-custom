@@ -1,15 +1,10 @@
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayEpisode } from "@/lib/view";
-import { loadInstalled, loadDisabledAddons } from "@/lib/addon-store";
+import { addonStoreSnapshot, loadInstalled, loadDisabledAddons } from "@/lib/addon-store";
 import { loadDisplayOrder } from "@/lib/addons-store/reorder";
 import { effectiveTmdbLanguage } from "@/lib/providers/tmdb/tmdb-client";
 import { EpisodeListUnavailableError, fetchEpisodeList } from "@/lib/series-episodes";
-import {
-  episodeCacheTtl,
-  loadMedia,
-  mediaCacheGeneration,
-  MEDIA_TTL,
-} from "@/lib/media-cache";
+import { episodeCacheTtl, loadMedia, mediaCacheGeneration, MEDIA_TTL } from "@/lib/media-cache";
 
 /** Only complete, nonempty lists can answer CW advancement decisions. */
 function validEpisodeList(value: PlayEpisode[]): boolean {
@@ -28,9 +23,36 @@ function validEpisodeList(value: PlayEpisode[]): boolean {
   );
 }
 
+// Keep one snapshot. Each check still reads the active profile's storage,
+// including changes made by another window or a profile switch.
+let previous:
+  | {
+      raw: string;
+      installed: string | null;
+      disabled: string | null;
+      order: string;
+      language: string;
+      value: { revision: string; addonOnly: boolean };
+    }
+  | undefined;
+
 function metadataSettingsRevision(): { revision: string | null; addonOnly: boolean } {
   try {
-    const settings = JSON.parse(localStorage.getItem("harbor.settings") ?? "{}") as {
+    const raw = localStorage.getItem("harbor.settings") ?? "{}";
+    const { installed, disabled } = addonStoreSnapshot();
+    const display = loadDisplayOrder();
+    const order = JSON.stringify(display);
+    const language = effectiveTmdbLanguage();
+    if (
+      previous &&
+      previous.raw === raw &&
+      previous.installed === installed &&
+      previous.disabled === disabled &&
+      previous.order === order &&
+      previous.language === language
+    )
+      return previous.value;
+    const settings = JSON.parse(raw) as {
       addonOnlyMetadata?: boolean;
       metadataSources?: { episodes?: unknown };
       metadataAddonOrder?: unknown;
@@ -43,8 +65,13 @@ function metadataSettingsRevision(): { revision: string | null; addonOnly: boole
     // actual provider configuration and the installed/disabled addon chain.
     // The disk key hashes this revision; URLs/keys are never written in clear.
     const addons = loadInstalled().map((addon) => [
-      addon.id, addon.transportUrl, addon.manifest?.id, addon.manifest?.version,
-      addon.manifest?.resources, addon.manifest?.types, addon.manifest?.idPrefixes,
+      addon.id,
+      addon.transportUrl,
+      addon.manifest?.id,
+      addon.manifest?.version,
+      addon.manifest?.resources,
+      addon.manifest?.types,
+      addon.manifest?.idPrefixes,
     ]);
     const revision = JSON.stringify([
       settings.addonOnlyMetadata === true,
@@ -53,12 +80,14 @@ function metadataSettingsRevision(): { revision: string | null; addonOnly: boole
       settings.tvdbKey ?? null,
       settings.tvdbSeasonType ?? null,
       settings.tmdbKey ?? null,
-      effectiveTmdbLanguage(),
+      language,
       addons,
       [...loadDisabledAddons()].sort(),
-      loadDisplayOrder(),
+      display,
     ]);
-    return { revision, addonOnly: settings.addonOnlyMetadata === true };
+    const value = { revision, addonOnly: settings.addonOnlyMetadata === true };
+    previous = { raw, installed, disabled, order, language, value };
+    return value;
   } catch {
     // Unknown configuration is not a safe basis for a persistent lookup.
     return { revision: null, addonOnly: true };

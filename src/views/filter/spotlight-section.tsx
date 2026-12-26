@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { PickCard } from "@/components/pick-card";
-import { Row, usePosterRow } from "@/components/row";
+import { Row, RowSkeletonCard, usePosterRow } from "@/components/row";
 import type { Meta } from "@/lib/cinemeta";
 import { type Spotlight } from "@/lib/feed/genre-spotlights";
 import { useT } from "@/lib/i18n";
@@ -92,9 +92,11 @@ function isCameo(c: PersonCredit): boolean {
 export function SpotlightSection({
   spotlight,
   genreId,
+  scrollKey,
 }: {
   spotlight: Spotlight;
   genreId: number;
+  scrollKey: string;
 }) {
   const t = useT();
   const posterRow = usePosterRow();
@@ -185,7 +187,7 @@ export function SpotlightSection({
 
   const title = (
     <span className="flex flex-col">
-      <span className="text-[20px] font-medium tracking-tight text-ink">
+      <span className="harbor-row-heading text-[20px] font-medium tracking-tight text-ink">
         {t("{name}'s {sub}", { name: spotlight.name, sub: t(spotlight.sub) })}
       </span>
       <span className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-subtle">
@@ -195,7 +197,7 @@ export function SpotlightSection({
   );
 
   return (
-    <Row {...posterRow} title={title}>
+    <Row {...posterRow} title={title} scrollKey={items ? scrollKey : undefined}>
       <button
         type="button"
         onClick={() => personId != null && openPerson(personId)}
@@ -207,6 +209,7 @@ export function SpotlightSection({
           <img
             src={profileUrl}
             alt={spotlight.name}
+            onError={() => setProfileUrl(null)}
             loading="lazy"
             decoding="async"
             className="harbor-spot-art absolute inset-0 h-full w-full object-cover"
@@ -235,10 +238,7 @@ export function SpotlightSection({
       {items
         ? items.map((m) => <PickCard key={m.id} meta={m} />)
         : Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className={`${posterRow.shape === "landscape" ? "aspect-[16/9]" : "aspect-[2/3]"} animate-pulse rounded-xl bg-elevated/40`}
-            />
+            <RowSkeletonCard key={i} shape={posterRow.shape} />
           ))}
     </Row>
   );

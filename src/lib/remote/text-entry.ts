@@ -3,6 +3,7 @@ import type { RemoteTextEntry } from "./protocol";
 
 /** Non-textual input types — everything else can be armed for remote typing. */
 const NON_TEXT_INPUT_TYPES = new Set([
+  "password",
   "button",
   "submit",
   "reset",
@@ -24,6 +25,12 @@ const TEXT_ACTIVE_ATTR = "data-remote-text-active";
 let textEntryEl: HTMLInputElement | HTMLTextAreaElement | null = null;
 
 function isTextEntryEl(el: Element | null): el is HTMLInputElement | HTMLTextAreaElement {
+  if (
+    /(?:^|\s)(?:one-time-code|current-password|new-password|cc-\S+)(?:\s|$)/i.test(
+      el?.getAttribute("autocomplete") ?? "",
+    )
+  )
+    return false;
   if (el instanceof HTMLTextAreaElement) return !el.disabled && !el.readOnly;
   if (el instanceof HTMLInputElement) {
     if (el.disabled || el.readOnly) return false;

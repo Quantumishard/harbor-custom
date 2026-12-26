@@ -1,13 +1,18 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 import { pushBigPicture } from "@/lib/big-picture";
+import { CssGridScene } from "@/components/catalog/css-grid-scene";
+import { sceneHomeEnabled } from "../home/scene-home";
+import type { GridSection } from "../home/scene-model";
 import { BpGrid, BpGridScroller } from "./bp-grid";
 import { BpChip, BpChipRow } from "./bp-library-chips";
 import { useBpT } from "./bp-i18n";
-import { useBpPersistedState } from "./bp-view-state";
+import { useBpPersistedState, useBpEntryState } from "./bp-view-state";
 import {
   BpCollectionCard,
+  collectionSceneItem,
+  moreFace,
   BpCollectionCardSkeleton,
   BpCollectionMoreCard,
 } from "./bp-collection-card";
@@ -117,7 +122,10 @@ export function BpCollections({ onOpen }: { onOpen: (target: BpCollectionTarget)
     "collectionCategory",
     BP_COLLECTIONS_ALL,
   );
-  const [items, setItems] = useState<{ open: BpItemsOpen; key: string } | null>(null);
+  const [items, setItems] = useBpEntryState<{ open: BpItemsOpen; key: string } | null>(
+    "collectionItems",
+    null,
+  );
   useEffect(() => {
     publishBpBand("collections");
     return () => publishBpBand(null);
@@ -164,6 +172,20 @@ export function BpCollections({ onOpen }: { onOpen: (target: BpCollectionTarget)
     });
   }, [setSource]);
 
+  const sections = useMemo<GridSection[]>(() => {
+    if (!sceneHomeEnabled() || !feed.entries.length) return [];
+    const cards = feed.entries.map((entry) => collectionSceneItem(entry, t, open));
+    if (lastTvdb >= 0) {
+      const name = t("See every TVDB list");
+      cards.splice(lastTvdb + 1, 0, {
+        meta: { id: "bp-collection-more", name, type: "movie" },
+        template: () => moreFace(name),
+        activate: showAllTvdb,
+      });
+    }
+    return [{ key: source + "-" + category, wide: true, items: cards }];
+  }, [source, category, feed.entries, open, t, lastTvdb, showAllTvdb]);
+
   // Collections is TMDB's surface, so with no key there is nothing to show and
   // the tab used to be hidden outright. Hiding it left a TV-only viewer with no
   // route to the key at all, so the tab stays and explains itself instead.
@@ -178,81 +200,104 @@ export function BpCollections({ onOpen }: { onOpen: (target: BpCollectionTarget)
     );
   }
 
+  const footer = (
+    <>
+      {feed.sentinels.map((ref, i) => (
+        <div key={i} ref={ref} className="h-px w-full" />
+      ))}
+      {feed.loading && !first && (
+        <p className="flex items-center justify-center gap-2 pb-8 text-[clamp(12px,1.65vh,19px)] font-semibold text-ink-subtle">
+          <Loader2
+            size={17}
+            strokeWidth={2.4}
+            className="animate-spin motion-reduce:animate-none"
+          />
+          {t("Loading more collections...")}
+        </p>
+      )}
+      {feed.done && (
+        <p className="flex items-center justify-center pb-8 text-[clamp(12px,1.65vh,19px)] font-medium text-ink-subtle">
+          {endMessage(t, source, empty, feed)}
+        </p>
+      )}
+    </>
+  );
+  const grid = (
+    <BpGridScroller>
+      {first ? (
+        <div aria-hidden>
+          <BpGrid columns={GRID_COLUMNS} gap={GRID_GAP}>
+            {Array.from({ length: PLACEHOLDERS }).map((_, i) => (
+              <BpCollectionCardSkeleton key={i} />
+            ))}
+          </BpGrid>
+        </div>
+      ) : (
+        <BpGrid columns={GRID_COLUMNS} gap={GRID_GAP}>
+          {feed.entries.map((entry, i) => (
+            <Fragment key={entry.key}>
+              <BpCollectionCard entry={entry} onOpen={open} autofocus={i === 0} />
+              {i === lastTvdb && (
+                <BpCollectionMoreCard label={t("See every TVDB list")} onOpen={showAllTvdb} />
+              )}
+            </Fragment>
+          ))}
+          {feed.loading &&
+            Array.from({ length: 4 }).map((_, i) => <BpCollectionCardSkeleton key={`load-${i}`} />)}
+        </BpGrid>
+      )}
+      {footer}
+    </BpGridScroller>
+  );
+
   return (
     <div className="flex h-full flex-col gap-[clamp(11px,1.4vh,22px)] bg-[var(--bp-void)] px-[var(--bp-gutter)] pb-[var(--bp-hint-h)] pt-[var(--bp-page-top)]">
-      <BpSourceRow
-        options={BP_COLLECTION_SOURCES}
-        active={source}
-        label={(value) => t(SOURCE_LABELS[value as BpCollectionSource])}
-        onPick={(value) => setSource(value as BpCollectionSource)}
-        keyPrefix="collection-source"
-        // While the feed loads there are only skeletons, which are not
-        // focusable, so the page named no arrival target at all and the ring
-        // landed on whatever bpFocusables(scope)[0] happened to be. The active
-        // source chip holds it until the first card exists, and the two swap in
-        // the same render so the page never carries two markers or none.
-        autofocus={feed.entries.length === 0}
-        trailing={
-          <span className="ms-auto shrink-0 text-[clamp(11px,1.5vh,17px)] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-            {t("{count} collections", { count: feed.entries.length })}
-          </span>
-        }
-      />
-
-      {source === "tmdb" && (
+      <>
         <BpSourceRow
-          options={BP_COLLECTION_CATEGORIES}
-          active={category}
-          label={(value) => t(value)}
-          onPick={setCategory}
-          keyPrefix="collection-category"
+          options={BP_COLLECTION_SOURCES}
+          active={source}
+          label={(value) => t(SOURCE_LABELS[value as BpCollectionSource])}
+          onPick={(value) => setSource(value as BpCollectionSource)}
+          keyPrefix="collection-source"
+          // While the feed loads there are only skeletons, which are not
+          // focusable, so the page named no arrival target at all and the ring
+          // landed on whatever bpFocusables(scope)[0] happened to be. The active
+          // source chip holds it until the first card exists, and the two swap in
+          // the same render so the page never carries two markers or none.
+          autofocus={feed.entries.length === 0}
+          trailing={
+            <span className="ms-auto shrink-0 text-[clamp(11px,1.5vh,17px)] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+              {t("{count} collections", { count: feed.entries.length })}
+            </span>
+          }
         />
-      )}
 
-      <BpGridScroller>
-        {first ? (
-          <div aria-hidden>
-            <BpGrid columns={GRID_COLUMNS} gap={GRID_GAP}>
-              {Array.from({ length: PLACEHOLDERS }).map((_, i) => (
-                <BpCollectionCardSkeleton key={i} />
-              ))}
-            </BpGrid>
-          </div>
-        ) : (
-          <BpGrid columns={GRID_COLUMNS} gap={GRID_GAP}>
-            {feed.entries.map((entry, i) => (
-              <Fragment key={entry.key}>
-                <BpCollectionCard entry={entry} onOpen={open} autofocus={i === 0} />
-                {i === lastTvdb && (
-                  <BpCollectionMoreCard label={t("See every TVDB list")} onOpen={showAllTvdb} />
-                )}
-              </Fragment>
-            ))}
-            {feed.loading &&
-              Array.from({ length: 4 }).map((_, i) => (
-                <BpCollectionCardSkeleton key={`load-${i}`} />
-              ))}
-          </BpGrid>
+        {source === "tmdb" && (
+          <BpSourceRow
+            options={BP_COLLECTION_CATEGORIES}
+            active={category}
+            label={(value) => t(value)}
+            onPick={setCategory}
+            keyPrefix="collection-category"
+          />
         )}
-        {feed.sentinels.map((ref, i) => (
-          <div key={i} ref={ref} className="h-px w-full" />
-        ))}
-        {feed.loading && !first && (
-          <p className="flex items-center justify-center gap-2 pb-8 text-[clamp(12px,1.65vh,19px)] font-semibold text-ink-subtle">
-            <Loader2
-              size={17}
-              strokeWidth={2.4}
-              className="animate-spin motion-reduce:animate-none"
-            />
-            {t("Loading more collections...")}
-          </p>
-        )}
-        {feed.done && (
-          <p className="flex items-center justify-center pb-8 text-[clamp(12px,1.65vh,19px)] font-medium text-ink-subtle">
-            {endMessage(t, source, empty, feed)}
-          </p>
-        )}
-      </BpGridScroller>
+      </>
+
+      {sections.length ? (
+        <CssGridScene
+          key={sections[0].key}
+          picture
+          title={t("Collections")}
+          sections={sections}
+          columns={GRID_COLUMNS}
+          gap={GRID_GAP}
+          footer={footer}
+        >
+          {grid}
+        </CssGridScene>
+      ) : (
+        grid
+      )}
 
       {items && (
         <BpCollectionItems

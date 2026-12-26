@@ -14,15 +14,15 @@ export function AiPicksHeader({
 }) {
   const t = useT();
   return (
-    <div className="animate-ai-entrance mb-3 flex items-center gap-2.5">
+    <div className="animate-ai-entrance mb-3 flex min-w-0 items-center gap-2.5">
       <ProviderLogo provider={provider} size={19} round />
       <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
         {t("AI picks")}
       </span>
-      <span className="text-[12px] text-ink-subtle">
+      <span className="min-w-0 flex-1 truncate text-[12px] text-ink-subtle">
         {label} · {PROVIDER_NAME[provider]}
       </span>
-      <span className="ms-auto text-[12px] tabular-nums text-ink-subtle">{count}</span>
+      <span className="ms-auto shrink-0 text-[12px] tabular-nums text-ink-subtle">{count}</span>
     </div>
   );
 }

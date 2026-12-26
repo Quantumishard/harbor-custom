@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
 import {
+  CLIP_LENGTH_PRESETS,
   SEEK_STEP_OPTIONS,
+  nudgeStep,
   sanitizeHalfSpeedRate,
   sanitizeSeekStep,
-  seekStepChoices,
   slowSpeedToggleRate,
   stepPlaybackRate,
 } from "../src/lib/seek-step.ts";
@@ -29,21 +30,59 @@ test("step seeks use exact mode and retain Linux media notifications", () => {
   assert.match(step, /clock: observed/);
 });
 
-test("the picker offers both seek steps, not just the arrow one", () => {
-  assert.match(btn, /const shortSeconds = sanitizeSeekStep\(/);
-  assert.match(btn, /settings\.seekBackStepShortSec : settings\.seekForwardStepShortSec/);
-  assert.equal(btn.match(/<SeekGroup/g)?.length, 2);
-  assert.match(btn, /label=\{t\("Arrows"\)\}/);
-  assert.match(btn, /label=\{t\("Shift \+ Arrows"\)\}/);
+test("the menu offers frame, short and long seeks in that order, not the button's own step", () => {
+  const menu = btn.slice(btn.indexOf("const actions: SeekAction[]"), btn.indexOf("const steps:"));
+  const frame = menu.indexOf('"playerFrameBack"');
+  const short = menu.indexOf('"playerSeekBackShort"');
+  const long = menu.indexOf('"playerSeekBack30"');
+  assert.ok(frame >= 0 && frame < short && short < long, "frame, then short, then long");
+  assert.doesNotMatch(menu, /"playerSeekBack10"/);
+  assert.match(btn, /<KeyChips ids=\{\[a\.hotkey\]\} \/>/);
 });
 
-test("each column writes the setting its own shortcut reads", () => {
-  assert.match(btn, /update\(\{ seekBackStepSec: s \}\)/);
-  assert.match(btn, /update\(\{ seekForwardStepSec: s \}\)/);
-  assert.match(btn, /update\(\{ seekBackStepShortSec: s \}\)/);
-  assert.match(btn, /update\(\{ seekForwardStepShortSec: s \}\)/);
-  assert.match(keys, /seekStep\(-seekBackStepShortSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepShortSec\)/);
+test("every seek size comes from settings, never a literal", () => {
+  for (const key of ["seekBackStepSec", "seekBackStepShortSec", "seekBackStepLongSec"]) {
+    assert.match(btn, new RegExp(`settings\\.${key}`));
+    assert.match(btn, new RegExp(`settings\\.${key.replace("Back", "Forward")}`));
+  }
+  assert.doesNotMatch(btn, /onSeekStep\(sign \* \d/);
+  assert.match(keys, /seekBy\(-seekBackStepShortSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepShortSec\)/);
+  assert.doesNotMatch(keys, /seekBy\(-?30\)/);
+});
+
+test("the tooltip names both ways in and hides while the menu is open", () => {
+  assert.match(btn, /t\("Right-click or hold for more options"\)/);
+  assert.match(btn, /hidden=\{pickerOpen\}/);
+});
+
+test("the menu's edit mode writes each step back to its own setting", () => {
+  assert.match(btn, /update\(\{ \[s\.setting\]: nudgeStep\(s\.value, -1\) \}\)/);
+  assert.match(btn, /update\(\{ \[s\.setting\]: nudgeStep\(s\.value, 1\) \}\)/);
+  for (const key of ["seekBackStepSec", "seekBackStepShortSec", "seekBackStepLongSec"]) {
+    assert.match(btn, new RegExp(`"${key}"`));
+    assert.match(btn, new RegExp(`"${key.replace("Back", "Forward")}"`));
+  }
+});
+
+test("nudging a step moves to the neighbouring preset and stops past the ends", () => {
+  assert.equal(nudgeStep(10, 1), 15);
+  assert.equal(nudgeStep(10, -1), 5);
+  assert.equal(nudgeStep(1, -1), 1);
+  assert.equal(nudgeStep(90, 1), 90);
+  assert.equal(nudgeStep(7, 1), 10, "a custom step moves to the next preset up");
+  assert.equal(nudgeStep(7, -1), 5);
+  assert.equal(nudgeStep(0.5, -1), 0.5, "a custom step below every preset stays put");
+  assert.equal(nudgeStep(120, 1), 120, "a custom step above every preset stays put");
+  assert.equal(nudgeStep(120, -1), 90);
+});
+
+test("clip length nudges along its presets", () => {
+  assert.equal(nudgeStep(30, 1, CLIP_LENGTH_PRESETS), 60);
+  assert.equal(nudgeStep(10, -1, CLIP_LENGTH_PRESETS), 10);
+  assert.equal(nudgeStep(25, -1, CLIP_LENGTH_PRESETS), 20);
+  const recorder = readFileSync(at("src/views/player/hooks/use-clip-recorder.ts"), "utf8");
+  assert.match(recorder, /beforeSec: seconds/);
 });
 
 test("both columns offer the same presets and accept any step in range", () => {
@@ -55,11 +94,6 @@ test("both columns offer the same presets and accept any step in range", () => {
   assert.equal(sanitizeSeekStep(601, 10), 10, "above the maximum falls back");
   assert.equal(sanitizeSeekStep(Number.NaN, 10), 10);
   assert.equal(sanitizeSeekStep(undefined, 3), 3);
-});
-
-test("a custom step stays visible among the presets", () => {
-  assert.deepEqual(seekStepChoices(7, [5, 10, 30]), [5, 7, 10, 30]);
-  assert.deepEqual(seekStepChoices(10, [5, 10, 30]), [5, 10, 30]);
 });
 
 test("the slow speed accepts any rate below 1x", () => {
@@ -85,7 +119,8 @@ test("speed down and up never move the rate the other way", () => {
   assert.equal(stepPlaybackRate(1, 0.25), 1.25);
   assert.equal(stepPlaybackRate(0.3, -0.25), 0.25, "stops at the lowest rate");
   assert.equal(stepPlaybackRate(0.1, -0.25), 0.1, "a slower slow speed is not raised");
-  assert.equal(stepPlaybackRate(2.9, 0.25), 3, "stops at the highest rate");
+  assert.equal(stepPlaybackRate(3, 0.25), 3.25, "reaches past the curated menu's 2x");
+  assert.equal(stepPlaybackRate(3.9, 0.25), 4, "stops at the highest custom preset");
   assert.equal(stepPlaybackRate(0.1, 0.25), 0.35);
 });
 
@@ -95,15 +130,16 @@ test("a shortcut with no key shows a dash", () => {
 });
 
 test("the long seek hotkeys read their own settings", () => {
-  assert.match(keys, /seekStep\(-seekBackStepLongSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepLongSec\)/);
+  assert.match(keys, /seekBy\(-seekBackStepLongSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepLongSec\)/);
 });
 
-test("the short column falls back to the shipped default", () => {
+test("short and long steps fall back to the shipped defaults", () => {
   const defaults = readFileSync(at("src/lib/settings/defaults.ts"), "utf8");
   assert.match(defaults, /seekBackStepShortSec: 3/);
   assert.match(defaults, /seekForwardStepShortSec: 3/);
-  assert.match(btn, /const DEFAULT_SHORT_SEC = 3;/);
+  assert.match(defaults, /seekBackStepLongSec: 30/);
+  assert.match(btn, /DEFAULT\.seekBackStepShortSec/);
 });
 
 test("speed steps accept any value from 0.01x to 1x", async () => {

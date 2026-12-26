@@ -20,7 +20,7 @@ pub async fn subtitle_extract(
     cmd.arg("-nostdin").arg("-loglevel").arg("error");
     let remote = source.starts_with("https://") || source.starts_with("http://");
     if remote {
-        let (ua, _) = crate::mpv::stream_http_options(&headers);
+        let (ua, _) = crate::stream_headers::stream_http_options(&headers);
         cmd.arg("-user_agent").arg(ua);
         if let Some(h) = &headers {
             let fields = crate::subsync::url_guard::safe_header_blob(h);
@@ -103,7 +103,7 @@ pub async fn subtitle_extract_ass(
         // Normalization runs while the same stream is playing, so mirror the
         // player's HTTP identity and do not let a stalled connection hold the
         // task until the whole-file deadline.
-        let (ua, _) = crate::mpv::stream_http_options(&headers);
+        let (ua, _) = crate::stream_headers::stream_http_options(&headers);
         cmd.arg("-user_agent").arg(ua);
         if let Some(h) = &headers {
             let fields = crate::subsync::url_guard::safe_header_blob(h);

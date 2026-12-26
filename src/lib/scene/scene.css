@@ -1,0 +1,68 @@
+/* The DOM side of WebGL catalogs. These attributes exist only while a scene is drawn. */
+
+/* Fade the native scrolling surface under the search bar. Clip the fade
+   at the start of the catalog so it cannot cover the preceding hero. */
+html:root [data-scene-range] {
+  contain: paint;
+  --scene-header: 96px;
+}
+
+html:root [data-scene-range] > .sticky {
+  top: var(--scene-header);
+  height: calc(100vh - var(--scene-header));
+}
+
+html:root [data-scene-range]::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: var(--scene-header);
+  height: var(--scene-header);
+  transform: translateY(-100%);
+  margin-bottom: calc(-1 * var(--scene-header));
+  z-index: 2;
+  background: linear-gradient(var(--color-canvas) 60%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Focus is drawn around the selected tile inside the scene. */
+html:root button[data-scene-home] {
+  outline: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* The shared focus/hover styles may lift a card out of its shelf. Keep its
+   own image for that motion and all interactive overlays. */
+html:root [data-scene-painted]:not(:hover):not(:focus-within) {
+  background-color: transparent !important;
+}
+
+html:root [data-scene-painted]:not(:hover):not(:focus-within) > img {
+  visibility: hidden;
+}
+
+/* The shared buttons keep their hit targets, overlays and native actions.
+   Hand off only after the GPU reports that the card is drawable. */
+html:root [data-lightning-painted],
+html:root [data-lightning-painted] .harbor-poster {
+  background: transparent !important;
+}
+
+html:root [data-lightning-painted] > img,
+html:root [data-lightning-painted] .harbor-poster-img,
+html:root [data-lightning-painted] [data-poster-card-caption] p {
+  visibility: hidden;
+}
+
+html:root [data-lightning-painted][data-bp-focus="true"],
+html:root:not([data-input-modality="pointer"])
+  .harbor-row-track
+  button[data-lightning-painted][data-tv-focused="true"] {
+  box-shadow: none !important;
+}
+
+html:root .harbor-search-backdrop[data-scene-frozen] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

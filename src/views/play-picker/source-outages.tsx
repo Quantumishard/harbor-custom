@@ -44,7 +44,7 @@ export function SourceOutages() {
   if (!outages.length) return null;
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-edge-soft/70 bg-canvas/70 px-5 py-4">
-      <p className="text-[10.5px] font-bold uppercase tracking-[0.36em] text-ink-subtle">
+      <p className="text-[10.5px] font-bold uppercase tracking-[0.36em] text-ink-muted">
         {t("Sources unavailable")}
       </p>
       <ul className="flex flex-col gap-1.5">
@@ -56,7 +56,7 @@ export function SourceOutages() {
           </li>
         ))}
       </ul>
-      <p className="text-[12px] leading-snug text-ink-subtle">
+      <p className="text-[12px] leading-snug text-ink-muted">
         {t("The service refused the request, so there was nothing for the plugin to return.")}
       </p>
     </div>

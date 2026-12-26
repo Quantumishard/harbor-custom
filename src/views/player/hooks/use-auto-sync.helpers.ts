@@ -102,6 +102,11 @@ export function isLoopback(url: string): boolean {
   return /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])[:/]/i.test(url);
 }
 
+/** A link made by Harbor's stream proxy. Native code reads its real address, so it can be analyzed. */
+export function isStreamProxyLink(url: string): boolean {
+  return isLoopback(url) && /^[^?#]*\/s\/[^/]+$/i.test(url);
+}
+
 export function outcomeScore(o: PipelineOutcome): number {
   const c = o.candidate;
   const ratioResolved = c && c.kind === "affine" && Math.abs(c.ratio - 1) > 1e-6 ? 1 : 0;
@@ -285,7 +290,7 @@ export function buildContext(
     durationSec: snap.durationSec,
     cues: cues.map((c) => [c.start, c.end] as [number, number]),
     cueText: cues.map((c) => c.text),
-    moviebytesize: src.streamRef?.size ?? undefined,
+    moviebytesize: src.streamRef?.videoSize ?? undefined,
     audioLanguage: audioLanguageFromSnapshot(snap),
     audioMap: audioStreamMap(snap),
     subtitleLanguage,

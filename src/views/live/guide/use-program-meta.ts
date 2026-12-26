@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { tmdbSearchTitle } from "@/lib/providers/tmdb/tmdb-catalogs";
 import { tmdbDetails, type CastEntry } from "@/lib/providers/tmdb/tmdb-details";
+import { recentFailures } from "@/lib/recent-failures";
 
 export type ProgramMeta = {
   meta: Meta;
@@ -45,17 +46,21 @@ function worthLooking(query: string): boolean {
   return !HOPELESS.some((re) => re.test(query));
 }
 
-const cache = new Map<string, ProgramMeta | null>();
+/** `whole` is false when a part was not found, which is also what an outage looks like. */
+type Found = { value: ProgramMeta | null; whole: boolean };
+
+const partial = recentFailures();
+const cache = new Map<string, Found>();
 const inflight = new Map<string, Promise<ProgramMeta | null>>();
 
-async function resolve(key: string, title: string): Promise<ProgramMeta | null> {
+async function resolve(key: string, title: string): Promise<Found> {
   const { query, year } = normalizeProgramTitle(title);
-  if (!worthLooking(query)) return null;
+  if (!worthLooking(query)) return { value: null, whole: true };
 
   const found =
     (await tmdbSearchTitle(key, "series", query, year).catch(() => null)) ??
     (await tmdbSearchTitle(key, "movie", query, year).catch(() => null));
-  if (!found) return null;
+  if (!found) return { value: null, whole: false };
 
   const detail = await tmdbDetails(key, found).catch(() => null);
   const cast = (detail?.cast ?? [])
@@ -67,32 +72,39 @@ async function resolve(key: string, title: string): Promise<ProgramMeta | null> 
     .slice(0, 2)
     .map((c) => c.name);
 
-  return { meta: found, cast, directors };
+  return { value: { meta: found, cast, directors }, whole: detail !== null };
+}
+
+function known(cacheKey: string): ProgramMeta | null | undefined {
+  const hit = cache.get(cacheKey);
+  return hit && (hit.whole || partial.has(cacheKey)) ? hit.value : undefined;
 }
 
 export function programMetaCached(title: string): ProgramMeta | null | undefined {
-  return cache.get(title.trim().toLowerCase());
+  return known(title.trim().toLowerCase());
 }
 
 export function useProgramMeta(title: string, apiKey: string | null | undefined, enabled: boolean) {
   const cacheKey = title.trim().toLowerCase();
-  const [value, setValue] = useState<ProgramMeta | null | undefined>(() => cache.get(cacheKey));
+  const [value, setValue] = useState<ProgramMeta | null | undefined>(() => known(cacheKey));
 
   useEffect(() => {
     if (!enabled || !apiKey || !cacheKey) return;
-    if (cache.has(cacheKey)) {
-      setValue(cache.get(cacheKey));
+    const held = known(cacheKey);
+    if (held !== undefined) {
+      setValue(held);
       return;
     }
     let alive = true;
     let job = inflight.get(cacheKey);
     if (!job) {
       job = resolve(apiKey, title)
-        .catch(() => null)
-        .then((r) => {
-          cache.set(cacheKey, r);
+        .catch((): Found => ({ value: null, whole: false }))
+        .then((found) => {
+          cache.set(cacheKey, found);
+          if (!found.whole) partial.add(cacheKey);
           inflight.delete(cacheKey);
-          return r;
+          return found.value;
         });
       inflight.set(cacheKey, job);
     }

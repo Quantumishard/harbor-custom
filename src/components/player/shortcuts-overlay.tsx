@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { playerShortcutGroups } from "@/lib/player/shortcut-groups";
-import { createHotkeyMatcher, effectiveBinding, formatBindingForDisplay } from "@/lib/hotkeys";
+import {
+  createHotkeyMatcher,
+  effectiveBinding,
+  formatBindingForDisplay,
+  formatHotkeyBinding,
+  isBindingSet,
+} from "@/lib/hotkeys";
 import { useT } from "@/lib/i18n";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { useSettings } from "@/lib/settings";
@@ -11,7 +17,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
   const { settings } = useSettings();
   const overrides = settings.hotkeys;
   const groups = useMemo(() => playerShortcutGroups(overrides ?? {}), [overrides]);
-  const closeKey = formatBindingForDisplay(effectiveBinding("playerClose", overrides ?? {}));
+  const closeBinding = effectiveBinding("playerClose", overrides ?? {});
   const closeRef = useRef<HTMLButtonElement>(null);
   // A drag that starts inside the panel (e.g. selecting text) and ends on the
   // backdrop must not dismiss it, so both ends of the click have to be the backdrop.
@@ -84,7 +90,11 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
               {t("Keyboard shortcuts")}
             </h2>
             <p dir="auto" className="text-[12.5px] text-ink-subtle">
-              {t("Press {key} to close. Change these in Settings.", { key: closeKey })}
+              {isBindingSet(closeBinding)
+                ? t("Press {key} to close. Change these in Settings.", {
+                    key: formatBindingForDisplay(closeBinding),
+                  })
+                : t("Change these in Settings.")}
             </p>
           </div>
           <button
@@ -115,7 +125,10 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
                       tabIndex={0}
                       className="-mx-1.5 flex items-center justify-between gap-3 rounded-md px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      <dt dir="auto" className="min-w-0 truncate text-[13px] text-ink-muted">
+                      <dt
+                        dir="auto"
+                        className="min-w-0 break-words text-[13px] leading-snug text-ink-muted"
+                      >
                         {t(item.label)}
                       </dt>
                       <dd className="shrink-0">
@@ -123,7 +136,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
                           dir="ltr"
                           className="rounded-[6px] border border-edge-soft bg-elevated px-1.5 py-0.5 font-mono text-[11.5px] text-ink"
                         >
-                          {formatBindingForDisplay(item.binding)}
+                          {formatHotkeyBinding(item.id, item.binding)}
                         </kbd>
                       </dd>
                     </div>

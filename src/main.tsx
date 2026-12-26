@@ -1,29 +1,52 @@
+import "./lib/random-uuid";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "@/App";
+import { App, preloadWebOsHome } from "@/App";
+import { readActiveSettingsRaw } from "@/lib/settings/profile-store";
 import { BootRecovery } from "@/components/boot-recovery";
 import { markBootFallback, withBootWatchdog } from "@/lib/boot-dependencies";
+import { getBootSplash, setBootSplash } from "@/lib/boot-splash/handle";
+import { handOffSplash } from "@/lib/boot-splash/handoff";
+import { rememberHomeColors } from "@/lib/boot-splash/hints";
+import { leaveWebOsSplash } from "@/lib/boot-splash/tv-dock";
 import { hydrateCustomThemes } from "@/lib/custom-themes";
 import { getUiLanguage } from "@/lib/i18n/store";
 import { ensureUiLocale } from "@/lib/i18n/load-locale";
-import { applyOsDataset } from "@/lib/platform";
+import { applyOsDataset, isWebOsTv } from "@/lib/platform";
+import {
+  keepWebOsScriptActive,
+  needsWebOsScriptKeepAlive,
+  waitForWebOsHome,
+} from "@/lib/webos-startup";
+import { sceneHomeEnabled } from "@/lib/scene/scene-page";
 import { loadSecrets } from "@/lib/secret-store";
+import {
+  durableRecoveryNeeded,
+  loadDurableStore,
+  setDurableQuotaRescue,
+} from "@/lib/durable-store";
+import { restoreStremioSessions } from "@/lib/stremio-session";
+import { forgetStremboxdSession } from "@/lib/letterboxd/forget-session";
 import { getInstallFeatures, loadInstallFeatures } from "@/lib/features/install";
 import { initSubtitleCache } from "@/lib/subtitles/subtitle-cache";
 import { CaptionsApp } from "@/views/captions-app";
 import { ModalOverlayApp } from "@/views/modal-overlay-app";
-import { HdrOverlayApp } from "@/views/hdr-overlay-app";
-import { hdrOverlayEmitAction } from "@/lib/hdr-overlay";
 import { PipApp } from "@/views/pip";
 import { VideoPipApp } from "@/views/video-pip";
-import "@/lib/awards-history-eager";
+import { bundledAwardsReady } from "@/lib/awards-history-eager";
 import "@/lib/cw-derived-caches";
 import "@/index.css";
+import "@/styles/performance.css";
+import "@/styles/tv.css";
+import "@/styles/older-engines.css";
+import "@/lib/scene/scene.css";
 import "flag-icons/css/flag-icons.min.css";
+import { markBrokenPictures } from "@/lib/broken-pictures";
+import { endFilmOfPageBefore, LAST_FILM_MS } from "@/lib/player/page-before";
 import { startTaskbarProgress } from "@/lib/download/taskbar-progress";
 import { completeBetaReturnPreferences } from "@/lib/updater/beta-return";
-import { proactiveStorageCleanup } from "@/lib/storage-recovery";
+import { durableQuotaRescue, proactiveStorageCleanup } from "@/lib/storage-recovery";
 import { observeStoredHarborCursor } from "@/lib/harbor-cursor";
 import {
   armStalledStartupTrace,
@@ -34,6 +57,11 @@ import {
   startupMark,
   startupMarkOnce,
 } from "@/lib/startup-trace";
+
+if (import.meta.env.MODE === "webos" && needsWebOsScriptKeepAlive(navigator.userAgent)) {
+  const stop = keepWebOsScriptActive();
+  if (import.meta.hot) import.meta.hot.dispose(stop);
+}
 
 // Loaded only when a DJ window is actually opened; not part of the core entry graph.
 const DjDeckApp = lazy(() =>
@@ -98,19 +126,9 @@ function detectCaptions(): boolean {
   return false;
 }
 
-function detectHdrOverlay(): boolean {
-  if (new URLSearchParams(window.location.search).get("harbor-overlay") === "1") return true;
-  try {
-    const w = getCurrentWindow();
-    if (w.label === "harbor-hdr-overlay") return true;
-  } catch {}
-  return false;
-}
-
 const isPip = detectPipMode();
 const isVideoPip = detectVideoPip();
 const isModal = detectModalOverlay();
-const isHdrOverlay = detectHdrOverlay();
 const isCaptions = detectCaptions();
 const isDjDeck = detectDjDeck();
 if (isDjDeck) {
@@ -130,7 +148,7 @@ if (isRemote) {
   document.body.style.userSelect = "auto";
   document.body.style.cursor = "auto";
 }
-if (isModal || isHdrOverlay || isVideoPip) {
+if (isModal || isVideoPip) {
   document.documentElement.style.background = "transparent";
   document.body.style.background = "transparent";
   document.body.style.backgroundColor = "transparent";
@@ -146,8 +164,6 @@ if (import.meta.env.DEV)
     isPip,
     "modal =",
     isModal,
-    "hdr =",
-    isHdrOverlay,
     "remote =",
     isRemote,
     "label =",
@@ -159,7 +175,7 @@ if (import.meta.env.DEV)
       }
     })(),
   );
-if (import.meta.env.DEV && !isPip && !isVideoPip && !isModal && !isHdrOverlay && !isRemote) {
+if (import.meta.env.DEV && !isPip && !isVideoPip && !isModal && !isRemote) {
   void import("./lib/streams/__fixtures__/verify").then((m) => m.logVerificationReport());
 }
 function revealRoot() {
@@ -213,7 +229,9 @@ function StartupReady() {
  * and every background runner starts at once. Revealing during that window shows the user raw
  * loading jank; holding the splash through it means the first frame they see is a settled one.
  * This is the one constant to tune — raise it to hide more of the load, lower it to reach content
- * sooner.
+ * sooner. The launch animation can hold Home a little longer: what is left of its sail-in plays in
+ * about 300 ms before Home shows (src/lib/boot-splash/), and the startup trace's
+ * reveal-called→root-revealed shows by how much.
  */
 const MIN_BOOT_MS = 300;
 
@@ -251,11 +269,31 @@ function MainRoot() {
   useEffect(() => {
     if (!appReady) return;
     const wait = Math.max(0, MIN_BOOT_MS - (performance.now() - mountedAt.current));
+    let stopWaiting: (() => void) | undefined;
     const timer = window.setTimeout(() => {
-      revealRoot();
-      dismissBootSplash();
+      if (isWebOsTv()) {
+        revealRoot();
+        stopWaiting = waitForWebOsHome(() => leaveWebOsSplash(dismissBootSplash));
+        return;
+      }
+      // A running launch animation docks first and reveals Home itself; otherwise today's fade.
+      handOffSplash({
+        handle: getBootSplash(),
+        rememberColors: rememberHomeColors,
+        revealRoot,
+        dismissBootSplash,
+        markRemoved: () => startupMarkOnce("splash.removed"),
+        finishTrace: () => {
+          setBootSplash(null);
+          void startupFinish();
+        },
+        mark: startupMarkOnce,
+      });
     }, wait);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      stopWaiting?.();
+    };
   }, [appReady]);
 
   return <App onReady={markAppReady} />;
@@ -272,10 +310,10 @@ function BootRoot({ secretsUnavailable }: { secretsUnavailable: boolean }) {
   return <BootRecovery onContinue={continueBoot} onSplashReady={startRecovery} />;
 }
 
-/** PIP, modal, captions, HDR overlay, DJ deck and the detached player all load this same
+/** PIP, modal, captions, DJ deck and the detached player all load this same
  *  index.html and share its localStorage. Opening one must not evict caches the main window
  *  is in the middle of using. */
-const isAuxWindow = isPip || isVideoPip || isModal || isHdrOverlay || isCaptions || isDjDeck;
+const isAuxWindow = isPip || isVideoPip || isModal || isCaptions || isDjDeck;
 
 function CompanionCursor() {
   useEffect(() => observeStoredHarborCursor(window), []);
@@ -284,6 +322,10 @@ function CompanionCursor() {
 
 async function mount() {
   startupMark("mount.start");
+  // Before the isAuxWindow branch: every window that shares this localStorage may write durable
+  // keys, and each entry registers its own rescue instead of relying on an import side effect.
+  setDurableQuotaRescue(durableQuotaRescue);
+  markBrokenPictures(document);
   if (!isAuxWindow) {
     observeStartupPerformance();
     armStalledStartupTrace();
@@ -318,12 +360,39 @@ async function mount() {
     ensureUiLocale(getUiLanguage()).then(() => startupMarkOnce("boot.locale-done")),
     2_000,
   );
+  // Readers look the award table up synchronously, so the root waits for it like the reads above.
+  // Durable keys are restored into localStorage before any reader runs; a slow or failed read keeps today's data.
+  const durablePromise =
+    !isAuxWindow && !isRemote
+      ? withBootWatchdog("user-data", loadDurableStore(), 3_000)
+      : undefined;
+  // Before the app is there: it may start a film at once, which must not be the one that ends.
+  const lastFilmPromise =
+    !isAuxWindow && !isRemote
+      ? withBootWatchdog("last-film", endFilmOfPageBefore(), LAST_FILM_MS)
+      : undefined;
+  const awardsPromise = withBootWatchdog(
+    "awards",
+    bundledAwardsReady.then(() => startupMarkOnce("boot.awards-done")),
+    8_000,
+  );
+  // SystemJS otherwise discovers the renderer only after the first
+  // catalog layout. Let it load alongside storage and award metadata.
+  if (import.meta.env.HARBOR_TV && sceneHomeEnabled()) {
+    void import("./views/home/scene-renderer").catch(() => {});
+    // A hint only. The restored profile still decides which view mounts.
+    try {
+      const preferences = JSON.parse(readActiveSettingsRaw() ?? "null");
+      void preloadWebOsHome(preferences?.bigPictureAutoStart !== false).catch(() => {});
+    } catch {
+      // A malformed setting must not block normal startup and recovery.
+    }
+  }
   const features = await featuresPromise;
   if (features.timedOut || features.failed) markBootFallback("features");
   const musicEnabled = getInstallFeatures().music;
   if (
     "__TAURI_INTERNALS__" in window &&
-    !isHdrOverlay &&
     !isModal &&
     !isCaptions &&
     !isPip &&
@@ -334,8 +403,7 @@ async function mount() {
     returnPreferencesReady = completeBetaReturnPreferences(__APP_VERSION__);
     startupMarkOnce("boot.beta-return-done");
   }
-  const musicStartup =
-    musicEnabled && !isHdrOverlay && !isModal && !isCaptions && !isPip && !isVideoPip;
+  const musicStartup = musicEnabled && !isModal && !isCaptions && !isPip && !isVideoPip;
   if (musicStartup) startupMarkOnce("boot.music-start");
   const musicPromise = withBootWatchdog(
     "music",
@@ -346,32 +414,45 @@ async function mount() {
       : Promise.resolve(),
     3_000,
   );
-  const [secrets, themes, locale, music] = await Promise.all([
+  // Saved folders outside the static fs/asset scope are allowed again before any view reads them.
+  const fsScopePromise =
+    "__TAURI_INTERNALS__" in window && !isAuxWindow && !isRemote
+      ? import("@/lib/fs-scope").then((m) => m.allowStoredFsPaths()).catch(() => {})
+      : undefined;
+  const [secrets, themes, locale, music, awards, , durable] = await Promise.all([
     secretsPromise,
     themesPromise,
     localePromise,
     musicPromise,
+    awardsPromise,
+    fsScopePromise,
+    durablePromise,
+    lastFilmPromise,
   ]);
   if (themes.timedOut || themes.failed) markBootFallback("themes");
   if (locale.timedOut || locale.failed) markBootFallback("locale");
   if (music.timedOut || music.failed) markBootFallback("music");
+  if (awards.timedOut || awards.failed) markBootFallback("awards");
+  if (durable?.timedOut || durable?.failed || durableRecoveryNeeded()) {
+    markBootFallback("user-data");
+  }
   const secretsUnavailable = secrets.timedOut || secrets.failed;
   if (secretsUnavailable) startupMarkOnce("boot.secrets.unavailable");
+  // Needs both the restored roster and secrets.json, so it runs after their reads and before any reader.
+  if (!isAuxWindow && !isRemote) restoreStremioSessions();
+  forgetStremboxdSession();
   startupMarkOnce("boot.critical-done");
   // Retry queued Refract watches only from the regular app window.
-  if (!isHdrOverlay && !isModal && !isCaptions && !isPip && !isVideoPip && !isDjDeck && !isRemote) {
+  if (!isModal && !isCaptions && !isPip && !isVideoPip && !isDjDeck && !isRemote) {
     void import("@/lib/refract/sync").then(({ startRefractSync }) => startRefractSync());
   }
-  if (!isHdrOverlay && !isModal && !isCaptions && !isDjDeck) void initSubtitleCache();
-  if (!isHdrOverlay && !isModal && !isCaptions && !isPip && !isVideoPip && !isDjDeck)
-    startTaskbarProgress();
+  if (!isModal && !isCaptions && !isDjDeck) void initSubtitleCache();
+  if (!isModal && !isCaptions && !isPip && !isVideoPip && !isDjDeck) startTaskbarProgress();
   startupMarkOnce("boot.services-started");
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {isAuxWindow && <CompanionCursor />}
-      {isHdrOverlay ? (
-        <HdrOverlayApp />
-      ) : isDjDeck ? (
+      {isDjDeck ? (
         musicEnabled ? (
           <Suspense fallback={null}>
             <DjDeckApp />
@@ -394,10 +475,5 @@ async function mount() {
   startupMarkOnce("boot.render-called");
 }
 void mount().catch(() => {
-  if (isHdrOverlay) {
-    void hdrOverlayEmitAction("hdr-stage://dead", {
-      stageId: new URLSearchParams(window.location.search).get("stageId"),
-    });
-  }
   console.error("[harbor] application startup failed");
 });

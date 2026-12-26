@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { CR_CATEGORY_SHORT, shortCategory } from "@/lib/anime-award-labels";
 import { findTopAward, parseAwardYear, type AwardWin } from "@/lib/anime-awards";
 import { useAwardMasterVersion } from "@/lib/anime-awards-source";
-import { mergeBundledAwards } from "@/lib/awards-history";
+import { bundledAwardsForTitle } from "@/lib/awards-history";
 import { useBundledAwardsVersion } from "@/lib/use-bundled-awards";
 import type { Meta } from "@/lib/cinemeta";
 import { useAnimeDub } from "@/hooks/use-anime-dub";
@@ -47,18 +47,35 @@ function useDub(metaId: string, isAnime: boolean): boolean {
 // Bundled awards only. useClassicAwardWin runs two Wikidata SPARQL queries per
 // imdb id, and a Big Picture page holds hundreds of tiles, so the live lookup
 // stays on the detail page and the hero where it is one title at a time.
-function useClassicMark(meta: Meta, enabled: boolean): { type: AwardType; wins: number } | null {
-  const year = parseAwardYear(meta.releaseInfo);
-  // Subscribed even when disabled would put every tile on the home screen into
-  // the store's listener set, so one arrival re-rendered all of them at once.
-  // useSyncExternalStore cannot be called conditionally, so the gate is in the
-  // subscribe: a disabled tile registers nothing and is never woken.
-  const awardsV = useBundledAwardsVersion(enabled);
-  return useMemo(() => {
-    if (!enabled) return null;
-    const won = awardSummary(mergeBundledAwards(null, meta.name, year)).find((s) => s.wins > 0);
-    return won ? { type: won.type, wins: won.wins } : null;
-  }, [awardsV, enabled, meta.name, year]);
+function classicMark(meta: Meta): { type: AwardType; wins: number } | null {
+  const awards = bundledAwardsForTitle(meta.name, parseAwardYear(meta.releaseInfo));
+  if (!awards.length) return null;
+  const won = awardSummary(awards).find((s) => s.wins > 0);
+  return won ? { type: won.type, wins: won.wins } : null;
+}
+
+export function bpCardMarkText(
+  meta: Meta,
+  marks: boolean,
+  hasDub: boolean,
+  t: ReturnType<typeof useBpT>,
+) {
+  if (marks) {
+    if (BP_ANIME_ID.test(meta.id)) {
+      const win = bpAnimeAward(meta);
+      if (win) return `${win.year} ${bpAwardShortLabel(win, t)}`;
+    } else {
+      const classic = classicMark(meta);
+      if (classic) return bpClassicAwardLabel(classic.type, classic.wins, t);
+    }
+  }
+  if (hasDub) return t("DUB");
+  if (!marks) return "";
+  if (isInCinema(meta))
+    return isRerun(meta)
+      ? `${t("Rerun")}${meta.releaseInfo ? ` · ${meta.releaseInfo}` : ""}`
+      : t("In Cinema");
+  return meta.releaseInfo === String(new Date().getFullYear()) ? t("New") : "";
 }
 
 /**
@@ -74,7 +91,7 @@ function useClassicMark(meta: Meta, enabled: boolean): { type: AwardType; wins: 
 export function BpCardMarks({ meta }: { meta: Meta }) {
   const { settings } = useSettings();
   const t = useBpT();
-  useAwardMasterVersion();
+  const animeVersion = useAwardMasterVersion();
   const isAnime = BP_ANIME_ID.test(meta.id);
   const hasDub = useDub(meta.id, isAnime);
   // Same alternate-id match the other four positions get from useBpCardState. A
@@ -86,28 +103,11 @@ export function BpCardMarks({ meta }: { meta: Meta }) {
   const bookmark = useInWatchlist(wantBookmark ? meta.id : undefined, altIds);
 
   const marks = settings.showCardBadges;
-  const cinema = isInCinema(meta);
-  const rerun = marks && cinema && isRerun(meta);
-  const showCinema = marks && cinema && !rerun;
-  const isNew =
-    marks && !cinema && !!meta.releaseInfo && meta.releaseInfo === String(new Date().getFullYear());
-
-  const animeWin = marks && isAnime ? bpAnimeAward(meta) : null;
-  const classic = useClassicMark(meta, marks && !isAnime);
-
-  const badge = animeWin
-    ? `${animeWin.year} ${bpAwardShortLabel(animeWin, t)}`
-    : classic
-      ? bpClassicAwardLabel(classic.type, classic.wins, t)
-      : hasDub
-        ? t("DUB")
-        : isNew
-          ? t("New")
-          : rerun
-            ? `${t("Rerun")}${meta.releaseInfo ? ` · ${meta.releaseInfo}` : ""}`
-            : showCinema
-              ? t("In Cinema")
-              : "";
+  const version = useBundledAwardsVersion(marks && !isAnime);
+  const badge = useMemo(
+    () => bpCardMarkText(meta, marks, hasDub, t),
+    [meta, marks, hasDub, t, animeVersion, version],
+  );
 
   if (!badge && !bookmark) return null;
 

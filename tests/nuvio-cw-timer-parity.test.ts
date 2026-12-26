@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { buildNuvioPlaybackItems } from "../src/lib/nuvio/nuvio-playback";
 import { saveLocalCw } from "../src/lib/local-cw";
-import { undismissCw } from "../src/lib/cw-dismiss";
+import { dismissCw, undismissCw } from "../src/lib/cw-dismiss";
+import type { LibraryItem } from "../src/lib/stremio";
 import type { NuvioWatchedItem } from "../src/lib/nuvio/nuvio-types";
 
 const SERIES = "tt7770001";
@@ -73,6 +74,50 @@ test("Nuvio timer mode anchors a caught-up series on its last watched episode", 
   assert.equal(kept[0].state?.episode, 10, "Timer card keeps the watched episode, not seed + 1");
 });
 
+test("timestamp-less watched history never mints fresh activity or bypasses dismissal", async () => {
+  undismissCw(SERIES);
+  const built = buildNuvioPlaybackItems([], 0, [
+    {
+      profile_id: 0,
+      content_id: SERIES,
+      content_type: "series",
+      title: "No Date",
+      season: 1,
+      episode: 10,
+    },
+  ]);
+  assert.equal(built.length, 1);
+  assert.equal(
+    built[0].state?.lastWatched,
+    new Date(0).toISOString(),
+    "missing watched timestamps stay at epoch zero",
+  );
+
+  const card: LibraryItem = {
+    _id: SERIES,
+    type: "series",
+    name: "No Date",
+    external: "nuvio",
+    removed: false,
+    temp: false,
+    state: { season: 1, episode: 10, timeOffset: 0, duration: 2_640_000 },
+  };
+  dismissCw(card, null);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const hidden = buildNuvioPlaybackItems([], 0, [
+    {
+      profile_id: 0,
+      content_id: SERIES,
+      content_type: "series",
+      title: "No Date",
+      season: 1,
+      episode: 10,
+    },
+  ]);
+  assert.deepEqual(hidden, [], "derived Next Up cannot bypass a dismissal with a fresh timestamp");
+  undismissCw(SERIES);
+});
+
 test("Nuvio Next Up still advances past the seed for a fully watched series", () => {
   undismissCw(SERIES);
   // A local entry ahead of the seed always wins, in either end mode.
@@ -123,5 +168,5 @@ test("useCwAdvance inspects unaired episodes and sets waitingForAir when timer m
     advanceSrc,
     /if \(curEpInList && !nextEpAired\(list, curEpInList, isAnime, effCur\.season\)\)/,
   );
-  assert.match(advanceSrc, /if \(animeCwEnd === "timer"\)/);
+  assert.match(advanceSrc, /if \(animeCwEnd === "timer" && curEpInList\.airDate\)/);
 });

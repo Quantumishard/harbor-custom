@@ -51,6 +51,7 @@ export function GenrePanel({
   const [page, setPage] = useState(() => initialBrowsePage(EMPTY_FILTERS));
   const [loading, setLoading] = useState(true);
   const [done, setDone] = useState(false);
+  const [unanswered, setUnanswered] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const params = useMemo(
@@ -65,6 +66,7 @@ export function GenrePanel({
   useEffect(() => {
     setItems([]);
     setDone(false);
+    setUnanswered(false);
     setPage(initialBrowsePage(filters));
   }, [params, filters]);
 
@@ -88,6 +90,11 @@ export function GenrePanel({
             passing.map((m) => resolveImdbScore(m.id, tmdbKey).then((s) => [m, s] as const)),
           );
           if (cancelled) return;
+          // Such a page adds nothing, so its end stays in view and would ask for page after page.
+          if (scored.length > 0 && scored.every(([, s]) => s === undefined)) {
+            setUnanswered(true);
+            setDone(true);
+          }
           passing = scored.filter(([, s]) => s != null && s >= minRating).map(([m]) => m);
         }
         setItems((prev) => {
@@ -148,7 +155,11 @@ export function GenrePanel({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="px-1 text-[13.5px] text-white/50">{t("No titles match these filters.")}</p>
+        <p className="px-1 text-[13.5px] text-white/50">
+          {unanswered
+            ? t("Couldn't reach Harbor. Check your connection and try again.")
+            : t("No titles match these filters.")}
+        </p>
       ) : (
         <>
           <PosterGrid items={items} onOpen={onOpenTitle} />

@@ -13,6 +13,7 @@ type Flags = { onboarded: boolean; nudges: Record<string, boolean> };
 
 type OnboardingValue = {
   onboarded: boolean;
+  replaying: boolean;
   finishOnboarding: () => void;
   resetOnboarding: () => void;
   resetNudges: () => void;
@@ -42,6 +43,7 @@ export function parseOnboardingFlags(raw: string | null): Flags {
 const Ctx = createContext<OnboardingValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
+  const [replaying, setReplaying] = useState(false);
   const [flags, setFlags] = useState<Flags>(() =>
     parseOnboardingFlags(localStorage.getItem(STORAGE_KEY)),
   );
@@ -54,7 +56,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [flags]);
 
   const finishOnboarding = useCallback(() => setFlags((f) => ({ ...f, onboarded: true })), []);
-  const resetOnboarding = useCallback(() => setFlags(DEFAULT), []);
+  const resetOnboarding = useCallback(() => {
+    setReplaying(true);
+    setFlags(DEFAULT);
+  }, []);
   const resetNudges = useCallback(
     () => setFlags((f) => ({ ...f, nudges: { ...DEFAULT.nudges } })),
     [],
@@ -68,13 +73,22 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       onboarded: flags.onboarded,
+      replaying,
       finishOnboarding,
       resetOnboarding,
       resetNudges,
       isDismissed,
       dismiss,
     }),
-    [flags.onboarded, finishOnboarding, resetOnboarding, resetNudges, isDismissed, dismiss],
+    [
+      flags.onboarded,
+      replaying,
+      finishOnboarding,
+      resetOnboarding,
+      resetNudges,
+      isDismissed,
+      dismiss,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -43,7 +43,6 @@ function harness(initialKey = "rfk_original_fixture") {
     "@/lib/stremio-episode-watched": { syncSeriesWatchedToStremio: noop },
     "@/lib/providers/tmdb/tmdb-imdb-resolve": { tmdbImdbCached: () => null },
     "@/lib/aired": { airedOnly: (rows) => rows },
-    "@/lib/nuvio/nuvio-client": { isNuvioSignedIn: () => false },
     "@/lib/nuvio/nuvio-sync": {},
   };
   const source = readFileSync(new URL("../src/lib/mark-watched.ts", import.meta.url), "utf8");

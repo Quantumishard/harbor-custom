@@ -10,6 +10,9 @@ const API_BASE = "https://api.seekr.tv";
 
 export type SeekrTile = { url: string; x: number; y: number; w: number; h: number };
 export type SeekrCue = { start: number; end: number; tile: SeekrTile };
+/** A window of nearby cues plus the target's place inside it. */
+export type SeekrWindow = { tiles: SeekrTile[]; index: number };
+export const EMPTY_WINDOW: SeekrWindow = { tiles: [], index: 0 };
 export type SeekrStatus = "idle" | "loading" | "active";
 export type SeekrState = { status: SeekrStatus; session: number; error: string | null };
 export type SeekrStartInput = {
@@ -178,8 +181,13 @@ export function seekrTileFromCues(
 ): SeekrTile | null {
   if (list.length === 0) return null;
   const sourceTime = timeSec / (cueScale > 0 ? cueScale : 1);
-  if (sourceTime <= list[0].start) return list[0].tile;
-  if (sourceTime >= list[list.length - 1].end) return list[list.length - 1].tile;
+  const index = cueIndex(list, sourceTime, false);
+  return list[index]?.tile ?? null;
+}
+
+function cueIndex(list: SeekrCue[], sourceTime: number, nearest: boolean): number {
+  if (sourceTime <= list[0].start) return 0;
+  if (sourceTime >= list[list.length - 1].end) return list.length - 1;
   let low = 0;
   let high = list.length - 1;
   while (low <= high) {
@@ -187,14 +195,29 @@ export function seekrTileFromCues(
     const cue = list[middle];
     if (sourceTime < cue.start) high = middle - 1;
     else if (sourceTime >= cue.end) low = middle + 1;
-    else return cue.tile;
+    else return middle;
   }
-  return null;
+  if (!nearest) return -1;
+  // Across a gap a tie goes to the following cue, like the thumbnail cache.
+  return sourceTime - list[high].end < list[low].start - sourceTime ? high : low;
 }
 
 export function seekrTileAt(timeSec: number): SeekrTile | null {
   if (state.status !== "active") return null;
   return seekrTileFromCues(cues, scale, timeSec);
+}
+
+export function seekrTilesNear(timeSec: number, count = 20): SeekrWindow {
+  if (state.status !== "active" || cues.length === 0 || count <= 0) return EMPTY_WINDOW;
+  const sourceTime = timeSec / (scale > 0 ? scale : 1);
+  const center = cueIndex(cues, sourceTime, true);
+  const length = Math.min(Math.floor(count), cues.length);
+  const start = Math.max(0, Math.min(center - Math.floor(length / 2), cues.length - length));
+  return {
+    tiles: cues.slice(start, start + length).map((cue) => cue.tile),
+    // The first frame shown must be the target itself, not the window's first cue.
+    index: center - start,
+  };
 }
 
 async function getFetch(): Promise<typeof fetch> {

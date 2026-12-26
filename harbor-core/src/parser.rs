@@ -416,6 +416,11 @@ static FN_CONTAINER_RX: Lazy<Regex> =
 static SEASON_PACK_RX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\b(complete|season[\s\.]?pack|s\d{1,2})\b").unwrap()
 });
+// Anime names a single episode "S3 - 01"; a range after it ("S3 - 01 ~ 12", "S3 - 01 to 12") is still a pack.
+static SEASON_DASH_EPISODE_RX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^[\s._]+[-–][\s._]+\d{1,4}(?:v\d)?\b").unwrap());
+static EPISODE_RANGE_TAIL_RX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)^\s*(?:[-~]|to)\s*\d").unwrap());
 static SEASON_PACK_BARE_S_RX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\bs\d{1,2}E").unwrap());
 
@@ -1624,13 +1629,19 @@ fn parse_season_pack(text: &str, ptt: &PttResult) -> bool {
                 let m = c.get(0).unwrap();
                 let end = m.end();
                 let after = &text[end..];
-                if !after.to_uppercase().starts_with('E') {
+                if !after.to_uppercase().starts_with('E') && !is_season_dash_episode(after) {
                     return true;
                 }
             }
         }
     }
     false
+}
+
+fn is_season_dash_episode(after: &str) -> bool {
+    SEASON_DASH_EPISODE_RX
+        .find(after)
+        .is_some_and(|m| !EPISODE_RANGE_TAIL_RX.is_match(&after[m.end()..]))
 }
 
 fn parse_disc(text: &str) -> Option<i32> {
@@ -1786,6 +1797,49 @@ mod tests {
         assert_eq!(p.episode, None);
         assert!(p.season_pack);
         assert_eq!(p.resolution, Resolution::P1080);
+    }
+
+    fn torrentio_pack(lines: &[&str], filename: Option<&str>) -> bool {
+        let title = format!("{}\n👤 2 💾 1.5 GB ⚙️ NyaaSi", lines.join("\n"));
+        let mut s = mk_stream(&title, "Torrentio");
+        s.name = Some("Torrentio\n1080p".to_string());
+        s.behavior_hints = filename.map(|f| json!({ "filename": f }));
+        parse_stream(s).season_pack
+    }
+
+    #[test]
+    fn anime_season_dash_episode_is_one_episode() {
+        for filename in [
+            "[BudLightSubs] Jujutsu Kaisen S3 - 01 [1080p].mkv",
+            "Jujutsu Kaisen S3 - 01 [1080p].rus.mkv",
+            "[FortunaTV] Jujutsu Kaisen S3 - 01 (WEB-DL 1920×1080 ×264 AAC Rus + Jap).mkv",
+            "jujutsu Kaisen S3 - 1 [1080p] [Latino - Castellano -Japones] [PrimerLatino].mkv",
+            "[Group] Show S2 - 07v2 [720p].mkv",
+        ] {
+            assert!(!torrentio_pack(&[filename], Some(filename)), "{filename}");
+        }
+    }
+
+    #[test]
+    fn bare_season_or_episode_range_stays_a_pack() {
+        for name in [
+            "[Group] Jujutsu Kaisen S3 [1080p]",
+            "[Group] Jujutsu Kaisen S3 - 01 ~ 12 [1080p]",
+            "[Group] Jujutsu Kaisen S3 - 01 to 12 [1080p]",
+            "[Group] Jujutsu Kaisen S3 - 1080p WEB-DL",
+            "Jujutsu.Kaisen.S03.COMPLETE.1080p.WEB-DL",
+        ] {
+            assert!(torrentio_pack(&[name], None), "{name}");
+        }
+    }
+
+    #[test]
+    fn episode_file_inside_a_season_torrent_stays_a_pack() {
+        let filename = "[Group] Jujutsu Kaisen S3 - 01 [1080p].mkv";
+        assert!(torrentio_pack(
+            &["[Group] Jujutsu Kaisen S3 [1080p]", filename],
+            Some(filename)
+        ));
     }
 
     #[test]

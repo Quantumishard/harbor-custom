@@ -173,6 +173,11 @@ test("the anime overview resolves the addon entry before the external graph", ()
 test("strict mapping surfaces the AniZip failure best effort hides", async () => {
   const mapping = load("src/lib/providers/anime-mapping.ts", {
     "./kitsu-mapping": { kitsuExternalIds: async () => null },
+    "@/lib/safe-fetch": {
+      safeFetch: async () => {
+        throw new Error("unexpected live request");
+      },
+    },
     "@/lib/providers/anizip": {
       aniZipByAnidb: async () => null,
       aniZipByAnilist: async () => null,
@@ -217,42 +222,37 @@ test("ARM lookups share one request without sharing its policy", async () => {
       release = resolve;
     },
   );
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (() => gate) as typeof fetch;
-  try {
-    const mapping = load("src/lib/providers/anime-mapping.ts", {
-      "./kitsu-mapping": { kitsuExternalIds: async () => null },
-      "@/lib/providers/anizip": {
-        aniZipByAnidb: async () => null,
-        aniZipByAnilist: async () => null,
-        aniZipByImdb: async () => null,
-        aniZipByKitsu: async () => null,
-        aniZipByMal: async () => null,
-        aniZipByTmdbTv: async () => null,
-      },
-      "@/lib/providers/kitsu": {
-        kitsuAnime: async () => null,
-        kitsuMainTvSeries: async () => null,
-        kitsuRelated: async () => [],
-        parseKitsuId: () => null,
-      },
-      "@/lib/streams/anime-identity-core": { selectSiblingWindows: () => [] },
-      "./mapping-store": {
-        mappingStore: () => ({ ready: Promise.resolve(), get: () => undefined, set: () => {} }),
-      },
-      "@/lib/anime-identity-db": {
-        animeDbReadProvider: async () => null,
-        animeDbWriteProvider: async () => true,
-      },
-    });
-    const best = mapping.externalToKitsu("myanimelist", 4242);
-    const strict = mapping.externalToKitsu("myanimelist", 4242, undefined, true);
-    release({ ok: false, status: 500, json: async () => ({}) });
-    assert.equal(await best, null);
-    await assert.rejects(strict, /unavailable/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  const mapping = load("src/lib/providers/anime-mapping.ts", {
+    "./kitsu-mapping": { kitsuExternalIds: async () => null },
+    "@/lib/safe-fetch": { safeFetch: () => gate },
+    "@/lib/providers/anizip": {
+      aniZipByAnidb: async () => null,
+      aniZipByAnilist: async () => null,
+      aniZipByImdb: async () => null,
+      aniZipByKitsu: async () => null,
+      aniZipByMal: async () => null,
+      aniZipByTmdbTv: async () => null,
+    },
+    "@/lib/providers/kitsu": {
+      kitsuAnime: async () => null,
+      kitsuMainTvSeries: async () => null,
+      kitsuRelated: async () => [],
+      parseKitsuId: () => null,
+    },
+    "@/lib/streams/anime-identity-core": { selectSiblingWindows: () => [] },
+    "./mapping-store": {
+      mappingStore: () => ({ ready: Promise.resolve(), get: () => undefined, set: () => {} }),
+    },
+    "@/lib/anime-identity-db": {
+      animeDbReadProvider: async () => null,
+      animeDbWriteProvider: async () => true,
+    },
+  });
+  const best = mapping.externalToKitsu("myanimelist", 4242);
+  const strict = mapping.externalToKitsu("myanimelist", 4242, undefined, true);
+  release({ ok: false, status: 500, json: async () => ({}) });
+  assert.equal(await best, null);
+  await assert.rejects(strict, /unavailable/);
 });
 
 test("requireComplete rejects an episode list with a missing season", async () => {
@@ -306,46 +306,43 @@ test("a cached miss is retried after the short negative TTL", async () => {
     kitsu: null,
     t: Date.now() - 7 * 60 * 60 * 1000,
   };
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () => {
-    fetches += 1;
-    return { ok: true, json: async () => ({ kitsu: 51018 }) } as Response;
-  }) as typeof fetch;
-  try {
-    const module = load("src/lib/providers/anime-mapping.ts", {
-      "./kitsu-mapping": { kitsuExternalIds: async () => null },
-      "@/lib/providers/anizip": {
-        aniZipByAnidb: async () => null,
-        aniZipByAnilist: async () => null,
-        aniZipByImdb: async () => null,
-        aniZipByKitsu: async () => null,
-        aniZipByMal: async () => null,
-        aniZipByTmdbTv: async () => null,
+  const module = load("src/lib/providers/anime-mapping.ts", {
+    "./kitsu-mapping": { kitsuExternalIds: async () => null },
+    "@/lib/safe-fetch": {
+      safeFetch: async () => {
+        fetches += 1;
+        return { ok: true, json: async () => ({ kitsu: 51018 }) };
       },
-      "@/lib/providers/kitsu": {
-        kitsuAnime: async () => null,
-        kitsuMainTvSeries: async () => null,
-        kitsuRelated: async () => [],
-        parseKitsuId: () => null,
-      },
-      "@/lib/streams/anime-identity-core": { selectSiblingWindows: () => [] },
-      "./mapping-store": {
-        mappingStore: (key: string) => ({
-          ready: Promise.resolve(),
-          get: () => (key === "harbor.extkitsucache.v2" ? stored : undefined),
-          set: (_key: string, value: { kitsu: number | null; t: number }) => {
-            stored = value;
-          },
-        }),
-      },
-      "@/lib/anime-identity-db": {
-        animeDbReadProvider: async () => null,
-        animeDbWriteProvider: async () => true,
-      },
-    });
-    assert.equal(await module.externalToKitsu("myanimelist", 63181), 51018);
-    assert.equal(fetches, 1);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    },
+    "@/lib/providers/anizip": {
+      aniZipByAnidb: async () => null,
+      aniZipByAnilist: async () => null,
+      aniZipByImdb: async () => null,
+      aniZipByKitsu: async () => null,
+      aniZipByMal: async () => null,
+      aniZipByTmdbTv: async () => null,
+    },
+    "@/lib/providers/kitsu": {
+      kitsuAnime: async () => null,
+      kitsuMainTvSeries: async () => null,
+      kitsuRelated: async () => [],
+      parseKitsuId: () => null,
+    },
+    "@/lib/streams/anime-identity-core": { selectSiblingWindows: () => [] },
+    "./mapping-store": {
+      mappingStore: (key: string) => ({
+        ready: Promise.resolve(),
+        get: () => (key === "harbor.extkitsucache.v2" ? stored : undefined),
+        set: (_key: string, value: { kitsu: number | null; t: number }) => {
+          stored = value;
+        },
+      }),
+    },
+    "@/lib/anime-identity-db": {
+      animeDbReadProvider: async () => null,
+      animeDbWriteProvider: async () => true,
+    },
+  });
+  assert.equal(await module.externalToKitsu("myanimelist", 63181), 51018);
+  assert.equal(fetches, 1);
 });

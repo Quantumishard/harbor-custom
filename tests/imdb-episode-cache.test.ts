@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 // @ts-expect-error Node test types are outside the browser tsconfig.
 import { readFileSync } from "node:fs";
 // @ts-expect-error Node test types are outside the browser tsconfig.
-import test from "node:test";
+import test, { mock } from "node:test";
 import ts from "typescript";
-import { lruSet } from "../src/lib/cache.ts";
+import { cacheParts } from "./helpers/flaky-service.ts";
 
 const minute = 60_000;
 const hour = 60 * minute;
+mock.timers.enable({ apis: ["Date"], now: 0 });
 
 function fixture() {
-  let now = 0;
   let requests = 0;
   let response: () => Promise<unknown> = async () => ({
     ok: true,
@@ -24,7 +24,7 @@ function fixture() {
     return response();
   };
   const mocks: Record<string, unknown> = {
-    "@/lib/cache": { lruSet },
+    ...cacheParts,
     "@/lib/maintenance": {
       registerEvictable: (name: string, evict: (aggressive: boolean) => void) =>
         evictors.set(name, evict),
@@ -41,7 +41,7 @@ function fixture() {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
   const exports: Record<string, any> = {};
-  new Function("require", "exports", "fetch", "Date", compiled)(
+  new Function("require", "exports", "fetch", compiled)(
     (id: string) => {
       if (id === "@/lib/metadata-policy" || id === "./metadata-policy")
         return { addonOnlyMetadata: () => false };
@@ -50,14 +50,11 @@ function fixture() {
     },
     exports,
     send,
-    { now: () => now },
   );
   return {
     get: exports.harborImdbEpisodes as (id: string) => Promise<Map<string, number>>,
     cached: exports.harborImdbEpisodesCached as (id: string) => Map<string, number> | undefined,
-    advance: (ms: number) => {
-      now += ms;
-    },
+    advance: (ms: number) => mock.timers.tick(ms),
     requests: () => requests,
     respond: (next: () => Promise<unknown>) => {
       response = next;

@@ -1,3 +1,10 @@
+import {
+  durableRemoveItem,
+  durableSetItem,
+  owedDurableKeys,
+  readDurableItem,
+} from "@/lib/durable-store";
+
 export type GameNote = {
   id: string;
   title: string;
@@ -18,8 +25,10 @@ export function purgeGameNotes(profile: string) {
   for (const key of notebookDrafts.keys()) if (key.startsWith(prefix)) notebookDrafts.delete(key);
   for (let index = localStorage.length - 1; index >= 0; index--) {
     const key = localStorage.key(index);
-    if (key?.startsWith(prefix)) localStorage.removeItem(key);
+    if (key?.startsWith(prefix)) durableRemoveItem(key);
   }
+  // A note still owed from a failed restore exists only in user-data.json.
+  for (const key of owedDurableKeys()) if (key.startsWith(prefix)) durableRemoveItem(key);
 }
 export function notebookKey(profile: string, game: string) {
   if (
@@ -135,7 +144,7 @@ export async function saveNotebook(
   const draft = parseNotebook(JSON.stringify({ version: 1, revision: 0, notes })).notes;
   const commit = () => {
     if (generation !== (generations.get(profile) ?? 0)) throw Error("games.notes.conflict");
-    const raw = localStorage.getItem(key);
+    const raw = readDurableItem(key);
     if (raw !== expected) throw Error("games.notes.conflict");
     const current = parseNotebook(raw);
     const next = parseNotebook(
@@ -143,7 +152,7 @@ export async function saveNotebook(
     );
     const saved = JSON.stringify(next);
     try {
-      localStorage.setItem(key, saved);
+      durableSetItem(key, saved);
     } catch {
       throw Error("games.notes.saveError");
     }

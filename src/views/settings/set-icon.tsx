@@ -1,5 +1,5 @@
-import { forwardRef } from "react";
-import { icons, type LucideIcon } from "lucide-react";
+import { forwardRef, memo } from "react";
+import { Circle, MonitorPlay, Scaling, type LucideIcon } from "lucide-react";
 import { SETTINGS_ICON_FILE } from "./settings-icon-map";
 
 const RAW = import.meta.glob("../../assets/settings-icons/*.svg", {
@@ -9,6 +9,9 @@ const RAW = import.meta.glob("../../assets/settings-icons/*.svg", {
 }) as Record<string, string>;
 
 const BY_FILE: Record<string, string> = {};
+// A dynamic lookup on Lucide's entire registry pulls every glyph into
+// startup. Only these settings have no matching Harbor asset.
+const fallbacks: Record<string, LucideIcon> = { MonitorPlay, Scaling };
 for (const [path, body] of Object.entries(RAW)) {
   const file = path.slice(path.lastIndexOf("/") + 1).replace(/\.svg$/, "");
   BY_FILE[file] = body;
@@ -37,7 +40,9 @@ function markup(body: string, size: number, strokeWidth?: number | string, fill?
   return out;
 }
 
-export function SetIcon({
+// Replacing identical inline SVG on a rail update also invalidates the
+// translated face and triggers a new texture upload on TV.
+export const SetIcon = memo(function SetIcon({
   name,
   size = 20,
   strokeWidth,
@@ -49,7 +54,7 @@ export function SetIcon({
   const file = SETTINGS_ICON_FILE[name];
   const body = file ? BY_FILE[file] : undefined;
   if (!body) {
-    const Fallback = icons[name as keyof typeof icons] ?? icons.Circle;
+    const Fallback = Object.hasOwn(fallbacks, name) ? fallbacks[name] : Circle;
     return (
       <Fallback
         size={px}
@@ -68,7 +73,7 @@ export function SetIcon({
       dangerouslySetInnerHTML={{ __html: markup(body, px, strokeWidth, fill) }}
     />
   );
-}
+});
 
 export function setIconComponent(name: string): LucideIcon {
   const Icon = forwardRef<SVGSVGElement, SetIconProps>((props, _ref) => (

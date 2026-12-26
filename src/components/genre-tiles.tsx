@@ -79,7 +79,7 @@ const TILES: string[] = [
 export function GenreTiles({ title }: { title?: string }) {
   const t = useT();
   return (
-    <Row title={title ?? t("Browse by Genre")} min={210} shape="tile">
+    <Row title={title ?? t("Browse by Genre")} min={210} shape="tile" scrollKey="discover:genres">
       {TILES.map((g) => (
         <GenreTile key={g} genre={g} />
       ))}

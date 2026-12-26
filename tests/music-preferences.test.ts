@@ -1,3 +1,8 @@
+import { NextTrackWarmup } from "../src/lib/music/next-track-warmup.ts";
+import { RecommendationContinuation } from "../src/lib/music/recommendation-continuation.ts";
+import { fillSingleSongQueue } from "../src/lib/music/single-song-queue.ts";
+import { youtubeRestrictionDelay } from "../src/lib/music/youtube-restriction.ts";
+import { withTimeout } from "../src/lib/progressive-rows.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -7,6 +12,7 @@ import { readMusicPreference, writeMusicPreference } from "../src/lib/music/pref
 import { MusicQueueOrder, queueTrackKey } from "../src/lib/music/queue-order.ts";
 import { dedupeMusicTracks, sameMusicTrack } from "../src/lib/music/track-identity.ts";
 import type { MusicTrack } from "../src/lib/music/types.ts";
+import { oneLibrary } from "./helpers/one-library.ts";
 
 type Preferences = typeof import("../src/lib/music/preferences.ts");
 type Player = typeof import("../src/lib/music/player.ts");
@@ -78,16 +84,16 @@ function player(localStorage: unknown) {
     queue: [track],
   };
   const prefs = preferences(localStorage);
+  const invoke = async (command: string, args: any) => {
+    calls.push({ command, args });
+    if (command === "music_db_init") return bootstrap;
+  };
   const store = load<Player>(
     "src/lib/music/player.ts",
     {
       "@/lib/cast-ownership": { stopCastOwner: async () => {} },
-      "@tauri-apps/api/core": {
-        invoke: async (command: string, args: any) => {
-          calls.push({ command, args });
-          if (command === "music_db_init") return bootstrap;
-        },
-      },
+      "@tauri-apps/api/core": { invoke },
+      "./whose-library": oneLibrary(invoke),
       "@tauri-apps/api/event": { listen: async () => () => {} },
       react: {},
       "./catalog": {},
@@ -101,7 +107,15 @@ function player(localStorage: unknown) {
         SPOTIFY_STARTUP_TIMEOUT_MESSAGE: "Spotify playback timed out.",
         SPOTIFY_STARTUP_TIMEOUT_MS: 35_000,
       },
+      "./playlist-autoplay": {
+        playlistAutoplayEnabled: () => true,
+        subscribePlaylistAutoplay: () => () => {},
+        isPlaylistOrigin: () => false,
+        playlistSeeds: (tracks) => tracks,
+        playlistAutoplayEligible: () => false,
+      },
       "./queue-automation": {
+        hasMusicQueueAutomation: () => false,
         cancelMusicQueueAutomation: () => {},
         markMusicQueueAutomationStarted: () => {},
         ownsMusicQueueAutomation: () => true,
@@ -125,10 +139,18 @@ function player(localStorage: unknown) {
         explicitnessOf: () => 0,
         rankByExplicitness: (list: unknown[]) => list,
       },
+      "./next-track-warmup": { NextTrackWarmup },
+      "./recommendation-continuation": { RecommendationContinuation },
+      "./single-song-queue": { fillSingleSongQueue, singleSongRecommendations: async () => [] },
+      "./youtube-restriction": { youtubeRestrictionDelay },
+      "@/lib/progressive-rows": { withTimeout },
       "./transport": {
         musicAdvance: () => null,
         musicPrevious: () => null,
-        musicWarmTargets: () => [],
+        getMusicTransport: () => ({ shuffle: false, repeat: "off" }),
+        musicUpcoming: () => [],
+        musicPriorityNext: () => null,
+        subscribeTransport: () => () => {},
         resetMusicOrder: () => {},
       },
       "./recent-context": {
@@ -143,7 +165,8 @@ function player(localStorage: unknown) {
         pinSourceFor: () => {},
         unpinSourceFor: () => {},
       },
-      "@/lib/platform": { isWindowsDesktop: () => false },
+      "@/lib/platform": { isWindowsDesktop: () => false, usesAndroidMpv: () => false },
+      "./android-engine": {},
       "./queue-order": { MusicQueueOrder, queueTrackKey },
       "./track-identity": { dedupeMusicTracks, sameMusicTrack },
       "./deck-sync": {

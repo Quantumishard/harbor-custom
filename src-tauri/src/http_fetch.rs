@@ -203,7 +203,8 @@ fn is_public_network_ip(ip: IpAddr) -> bool {
                 || (a == 169 && b == 254)
                 || (a == 172 && (16..=31).contains(&b))
                 || (a == 192 && b == 168)
-                || (a == 192 && b == 0)
+                // Only 192.0.0.0/24 and 192.0.2.0/24 are special; the rest of 192.0/16 is public (i0.wp.com is 192.0.77.2).
+                || (a == 192 && b == 0 && (c == 0 || c == 2))
                 || (a == 192 && b == 88 && c == 99)
                 || (a == 198 && (b == 18 || b == 19))
                 || (a == 198 && b == 51 && c == 100)
@@ -219,7 +220,7 @@ fn is_public_network_ip(ip: IpAddr) -> bool {
     }
 }
 
-async fn resolve_public_target(url: &reqwest::Url) -> Result<Vec<SocketAddr>, String> {
+async fn resolve_target(url: &reqwest::Url) -> Result<(String, Vec<SocketAddr>), String> {
     if url.scheme() != "http" && url.scheme() != "https" {
         return Err(format!("public target bad scheme: {}", url.scheme()));
     }
@@ -237,14 +238,11 @@ async fn resolve_public_target(url: &reqwest::Url) -> Result<Vec<SocketAddr>, St
         .port_or_known_default()
         .ok_or_else(|| "public target has no port".to_string())?;
     if let Ok(ip) = host.parse::<IpAddr>() {
-        if !is_public_network_ip(ip) {
-            return Err(format!("blocked non-public target: {host}"));
-        }
-        return Ok(vec![SocketAddr::new(ip, port)]);
+        return Ok((host, vec![SocketAddr::new(ip, port)]));
     }
 
     let lookup = (host.clone(), port);
-    let mut addresses = tokio::task::spawn_blocking(move || {
+    let addresses = tokio::task::spawn_blocking(move || {
         use std::net::ToSocketAddrs;
         lookup
             .to_socket_addrs()
@@ -253,6 +251,11 @@ async fn resolve_public_target(url: &reqwest::Url) -> Result<Vec<SocketAddr>, St
     .await
     .map_err(|_| format!("public target DNS failed: {host}"))?
     .map_err(|_| format!("public target DNS failed: {host}"))?;
+    Ok((host, addresses))
+}
+
+pub(crate) async fn resolve_public_target(url: &reqwest::Url) -> Result<Vec<SocketAddr>, String> {
+    let (host, mut addresses) = resolve_target(url).await?;
     if addresses.is_empty()
         || addresses
             .iter()
@@ -314,6 +317,12 @@ pub(crate) async fn validate_target(url: &reqwest::Url, allow_local: bool) -> Re
     Ok(())
 }
 
+// The exemption belongs to the host the caller named: a public host that redirects
+// elsewhere can't use it to reach loopback or link-local services.
+fn redirect_keeps_local_access(from: &reqwest::Url, to: &reqwest::Url, allow_local: bool) -> bool {
+    allow_local && (from.host_str() == to.host_str() || host_is_blocked_literal(from))
+}
+
 fn is_https_downgrade(a: &reqwest::Url, b: &reqwest::Url) -> bool {
     a.scheme() == "https" && b.scheme() == "http"
 }
@@ -335,7 +344,7 @@ fn collect_headers(headers: &reqwest::header::HeaderMap) -> HashMap<String, Stri
     out
 }
 
-fn is_followable_redirect(status: reqwest::StatusCode) -> bool {
+pub(crate) fn is_followable_redirect(status: reqwest::StatusCode) -> bool {
     use reqwest::StatusCode;
     matches!(
         status,
@@ -394,14 +403,57 @@ fn http_client() -> Result<&'static reqwest::Client, String> {
 }
 
 pub(crate) async fn public_http_client(url: &reqwest::Url) -> Result<reqwest::Client, String> {
+    let addresses = resolve_public_target(url).await?;
+    pinned_client(url, &addresses)
+}
+
+fn pinned_client(url: &reqwest::Url, addresses: &[SocketAddr]) -> Result<reqwest::Client, String> {
     let host = url
         .host_str()
         .ok_or_else(|| "public target has no host".to_string())?;
-    let addresses = resolve_public_target(url).await?;
     http_client_builder()
-        .resolve_to_addrs(host, &addresses)
+        .resolve_to_addrs(host, addresses)
         .build()
         .map_err(|error| format!("public client: {error}"))
+}
+
+/// 198.18.0.0/15: VPN and proxy apps answer every name with a stand-in from this range and
+/// route the connection themselves. No home network uses it.
+fn is_vpn_placeholder_ip(ip: IpAddr) -> bool {
+    let v4 = match ip {
+        IpAddr::V4(v4) => v4,
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => v4,
+            None => return false,
+        },
+    };
+    matches!(v4.octets(), [198, 18 | 19, ..])
+}
+
+/// The addresses a guarded download may connect to. The client is pinned to the result, so
+/// private answers are dropped instead of failing the name. Placeholders are accepted only for
+/// a name over HTTPS, where the certificate still proves who answered.
+fn guarded_addresses(url: &reqwest::Url, resolved: Vec<SocketAddr>) -> Vec<SocketAddr> {
+    let named = url.domain().is_some();
+    let mut addresses: Vec<SocketAddr> = resolved
+        .into_iter()
+        .filter(|address| {
+            is_public_network_ip(address.ip())
+                || (named && url.scheme() == "https" && is_vpn_placeholder_ip(address.ip()))
+        })
+        .collect();
+    addresses.sort_unstable();
+    addresses.dedup();
+    addresses
+}
+
+async fn guarded_download_client(url: &reqwest::Url) -> Result<reqwest::Client, String> {
+    let (host, resolved) = resolve_target(url).await?;
+    let addresses = guarded_addresses(url, resolved);
+    if addresses.is_empty() {
+        return Err(format!("blocked non-public target: {host}"));
+    }
+    pinned_client(url, &addresses)
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -426,12 +478,14 @@ pub struct HarborFetchArgs {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct HarborFetchResponse {
     pub status: u16,
     pub ok: bool,
     pub body: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub asset_path: Option<String>,
     pub content_type: Option<String>,
     pub headers: HashMap<String, String>,
@@ -507,7 +561,7 @@ async fn harbor_fetch_inner(
     let solver_ok = can_open_solver(&args);
     let retry_args = args.clone();
     let public_network_only = args.public_network_only.unwrap_or(false);
-    let allow_local_network = args.allow_local_network.unwrap_or(false);
+    let mut allow_local_network = args.allow_local_network.unwrap_or(false);
     let follow_redirects = args.follow_redirects.unwrap_or(true);
 
     let method = args.method.as_deref().unwrap_or("GET").to_uppercase();
@@ -713,7 +767,7 @@ async fn harbor_fetch_inner(
 
     let mut res = loop {
         let pinned_client = if public_network_only {
-            Some(public_http_client(&current_url).await?)
+            Some(guarded_download_client(&current_url).await?)
         } else {
             None
         };
@@ -787,6 +841,8 @@ async fn harbor_fetch_inner(
             return Err("redirect from HTTPS to HTTP is not allowed".to_string());
         }
         if !public_network_only {
+            allow_local_network =
+                redirect_keeps_local_access(&current_url, &next_url, allow_local_network);
             validate_target(&next_url, allow_local_network).await?;
         }
         let cross_origin = !same_origin(&current_url, &next_url);
@@ -1309,7 +1365,7 @@ pub(crate) fn browser_request(args: &HarborFetchArgs) -> Option<BrowserRequest> 
     })
 }
 
-const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+pub(crate) const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 
 // This is an explicit reader-only opt-in, never a blanket binary-fetch fallback.
 // Do not use a remote page as a challenge solver for authenticated requests.
@@ -1439,6 +1495,7 @@ fn is_cloudflare_challenge(status: u16, cf_mitigated: Option<&str>, body: &str) 
 }
 
 #[derive(Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct HarborUploadArgs {
     pub url: String,
@@ -1447,6 +1504,7 @@ pub struct HarborUploadArgs {
     pub content_type: Option<String>,
     pub data_base64: String,
     pub headers: Option<HashMap<String, String>>,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub timeout_ms: Option<u64>,
 }
 
@@ -1522,7 +1580,7 @@ mod tests {
     use super::HarborFetchArgs;
     use super::{
         apply_redirect_method, cached_image_response, cross_origin_redirect_forwards_body,
-        host_is_blocked_literal, is_cloudflare_challenge, is_https_downgrade, is_public_network_ip,
+        guarded_addresses, host_is_blocked_literal, is_cloudflare_challenge, is_https_downgrade, is_public_network_ip,
         merge_cookie_headers, same_origin, solver_host_allowed, validate_target,
     };
     use crate::thumb_cache::CachedImage;
@@ -1907,6 +1965,8 @@ mod tests {
             "169.254.1.1",
             "198.18.0.1",
             "203.0.113.1",
+            "192.0.0.1",
+            "192.0.2.1",
             "::1",
             "fe80::1",
             "fc00::1",
@@ -1918,9 +1978,36 @@ mod tests {
             let ip: std::net::IpAddr = value.parse().unwrap();
             assert!(!is_public_network_ip(ip), "{value}");
         }
-        for value in ["1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"] {
+        for value in ["1.1.1.1", "8.8.8.8", "192.0.77.2", "2606:4700:4700::1111"] {
             let ip: std::net::IpAddr = value.parse().unwrap();
             assert!(is_public_network_ip(ip), "{value}");
+        }
+    }
+
+    #[test]
+    fn guarded_download_connects_only_to_addresses_it_may_use() {
+        let allowed = |url: &str, ips: &[&str]| {
+            let url = reqwest::Url::parse(url).unwrap();
+            let resolved = ips
+                .iter()
+                .map(|ip| std::net::SocketAddr::new(ip.parse().unwrap(), 443))
+                .collect();
+            guarded_addresses(&url, resolved)
+                .iter()
+                .map(|address| address.ip().to_string())
+                .collect::<Vec<_>>()
+        };
+        let name = "https://subs.example/file";
+        assert_eq!(allowed(name, &["10.0.0.5", "::1", "1.1.1.1"]), ["1.1.1.1"]);
+        assert_eq!(allowed(name, &["198.18.0.7"]), ["198.18.0.7"]);
+        for (url, ip) in [
+            (name, "192.168.1.1"),
+            (name, "127.0.0.1"),
+            (name, "169.254.1.1"),
+            ("http://subs.example/file", "198.18.0.7"),
+            ("https://198.18.0.7/file", "198.18.0.7"),
+        ] {
+            assert!(allowed(url, &[ip]).is_empty(), "{url} {ip}");
         }
     }
 
@@ -1944,6 +2031,17 @@ mod tests {
             let url: reqwest::Url = value.parse().unwrap();
             assert!(!host_is_blocked_literal(&url), "{value}");
         }
+    }
+
+    #[test]
+    fn local_access_does_not_follow_a_redirect_to_another_host() {
+        let keeps = |from: &str, to: &str| {
+            super::redirect_keeps_local_access(&from.parse().unwrap(), &to.parse().unwrap(), true)
+        };
+        assert!(keeps("http://nas.local:11470/settings", "https://nas.local/settings"));
+        assert!(keeps("http://127.0.0.1:4567/api", "http://localhost:4567/api/"));
+        assert!(!keeps("https://public.example/settings", "https://127.0.0.1/admin"));
+        assert!(!keeps("http://192.168.1.10:11470/settings", "http://169.254.169.254/"));
     }
 
     #[tokio::test]
@@ -1972,5 +2070,18 @@ mod tests {
                 "{value} public ok"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{HarborFetchResponse, HarborUploadArgs};
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [HarborUploadArgs::decl(&cfg), HarborFetchResponse::decl(&cfg)];
+        crate::ipc_bindings::check("fetch-ipc.ts", "src/http_fetch.rs", &decls);
     }
 }

@@ -1,3 +1,5 @@
+import { markAmbientVideo } from "@/lib/ambient-video";
+
 const IDLE_RELEASE_MS = 60000;
 
 let element: HTMLVideoElement | null = null;
@@ -23,6 +25,7 @@ function node(): HTMLVideoElement {
   video.loop = true;
   video.playsInline = true;
   video.preload = "none";
+  markAmbientVideo(video);
   element = video;
   parkNode().appendChild(video);
   return video;
@@ -36,16 +39,19 @@ function cancelRelease(): void {
 
 function scheduleRelease(): void {
   cancelRelease();
-  releaseTimer = window.setTimeout(() => {
-    releaseTimer = null;
-    if (owner || !element || !element.getAttribute("src")) return;
-    try {
-      element.removeAttribute("src");
-      element.load();
-    } catch {
-      void 0;
-    }
-  }, IDLE_RELEASE_MS);
+  releaseTimer = window.setTimeout(discardIdleTrailerVideo, IDLE_RELEASE_MS);
+}
+
+export function discardIdleTrailerVideo(): void {
+  if (owner) return;
+  cancelRelease();
+  if (!element?.getAttribute("src")) return;
+  try {
+    element.removeAttribute("src");
+    element.load();
+  } catch {
+    void 0;
+  }
 }
 
 export function claimTrailerVideo(token: object, mount: HTMLElement): HTMLVideoElement {

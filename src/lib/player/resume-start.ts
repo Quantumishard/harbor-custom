@@ -1,8 +1,9 @@
 import { readResumeEntry, saveResumeBatch } from "@/lib/resume";
-import { privateCwProfileId } from "@/lib/cw-profile";
+import { cwProfileScope, privateCwProfileId } from "@/lib/cw-profile";
 import { episodeFromVideoId, libraryGetOne, type LibraryItem } from "@/lib/stremio";
 
-const RESTART_THRESHOLD = 0.8;
+// Same ratio that marks an episode watched (PLAYBACK_FINISH_RATIO), so anything still unwatched resumes.
+const RESTART_THRESHOLD = 0.85;
 const REMOTE_CACHE_TTL_MS = 30_000;
 const MAX_CACHE_KEYS_PER_ACCOUNT = 24;
 // A stored local resume is enough to start playback. A cold Stremio lookup
@@ -20,6 +21,7 @@ type ResolveStartArgs = ResumeIdentity & {
   season: number | undefined;
   episode: number | undefined;
   openingVid: string | null;
+  finishRatio?: number;
 };
 
 type RemoteEntry = {
@@ -122,11 +124,14 @@ export async function resolveStartMs({
   imdbId,
   imdbVerified,
   openingVid,
+  finishRatio = RESTART_THRESHOLD,
 }: ResolveStartArgs): Promise<{ ms: number; fromRemote: boolean; finished: boolean }> {
   const localEntry = readResumeEntry(metaId, season, episode);
   const local = localEntry?.ms ?? 0;
   const isEpisode = typeof season === "number" && typeof episode === "number";
-  if (!authKey || privateCwProfileId()) return { ms: local, fromRemote: false, finished: false };
+  // Somebody else may be open by the time the account answers.
+  const viewer = cwProfileScope();
+  if (!authKey || viewer.private) return { ms: local, fromRemote: false, finished: false };
   const matchesEpisode = (item: LibraryItem | null) => {
     if (!item) return false;
     if (typeof season !== "number" || typeof episode !== "number") return true;
@@ -149,7 +154,7 @@ export async function resolveStartMs({
     return {
       ms: local,
       fromRemote: false,
-      finished: typeof pct === "number" && pct >= RESTART_THRESHOLD,
+      finished: typeof pct === "number" && pct >= finishRatio,
     };
   }
   for (const remote of remotes) {
@@ -165,7 +170,7 @@ export async function resolveStartMs({
     // Trackers can leave flaggedWatched set during a rewatch. Completion must
     // describe the selected progress, not an unrelated historical watched flag.
     const finishedAt = (ms: number) =>
-      isEpisode && remoteDuration > 0 && ms / remoteDuration >= RESTART_THRESHOLD;
+      isEpisode && remoteDuration > 0 && ms / remoteDuration >= finishRatio;
     const rawMtime = remote.state?.lastWatched ?? (remote as { _mtime?: unknown })._mtime;
     const remoteMtime =
       typeof rawMtime === "number" ? rawMtime : Date.parse(String(rawMtime ?? ""));
@@ -173,15 +178,8 @@ export async function resolveStartMs({
       !localEntry ||
       (Number.isFinite(remoteMtime) ? remoteMtime > localEntry.t : remoteMs >= effectiveLocal);
     if (useRemote) {
-      saveResumeBatch([
-        {
-          id: metaId,
-          ms: remoteMs,
-          season,
-          episode,
-          t: Number.isFinite(remoteMtime) ? remoteMtime : undefined,
-        },
-      ]);
+      const t = Number.isFinite(remoteMtime) ? remoteMtime : undefined;
+      saveResumeBatch([{ id: metaId, ms: remoteMs, season, episode, t }], viewer.profileId);
       return { ms: remoteMs, fromRemote: true, finished: finishedAt(remoteMs) };
     }
     return { ms: effectiveLocal, fromRemote: false, finished: finishedAt(effectiveLocal) };

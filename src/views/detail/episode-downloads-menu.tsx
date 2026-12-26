@@ -1,12 +1,13 @@
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { ArrowDownToLine, CalendarClock, Check, Download, SlidersHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayEpisode } from "@/lib/view";
 import { toggleAutoDownload, useIsAutoDownloaded } from "@/lib/auto-download";
 import { pendingSeasonEpisodes } from "@/lib/download/season-download";
 import { useDownloads } from "@/lib/download/downloads-store";
 import { useView } from "@/lib/view";
+import { AnchoredMenu } from "@/components/anchored-menu";
 import { HoverTooltip } from "@/components/hover-tooltip";
 import { useT } from "@/lib/i18n";
 import { saveAutoDownloadChange } from "@/views/downloads/auto-download-feedback";
@@ -16,38 +17,13 @@ export function EpisodeDownloadsMenu({ meta, episodes }: { meta: Meta; episodes:
   const { openPicker, setView } = useView();
   useDownloads();
   const autoOn = useIsAutoDownloaded(meta.id);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const pendingEpisodes = pendingSeasonEpisodes(meta.id, episodes);
   const pending = pendingEpisodes.length;
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [menu]);
-
-  const openMenu = () => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    setMenu({
-      x: Math.max(8, Math.min(r.right - 240, window.innerWidth - 248)),
-      y: Math.min(r.bottom + 8, window.innerHeight - 180),
-    });
-  };
-
   const startSeason = () => {
-    setMenu(null);
+    setMenu(false);
     const firstEpisode = pendingEpisodes[0];
     if (!firstEpisode) return;
     openPicker(meta, firstEpisode, {
@@ -66,8 +42,7 @@ export function EpisodeDownloadsMenu({ meta, episodes }: { meta: Meta; episodes:
         <button
           ref={btnRef}
           type="button"
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => (menu ? setMenu(null) : openMenu())}
+          onClick={() => setMenu((open) => !open)}
           aria-label={t("Download")}
           className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
             autoOn
@@ -78,54 +53,58 @@ export function EpisodeDownloadsMenu({ meta, episodes }: { meta: Meta; episodes:
           <ArrowDownToLine size={16} strokeWidth={2} />
         </button>
       </HoverTooltip>
-      {menu &&
-        createPortal(
-          <div
-            role="menu"
-            style={{ left: menu.x, top: menu.y }}
-            onMouseDown={(e) => e.stopPropagation()}
-            className="fixed z-[320] flex w-[236px] flex-col rounded-xl border border-edge bg-elevated p-1 shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] animate-popover-in"
-          >
+      <AnchoredMenu
+        anchorRef={btnRef}
+        open={menu}
+        onClose={() => setMenu(false)}
+        width={236}
+        align="end"
+      >
+        <div
+          role="menu"
+          data-tv-focus-scope
+          className="flex flex-col overflow-y-auto rounded-xl border border-edge bg-elevated p-1 shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] animate-popover-in"
+        >
+          <MenuItem
+            icon={<Download size={15} strokeWidth={2} />}
+            label={pending > 0 ? t("Download this season") : t("Season saved offline")}
+            sub={pending > 0 ? t("{n} episodes", { n: pending }) : undefined}
+            disabled={pending === 0}
+            onClick={startSeason}
+          />
+          <div className="my-1 h-px bg-edge-soft" />
+          <MenuItem
+            icon={
+              autoOn ? (
+                <Check size={15} strokeWidth={2.4} />
+              ) : (
+                <CalendarClock size={15} strokeWidth={2} />
+              )
+            }
+            label={t("Auto-download new episodes")}
+            sub={
+              autoOn
+                ? t("Enabled for newly released episodes")
+                : t("Grab each new episode as it airs")
+            }
+            active={autoOn}
+            onClick={() => {
+              if (saveAutoDownloadChange(() => toggleAutoDownload(meta))) setMenu(false);
+            }}
+          />
+          {autoOn && (
             <MenuItem
-              icon={<Download size={15} strokeWidth={2} />}
-              label={pending > 0 ? t("Download this season") : t("Season saved offline")}
-              sub={pending > 0 ? t("{n} episodes", { n: pending }) : undefined}
-              disabled={pending === 0}
-              onClick={startSeason}
-            />
-            <div className="my-1 h-px bg-edge-soft" />
-            <MenuItem
-              icon={
-                autoOn ? (
-                  <Check size={15} strokeWidth={2.4} />
-                ) : (
-                  <CalendarClock size={15} strokeWidth={2} />
-                )
-              }
-              label={t("Auto-download new episodes")}
-              sub={
-                autoOn
-                  ? t("Enabled for newly released episodes")
-                  : t("Grab each new episode as it airs")
-              }
-              active={autoOn}
+              icon={<SlidersHorizontal size={15} strokeWidth={2} />}
+              label={t("Schedule & options")}
               onClick={() => {
-                if (saveAutoDownloadChange(() => toggleAutoDownload(meta))) setMenu(null);
+                setView("downloads");
+                setMenu(false);
               }}
             />
-            {autoOn && (
-              <MenuItem
-                icon={<SlidersHorizontal size={15} strokeWidth={2} />}
-                label={t("Schedule & options")}
-                onClick={() => {
-                  setView("downloads");
-                  setMenu(null);
-                }}
-              />
-            )}
-          </div>,
-          document.body,
-        )}
+          )}
+          <TvMenuKeys onClose={() => setMenu(false)} />
+        </div>
+      </AnchoredMenu>
     </>
   );
 }

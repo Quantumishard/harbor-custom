@@ -47,6 +47,7 @@ test("catalog browsing preserves genre selection and pagination and resets on ca
     "lucide-react": { ChevronDown: () => <svg /> },
     "@/components/icons/search-icon": { Search: () => <svg /> },
     "@/lib/i18n": { useT: () => (key: string) => key },
+    "@/lib/use-list-dismiss": { useListDismiss: () => {} },
     "@/lib/session-state": {
       useSessionState: (_key: string, initial: unknown) => React.useState(initial),
     },
@@ -152,10 +153,16 @@ test("a catalog shelf shares in-flight pagination and advances past duplicate pr
     page: number;
     offset?: number;
     resolve: (entries: { id: string }[]) => void;
+    reject: () => void;
   }> = [];
   const { CatalogShelf } = loadCatalogComponent("catalog-shelf.tsx", {
     react: React,
     "react/jsx-runtime": jsx,
+    "../anime/anime-row-status": {
+      AnimeRowStatus: ({ onRetry }: { onRetry: () => void }) => (
+        <button data-retry onClick={onRetry} />
+      ),
+    },
     "@/components/feed-shelf": {
       FeedShelf: ({ items, onEndReached }: any) => (
         <button onClick={onEndReached}>
@@ -166,10 +173,13 @@ test("a catalog shelf shares in-flight pagination and advances past duplicate pr
     "@/lib/anime-hide": { useHideAnimeMetas: (items: unknown) => items },
     "@/lib/view": { useView: () => ({ openGrid: () => {} }) },
     "@/lib/i18n": { useT: () => (key: string) => key },
+    "@/lib/use-list-dismiss": { useListDismiss: () => {} },
     "@/lib/catalog-browse": {
       catalogTypeLabelKey: () => "Movies",
       browseFetcher: () => (page: number, offset?: number) =>
-        new Promise<{ id: string }[]>((resolve) => requests.push({ page, offset, resolve })),
+        new Promise<{ id: string }[]>((resolve, reject) =>
+          requests.push({ page, offset, resolve, reject }),
+        ),
     },
   });
   const catalog: BrowseCatalog = {
@@ -225,6 +235,26 @@ test("a catalog shelf shares in-flight pagination and advances past duplicate pr
     await resolvePage(3, ["stale"]);
     await resolvePage(4, ["fresh"]);
     assert.equal(document.querySelector("button")?.textContent, "fresh");
+
+    const retry = () => document.querySelector<HTMLButtonElement>("[data-retry]")?.click();
+    await React.act(clickEnd);
+    await React.act(async () => requests[5].reject());
+    assert.equal(document.querySelector("button")?.textContent, "fresh");
+    await React.act(clickEnd);
+    assert.equal(requests.length, 6);
+    await React.act(retry);
+    assert.equal(requests[6].offset, 1);
+    await resolvePage(6, ["more"]);
+    assert.equal(document.querySelector("button")?.textContent, "fresh,more");
+
+    await React.act(() => root.render(<CatalogShelf catalog={{ ...catalog, key: "failed" }} />));
+    await React.act(() => intersect?.());
+    await React.act(async () => requests[7].reject());
+    assert.ok(document.querySelector("[data-retry]"));
+    await React.act(retry);
+    assert.equal(requests[8].page, 1);
+    await resolvePage(8, []);
+    assert.equal(document.querySelector("button"), null);
   } finally {
     await React.act(() => root.unmount());
     globalThis.IntersectionObserver = previousObserver;
@@ -257,15 +287,23 @@ test("Chinese catalog pages retain raw offsets while History is selected", async
     "lucide-react": { ListFilter: () => null },
     "@/lib/catalog-genres": genres,
     "@/lib/catalog-ranking": ranking,
-    "@/lib/catalog-browse": { browseFetcher: (_catalog: any, genre: string, source: string) => async (page: number, offset: number) => {
-      sortedOffsets.push(offset);
-      assert.equal(genre, "Chinese");
-      if(source === "letterboxdRating.asc")throw Object.assign(Error("Pending"),{rankingProgress: 137});
-      assert.ok(["imdbVotes.desc","imdbVotes.asc"].includes(source));
-      const items=[{id:"a",imdbVotes:3,genres:["History"]},{id:"c",imdbVotes:11,genres:["History"]},{id:"b",imdbVotes:22,genres:["Drama"]}];
-      if(source.endsWith(".desc"))items.reverse();
-      return items.slice(offset,offset+2);
-    } },
+    "@/lib/catalog-browse": {
+      browseFetcher:
+        (_catalog: any, genre: string, source: string) => async (page: number, offset: number) => {
+          sortedOffsets.push(offset);
+          assert.equal(genre, "Chinese");
+          if (source === "letterboxdRating.asc")
+            throw Object.assign(Error("Pending"), { rankingProgress: 137 });
+          assert.ok(["imdbVotes.desc", "imdbVotes.asc"].includes(source));
+          const items = [
+            { id: "a", imdbVotes: 3, genres: ["History"] },
+            { id: "c", imdbVotes: 11, genres: ["History"] },
+            { id: "b", imdbVotes: 22, genres: ["Drama"] },
+          ];
+          if (source.endsWith(".desc")) items.reverse();
+          return items.slice(offset, offset + 2);
+        },
+    },
     "@/lib/view": { useView: () => ({}), useScrollMemory: () => {} },
     "@/lib/i18n": { useT: () => (key: string) => key },
     "@/lib/settings": { useSettings: () => ({ settings: {} }) },
@@ -297,7 +335,7 @@ test("Chinese catalog pages retain raw offsets while History is selected", async
       : [{ id: "c", genres: ["Drama", "History"] }];
   };
   const grid = {
-    naturalCatalog: {id:"tmdb.language"},
+    naturalCatalog: { id: "tmdb.language" },
     title: "TMDB by language",
     filter: {
       initialValue: "Chinese",
@@ -327,22 +365,26 @@ test("Chinese catalog pages retain raw offsets while History is selected", async
       [...document.querySelectorAll("article")].map((el) => el.textContent),
       ["c"],
     );
-    const titles = () => [...document.querySelectorAll("article")].map(el => el.textContent);
-    assert.equal([...genre.options].filter(o=>o.value.endsWith(".asc") || o.value.endsWith(".desc")).length,10);
+    const titles = () => [...document.querySelectorAll("article")].map((el) => el.textContent);
+    assert.equal(
+      [...genre.options].filter((o) => o.value.endsWith(".asc") || o.value.endsWith(".desc"))
+        .length,
+      10,
+    );
     await choose("imdbVotes.desc");
-    assert.deepEqual(titles(),["c"]);
-    assert.deepEqual(sortedOffsets,[0]);
+    assert.deepEqual(titles(), ["c"]);
+    assert.deepEqual(sortedOffsets, [0]);
     await React.act(async () => intersect());
-    assert.deepEqual(titles(),["c","a"]);
-    assert.deepEqual(sortedOffsets,[0,2]);
+    assert.deepEqual(titles(), ["c", "a"]);
+    assert.deepEqual(sortedOffsets, [0, 2]);
     await choose("letterboxdRating.asc");
-    assert.deepEqual(titles(),["c","a"]);
-    assert.match(document.body.textContent ?? "",/137 titles checked/);
+    assert.deepEqual(titles(), ["c", "a"]);
+    assert.match(document.body.textContent ?? "", /137 titles checked/);
     await choose("imdbVotes.asc");
-    assert.deepEqual(titles(),["a","c"]);
+    assert.deepEqual(titles(), ["a", "c"]);
     await React.act(async () => intersect());
-    assert.deepEqual(titles(),["a","c"]);
-    assert.deepEqual(sortedOffsets,[0,2,0,0,2]);
+    assert.deepEqual(titles(), ["a", "c"]);
+    assert.deepEqual(sortedOffsets, [0, 2, 0, 0, 2]);
     assert.equal(language.value, "Chinese");
     await choose("");
     assert.equal(document.querySelectorAll("article").length, 3);

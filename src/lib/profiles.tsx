@@ -2,6 +2,9 @@ import { purgeLocalCatalogs } from "./local-catalogs";
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 import { persistCritical } from "./storage-recovery";
 import { purgeGameNotes } from "./games/game-notes";
+import { readDurableItem, removeNames } from "./durable-store";
+import { getAllSecrets, setSecret, subscribeSecretsSettled } from "./secret-store";
+import { stremioSessionKey, writeStremioSession } from "./stremio-session";
 import {
   createContext,
   useCallback,
@@ -12,6 +15,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { emitListToast } from "@/components/lists/list-toast";
+import { t } from "@/lib/i18n";
 import { anyTabLocked, type HiddenTabs } from "./lockable-tabs";
 import type { ContentFilters } from "./settings";
 import { isRemovedBuiltinAvatar } from "./avatars/catalog";
@@ -20,13 +25,15 @@ import { deleteProfileBgImage } from "./theme-storage";
 // whole sync layer in from the profile provider is how a cycle gets built by accident.
 import { configureRosterStore } from "./profile-sync/roster-store";
 import { noteProfileDeleted } from "./profile-sync/roster-section";
-import { refuseProfileSelect } from "./profile-sync/profile-lock";
+import { isProfileLocked, refuseProfileSelect } from "./profile-sync/profile-lock";
 import type { LocalProfileLike } from "./profile-sync/types";
 import type { NuvioProfile } from "./nuvio/nuvio-types";
 import { loadNuvioState } from "./nuvio/nuvio-client";
 import {
   clearNuvioSessionUnlocks,
+  getActiveNuvioProfile,
   isNuvioProfileUnlocked,
+  nuvioKidOf,
   setActiveNuvioProfile,
   resolveNuvioAvatar,
   updateNuvioProfile,
@@ -84,9 +91,14 @@ function nuvioProfileToHarborProfile(p: NuvioProfile): Profile {
     passwordHash: p.pin_enabled ? getCachedNuvioPinHash(p.profile_index) || "pin-protected" : null,
     hideContent: null,
     lockedTabs,
-    kid: p.is_kids ? { age: 7, curfewMinutes: null, parentPinHash: null } : null,
+    kid: nuvioKidOf(p.profile_index),
     createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
   };
+}
+
+/** A Nuvio account that did not take a change leaves the profiles as they were before it. */
+async function sayWhenNotSaved(saved: Promise<boolean>): Promise<void> {
+  if (!(await saved)) emitListToast(t("Could not save. Try again."), "error");
 }
 
 export type KidConfig = {
@@ -97,55 +109,13 @@ export type KidConfig = {
 
 export const DEFAULT_KID: KidConfig = { age: 7, curfewMinutes: null, parentPinHash: null };
 
-// Every namespaced key a profile owns. Kept as one list because deleteProfile and the
-// sync roster apply both purge, and a key that only one of them knows about is a leak
-// that outlives the profile.
-const PROFILE_KEY_PREFIXES = [
-  "harbor.games.sims.folder:",
-  "harbor.games.ffxiv.center:",
-  "harbor.games.eve.route:",
-  "harbor.auth.",
-  "harbor.games.search-view:",
-  "harbor.games.download-notified.v1.",
-  "harbor.theme-session.",
-  "harbor.localcw.v1.",
-  "harbor.localcw.private.v1.",
-  "harbor.resume.private.v1.",
-  "harbor.cw.dismissed.private.v1.",
-  "harbor.favorites.v1.",
-  "harbor.charfavorites.v1.",
-  "harbor.mangafav.v1.",
-  "harbor.mangaread.v1.",
-  "harbor.manga.match.mal.v1.",
-  "harbor.manga.match.anilist.v1.",
-  "harbor.localwatchlist.v1.",
-  "harbor.settings.",
-  "harbor.nuvio.profile-map.",
-  "harbor.trakt.session.v1.",
-  "harbor.simkl.session.v1.",
-  "harbor.anilist.session.v1.",
-  "harbor.mal.session.v1.",
-  "harbor.simkl.cache.v2.",
-  "harbor.anilist.synced.v1.",
-  "harbor.mal.synced.v1.",
-  "harbor.moviewatched.v1.",
-  "harbor.watchedFlag.v1.",
-  "harbor.manualwatched.v1.",
-  "harbor.manualunwatched.v1.",
-  "harbor.manualwatched.meta.v1.",
-  "harbor.manualwatched.dismissed.v1.",
-  "harbor.manualunwatched.at.v1.",
-  "harbor.manualwatched.fromremote.v1.",
-  "harbor.watchevents.v1.",
-  "harbor.playback-history.v1.",
-  "harbor.watchlist.v1.",
-  "harbor.watchlist.aggregate.v1.",
-  "harbor.installed-addons.",
-  "harbor.addons.disabled.",
-  "harbor.stremio.freshwatched.v1.",
-];
-
+/**
+ * Removes everything a profile owns: whatever has its id as a part of its name, in the store and
+ * among the secrets. A list of the names would always miss the newest one.
+ */
 function purgeProfileStorage(id: string): void {
+  const names = [id, encodeURIComponent(id)];
+  const isTheirs = (name: string) => name.split(/[.:]/).some((part) => names.includes(part));
   try {
     purgeGameNotes(id);
   } catch {
@@ -154,20 +124,14 @@ function purgeProfileStorage(id: string): void {
   try {
     purgeLocalCatalogs(id);
   } catch {
-    /* Continue deleting the rest of the profile. */
+    /* Continue cleaning up the profile. */
   }
-  try {
-    for (const prefix of PROFILE_KEY_PREFIXES) localStorage.removeItem(`${prefix}${id}`);
-    localStorage.removeItem(`harbor.games.search-history.v1:${encodeURIComponent(id)}`);
-    localStorage.removeItem(`harbor.league.pool:${encodeURIComponent(id)}`);
-    const tftPrefix = `harbor.games.tft.teams:${encodeURIComponent(id)}:`;
-    for (let index = localStorage.length - 1; index >= 0; index--) {
-      const key = localStorage.key(index);
-      if (key?.startsWith(tftPrefix)) localStorage.removeItem(key);
-    }
-  } catch {
-    /* ignore */
-  }
+  removeNames(isTheirs);
+  // The Stremio session is mirrored there, so a later WebView wipe would bring it back.
+  subscribeSecretsSettled(() => {
+    for (const name of Object.keys(getAllSecrets())) if (isTheirs(name)) setSecret(name, null);
+  });
+  void deleteProfileBgImage(id);
 }
 
 /**
@@ -237,7 +201,11 @@ type ProfilesValue = {
   activeProfile: Profile | null;
   pickerOpen: boolean;
   pickerView: PickerView;
-  openPicker: (view?: PickerView) => void;
+  /** Opened from a menu, so it can be left without choosing. False when Harbor asks on its own. */
+  pickerCancellable: boolean;
+  /** The list was asked for on the time's-up page, and has to lie on top of it. */
+  pickerOverCurfew: boolean;
+  openPicker: (view?: PickerView, opts?: { overCurfew?: boolean }) => void;
   setPickerView: (view: PickerView) => void;
   closePicker: () => void;
   /** False when the profile is locked and this call did not prove the PIN. */
@@ -252,6 +220,8 @@ type ProfilesValue = {
   updateProfile: (
     id: string,
     patch: Partial<Omit<Profile, "id" | "createdAt" | "isPrimary">>,
+    /** For a picture that nobody chose just now: the one in whose place it comes, and no other. */
+    opts?: { insteadOf?: string },
   ) => void;
   deleteProfile: (id: string) => void;
   setPrimary: (id: string) => void;
@@ -295,12 +265,14 @@ function generateGuestName(): string {
 
 const PLACEHOLDER_NAMES = new Set(["Me", "You", "Profile"]);
 
+const isGuestName = (name: string) => /^Guest \d+$/.test(name.trim());
+
 export function isPlaceholderName(name: string | null | undefined): boolean {
   if (!name) return true;
   const trimmed = name.trim();
   if (!trimmed) return true;
   if (PLACEHOLDER_NAMES.has(trimmed)) return true;
-  return /^Guest \d+$/.test(trimmed);
+  return isGuestName(trimmed);
 }
 
 function defaultPrimaryName(): string {
@@ -477,7 +449,7 @@ export function readAllProfilesIdentity(): Array<{
 
 function readState(): ProfilesState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = readDurableItem(STORAGE_KEY);
     if (!raw) return { profiles: [], activeId: null };
     const parsed = JSON.parse(raw) as ProfilesState;
     if (!parsed || !Array.isArray(parsed.profiles)) {
@@ -497,7 +469,8 @@ function readState(): ProfilesState {
     }
     const primaryId = parsed.profiles[primaryIndex]?.id ?? null;
 
-    const fallbackName = defaultPrimaryName();
+    // The name for watch parties is that of whoever was here last.
+    const fallbackName = parsed.activeId === primaryId ? defaultPrimaryName() : generateGuestName();
     const identity = readSettingsIdentity();
     const legacyParental = readLegacyParental();
     const migrated = parsed.profiles.map((p, idx) => {
@@ -527,31 +500,16 @@ function readState(): ProfilesState {
         };
       }
       if (isThisPrimary) {
-        if (isPlaceholderName(p.name)) {
+        // A generated guest name stays until there is a real one, not until the next start.
+        if (isPlaceholderName(p.name) && (!isGuestName(p.name) || !isPlaceholderName(fallbackName)))
           next.name = fallbackName;
-        } else {
-          try {
-            const nuvio = loadNuvioState();
-            const matchesNuvio = nuvio.profiles.some(
-              (np) => np.name && np.name.trim().toLowerCase() === p.name.trim().toLowerCase(),
-            );
-            if (matchesNuvio) {
-              const existingTogether = localStorage.getItem(TOGETHER_NAME_KEY)?.trim();
-              if (
-                !existingTogether ||
-                existingTogether.toLowerCase() === p.name.trim().toLowerCase()
-              ) {
-                localStorage.removeItem(TOGETHER_NAME_KEY);
-                next.name = fallbackName;
-              }
-            }
-          } catch {}
-        }
-        if (identity.color) next.color = identity.color;
+        if (!p.color && identity.color) next.color = identity.color;
         if (
           p.avatar == null &&
           identity.avatar != null &&
-          !identity.avatar.startsWith("/kids/avatars/")
+          !identity.avatar.startsWith("/kids/avatars/") &&
+          // Older versions kept the picture of whoever was here last.
+          !parsed.profiles.some((other) => other.avatar === identity.avatar)
         ) {
           next.avatar = identity.avatar;
         }
@@ -579,12 +537,22 @@ function readState(): ProfilesState {
   }
 }
 
-function writeState(state: ProfilesState): void {
+function writeState(state: ProfilesState, edited = false): void {
   try {
-    persistCritical(STORAGE_KEY, JSON.stringify(state));
+    persistCritical(STORAGE_KEY, JSON.stringify(state), edited);
   } catch {
     return;
   }
+}
+
+/**
+ * Whoever is opened stands in the store before the page draws them. The Harbor sign-in follows the
+ * store: drawn first, what the page sends for the new person goes to the account of the last one.
+ */
+function openInStore(next: ProfilesState): void {
+  writeState(next, true);
+  const detail = { id: next.activeId };
+  window.dispatchEvent(new CustomEvent("harbor:active-profile-changed", { detail }));
 }
 
 function pickColor(existing: Profile[]): ProfileColor {
@@ -602,7 +570,7 @@ function migrateLegacyStremioAuth(profiles: Profile[]): void {
     if (localStorage.getItem("harbor.auth.migrated.v1")) return;
     const primary = profiles.find((p) => p.isPrimary) ?? profiles[0];
     const legacy = localStorage.getItem("harbor.auth");
-    if (primary && legacy && !localStorage.getItem(`harbor.auth.${primary.id}`)) {
+    if (primary && legacy && !localStorage.getItem(stremioSessionKey(primary.id))) {
       let valid = false;
       try {
         const parsed = JSON.parse(legacy) as { authKey?: unknown; user?: unknown };
@@ -610,7 +578,7 @@ function migrateLegacyStremioAuth(profiles: Profile[]): void {
       } catch {
         valid = false;
       }
-      if (valid) localStorage.setItem(`harbor.auth.${primary.id}`, legacy);
+      if (valid) writeStremioSession(primary.id, legacy);
     }
     localStorage.setItem("harbor.auth.migrated.v1", "1");
   } catch {
@@ -619,68 +587,17 @@ function migrateLegacyStremioAuth(profiles: Profile[]): void {
 }
 
 const Ctx = createContext<ProfilesValue | null>(null);
+// The kid flag alone, for readers on every card: a boolean changes far less often than the
+// profiles value (picker, roster, unlocks), and only its change re-renders them.
+const KidProfileCtx = createContext(false);
 
-// Auxiliary player windows follow the selected profile. They must never run the
-// application's launch selection, migration or roster persistence a second time.
-export function CompanionProfilesProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(readState);
-  useEffect(() => {
-    const refresh = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) setState(readState());
-    };
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, []);
-  const value = useMemo<ProfilesValue>(() => {
-    const mainWindowOnly = (): never => {
-      throw new Error("Profile changes must be made in the main Harbor window");
-    };
-    const isNuvio = isNuvioProviderActive();
-    const nuvioState = isNuvio ? loadNuvioState() : null;
-    const activeNuvio = nuvioState
-      ? nuvioState.profiles.find((p) => p.profile_index === (nuvioState.activeProfileIndex || 1)) ||
-        nuvioState.profiles[0] ||
-        null
-      : null;
-    const effectiveActiveProfile = isNuvio
-      ? activeNuvio
-        ? nuvioProfileToHarborProfile(activeNuvio)
-        : defaultNuvioHarborProfile(1)
-      : (state.profiles.find((p) => p.id === state.activeId) ?? null);
-    const effectiveProfiles = isNuvio
-      ? nuvioState && nuvioState.profiles.length > 0
-        ? [...nuvioState.profiles]
-            .sort((a, b) => a.profile_index - b.profile_index)
-            .map(nuvioProfileToHarborProfile)
-        : [defaultNuvioHarborProfile(1)]
-      : state.profiles;
-    const effectiveActiveId = isNuvio
-      ? activeNuvio
-        ? `nuvio-${activeNuvio.profile_index}`
-        : "nuvio-1"
-      : state.activeId;
-
-    return {
-      ...state,
-      profiles: effectiveProfiles,
-      activeId: effectiveActiveId,
-      activeProfile: effectiveActiveProfile,
-      pickerOpen: false,
-      pickerView: { kind: "list" },
-      sessionUnlockedIds: new Set(),
-      openPicker: mainWindowOnly,
-      setPickerView: mainWindowOnly,
-      closePicker: mainWindowOnly,
-      selectProfile: mainWindowOnly,
-      createProfile: mainWindowOnly,
-      updateProfile: mainWindowOnly,
-      deleteProfile: mainWindowOnly,
-      setPrimary: mainWindowOnly,
-      isCurrentProfileLocked: () => false,
-      clearSessionUnlocks: mainWindowOnly,
-    };
-  }, [state]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+function ProfilesContexts({ value, children }: { value: ProfilesValue; children: ReactNode }) {
+  // The same flag the app shell turns into data-kids (App.tsx reads activeProfile?.kid).
+  return (
+    <Ctx.Provider value={value}>
+      <KidProfileCtx.Provider value={!!value.activeProfile?.kid}>{children}</KidProfileCtx.Provider>
+    </Ctx.Provider>
+  );
 }
 
 export function ProfilesProvider({ children }: { children: ReactNode }) {
@@ -734,10 +651,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
 
     // Always challenge PIN / open picker on launch if active profile is PIN-locked
     if (provider === "nuvio") {
-      const nuvioState = loadNuvioState();
-      const slot = nuvioState.activeProfileIndex || 1;
-      const target = nuvioState.profiles.find((p) => p.profile_index === slot);
-      if (target?.pin_enabled) {
+      if (getActiveNuvioProfile()?.pin_enabled) {
         return true;
       }
     } else {
@@ -780,12 +694,24 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     }
     return Date.now() - readLastProfileSelectAt() >= intervalMinutes(interval) * 60000;
   });
+  const [pickerCancellable, setPickerCancellable] = useState(false);
   const [pickerView, setPickerViewState] = useState<PickerView>({ kind: "list" });
-
+  const [pickerOverCurfew, setPickerOverCurfew] = useState(false);
   useEffect(() => {
-    writeState(state);
+    if (!pickerOpen) setPickerOverCurfew(false);
+  }, [pickerOpen]);
+
+  const removedRef = useRef<string[]>([]);
+  const initialState = useRef(state);
+  useEffect(() => {
+    writeState(state, state !== initialState.current);
     window.dispatchEvent(new CustomEvent("harbor:profiles-updated"));
+    // Not before now: on the way to the next person the page still saves the settings of the last.
+    for (const id of removedRef.current.splice(0)) purgeProfileStorage(id);
   }, [state]);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const [nuvioState, setNuvioState] = useState(() => loadNuvioState());
   const [isNuvio, setIsNuvio] = useState(() => isNuvioProviderActive());
@@ -853,10 +779,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
   const isCurrentProfileLocked = useCallback(() => {
     const isNuvio = isNuvioProviderActive();
     if (isNuvio) {
-      const nuvioState = loadNuvioState();
-      const slot = nuvioState.activeProfileIndex || 1;
-      const target = nuvioState.profiles.find((p) => p.profile_index === slot);
-      return Boolean(target?.pin_enabled && !isNuvioProfileUnlocked(slot));
+      const target = getActiveNuvioProfile();
+      return Boolean(target?.pin_enabled && !isNuvioProfileUnlocked(target.profile_index));
     } else {
       const target = profilesRef.current.find((p) => p.id === state.activeId);
       return Boolean(target?.passwordHash && !unlockedRef.current.has(target.id));
@@ -867,6 +791,35 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     setSessionUnlockedIds(new Set());
     clearNuvioSessionUnlocks();
   }, []);
+
+  /** Somebody is open whom nobody chose, so a PIN is asked as at the start. */
+  const askWhoIsHere = useCallback(() => {
+    clearSessionUnlocks();
+    setPickerViewState({ kind: "list" });
+    setPickerCancellable(false);
+    setPickerOpen(true);
+  }, [clearSessionUnlocks]);
+  useEffect(() => {
+    const onTakeOver = () => {
+      if (isNuvioProviderActive()) askWhoIsHere();
+    };
+    window.addEventListener("harbor:nuvio-profile-took-over", onTakeOver);
+    return () => window.removeEventListener("harbor:nuvio-profile-took-over", onTakeOver);
+  }, [askWhoIsHere]);
+
+  /** Another list, without the `removed` ones. Was one of them open, then somebody else is now. */
+  const replaceProfiles = useCallback(
+    (change: (s: ProfilesState) => ProfilesState, removed: string[]) => {
+      const next = change(stateRef.current);
+      if (next.activeId !== stateRef.current.activeId) {
+        openInStore(next);
+        if (isProfileLocked(next.profiles.find((p) => p.id === next.activeId))) askWhoIsHere();
+      }
+      removedRef.current.push(...removed);
+      setState(change);
+    },
+    [askWhoIsHere],
+  );
 
   // When switching account provider mode (Stremio <-> Nuvio), clear unlock state and force "Who's watching?"
   useEffect(() => {
@@ -881,6 +834,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       }
       // Slight delay for smooth visual transition so UI switch settles first
       timer = window.setTimeout(() => {
+        setPickerCancellable(false);
         setPickerOpen(true);
       }, 150);
     };
@@ -912,15 +866,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       setSessionUnlockedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
     }
     markProfileSelectedNow();
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as ProfilesState;
-        parsed.activeId = id;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-      }
-    } catch {}
-    window.dispatchEvent(new CustomEvent("harbor:active-profile-changed", { detail: { id } }));
+    openInStore({ ...stateRef.current, activeId: id });
     setState((s) => ({ ...s, activeId: id }));
     setPickerOpen(false);
     setPickerViewState({ kind: "list" });
@@ -959,6 +905,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
 
       if (Date.now() - readLastProfileSelectAt() >= mins * 60000) {
         setPickerViewState({ kind: "list" });
+        setPickerCancellable(false);
         setPickerOpen(true);
       }
     };
@@ -966,12 +913,16 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [state.activeId, state.profiles.length, pickerOpen]);
 
-  const openPicker = useCallback((view: PickerView = { kind: "list" }) => {
+  const openPicker = useCallback<ProfilesValue["openPicker"]>((view = { kind: "list" }, opts) => {
     setPickerViewState(view);
+    setPickerOverCurfew(opts?.overCurfew === true);
+    setPickerCancellable(true);
     setPickerOpen(true);
   }, []);
   const setPickerView = useCallback((view: PickerView) => setPickerViewState(view), []);
   const closePicker = useCallback(() => {
+    // Also when the list itself has to stay: then it lies under the time's-up page again.
+    setPickerOverCurfew(false);
     if (isCurrentProfileLocked()) {
       return;
     }
@@ -1002,7 +953,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     [state.profiles],
   );
 
-  const updateProfile = useCallback<ProfilesValue["updateProfile"]>((id, patch) => {
+  const updateProfile = useCallback<ProfilesValue["updateProfile"]>((id, patch, opts) => {
     if (isNuvioProviderActive() || id.startsWith("nuvio-")) {
       const match = id.match(/\d+/);
       const slot = match ? parseInt(match[0], 10) : loadNuvioState().activeProfileIndex || 1;
@@ -1010,7 +961,6 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       if (patch.name !== undefined) nuvioPatch.name = patch.name;
       if (patch.color !== undefined) nuvioPatch.avatarColorHex = patch.color;
       if (patch.avatar !== undefined) nuvioPatch.avatarUrl = patch.avatar;
-      if (patch.kid !== undefined) nuvioPatch.is_kids = Boolean(patch.kid);
       if (patch.lockedTabs !== undefined) {
         if (patch.lockedTabs && anyTabLocked(patch.lockedTabs)) {
           localStorage.setItem(
@@ -1022,7 +972,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
         }
         window.dispatchEvent(new Event("harbor:nuvio-profiles-updated"));
       }
-      updateNuvioProfile(slot, nuvioPatch);
+      const saved = updateNuvioProfile(slot, nuvioPatch, opts);
+      if (!opts?.insteadOf) void sayWhenNotSaved(saved);
       return;
     }
     setState((s) => {
@@ -1061,7 +1012,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
         const match = id.match(/\d+/);
         if (match) {
           const slot = parseInt(match[0], 10);
-          void deleteNuvioProfile(slot);
+          void sayWhenNotSaved(deleteNuvioProfile(slot));
         }
         return;
       }
@@ -1071,17 +1022,18 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       // delete never reaches a third device: it still holds the profile, pushes it back
       // up, and it reappears on the two devices that deleted it.
       noteProfileDeleted(id);
-      purgeProfileStorage(id);
-      void deleteProfileBgImage(id);
-      setState((s) => {
-        const profiles = s.profiles
-          .filter((p) => p.id !== id)
-          .map((p) => (p.shareStremioWith === id ? { ...p, shareStremioWith: null } : p));
-        const activeId = s.activeId === id ? (profiles[0]?.id ?? null) : s.activeId;
-        return { profiles, activeId };
-      });
+      replaceProfiles(
+        (s) => {
+          const profiles = s.profiles
+            .filter((p) => p.id !== id)
+            .map((p) => (p.shareStremioWith === id ? { ...p, shareStremioWith: null } : p));
+          const activeId = s.activeId === id ? (profiles[0]?.id ?? null) : s.activeId;
+          return { profiles, activeId };
+        },
+        [id],
+      );
     },
-    [state.profiles],
+    [state.profiles, replaceProfiles],
   );
 
   // The sync roster reads and applies through the provider, never through
@@ -1091,26 +1043,25 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     configureRosterStore({
       read: () => profilesRef.current,
       apply: (plan) => {
-        for (const id of plan.dropLocalIds) purgeProfileStorage(id);
-        setState((s) => {
+        replaceProfiles((s) => {
           const byId = new Map(s.profiles.map((p) => [p.id, p]));
           const profiles = plan.replaceWith.map((next) =>
             adoptProfile(next, byId.get(next.id), pickColor(s.profiles)),
           );
           const stillHere = profiles.some((p) => p.id === s.activeId);
           return { profiles, activeId: stillHere ? s.activeId : (profiles[0]?.id ?? null) };
-        });
+        }, plan.dropLocalIds);
       },
     });
     return () => configureRosterStore(null);
-  }, []);
+  }, [replaceProfiles]);
 
   const setPrimary = useCallback<ProfilesValue["setPrimary"]>((id) => {
     if (isNuvioProviderActive() || id.startsWith("nuvio-")) {
       const match = id.match(/\d+/);
       if (match) {
         const slot = parseInt(match[0], 10);
-        void transferPrimaryNuvioProfile(slot);
+        void sayWhenNotSaved(transferPrimaryNuvioProfile(slot));
       }
       return;
     }
@@ -1127,7 +1078,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
         ...s,
         profiles: nextProfiles,
       };
-      writeState(nextState);
+      writeState(nextState, true);
       return nextState;
     });
     window.dispatchEvent(new CustomEvent("harbor:profiles-updated"));
@@ -1142,6 +1093,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       activeProfile: effectiveActiveProfile,
       pickerOpen,
       pickerView,
+      pickerCancellable,
+      pickerOverCurfew,
       openPicker,
       setPickerView,
       closePicker,
@@ -1160,6 +1113,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       effectiveActiveProfile,
       pickerOpen,
       pickerView,
+      pickerCancellable,
+      pickerOverCurfew,
       sessionUnlockedIds,
       openPicker,
       setPickerView,
@@ -1174,7 +1129,16 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <ProfilesContexts value={value}>{children}</ProfilesContexts>;
+}
+
+/**
+ * Whether the active profile is a kid profile, the same answer the app shell uses for
+ * `data-kids`. False outside the provider, never throws.
+ * Reads only the flag, so a change elsewhere in the profiles value does not re-render a card.
+ */
+export function useActiveProfileIsKid(): boolean {
+  return useContext(KidProfileCtx);
 }
 
 export function useProfiles(): ProfilesValue {
@@ -1185,64 +1149,7 @@ export function useProfiles(): ProfilesValue {
 
 export function useActiveKid(): KidConfig | null {
   const { activeProfile } = useProfiles();
-  const [nuvioKid, setNuvioKid] = useState<KidConfig | null>(() => {
-    try {
-      if (isNuvioProviderActive()) {
-        const slot = loadNuvioState().activeProfileIndex || 1;
-        if (slot === 1) {
-          localStorage.removeItem("harbor.nuvio.kid.1");
-          return null;
-        }
-        const raw = localStorage.getItem(`harbor.nuvio.kid.${slot}`);
-        return raw ? JSON.parse(raw) : null;
-      }
-    } catch {}
-    return null;
-  });
-
-  useEffect(() => {
-    const update = () => {
-      try {
-        if (isNuvioProviderActive()) {
-          const slot = loadNuvioState().activeProfileIndex || 1;
-          if (slot === 1) {
-            localStorage.removeItem("harbor.nuvio.kid.1");
-            setNuvioKid(null);
-            return;
-          }
-          const raw = localStorage.getItem(`harbor.nuvio.kid.${slot}`);
-          setNuvioKid(raw ? JSON.parse(raw) : null);
-          return;
-        }
-      } catch {}
-      setNuvioKid(null);
-    };
-
-    window.addEventListener("harbor:nuvio-profile-changed", update);
-    window.addEventListener("harbor:nuvio-state-changed", update);
-    window.addEventListener("harbor:nuvio-profiles-updated", update);
-    window.addEventListener("harbor:account-provider-changed", update);
-    window.addEventListener("harbor:settings-changed", update);
-    window.addEventListener("storage", update);
-    return () => {
-      window.removeEventListener("harbor:nuvio-profile-changed", update);
-      window.removeEventListener("harbor:nuvio-state-changed", update);
-      window.removeEventListener("harbor:nuvio-profiles-updated", update);
-      window.removeEventListener("harbor:account-provider-changed", update);
-      window.removeEventListener("harbor:settings-changed", update);
-      window.removeEventListener("storage", update);
-    };
-  }, []);
-
-  if (isNuvioProviderActive()) {
-    return nuvioKid;
-  }
-
-  if (activeProfile?.isPrimary) {
-    return null;
-  }
-
-  return activeProfile?.kid ?? null;
+  return activeProfile?.isPrimary ? null : (activeProfile?.kid ?? null);
 }
 
 export function nextProfileColor(existing: Profile[]): ProfileColor {

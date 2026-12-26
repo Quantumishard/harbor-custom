@@ -189,6 +189,30 @@ export function buildRosterValue(
   return { profiles: [...live, ...kept] };
 }
 
+/**
+ * Every device makes its own primary profile, so joining an account has to recognise the ones that
+ * are already on it or each device adds a duplicate. Primary matches primary, and any other profile
+ * matches one of the same name and kind. Matching keeps the local id, so nothing stored under it moves.
+ */
+function matchUnmapped(
+  local: LocalProfileLike[],
+  live: WireProfile[],
+  mapping: Record<string, string>,
+  localBySyncId: Map<string, LocalProfileLike>,
+): void {
+  const name = (p: { name: string }) => p.name.trim().toLocaleLowerCase();
+  for (const p of local) {
+    if (mapping[p.id] || isBootstrapProfile(p)) continue;
+    const match = live.find(
+      (wire) =>
+        !localBySyncId.has(wire.syncId) &&
+        wire.isPrimary === p.isPrimary &&
+        (p.isPrimary || (name(wire) === name(p) && !wire.kid === !p.kid)),
+    );
+    if (match) localBySyncId.set(match.syncId, p);
+  }
+}
+
 export type PlanInput = {
   local: LocalProfileLike[];
   server: WireProfile[];
@@ -216,6 +240,7 @@ export function planRoster(input: PlanInput): RosterPlan {
     const sid = mapping[p.id];
     if (sid) localBySyncId.set(sid, p);
   }
+  if (firstPull) matchUnmapped(local, live, mapping, localBySyncId);
 
   const replaceWith: LocalProfileLike[] = [];
   const syncIdByLocalId: Record<string, string> = {};

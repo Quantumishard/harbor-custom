@@ -4,5 +4,6 @@ const musicBillboard: Record<string, string> = {
   "music.billboard.unavailable": "यह चार्ट यहाँ उपलब्ध नहीं है। दोबारा कोशिश करें या Billboard खोलें।",
   "music.billboard.match": "कैटलॉग में सटीक मिलान नहीं मिला। चार्ट का स्रोत खोलें।",
   "music.billboard.source": "चार्ट का स्रोत खोलें",
+  "music.billboard.rank": "Billboard Hot 100 में #{rank}",
 };
 export default musicBillboard;

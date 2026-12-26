@@ -1,0 +1,21 @@
+{
+  "id": "app.harbor.tv.setup",
+  "description": "Harbor device pairing",
+  "services": [
+    {
+      "name": "app.harbor.tv.setup",
+      "description": "Harbor device pairing",
+      "commands": [
+        {
+          "name": "discover"
+        },
+        {
+          "name": "pairing"
+        },
+        {
+          "name": "reply"
+        }
+      ]
+    }
+  ]
+}

@@ -25,3 +25,27 @@ export function useQueueSurface(): boolean {
       return false;
   }
 }
+
+const ALSO_QUEUES = new Set([
+  "library",
+  "queue",
+  "calendar",
+  "service",
+  "person",
+  "list",
+  "collection",
+  "collections",
+  "collections-hub",
+  "filter",
+  "grid",
+  "brands",
+  "folder-hub",
+  "addon-collection",
+  "award",
+]);
+
+/** Pages where a title can be added to the queue. Not all of them have the queue button. */
+export function useCanQueueHere(): boolean {
+  const { topKind } = useView();
+  return useQueueSurface() || ALSO_QUEUES.has(topKind);
+}

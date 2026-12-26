@@ -29,14 +29,18 @@ function stripAggregate(chapterId: string): { harborId?: string; raw: string } {
 }
 
 function baseForChapter(rawChapterId: string, harborId?: string): string | null {
+  // The owning Harbor provider is authoritative: extension IDs are reused
+  // by every Suwayomi server that installs the same extension.
+  if (harborId && harborId !== "all" && resolver) {
+    const viaHarbor = resolver(harborId);
+    if (viaHarbor) return viaHarbor;
+    // A removed or non-Suwayomi provider must not write to another server.
+    return null;
+  }
   const parsed = decodeChapterId(rawChapterId);
   if (parsed) {
     const bySource = suwayomiBaseForSource(parsed.sourceId);
     if (bySource) return bySource;
-  }
-  if (harborId && harborId !== "all" && resolver) {
-    const viaHarbor = resolver(harborId);
-    if (viaHarbor) return viaHarbor;
   }
   return soleSuwayomiBase() ?? null;
 }
@@ -67,18 +71,19 @@ export function queueSuwayomiProgress(entry: {
   if (!decodeChapterId(raw)) return;
   const baseUrl = baseForChapter(raw, harborId ?? entry.sourceId);
   if (!baseUrl) return;
-  queue.set(raw, {
+  const queueKey = JSON.stringify([baseUrl, raw]);
+  queue.set(queueKey, {
     baseUrl,
     chapterId: raw,
     page: entry.page,
     totalPages: entry.totalPages,
     completed: entry.completed,
   });
-  const existing = timers.get(raw);
+  const existing = timers.get(queueKey);
   if (existing) window.clearTimeout(existing);
   timers.set(
-    raw,
-    window.setTimeout(() => flush(raw), DEBOUNCE_MS),
+    queueKey,
+    window.setTimeout(() => flush(queueKey), DEBOUNCE_MS),
   );
 }
 

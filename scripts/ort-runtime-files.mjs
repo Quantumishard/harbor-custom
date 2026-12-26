@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 export const isOrtRuntimeFile = (name) => /^(?:onnxruntime.*|DirectML)\.dll$/i.test(name);
 
-// The pinned ort-sys 2.0.0-rc.10 Windows archive contains a large static
+// The pinned ort-sys 2.0.0-rc.15 Windows archive contains a large static
 // onnxruntime.lib and DirectML.dll. It does not contain onnxruntime.dll.
 // Keep any runtime DLLs from alternative archive layouts, but require the
 // DirectML dependency imported by harbor.exe.

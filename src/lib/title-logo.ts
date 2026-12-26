@@ -39,6 +39,11 @@ export function getTitleLogo(metaId: string): string | undefined {
   return cache[metaId];
 }
 
+/** Whether someone chose this very picture as the logo of a title. */
+export function isPinnedLogo(url: string): boolean {
+  return Object.values(cache).includes(url);
+}
+
 export function setTitleLogo(metaId: string, url: string): void {
   if (cache[metaId] === url) return;
   cache = { ...cache, [metaId]: url };

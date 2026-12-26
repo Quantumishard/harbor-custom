@@ -5,7 +5,12 @@ const GRID = "repeat(auto-fill, minmax(150px, 1fr))";
 
 export function SkeletonGrid({ count = 24 }: { count?: number }) {
   return (
-    <div className="grid gap-x-4 gap-y-7" style={{ gridTemplateColumns: GRID }}>
+    <div
+      data-loading-boxes
+      data-manga-browse-grid
+      className="grid gap-x-4 gap-y-7"
+      style={{ gridTemplateColumns: GRID }}
+    >
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="flex flex-col gap-2.5">
           <div className="aspect-[2/3] w-full rounded-xl bg-elevated/50 motion-safe:animate-pulse" />

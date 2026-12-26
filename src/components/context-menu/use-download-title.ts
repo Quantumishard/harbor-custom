@@ -10,11 +10,11 @@ import { tmdbIdFromImdb, tmdbImdbId, type Season } from "@/lib/providers/tmdb";
 import { get, effectiveTmdbLanguage } from "@/lib/providers/tmdb/tmdb-client";
 import { tmdbBackdropUrl } from "@/lib/providers/tmdb/tmdb-image-rungs";
 import {
-  pickTmdbTitle,
   tmdbEnglishTitle,
   tmdbLanguageBase,
   type TmdbTranslations,
 } from "@/lib/providers/tmdb/tmdb-title-fallback";
+import { aiPickTmdbTitle } from "@/lib/metadata-ai-translation";
 import { isAnimeId } from "@/lib/series-episodes";
 import { useSettings } from "@/lib/settings";
 import { useTitleBackdrop } from "@/lib/title-backdrop";
@@ -97,7 +97,7 @@ export function useDownloadTitle(meta: Meta, isCurrent: () => boolean) {
             display = {
               ...display,
               name: settings.translateTitles
-                ? pickTmdbTitle({
+                ? await aiPickTmdbTitle({
                     localized,
                     original,
                     english: tmdbEnglishTitle(header.translations),

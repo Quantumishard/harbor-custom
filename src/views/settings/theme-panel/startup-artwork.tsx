@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LoaderCircle, RotateCcw, Upload } from "lucide-react";
 import { CustomArtwork, useCustomArtwork } from "@/components/custom-artwork";
 import { HarborLoader } from "@/components/harbor-loader";
@@ -7,7 +7,16 @@ import { ARTWORK_ACCEPT, type ArtworkRole } from "@/lib/custom-artwork-data";
 import { importArtwork } from "@/lib/custom-artwork-import";
 import { saveArtwork } from "@/lib/custom-artwork-store";
 import { useT } from "@/lib/i18n";
-import { Section } from "../shared";
+import { useActiveKid } from "@/lib/profiles";
+import { useSettings } from "@/lib/settings";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { shouldAutoStartBigPicture } from "@/views/big-picture/bp-logic";
+import {
+  readLaunchAnimation,
+  subscribeLaunchAnimation,
+  writeLaunchAnimation,
+} from "@/lib/boot-splash/preference";
+import { Section, ToggleRow } from "../shared";
 import { SettingRow } from "../kit";
 import "./startup-artwork.css";
 
@@ -117,10 +126,42 @@ function ArtworkSetting({ role }: { role: ArtworkRole }) {
 
 export function StartupArtworkSettings() {
   const t = useT();
+  const launchAnimation = useSyncExternalStore(subscribeLaunchAnimation, readLaunchAnimation);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const launchArt = useCustomArtwork("launch");
+  const { settings } = useSettings();
+  const kid = useActiveKid();
+  const reduceMotion = useReducedMotion();
+  const bigPictureAtStart = shouldAutoStartBigPicture({
+    autoStart: settings.bigPictureAutoStart,
+    alreadyBooted: false,
+    kidProfileActive: kid !== null,
+  });
+  // index.html keeps today's splash in these cases whatever the switch says, so it is locked with
+  // the reason.
+  const launchAnimationLock = launchArt
+    ? t("artwork.launchAnimationCustom")
+    : bigPictureAtStart
+      ? t("artwork.launchAnimationBigPicture")
+      : reduceMotion
+        ? t("artwork.launchAnimationMotion")
+        : undefined;
   return (
     <Section title={t("artwork.title")} subtitle={t("artwork.hint")}>
       <ArtworkSetting role="loading" />
       <ArtworkSetting role="launch" />
+      <ToggleRow
+        label={t("artwork.launchAnimation")}
+        sub={t("artwork.launchAnimationHint")}
+        lockReason={launchAnimationLock}
+        value={launchAnimation}
+        onChange={(on) => setSaveFailed(!writeLaunchAnimation(on))}
+      />
+      {saveFailed && (
+        <p className="hset-artwork-error" role="alert">
+          {t("games.shortcuts.storeError")}
+        </p>
+      )}
       <p className="mt-3 text-[12px] leading-relaxed text-ink-subtle">{t("artwork.local")}</p>
     </Section>
   );

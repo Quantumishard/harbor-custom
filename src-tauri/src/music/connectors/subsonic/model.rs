@@ -282,14 +282,14 @@ mod tests {
     #[test]
     fn navidrome_login_payload_yields_a_reusable_salt_and_token() {
         let login = serde_json::from_str::<AuthLogin>(
-            r#"{"id":"1","name":"Alice","username":"alice","isAdmin":false,"token":"jwt","subsonicSalt":"a1b2c3","subsonicToken":"26719a1196d2a940705a59634eb18eab"}"#,
+            r#"{"id":"1","name":"Alice","username":"alice","isAdmin":false,"token":"jwt","subsonicSalt":"a1b2c3","subsonicToken":"0123456789abcdef0123456789abcdef"}"#,
         )
         .expect("login payload");
         assert_eq!(login.username.as_deref(), Some("alice"));
         assert_eq!(login.salt.as_deref(), Some("a1b2c3"));
         assert_eq!(
             login.token.as_deref(),
-            Some("26719a1196d2a940705a59634eb18eab")
+            Some("0123456789abcdef0123456789abcdef")
         );
     }
 }

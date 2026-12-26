@@ -2,10 +2,12 @@ import { Loader2, X, ListX } from "lucide-react";
 import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useMangaContext } from "@/lib/use-manga-context";
+import { horizontalScrollState } from "@/lib/horizontal-scroll";
 import { Poster } from "@/components/poster";
 import { RailChevron } from "@/components/nav-arrow";
 import { useProfiles } from "@/lib/profiles";
 import {
+  CONTINUE_READING_LIMIT,
   removeMangaProgressEntry,
   useMangaProgressList,
   type MangaProgressEntry,
@@ -16,14 +18,20 @@ export function MangaContinue({
 }: {
   onResume: (entry: MangaProgressEntry) => void | Promise<void>;
 }) {
-  const items = useMangaProgressList();
+  const items = useMangaProgressList()
+    .filter((entry) => entry.titleStatus !== "completed" && !!entry.chapterId)
+    .slice(0, CONTINUE_READING_LIMIT);
   const t = useT();
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";
   const scrollRef = useRef<HTMLDivElement>(null);
   if (!items.length) return null;
-  const scrollBy = (dir: number) =>
-    scrollRef.current?.scrollBy({ left: dir * 340, behavior: "smooth" });
+  const scrollBy = (dir: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const { rtl } = horizontalScrollState(el);
+    el.scrollBy({ left: (rtl ? -dir : dir) * 340, behavior: "smooth" });
+  };
   return (
     <section className="group/continue mb-9 flex flex-col gap-3.5">
       <h2 className="text-[22px] font-medium tracking-tight text-ink">{t("Continue reading")}</h2>
@@ -125,7 +133,11 @@ function ContinueCard({
           <p className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-ink">
             {entry.title}
           </p>
-          {entry.upNext && !busy ? (
+          {!busy && (entry.titleStatus === "caught-up" || entry.completed) ? (
+            <p className="mt-1.5 text-[14px] font-semibold text-accent">
+              {entry.titleStatus === "caught-up" ? t("Caught up") : t("Chapter read")}
+            </p>
+          ) : entry.upNext && !busy ? (
             <p className="mt-1.5 text-[14px] font-semibold text-accent">
               {t("{label} · Up Next", { label: entry.chapterLabel })}
             </p>
@@ -140,7 +152,7 @@ function ContinueCard({
                   })}
             </p>
           )}
-          {!entry.upNext && (
+          {!entry.upNext && !entry.completed && (
             <div className="mt-1 flex items-center gap-2.5">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-edge-soft/60">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />

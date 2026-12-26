@@ -79,18 +79,11 @@ const chrome: Record<string, string> = {
   Playlists: "قوائم التشغيل",
   Library: "المكتبة",
   "My Library": "مكتبتي",
-  Downloads: "التنزيلات",
   Addons: "الإضافات",
   "Direct/debrid": "مباشر/ديبريد",
   "Direct/debrid only": "مباشر/ديبريد فقط",
-  Settings: "الإعدادات",
 
-  "Who's watching?": "من يشاهد؟",
-  "Pick a profile to continue.": "اختر ملفًا شخصيًا للمتابعة.",
-  "Add profile": "إضافة ملف شخصي",
-  "Profile not found.": "لم يُعثر على الملف الشخصي.",
   "Switch to {name}": "التبديل إلى {name}",
-  "Edit {name}": "تعديل {name}",
 
   "Enter {name}'s PIN": "أدخل رمز PIN الخاص بـ {name}",
   "Profile is locked. Enter the 4-digit PIN to continue.":
@@ -114,42 +107,6 @@ const chrome: Record<string, string> = {
   "Confirm your current PIN, then pick a new one.": "أكّد رمز PIN الحالي، ثم اختر رمزًا جديدًا.",
   "Confirm your current PIN to remove the lock.": "أكّد رمز PIN الحالي لإزالة القفل.",
 
-  "Use Trakt avatar": "استخدام صورة Trakt الرمزية",
-  "Use AniList avatar": "استخدام صورة AniList الرمزية",
-  "Use Simkl avatar": "استخدام صورة Simkl الرمزية",
-
-  "Share with {name}": "المشاركة مع {name}",
-  "Use the primary profile's Stremio library, watchlist, and addons.":
-    "استخدام مكتبة Stremio وقائمة المشاهدة والإضافات الخاصة بالملف الشخصي الأساسي.",
-  "Use a separate Stremio account": "استخدام حساب Stremio منفصل",
-  "Sign in from the sidebar after saving. Library and addons stay separate.":
-    "سجّل الدخول من الشريط الجانبي بعد الحفظ. تبقى المكتبة والإضافات منفصلة.",
-
-  "Delete profile": "حذف الملف الشخصي",
-  "Delete this profile?": "حذف هذا الملف الشخصي؟",
-  "Save changes": "حفظ التغييرات",
-  "Create profile": "إنشاء ملف شخصي",
-  "Only the primary profile can edit other profiles.":
-    "يمكن للملف الشخصي الأساسي فقط تعديل الملفات الشخصية الأخرى.",
-
-  "PIN on": "رمز PIN مفعّل",
-  "PIN off": "رمز PIN معطّل",
-  "no tab locks": "لا أقفال على التبويبات",
-  "{n} tabs locked": "{n} تبويبات مقفلة",
-  Security: "الأمان",
-  "Profile security": "أمان الملف الشخصي",
-  "PIN & sidebar locks": "رمز PIN وأقفال الشريط الجانبي",
-  "Pick a PIN and which sidebar tabs require it.":
-    "اختر رمز PIN وحدّد تبويبات الشريط الجانبي التي تتطلبه.",
-  "4-digit PIN is set.": "تم تعيين رمز PIN مكوّن من 4 أرقام.",
-  "No PIN set.": "لم يتم تعيين رمز PIN.",
-  "Set PIN": "تعيين رمز PIN",
-  "Sidebar access": "الوصول إلى الشريط الجانبي",
-  "No locks. All sidebar tabs open without a PIN.":
-    "لا أقفال. تُفتح جميع تبويبات الشريط الجانبي دون رمز PIN.",
-  "{n} tabs require this profile's PIN.": "{n} تبويبات تتطلب رمز PIN لهذا الملف الشخصي.",
-  "Lock sidebar tabs": "قفل تبويبات الشريط الجانبي",
-  "Locks only activate once a PIN is set.": "تُفعَّل الأقفال فقط بعد تعيين رمز PIN.",
   "No tabs selected": "لم يتم تحديد أي تبويبات",
 };
 

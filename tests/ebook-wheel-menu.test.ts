@@ -88,7 +88,6 @@ test("book details resolve source metadata and chapter statistics without a load
   assert.match(wheel, /sourceEBookDetail\(route\)[\s\S]*?\.then/);
   assert.match(wheel, /sourceEBookChapters\(route\)/);
   assert.match(wheel, /authors: detail\.authors\.length \? detail\.authors : ebook\.authors/);
-  assert.match(view, /if \(current\.id !== detail\.id\) return \{ \.\.\.current, books \}/);
   assert.doesNotMatch(wheel, /\[ebook, mode, stats, statsLoading\]/);
   assert.match(wheel, /if \(active\) setStatsLoading\(false\)/);
 });

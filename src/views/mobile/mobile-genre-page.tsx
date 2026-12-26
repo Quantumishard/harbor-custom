@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { ChevronLeft, Film } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
-import { topMovies, topSeries } from "@/lib/cinemeta";
+import { CINEMETA_PAGE_SIZE, loadTopCatalog } from "@/lib/cinemeta-catalog";
 import { tmdbDiscover } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -14,7 +14,6 @@ import {
   type CatalogFetch,
 } from "./mobile-catalog-page";
 
-const CINEMETA_PAGE = 100;
 const CINEMETA_MAX_PAGE = 6;
 
 const GENRE_TMDB: Record<string, { movie?: number; tv?: number }> = {
@@ -68,19 +67,23 @@ export function MobileGenrePage({
   const fetchPage = useCallback<CatalogFetch>(
     (page) => {
       if (key && tmdbId != null) {
-        return tmdbDiscover(key, media, {
-          with_genres: String(tmdbId),
-          sort_by: "popularity.desc",
-          include_adult: "false",
-          "vote_count.gte": "30",
-          page: String(page),
-        }).then((metas) => ({ metas, more: metas.length >= TMDB_PAGE_SIZE && page < MAX_PAGE }));
+        return tmdbDiscover(
+          key,
+          media,
+          {
+            with_genres: String(tmdbId),
+            sort_by: "popularity.desc",
+            include_adult: "false",
+            "vote_count.gte": "30",
+            page: String(page),
+          },
+          true,
+        ).then((metas) => ({ metas, more: metas.length >= TMDB_PAGE_SIZE && page < MAX_PAGE }));
       }
-      const skip = (page - 1) * CINEMETA_PAGE;
-      const req = media === "movie" ? topMovies(genre.genre, skip) : topSeries(genre.genre, skip);
-      return req.then((metas) => ({
+      const type = media === "movie" ? "movie" : "series";
+      return loadTopCatalog(type, genre.genre, (page - 1) * CINEMETA_PAGE_SIZE).then((metas) => ({
         metas,
-        more: metas.length >= CINEMETA_PAGE && page < CINEMETA_MAX_PAGE,
+        more: metas.length > 0 && page < CINEMETA_MAX_PAGE,
       }));
     },
     [key, tmdbId, media, genre.genre],

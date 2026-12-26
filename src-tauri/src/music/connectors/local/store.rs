@@ -3,7 +3,7 @@ use crate::music::db::{now_seconds, upsert_track_in_transaction, MusicDb};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::Manager;
 
@@ -169,7 +169,14 @@ ON CONFLICT(path) DO UPDATE SET
     })
 }
 
-pub fn prune(database: &MusicDb, keep: &HashSet<String>) -> Result<u32, String> {
+/// Forgets the files a scan no longer found. What lies below `unread` could not be looked at, so it
+/// stays. A track somebody put into a playlist, liked or queued stays as well: deleting its row would
+/// take it out of there for good.
+pub fn prune(
+    database: &MusicDb,
+    keep: &HashSet<String>,
+    unread: &[PathBuf],
+) -> Result<u32, String> {
     let stale = database.with_connection(|connection| {
         let mut statement = connection
             .prepare("SELECT path, track_id FROM music_local_files")
@@ -184,7 +191,12 @@ pub fn prune(database: &MusicDb, keep: &HashSet<String>) -> Result<u32, String> 
     })?;
     let stale = stale
         .into_iter()
-        .filter(|(path, _)| !keep.contains(path))
+        .filter(|(path, _)| {
+            !keep.contains(path)
+                && !unread
+                    .iter()
+                    .any(|below| Path::new(path).starts_with(below))
+        })
         .collect::<Vec<_>>();
     if stale.is_empty() {
         return Ok(0);
@@ -202,7 +214,12 @@ pub fn prune(database: &MusicDb, keep: &HashSet<String>) -> Result<u32, String> 
                 .map_err(|error| error.to_string())?;
             transaction
                 .execute(
-                    "DELETE FROM music_tracks WHERE id = ?1 AND connector = 'local'",
+                    r#"
+DELETE FROM music_tracks WHERE id = ?1 AND connector = 'local'
+  AND NOT EXISTS (SELECT 1 FROM playlist_tracks WHERE track_id = ?1)
+  AND NOT EXISTS (SELECT 1 FROM music_liked WHERE track_id = ?1)
+  AND NOT EXISTS (SELECT 1 FROM music_queue WHERE track_id = ?1)
+"#,
                     params![track_id],
                 )
                 .map_err(|error| error.to_string())?;
@@ -278,12 +295,83 @@ mod tests {
         .expect("write entries");
 
         let keep = HashSet::from(["C:/Music/one.flac".to_string()]);
-        assert_eq!(prune(&database, &keep).expect("prune"), 1);
+        assert_eq!(prune(&database, &keep, &[]).expect("prune"), 1);
         assert_eq!(track_count(&database).expect("count"), 1);
         assert!(database
             .get_track(&tags::track_id("C:/Music/two.flac"))
             .expect("read removed track")
             .is_none());
-        assert_eq!(prune(&database, &keep).expect("second prune"), 0);
+        assert_eq!(prune(&database, &keep, &[]).expect("second prune"), 0);
+    }
+
+    fn rows(database: &MusicDb, sql: &str) -> Vec<String> {
+        database
+            .with_connection(|connection| {
+                let mut statement = connection.prepare(sql).map_err(|error| error.to_string())?;
+                let rows = statement
+                    .query_map([], |row| row.get::<_, String>(0))
+                    .map_err(|error| error.to_string())?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()
+                    .map_err(|error| error.to_string())
+            })
+            .expect("read rows")
+    }
+
+    #[test]
+    fn songs_in_use_survive_a_scan_that_does_not_find_them() {
+        let database = fixtures::database();
+        let names = ["playlist", "liked", "queued", "unused"];
+        let songs: Vec<_> = names
+            .iter()
+            .map(|name| entry(&format!("C:/Music/{name}.flac"), name, 1))
+            .collect();
+        write(&database, &songs).expect("write entries");
+        fixtures::like(&database, "C:/Music/liked.flac", 1);
+        crate::music::store::set_queue(&database, &[songs[2].1.track.clone()]).expect("queue");
+        let id = tags::track_id("C:/Music/playlist.flac");
+        database
+            .with_connection(|connection| {
+                connection
+                    .execute_batch(&format!(
+                        "INSERT INTO playlists VALUES ('mine', 'Mine', '1', '1');
+                         INSERT INTO playlist_tracks VALUES ('mine', 0, '{id}');"
+                    ))
+                    .map_err(|error| error.to_string())
+            })
+            .expect("playlist");
+
+        assert_eq!(prune(&database, &HashSet::new(), &[]).expect("prune"), 4);
+        assert_eq!(track_count(&database).expect("count"), 0);
+        let titles = rows(&database, "SELECT title FROM music_tracks ORDER BY title");
+        assert_eq!(titles, ["liked", "playlist", "queued"]);
+        assert_eq!(
+            rows(&database, "SELECT track_id FROM playlist_tracks"),
+            [id]
+        );
+        assert_eq!(
+            crate::music::store::queue(&database).expect("queue").len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_folder_that_could_not_be_read_keeps_its_songs() {
+        let database = fixtures::database();
+        write(
+            &database,
+            &[
+                entry("C:/Music/share/one.flac", "One", 1),
+                entry("C:/Music/share two/two.flac", "Two", 2),
+                entry("C:/Music/three.flac", "Three", 3),
+            ],
+        )
+        .expect("write entries");
+
+        let unread = [PathBuf::from("C:/Music/share")];
+        assert_eq!(
+            prune(&database, &HashSet::new(), &unread).expect("prune"),
+            2
+        );
+        assert_eq!(rows(&database, "SELECT title FROM music_tracks"), ["One"]);
     }
 }

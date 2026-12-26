@@ -1,3 +1,5 @@
+import { parseHtmlListOffThread } from "./html-list-client";
+import { extractHtmlList, readField } from "./html-list";
 import { safeFetch, safeFetchBytes } from "@/lib/safe-fetch";
 import {
   MANGA_PAGE,
@@ -185,7 +187,7 @@ export function makeHtmlProvider(
     return base + (idOrPath.startsWith("/") ? idOrPath : "/" + idOrPath);
   }
 
-  async function fetchDoc(url: string): Promise<Document | null> {
+  async function fetchHtml(url: string): Promise<string | null> {
     return throttle(async () => {
       try {
         const init = config.headers ? { headers: config.headers } : undefined;
@@ -193,47 +195,58 @@ export function makeHtmlProvider(
           ? await safeFetchBytes(url, init, 20_000, 8 * 1024 * 1024)
           : await safeFetch(url, init);
         if (!res.ok) return null;
-        const html = await res.text();
-        return new DOMParser().parseFromString(html, "text/html");
+        return await res.text();
       } catch {
         return null;
       }
     });
   }
 
-  function pick(root: ParentNode, spec: string | undefined): string | undefined {
-    if (!spec) return undefined;
-    for (const alt of spec.split("|")) {
-      const [selPart, attr] = alt.split("@");
-      const sel = selPart.trim();
-      const el = sel ? root.querySelector(sel) : (root as Element);
-      if (!el) continue;
-      const val = attr ? el.getAttribute(attr.trim()) : el.textContent;
-      const clean = val ? val.replace(/\s+/g, " ").trim() : "";
-      if (clean) return clean;
-    }
-    return undefined;
+  async function readDoc<T>(url: string, missing: T, extract: (doc: Document) => T): Promise<T> {
+    const html = await fetchHtml(url);
+    if (html == null) return missing;
+    return extractDocument(html, missing, extract);
   }
 
-  function toSummary(el: Element): MangaSummary | null {
-    const link = pick(el, config.list.link);
-    if (!link) return null;
-    const title = pick(el, config.list.title) ?? pick(el, selectorOf(config.list.link)) ?? link;
-    return { id: link, title: title || link, cover: abs(pick(el, config.list.cover)) };
+  function extractDocument<T>(html: string, missing: T, extract: (doc: Document) => T): T {
+    let doc: Document;
+    try {
+      doc = new DOMParser().parseFromString(html, "text/html");
+    } catch {
+      return missing;
+    }
+    try {
+      return extract(doc);
+    } finally {
+      // Older webOS Blink retains parsed documents after the request.
+      // Only extracted strings leave this scope, so release the trees now.
+      doc.documentElement?.replaceChildren();
+    }
+  }
+
+  function pick(root: ParentNode, spec: string | undefined): string | undefined {
+    if (spec == null) return undefined;
+    return readField(spec, (sel, attr) => {
+      const el = sel ? root.querySelector(sel) : (root as Element);
+      return attr ? el?.getAttribute(attr) : el?.textContent;
+    });
   }
 
   async function collect(path: string, seen: Set<string>, out: MangaSummary[]): Promise<number> {
-    const doc = await fetchDoc(target(path));
-    if (!doc) return -1;
-    const els = Array.from(doc.querySelectorAll(config.list.item));
-    for (const el of els) {
-      const m = toSummary(el);
-      if (m && !seen.has(m.id)) {
-        seen.add(m.id);
-        out.push(m);
-      }
+    const html = await fetchHtml(target(path));
+    if (html == null) return -1;
+    const result =
+      (await parseHtmlListOffThread(html, config.list)) ??
+      extractDocument(html, null, (doc) =>
+        extractHtmlList(config.list, doc.querySelectorAll(config.list.item), pick),
+      );
+    if (!result) return -1;
+    for (const m of result.items) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      out.push({ ...m, cover: abs(m.cover) });
     }
-    return els.length;
+    return result.count;
   }
 
   async function listWindow(
@@ -278,17 +291,17 @@ export function makeHtmlProvider(
   }
 
   async function detail(mangaId: string): Promise<MangaSummary | null> {
-    const doc = await fetchDoc(target(mangaId));
-    if (!doc) return null;
-    const d = config.detail;
-    return {
-      id: mangaId,
-      title: (d && pick(doc, d.title)) || mangaId,
-      cover: abs(d && pick(doc, d.cover)),
-      description: d ? pick(doc, d.description) : undefined,
-      author: d ? pick(doc, d.author) : undefined,
-      status: d ? pick(doc, d.status) : undefined,
-    };
+    return readDoc<MangaSummary | null>(target(mangaId), null, (doc) => {
+      const d = config.detail;
+      return {
+        id: mangaId,
+        title: (d && pick(doc, d.title)) || mangaId,
+        cover: abs(d && pick(doc, d.cover)),
+        description: d ? pick(doc, d.description) : undefined,
+        author: d ? pick(doc, d.author) : undefined,
+        status: d ? pick(doc, d.status) : undefined,
+      };
+    });
   }
 
   function chapterListUrl(mangaId: string): string {
@@ -302,36 +315,39 @@ export function makeHtmlProvider(
   }
 
   async function chapters(mangaId: string): Promise<MangaChapter[]> {
-    const doc = await fetchDoc(target(chapterListUrl(mangaId)));
-    if (!doc) return [];
-    const out: MangaChapter[] = [];
-    const seen = new Set<string>();
-    for (const el of Array.from(doc.querySelectorAll(config.chapters.item))) {
-      const link = pick(el, config.chapters.link);
-      if (!link || seen.has(link)) continue;
-      seen.add(link);
-      const numRaw = pick(el, config.chapters.number) ?? pick(el, selectorOf(config.chapters.link));
-      const num = numRaw ? (numRaw.match(/[\d.]+/)?.[0] ?? numRaw) : null;
-      out.push({
-        id: link,
-        chapter: num,
-        title: pick(el, config.chapters.title),
-        pages: 0,
-        language: "en",
-        publishAt: pick(el, config.chapters.date),
-      });
-    }
-    return out;
+    return readDoc<MangaChapter[]>(target(chapterListUrl(mangaId)), [], (doc) => {
+      const out: MangaChapter[] = [];
+      const seen = new Set<string>();
+      for (const el of Array.from(doc.querySelectorAll(config.chapters.item))) {
+        const link = pick(el, config.chapters.link);
+        if (!link || seen.has(link)) continue;
+        seen.add(link);
+        const numRaw =
+          pick(el, config.chapters.number) ?? pick(el, selectorOf(config.chapters.link));
+        const num = numRaw ? (numRaw.match(/[\d.]+/)?.[0] ?? numRaw) : null;
+        out.push({
+          id: link,
+          chapter: num,
+          title: pick(el, config.chapters.title),
+          pages: 0,
+          language: "en",
+          publishAt: pick(el, config.chapters.date),
+        });
+      }
+      return out;
+    });
   }
 
   async function pageUrls(chapterId: string): Promise<string[]> {
-    const doc = await fetchDoc(target(chapterId) + (config.pages.pathSuffix ?? ""));
-    if (!doc) return [];
-    const sel = selectorOf(config.pages.image);
-    const attr = config.pages.image.includes("@") ? config.pages.image.split("@")[1].trim() : "src";
-    return Array.from(doc.querySelectorAll(sel))
-      .map((el) => abs(el.getAttribute(attr) || el.getAttribute("src") || undefined))
-      .filter((u): u is string => !!u);
+    return readDoc<string[]>(target(chapterId) + (config.pages.pathSuffix ?? ""), [], (doc) => {
+      const sel = selectorOf(config.pages.image);
+      const attr = config.pages.image.includes("@")
+        ? config.pages.image.split("@")[1].trim()
+        : "src";
+      return Array.from(doc.querySelectorAll(sel))
+        .map((el) => abs(el.getAttribute(attr) || el.getAttribute("src") || undefined))
+        .filter((u): u is string => !!u);
+    });
   }
 
   return { id, name: config.name, popular, search, detail, chapters, pageUrls };

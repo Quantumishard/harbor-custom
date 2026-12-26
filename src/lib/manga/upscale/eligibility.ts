@@ -23,3 +23,13 @@ export function shouldUpscale({
   if (naturalWidth * naturalHeight > maxPixels) return false;
   return naturalWidth * MIN_STRETCH <= renderedWidth * Math.min(dpr, 2);
 }
+
+/** Color restoration should also improve native-size pages. Preserve the Fast
+ * prefetch coverage without admitting tiny or unbounded source images. */
+export function canRestoreColorPage(
+  width: number,
+  height: number,
+  maxPixels = MAX_GPU_PAGE_PIXELS,
+): boolean {
+  return width >= MIN_PAGE_WIDTH && height > 0 && width * height <= maxPixels;
+}

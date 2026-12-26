@@ -1,21 +1,26 @@
+import { useT } from "@/lib/i18n";
 import { Check } from "../icons";
 import { FONT_PAIRS, type FontPairId } from "@/lib/theme";
 import { CustomFontTiles } from "./custom-font-tiles";
 
 export function FontGrid({
+  fixed,
   pairValue,
   customValue,
   onPickPair,
   onPickCustom,
 }: {
+  fixed: boolean;
   pairValue: FontPairId;
   customValue: string | null;
   onPickPair: (id: FontPairId) => void;
   onPickCustom: (id: string) => void;
 }) {
+  const t = useT();
+  const pairs = fixed ? [FONT_PAIRS[pairValue]] : Object.values(FONT_PAIRS);
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {Object.values(FONT_PAIRS).map((p) => {
+      {pairs.map((p) => {
         const active = p.id === pairValue && !customValue;
         return (
           <button
@@ -40,7 +45,7 @@ export function FontGrid({
                 className="text-[15.5px] leading-[22px] text-ink-muted"
                 style={{ fontFamily: p.sans }}
               >
-                The quick brown fox jumps over the lazy dog
+                {t("The quick brown fox jumps over the lazy dog")}
               </span>
             </div>
             <p className="text-[15.5px] leading-[22px] text-ink-subtle">{p.blurb}</p>

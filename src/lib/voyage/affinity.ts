@@ -1,10 +1,12 @@
 import { tmdbDetails } from "@/lib/providers/tmdb/tmdb-details";
 import type { Meta } from "@/lib/cinemeta";
+import { recentFailures } from "@/lib/recent-failures";
 
 const REL_MAX = 15;
 
 const inflight = new Map<string, Promise<Meta[]>>();
 const resolved = new Map<string, Meta[]>();
+const failures = recentFailures();
 
 function dedup(list: Meta[]): Meta[] {
   const seen = new Set<string>();
@@ -22,14 +24,16 @@ function load(meta: Meta, key: string): Promise<Meta[]> {
   const existing = inflight.get(meta.id);
   if (existing) return existing;
   const p = tmdbDetails(key, meta)
+    .catch(() => null)
     .then((d) => {
-      const out = d ? dedup([...(d.recommendations ?? []), ...(d.similar ?? [])]) : [];
+      inflight.delete(meta.id);
+      if (!d) {
+        failures.add(meta.id);
+        return [];
+      }
+      const out = dedup([...(d.recommendations ?? []), ...(d.similar ?? [])]);
       resolved.set(meta.id, out);
       return out;
-    })
-    .catch(() => {
-      resolved.set(meta.id, []);
-      return [];
     });
   inflight.set(meta.id, p);
   return p;
@@ -38,7 +42,7 @@ function load(meta: Meta, key: string): Promise<Meta[]> {
 export function prefetchRelated(metas: Meta[], key: string): void {
   if (!key) return;
   for (const m of metas) {
-    if (m && !resolved.has(m.id) && !inflight.has(m.id)) void load(m, key);
+    if (m && !resolved.has(m.id) && !failures.has(m.id)) void load(m, key);
   }
 }
 
@@ -50,5 +54,6 @@ export function ensureRelated(meta: Meta, key: string): Promise<Meta[]> {
   if (!key) return Promise.resolve([]);
   const done = resolved.get(meta.id);
   if (done) return Promise.resolve(done);
+  if (failures.has(meta.id)) return Promise.resolve([]);
   return load(meta, key);
 }

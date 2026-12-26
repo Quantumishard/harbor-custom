@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Settings } from "@/lib/settings";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type SubPreset = {
   id: string;
@@ -97,7 +98,7 @@ export function loadSubPresets(): SubPreset[] {
 
 export function saveSubPresets(list: SubPreset[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, 12)));
+    durableSetItem(KEY, JSON.stringify(list.slice(0, 12)));
   } catch {}
 }
 

@@ -1058,4 +1058,4 @@ pub(super) fn extract_reserved(
 
 #[cfg(test)]
 #[path = "archives_tests.rs"]
-mod tests;
+pub(super) mod tests;

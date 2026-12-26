@@ -1,16 +1,26 @@
+import { RemoteOpenBridge } from "@/lib/remote/remote-open-bridge";
+import { DeviceRoot, PairedDestination } from "@/components/device-center";
 import { Suspense, lazy, useEffect, type ComponentType, type ReactNode } from "react";
 import { CurfewGuard } from "@/components/curfew-guard";
+import { DeviceUpdateNotice } from "@/components/update/device-update-notice";
 import { GamepadRunner } from "@/components/gamepad-runner";
 import { TogetherLeaveForLiveModal } from "@/components/together-leave-for-live-modal";
 import { HarborAvatarSync } from "@/components/harbor-avatar-sync";
 import { HarborNameSync } from "@/components/harbor-name-sync";
+import { ListToastHost } from "@/components/lists/list-toast";
+import { startAddonListRepair } from "@/lib/account/late-addon-list";
+import { startSessionRefresh } from "@/lib/account/session-refresh-runner";
+import { startNuvioMutationRetry } from "@/lib/nuvio/nuvio-sync";
+import { useNuvioSyncLoop } from "@/lib/nuvio/nuvio-sync-runtime";
+import { useRatingsSync } from "@/lib/social/use-ratings-sync";
+import { WatchlistSync } from "@/lib/watchlist-sync";
 import { ProfileIdentitySync } from "@/lib/profile-identity-sync";
 import { ProfileSyncRunner } from "@/lib/profile-sync";
 import { SettingsProfileBridge } from "@/lib/settings-profile-bridge";
 import { TrackerProfileBridge } from "@/lib/tracker-profile-bridge";
 import { AnilistProvider } from "@/lib/anilist/provider";
 import { AuthProvider } from "@/lib/auth";
-import { enterBigPicture, useBigPicture } from "@/lib/big-picture";
+import { enterBigPicture, useBigPictureActive } from "@/lib/big-picture";
 import { CharacterFavoritesProvider } from "@/lib/character-favorites";
 import { ContextMenuProvider } from "@/lib/context-menu";
 import { DvrProvider } from "@/lib/dvr/provider";
@@ -21,13 +31,16 @@ import { MangaFavoritesProvider } from "@/lib/manga-favorites";
 import { MediaFavoritesProvider } from "@/lib/media-favorites";
 import { OnboardingProvider } from "@/lib/onboarding";
 import { ParentalProvider } from "@/lib/parental";
-import { ProfilesProvider } from "@/lib/profiles";
+import { ProfilesProvider, useActiveKid, useProfiles } from "@/lib/profiles";
 import { RankingsProvider } from "@/lib/rankings";
 import { SearchProvider } from "@/lib/search-context";
 import { SettingsProvider, useSettings } from "@/lib/settings";
 import { SFX } from "@/lib/sfx";
 import { SimklProvider } from "@/lib/simkl/provider";
 import { PublicMetaDbProvider } from "@/lib/publicmetadb/provider";
+import { startMarksRetry } from "@/lib/stremio-marks-retry";
+import { startWriteQueueFlusher } from "@/lib/stremio-write-queue";
+import { playerKey } from "@/lib/player/docked-navigation";
 import { TogetherProvider } from "@/lib/together/provider";
 import { TopRankModalProvider } from "@/lib/top-rank-modal";
 import { TraktProvider } from "@/lib/trakt/provider";
@@ -91,7 +104,9 @@ function BpTvSound() {
 }
 
 function BpTvRoot() {
-  const { active } = useBigPicture();
+  const active = useBigPictureActive();
+  const kid = useActiveKid();
+  const { activeProfile } = useProfiles();
   const { player } = useView();
 
   // The kid check that used to guard this was the second half of the black screen: the
@@ -101,26 +116,39 @@ function BpTvRoot() {
     enterBigPicture();
   }, [active]);
 
+  // As in the window. Without these, what an account did not take at once is never sent, and
+  // nothing that happens elsewhere shows up until the television is switched off.
+  useEffect(startSessionRefresh, []);
+  useEffect(startAddonListRepair, []);
+  useEffect(startNuvioMutationRetry, []);
+  useEffect(startWriteQueueFlusher, []);
+  useEffect(startMarksRetry, []);
+  useNuvioSyncLoop(!player);
+  useRatingsSync();
+
   return (
     <>
       <BpTvSound />
+      <DeviceUpdateNotice />
       <GamepadRunner />
       {/* Mounted here, not on desktop only. Without these a profile switch on the
           television changed the avatar and nothing else: settings did not reload,
           tracker sessions kept the previous profile's tokens, and CURFEW WAS NOT
           ENFORCED on the one device children actually use. */}
+      <DeviceRoot />
+      <RemoteOpenBridge />
+      {!kid && <PairedDestination key={activeProfile?.id} />}
       <ProfileIdentitySync />
       <HarborAvatarSync />
       <HarborNameSync />
       <SettingsProfileBridge />
       <TrackerProfileBridge />
       <ProfileSyncRunner />
+      <WatchlistSync />
+      <ListToastHost />
       {player && (
         <Suspense fallback={null}>
-          <PlayerView
-            key={player.meta.id.startsWith("iptv:") ? "player-live" : `player-${player.meta.id}`}
-            src={player}
-          />
+          <PlayerView key={playerKey(player)} src={player} />
         </Suspense>
       )}
       <Suspense fallback={null}>

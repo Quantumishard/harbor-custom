@@ -1,5 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isWebOsTv } from "@/lib/platform";
 import { withTimeout } from "@/lib/progressive-rows";
+import { searchPreviewAlbums } from "./preview";
+import { readCatalogPlaylistTracks } from "./catalog-playlist";
 import {
   invalidateMusicHealth,
   lanePool,
@@ -58,8 +61,14 @@ export function artistCatalog(
   return invoke<MusicCatalogPage>("music_artist_catalog", { artist, kind, cursor: cursor ?? null });
 }
 
-export function catalogPlaylistTracks(playlist: MusicPlaylistRef): Promise<MusicTrack[]> {
-  return invoke<MusicTrack[]>("music_catalog_playlist_tracks", { playlist });
+export function catalogPlaylistTracks(
+  playlist: MusicPlaylistRef,
+  isCurrent?: () => boolean,
+): Promise<MusicTrack[]> {
+  return readCatalogPlaylistTracks(
+    (cursor) => withTimeout(catalogPlaylistPage(playlist, cursor), 25_000),
+    isCurrent,
+  );
 }
 
 /** One page of a catalog playlist; pass the last page's `nextCursor` to continue. */
@@ -91,6 +100,10 @@ export async function searchTyped(
 ): Promise<RankedMusicSearchResults> {
   const trimmed = query.trim();
   if (!trimmed) return { tracks: [], albums: [], artists: [], playlists: [] };
+  if (!connector && isWebOsTv()) {
+    const albums = searchPreviewAlbums(trimmed, limit).map(({ item }) => item);
+    return { tracks: [], albums, artists: [], playlists: [] };
+  }
   if (!connector) return searchAcrossMusicSources(trimmed, limit);
   const results = await withTimeout(
     invoke<MusicSearchResults>("music_search_typed", {

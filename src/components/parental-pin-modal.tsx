@@ -12,10 +12,13 @@ export function ParentalPinModal({
   mode,
   verify,
   kids = false,
+  overCurfew = false,
 }: {
   mode: Mode;
   verify?: (pin: string) => Promise<boolean>;
   kids?: boolean;
+  /** Asked from the list of profiles that lies on the time's-up page. */
+  overCurfew?: boolean;
 }) {
   const t = useT();
   const [stage, setStage] = useState<"enter" | "confirm">("enter");
@@ -125,7 +128,7 @@ export function ParentalPinModal({
 
   return createPortal(
     <div
-      className="pointer-events-auto fixed inset-0 z-[280] flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200"
+      className={`pointer-events-auto fixed inset-0 ${overCurfew ? "z-[1020]" : "z-[280]"} flex items-center justify-center bg-black/72 backdrop-blur-md animate-in fade-in duration-200`}
       onClick={(e) => {
         if (e.target === e.currentTarget) mode.onCancel();
       }}

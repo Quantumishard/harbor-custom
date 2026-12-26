@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Smartphone } from "lucide-react";
 import { QR_DARK, QR_LIGHT } from "@/lib/tv-handoff/handoff-qr";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { readSettingsFor } from "@/lib/layout-sync/store";
 import { useSettings } from "@/lib/settings";
 import { SFX } from "@/lib/sfx";
 import { useBpT } from "./bp-i18n";
+import { landBpFocusIn } from "./use-bp-focus";
+import { useSetupProgress } from "./onboarding/use-setup-progress";
 import { BpHandoffProvider, useBpHandoff } from "./onboarding/bp-handoff-context";
-import { handoffNote } from "./onboarding/bp-handoff-panel";
+import { handoffNote, waitingLabel } from "./onboarding/bp-handoff-panel";
 import { BpOnboardField } from "./onboarding/bp-onboard-field";
 import { useBpOnboardFacts } from "./onboarding/use-bp-onboard-facts";
 import { BpConnectQr, BpConnectStatus, TITLE, BODY } from "./bp-connect-parts";
+import { safeFetch } from "@/lib/safe-fetch";
 
 type CheckState = "idle" | "checking" | "rejected" | "unreachable";
 
@@ -20,27 +25,45 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [check, setCheck] = useState<CheckState>("idle");
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const swapped = useRef(false);
+
+  // Typing swaps the row the ring was on for the key field, and back again.
+  useEffect(() => {
+    if (!swapped.current) return;
+    return landBpFocusIn(() => bodyRef.current);
+  }, [typing]);
+  const showTyping = (next: boolean) => {
+    swapped.current = true;
+    setTyping(next);
+  };
 
   const hasKey = facts.tmdbKey.trim().length > 0;
-  const servingOff = handoff.phase === "servingOff";
 
   // Written only once TMDB has accepted it. Persisting each keystroke leaves a
   // rejected key saved and every rail dark, which is the desktop step's bug.
   const verify = async () => {
     const key = draft.trim();
     if (!key || check === "checking") return;
+    const id = activeProfileId();
     setCheck("checking");
     try {
-      const res = await fetch(
+      const res = await safeFetch(
         `https://api.themoviedb.org/3/configuration?api_key=${encodeURIComponent(key)}`,
       );
+      if (!bodyRef.current || id !== activeProfileId()) return;
+      if (!hasKey && readSettingsFor(id)?.tmdbKey.trim()) {
+        showTyping(false);
+        setCheck("idle");
+        return;
+      }
       if (!res.ok) {
         setCheck("rejected");
         return;
       }
       update({ tmdbKey: key });
       setDraft("");
-      setTyping(false);
+      showTyping(false);
       setCheck("idle");
     } catch {
       setCheck("unreachable");
@@ -56,14 +79,6 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
           ? t("Could not reach TMDB. Check the connection.")
           : null;
 
-  // The card says what it is for while the code is genuinely up, and reports the
-  // reason it is not otherwise. The page must never carry a second instruction
-  // that only a laptop can act on.
-  const qrNote =
-    handoff.phase === "waiting"
-      ? t("Scan with your phone to sign in without typing on the remote.")
-      : handoffNote(t, handoff.phase);
-
   // Contiguous from 0 whatever is on screen: bpRailStep reads a missing index as
   // the end of the rail, so an optional row cannot leave a hole. Every one of
   // these has to stay a DIRECT child of the column below, because bpRailStep
@@ -72,7 +87,7 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
   const next = () => String(row++);
 
   return (
-    <div className="flex min-h-full flex-col gap-[clamp(14px,2.2vh,28px)]">
+    <div ref={bodyRef} className="flex min-h-full flex-col gap-[clamp(14px,2.2vh,28px)]">
       {/* A standing layout. Both call sites wrap this in an overflow-y-auto, so
           any row that does not fit at 641px scrolls the heading up under the top
           bar's scrim the moment the ring moves: the sentence naming the screen
@@ -90,9 +105,13 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
 
           <div className="flex flex-col gap-[clamp(10px,1.6vh,20px)]">
             <BpConnectStatus
-              label={t("TMDB")}
-              value={hasKey ? t("Connected") : t("Artwork, rows and collections")}
-              on={hasKey}
+              label={t("Harbor account")}
+              value={
+                facts.harborName
+                  ? t("Signed in as {name}", { name: facts.harborName })
+                  : t("Sync, themes and friends")
+              }
+              on={!!facts.harborName}
             />
             <BpConnectStatus
               label={t("Stremio")}
@@ -104,13 +123,9 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
               on={!!facts.stremioName}
             />
             <BpConnectStatus
-              label={t("Harbor account")}
-              value={
-                facts.harborName
-                  ? t("Signed in as {name}", { name: facts.harborName })
-                  : t("Sync, themes and friends")
-              }
-              on={!!facts.harborName}
+              label={t("TMDB")}
+              value={hasKey ? t("Connected") : t("Artwork, rows and collections")}
+              on={hasKey}
             />
           </div>
         </div>
@@ -118,8 +133,8 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
         <BpConnectQr
           qr={handoff.qr}
           codeDisplay={handoff.codeDisplay}
-          note={qrNote}
-          idleLabel={servingOff ? t("Phone setup is off") : t("Getting a code ready…")}
+          note={handoff.bringing ? t("Bringing your things over") : handoffNote(t, handoff.phase)}
+          idleLabel={waitingLabel(t, handoff.phase)}
           icon={<Smartphone size={44} strokeWidth={1.6} className="text-ink-subtle" />}
           light={QR_LIGHT}
           dark={QR_DARK}
@@ -161,7 +176,7 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
               onPress={() => {
                 setDraft("");
                 setCheck("idle");
-                setTyping(false);
+                showTyping(false);
               }}
             />
             {checkNote && <span className={`${BODY} text-ink-subtle`}>{checkNote}</span>}
@@ -174,22 +189,11 @@ function BpConnectBody({ onBack }: { onBack?: () => void }) {
           className="flex items-center gap-[clamp(10px,1vw,18px)]"
         >
           {onBack && <BpConnectAction label={t("Settings")} back onPress={onBack} />}
-          {/* Exactly one of these two is the primary and carries the autofocus.
-              With phone setup off, turning it on IS the way forward and the card
-              beside it has already said so. */}
-          {servingOff && (
-            <BpConnectAction
-              label={t("Turn on phone setup")}
-              primary
-              autofocus
-              onPress={() => update({ serveWebUi: true, remoteControlEnabled: true })}
-            />
-          )}
           <BpConnectAction
             label={t("Type a key on this TV")}
-            primary={!servingOff}
-            autofocus={!servingOff}
-            onPress={() => setTyping(true)}
+            primary
+            autofocus
+            onPress={() => showTyping(true)}
           />
         </div>
       )}
@@ -249,8 +253,9 @@ function BpConnectAction({
  * on screen.
  */
 export function BpConnect({ onBack }: { onBack?: () => void } = {}) {
+  const progress = useSetupProgress();
   return (
-    <BpHandoffProvider active>
+    <BpHandoffProvider active progress={progress}>
       <BpConnectBody onBack={onBack} />
     </BpHandoffProvider>
   );

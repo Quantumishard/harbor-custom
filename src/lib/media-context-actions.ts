@@ -1,7 +1,11 @@
 import { meta as fetchMeta, type Meta } from "./cinemeta";
 import { airedOnly } from "./aired";
 import { t } from "./i18n";
-import { captureMembershipProfile } from "./membership-operations";
+import {
+  captureMembershipProfile,
+  isMembershipProfileCurrent,
+  isSharedProfileCurrent,
+} from "./membership-operations";
 import { readActiveStremioAuthKey } from "./auth";
 import { ANIME_CLOUD_ID, cloudWriteId, libraryGetOne, type LibraryItem } from "./stremio";
 import { dismissCw } from "./cw-dismiss";
@@ -52,19 +56,15 @@ function captureAction() {
   const profile = captureMembershipProfile();
   const authKey = readActiveStremioAuthKey();
   if (!profile) throw new Error("The active profile could not be read.");
+  const assert = (there: typeof isSharedProfileCurrent) => {
+    if (!there(profile) || readActiveStremioAuthKey() !== authKey)
+      throw new Error("The active profile changed. Open the menu again.");
+  };
   return {
     profile,
     authKey,
-    assertCurrent: () => {
-      const current = captureMembershipProfile();
-      if (
-        !current ||
-        current.activeId !== profile.activeId ||
-        current.settingsLinked !== profile.settingsLinked ||
-        readActiveStremioAuthKey() !== authKey
-      )
-        throw new Error("The active profile changed. Open the menu again.");
-    },
+    assertCurrent: () => assert(isMembershipProfileCurrent),
+    assertServices: () => assert(isSharedProfileCurrent),
   };
 }
 
@@ -72,7 +72,7 @@ async function perform(
   key: string,
   local: () => void | Promise<void>,
   providers: ProviderWrite[],
-  assertCurrent: () => void,
+  { assertCurrent, assertServices }: ReturnType<typeof captureAction>,
   unsafeProviderPolicy: UnsafeProviderPolicy = "skip",
 ): Promise<MediaActionResult> {
   if (pending.has(key)) throw new Error("This title is already being updated.");
@@ -109,6 +109,7 @@ async function perform(
     try {
       assertCurrent();
       await local();
+      for (const write of providers) write.marked?.();
       result.outcomes.push({ provider: "Harbor", status: "updated" });
     } catch {
       result.outcomes.push({
@@ -120,8 +121,8 @@ async function perform(
     }
     for (const write of providers) {
       try {
-        assertCurrent();
-        const unavailable = await write.run(assertCurrent);
+        assertServices();
+        const unavailable = await write.run(assertServices);
         result.outcomes.push(
           unavailable
             ? { provider: write.provider, status: "unsupported", reason: unavailable }
@@ -138,6 +139,17 @@ async function perform(
     return result;
   } finally {
     pending.delete(key);
+  }
+}
+
+/** A change that not everybody took: who did, and who did not. */
+export class MediaActionError extends Error {
+  readonly updated: string[];
+  readonly left: string[];
+  constructor(message: string, updated: string[], left: string[]) {
+    super(message);
+    this.updated = updated;
+    this.left = left;
   }
 }
 
@@ -164,7 +176,9 @@ export function requireMediaActionSuccess(
       : []),
     ...failures,
   ];
-  throw new Error(lines.join("\n"));
+  const names = (updated: boolean) =>
+    result.outcomes.filter((o) => (o.status === "updated") === updated).map((o) => o.provider);
+  throw new MediaActionError(lines.join("\n"), names(true), names(false));
 }
 
 function dropIdentityIds(input: WatchlistInput, animeId?: string | null): string[] {
@@ -240,12 +254,13 @@ export async function dropContextTitle(
   options: { animeId?: string | null } = {},
 ): Promise<MediaActionResult> {
   if (input.type === "movie") throw new Error("Drop is only available for shows and anime.");
-  const { authKey, assertCurrent } = captureAction();
+  const action = captureAction();
+  const { authKey, assertCurrent } = action;
   const result = await perform(
     `drop:${input.id}`,
     () => clearTitleContinueWatching(input, options.animeId, authKey, assertCurrent),
     dropProviderWrites(input, options.animeId),
-    assertCurrent,
+    action,
   );
   notifyTrackerStatusChanged();
   return result;
@@ -256,17 +271,17 @@ export async function setContextWatchlist(
   on: boolean,
   unsafeProviderPolicy: UnsafeProviderPolicy = "skip",
 ): Promise<MediaActionResult> {
-  const { assertCurrent } = captureAction();
+  const action = captureAction();
   const result = await perform(
     `watchlist:${input.id}`,
     () => setLocalWatchlistAcknowledged(input, on),
     watchlistProviderWrites(input, on),
-    assertCurrent,
+    action,
     unsafeProviderPolicy,
   );
   if (!on && result.outcomes.every((o) => o.status === "updated")) {
     try {
-      assertCurrent();
+      action.assertCurrent();
       clearWatchlistAggregate(input);
     } catch {
       result.outcomes.push({
@@ -283,15 +298,15 @@ export async function setContextFavorite(
   input: MediaInput,
   on: boolean,
 ): Promise<MediaActionResult> {
-  const { profile, assertCurrent } = captureAction();
+  const action = captureAction();
   return perform(
     `favorite:${input.id}`,
     () => {
-      const saved = setMediaFavoriteSafely(profile, input, on);
+      const saved = setMediaFavoriteSafely(action.profile, input, on);
       if (saved.status === "error") throw new Error(saved.reason);
     },
     [],
-    assertCurrent,
+    action,
   );
 }
 
@@ -308,7 +323,7 @@ export async function setContextWatched(
     allowSimklLibraryRemoval?: boolean;
   } = {},
 ): Promise<MediaActionResult> {
-  const { assertCurrent } = captureAction();
+  const action = captureAction();
   const isMovie = meta.type === "movie";
   const nativeAnime = ANIME_CLOUD_ID.test(meta.id) || meta.type === "anime";
   if (!isMovie && meta.type !== "series" && meta.type !== "anime")
@@ -359,7 +374,7 @@ export async function setContextWatched(
       if (!videos?.length)
         videos = (await fetchMeta("series", nativeAnime ? meta.id : options.imdbId || meta.id))
           ?.videos;
-      assertCurrent();
+      action.assertCurrent();
       if (!videos?.length)
         throw new Error("Episode information is unavailable. No watched state was changed.");
       const ordered = videos
@@ -494,7 +509,7 @@ export async function setContextWatched(
         ...(options.allowSimklLibraryRemoval ? { allowSimklLibraryRemoval: true } : {}),
       },
     ),
-    assertCurrent,
+    action,
     options.onUnsafeProvider,
   );
 }

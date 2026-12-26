@@ -41,7 +41,11 @@ export function FeedView({ onOpenProfile }: { onOpenProfile?: (handle: string) =
   };
 
   return (
-    <div ref={scrollRef} className="relative h-full overflow-y-auto bg-canvas">
+    <div
+      data-scene-page="primary"
+      ref={scrollRef}
+      className="relative h-full overflow-y-auto bg-canvas"
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[360px]"
@@ -51,7 +55,7 @@ export function FeedView({ onOpenProfile }: { onOpenProfile?: (handle: string) =
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-[820px] px-6 pb-24 pt-28 sm:px-10">
+      <div className="relative mx-auto w-full max-w-[820px] px-4 pb-28 pt-20 sm:px-10 sm:pt-28">
         <header className="mb-9 flex flex-col gap-1.5">
           <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-subtle">
             <Users size={14} /> {t("Friends")}

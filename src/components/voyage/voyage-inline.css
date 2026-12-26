@@ -1,3 +1,14 @@
+@keyframes voyage-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.voyage-marquee {
+  animation: voyage-marquee 48s linear infinite;
+}
 .voyage-card {
   container-type: inline-size;
   scroll-margin-block: 88px;

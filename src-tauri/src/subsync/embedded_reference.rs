@@ -69,7 +69,7 @@ pub async fn subsync_embedded_reference(
         return Err("reference-invalid-request".into());
     }
     let ffmpeg = crate::transcode::locate_ffmpeg().ok_or("ffmpeg-unavailable")?;
-    let (user_agent, _) = crate::mpv::stream_http_options(&headers);
+    let (user_agent, _) = crate::stream_headers::stream_http_options(&headers);
     let hdrs = headers.unwrap_or_default();
     let remote = source.starts_with("http://") || source.starts_with("https://");
     let map_spec = format!("0:s:{stream_index}");
@@ -158,7 +158,7 @@ pub async fn subsync_embedded_reference(
             cmd.creation_flags(0x0800_0000 | 0x0000_4000);
             let output = super::analysis_control::run(
                 session_id.as_deref(),
-                tokio::time::timeout(WINDOW_DEADLINE, cmd.output()),
+                tokio::time::timeout(WINDOW_DEADLINE, crate::child_pipe::output(&mut cmd)),
             )
             .await?;
             // An optional reference must not poison Auto sync if a remote range

@@ -1,6 +1,8 @@
+import { confirmTrackerRemoval, trackerRemovalError } from "@/lib/tracker-removal";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ban, Check, ChevronDown, Clock, Eye, Pause, Repeat, Trash2 } from "lucide-react";
 import type { RemoteLibraryAction, RemoteTrackers } from "@/lib/remote/protocol";
+import type { RefusedCommand } from "@/lib/remote/use-remote-client";
 import { useT } from "@/lib/i18n";
 import { Group, SheetRow } from "./sheet-ui";
 
@@ -14,7 +16,11 @@ type StatusOption = {
   remove?: boolean;
 };
 
-type TrackerRow = { id: TrackerId; name: string; options: StatusOption[] };
+type TrackerRow = {
+  id: TrackerId;
+  name: "Simkl" | "AniList" | "MyAnimeList";
+  options: StatusOption[];
+};
 
 function statusIcon(label: string): ReactNode {
   switch (label) {
@@ -102,17 +108,21 @@ function buildRows(
 }
 
 export function TrackGroup({
+  title,
   trackers,
   isAnime,
   isSeriesLike,
   reduced,
+  refused,
   send,
 }: {
+  title: string;
   trackers: RemoteTrackers;
   isAnime: boolean;
   isSeriesLike: boolean;
   reduced: boolean;
-  send: (op: RemoteLibraryAction) => boolean;
+  refused?: RefusedCommand | null;
+  send: (op: RemoteLibraryAction, onResult?: (ok: boolean) => void) => boolean;
 }) {
   const t = useT();
   const rows = useMemo(
@@ -122,27 +132,50 @@ export function TrackGroup({
   const [open, setOpen] = useState<TrackerId | null>(null);
   const [chosen, setChosen] = useState<Partial<Record<TrackerId, string>>>({});
   const [note, setNote] = useState<{ id: TrackerId; text: string; ok: boolean } | null>(null);
+  const [pending, setPending] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!refused?.library) return;
+    setChosen({});
+    setNote(null);
+  }, [refused]);
 
   if (rows.length === 0) return null;
 
-  const pick = (row: TrackerRow, opt: StatusOption) => {
-    const sent = send(opt.op);
-    if (sent) {
-      setChosen((c) => ({ ...c, [row.id]: opt.key }));
-      setNote({
-        id: row.id,
-        text: opt.remove
-          ? t("Removed from {service}", { service: row.name })
-          : t("Saved to {service} as {status}", { service: row.name, status: t(opt.label) }),
-        ok: true,
+  const pick = async (row: TrackerRow, opt: StatusOption) => {
+    if (pending) return;
+    if (opt.remove && !(await confirmTrackerRemoval(t, title, row.name))) return;
+    const showNote = (text: string, ok: boolean) => {
+      setNote({ id: row.id, text, ok });
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setNote(null), 2200);
+    };
+    const saved = () => setChosen((c) => ({ ...c, [row.id]: opt.key }));
+    if (opt.remove) {
+      setPending(true);
+      showNote(t("Removing..."), true);
+      const sent = send(opt.op, (ok) => {
+        setPending(false);
+        if (ok) saved();
+        showNote(
+          ok
+            ? t("Removed from {service}", { service: row.name })
+            : trackerRemovalError(t, row.name),
+          ok,
+        );
       });
-    } else {
-      setNote({ id: row.id, text: t("Not connected to your computer"), ok: false });
+      if (sent) return;
+      setPending(false);
+    } else if (send(opt.op)) {
+      saved();
+      showNote(
+        t("Saved to {service} as {status}", { service: row.name, status: t(opt.label) }),
+        true,
+      );
+      return;
     }
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setNote(null), 2200);
+    showNote(t("Not connected to your computer"), false);
   };
 
   return (
@@ -206,7 +239,8 @@ export function TrackGroup({
                           <Check size={18} strokeWidth={2.6} className="text-accent" />
                         ) : undefined
                       }
-                      onClick={() => pick(row, opt)}
+                      disabled={pending}
+                      onClick={() => void pick(row, opt)}
                     />
                   ))}
                 </div>

@@ -18,27 +18,57 @@ import { browsedId, type Browsed } from "./browsed";
 export function useBrandStats(filter: Browsed): {
   details: BrandDetails | null;
   stats: BrandStats | null;
+  loading: { details: boolean; stats: boolean };
 } {
   const { settings } = useSettings();
   const [details, setDetails] = useState<BrandDetails | null>(null);
   const [stats, setStats] = useState<BrandStats | null>(null);
+  const [loading, setLoading] = useState({
+    details: !!settings.tmdbKey,
+    stats: !!settings.tmdbKey,
+  });
   const browseId = browsedId(filter);
   useEffect(() => {
     setDetails(null);
     setStats(null);
+    setLoading({ details: !!settings.tmdbKey, stats: !!settings.tmdbKey });
     if (!settings.tmdbKey) return;
     let alive = true;
-    void tmdbBrandDetails(settings.tmdbKey, filter.kind, browseId).then((d) => {
-      if (alive) setDetails(d);
-    });
-    void tmdbBrandStats(settings.tmdbKey, filter.kind, browseId, filter.mediaType).then((s) => {
-      if (alive) setStats(s);
-    });
+    const done = (part: "details" | "stats") => {
+      if (alive) setLoading((now) => ({ ...now, [part]: false }));
+    };
+    void tmdbBrandDetails(settings.tmdbKey, filter.kind, browseId)
+      .then((d) => {
+        if (alive) setDetails(d);
+      })
+      .finally(() => done("details"));
+    void tmdbBrandStats(settings.tmdbKey, filter.kind, browseId, filter.mediaType)
+      .then((s) => {
+        if (alive) setStats(s);
+      })
+      .finally(() => done("stats"));
     return () => {
       alive = false;
     };
   }, [settings.tmdbKey, filter.kind, browseId, filter.mediaType]);
-  return { details, stats };
+  return { details, stats, loading };
+}
+
+const CARD =
+  "flex min-w-0 flex-col gap-1 rounded-2xl border border-edge-soft bg-elevated/40 px-4 py-3.5";
+const CARD_VALUE =
+  "font-display text-[26px] font-medium leading-none tracking-tight text-ink tabular-nums";
+const CARD_LABEL = "text-[11.5px] font-medium uppercase tracking-[0.16em] text-ink-subtle";
+
+/** Holds a number's place, as high as its card will be: the label wraps like the one that comes. */
+function FactPlace({ label }: { label: string }) {
+  return (
+    <div className={CARD}>
+      <span className={`${CARD_VALUE} harbor-shimmer w-2/5 rounded-md`}>&nbsp;</span>
+      <span className={`${CARD_LABEL} invisible`}>{label}</span>
+      <span className="harbor-shimmer w-3/5 rounded-md text-[13px]">&nbsp;</span>
+    </div>
+  );
 }
 
 type Fact = { key: string; value: string; label: string; title?: BrandTitle; sub?: string };
@@ -47,13 +77,9 @@ function FactCard({ fact }: { fact: Fact }) {
   const { openMeta } = useView();
   const sub = fact.title ? fact.title.meta.name : fact.sub;
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-edge-soft bg-elevated/40 px-4 py-3.5">
-      <span className="font-display text-[26px] font-medium leading-none tracking-tight text-ink tabular-nums">
-        {fact.value}
-      </span>
-      <span className="text-[11.5px] font-medium uppercase tracking-[0.16em] text-ink-subtle">
-        {fact.label}
-      </span>
+    <div className={CARD}>
+      <span className={CARD_VALUE}>{fact.value}</span>
+      <span className={CARD_LABEL}>{fact.label}</span>
       {sub &&
         (fact.title ? (
           <button
@@ -83,10 +109,12 @@ export function BrandFacts({
   filter,
   details,
   stats,
+  loading,
 }: {
   filter: Browsed;
   details: BrandDetails | null;
   stats: BrandStats | null;
+  loading: { details: boolean; stats: boolean };
 }) {
   const t = useT();
   const uiLang = useUiLanguage();
@@ -196,18 +224,25 @@ export function BrandFacts({
     .map((name) => ({ name, id: genreTable[name] }))
     .filter((g) => typeof g.id === "number");
 
-  if (facts.length === 0 && chips.length === 0 && genres.length === 0) return null;
+  const chipsLoading = loading.details || loading.stats;
+  if (!chipsLoading && facts.length === 0 && chips.length === 0 && genres.length === 0) return null;
   return (
     <section className="flex flex-col gap-4">
-      {facts.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3">
-          {facts.map((f) => (
-            <FactCard key={f.key} fact={f} />
-          ))}
+      {(loading.stats || facts.length > 0) && (
+        <div
+          aria-hidden={loading.stats || undefined}
+          className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3"
+        >
+          {loading.stats
+            ? (tv
+                ? ["First aired", "Longest-running", "Still on air", "Most acclaimed"]
+                : ["First release", "Combined box office", "Highest-grossing", "Most acclaimed"]
+              ).map((label) => <FactPlace key={label} label={t(label)} />)
+            : facts.map((f) => <FactCard key={f.key} fact={f} />)}
         </div>
       )}
-      {(chips.length > 0 || genres.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
+      {(chipsLoading || chips.length > 0 || genres.length > 0) && (
+        <div className="flex min-h-[31px] flex-wrap items-center gap-2">
           {chips}
           {genres.length > 0 && chips.length > 0 && <span className="brand-divider" />}
           {genres.length > 0 && (

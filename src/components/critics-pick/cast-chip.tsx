@@ -1,12 +1,14 @@
+import { useT } from "@/lib/i18n";
 import type { CastMember } from "./types";
 import { profileUrl } from "./utils";
 
 export function CastChip({ member, onClick }: { member: CastMember; onClick: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Open ${member.name}`}
+      aria-label={t("Open {name}", { name: member.name })}
       className="group/chip flex w-[68px] flex-shrink-0 flex-col items-center gap-1.5"
       style={{ scrollSnapAlign: "start" }}
     >
@@ -14,7 +16,7 @@ export function CastChip({ member, onClick }: { member: CastMember; onClick: () 
         {member.profilePath ? (
           <img
             src={profileUrl(member.profilePath)}
-            alt={member.name}
+            alt=""
             loading="lazy"
             className="h-full w-full object-cover"
           />

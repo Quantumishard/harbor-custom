@@ -7,6 +7,9 @@ const subtitles: Record<string, string> = {
     "Harbor altyazılarını mpv'nize gönderir. mpv'nin kendi altyazı menüsünden birini seçin.",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "Biçimlendirilmiş (ASS) altyazılar renklerini, boyutlarını ve ekran yazılarının konumunu korur, ancak kendi yazı tipinizi kullanır.",
+  "{count} hidden by Subtitle languages in Settings":
+    "Ayarlar'daki “Altyazı dilleri” {count} altyazıyı gizledi",
+  "No subtitles in your languages right now.": "Şu anda dillerinizde altyazı yok.",
 };
 
 export default subtitles;

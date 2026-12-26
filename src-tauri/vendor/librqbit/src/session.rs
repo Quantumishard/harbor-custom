@@ -1293,6 +1293,14 @@ impl Session {
             });
 
         if let Some(p) = self.persistence.as_ref() {
+            // The have-pieces bitfield describes the files: it goes only with them. Kept, it lets the
+            // same torrent added again later (a stream that was closed, then played again) resume
+            // from what is on disk with the sampled fastresume check instead of a full one.
+            if delete_files {
+                if let Err(e) = p.clear(TorrentIdOrHash::Hash(removed.info_hash())).await {
+                    debug!(error=?e, "error clearing the have-pieces bitfield");
+                }
+            }
             if let Err(e) = p.delete(id).await {
                 error!(error=?e, "error deleting torrent from persistence database");
             } else {

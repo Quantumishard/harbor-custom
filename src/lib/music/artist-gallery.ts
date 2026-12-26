@@ -14,6 +14,7 @@ const MAX_IMAGES = 60;
 const CATEGORY_LIMIT = 50;
 const PICTURE = /\.(jpe?g|png|gif|webp)$/i;
 const CACHE_MS = 30 * 60_000;
+const INCOMPLETE_MS = 60_000;
 
 const cache = new Map<string, { until: number; value: ArtistImage[] }>();
 
@@ -62,7 +63,11 @@ async function commonsCategory(category: string, signal?: AbortSignal): Promise<
   });
 }
 
-async function wikidataImages(qid: string, signal?: AbortSignal): Promise<ArtistImage[]> {
+async function wikidataImages(
+  qid: string,
+  unanswered: () => ArtistImage[],
+  signal?: AbortSignal,
+): Promise<ArtistImage[]> {
   const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`, signal);
   const entity = obj(obj(body.entities)[qid]);
   const claims = obj(entity.claims);
@@ -80,7 +85,7 @@ async function wikidataImages(qid: string, signal?: AbortSignal): Promise<Artist
 
   const category = named("P373")[0];
   if (!category) return found;
-  const more = await commonsCategory(category, signal).catch(() => [] as ArtistImage[]);
+  const more = await commonsCategory(category, signal).catch(unanswered);
   return [...found, ...more];
 }
 
@@ -125,11 +130,15 @@ export async function loadArtistGallery(
   const saved = cache.get(key);
   if (saved && saved.until > Date.now()) return saved.value;
 
+  let complete = true;
+  const unanswered = (): ArtistImage[] => {
+    complete = false;
+    return [];
+  };
   const lanes: Promise<ArtistImage[]>[] = [];
   if (profile.wikidataId)
-    lanes.push(wikidataImages(profile.wikidataId, signal).catch(() => [] as ArtistImage[]));
-  if (tmdbKey)
-    lanes.push(tmdbImages(profile.name, tmdbKey, signal).catch(() => [] as ArtistImage[]));
+    lanes.push(wikidataImages(profile.wikidataId, unanswered, signal).catch(unanswered));
+  if (tmdbKey) lanes.push(tmdbImages(profile.name, tmdbKey, signal).catch(unanswered));
 
   const lead: ArtistImage[] = profile.artwork
     ? [
@@ -151,7 +160,8 @@ export async function loadArtistGallery(
     seen.add(image.full);
     images.push(image);
   }
-  cache.set(key, { until: Date.now() + CACHE_MS, value: images });
+  if (!complete && signal?.aborted) return images;
+  cache.set(key, { until: Date.now() + (complete ? CACHE_MS : INCOMPLETE_MS), value: images });
   while (cache.size > 24) cache.delete(cache.keys().next().value!);
   return images;
 }

@@ -18,10 +18,10 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** Share of the window height, from the bottom, covered by the visible player controls. */
-export function usePlayerControlsInset(): number {
+export function usePlayerControlsInset(active = true): number {
   return useSyncExternalStore(
     subscribe,
-    () => current,
+    () => (active ? current : 0),
     () => 0,
   );
 }
@@ -30,8 +30,8 @@ export function usePlayerControlsInset(): number {
  * The controls cover subtitles should rise above. Moving the subtitles while the controls
  * are showing pauses the lift until the controls hide, so the new position is visible.
  */
-export function useSubtitleLiftCover(enabled: boolean, marginY: number): number {
-  const inset = usePlayerControlsInset();
+export function useSubtitleLiftCover(enabled: boolean, marginY: number, active = true): number {
+  const inset = usePlayerControlsInset(active);
   const [seenMargin, setSeenMargin] = useState(marginY);
   const [paused, setPaused] = useState(false);
   if (seenMargin !== marginY) {

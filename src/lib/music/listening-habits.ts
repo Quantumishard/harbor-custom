@@ -61,9 +61,10 @@ export function dayPart(now: Date): HabitMoment {
 
 export function normalizeArtist(name: string): string {
   return name
-    .toLocaleLowerCase()
-    .replace(/\s*(feat\.?|ft\.?|with|&|,|x)\s.*$/i, "")
-    .replace(/[^a-z0-9 ]/g, " ")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/(?:\s+(?:feat\.?|ft\.?|featuring|with|x)\s+|\s*[&,]\s+).*$/i, "")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -92,7 +93,9 @@ export function forgottenFavourites(
   limit = 18,
 ): MusicTrack[] {
   const heard = new Set(recents.map((track) => track.id));
-  const artists = new Set(recents.map((track) => normalizeArtist(track.artist ?? "")));
+  const artists = new Set(
+    recents.map((track) => normalizeArtist(track.artist ?? "")).filter(Boolean),
+  );
   return liked
     .filter((track) => !heard.has(track.id) && !artists.has(normalizeArtist(track.artist ?? "")))
     .slice(0, limit);

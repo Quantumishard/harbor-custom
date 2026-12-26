@@ -1,8 +1,10 @@
 import { Bookmark, Home, MonitorSmartphone, User } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import type { ComponentType } from "react";
+import { avatarLetters } from "@/lib/avatar-letters";
 import { useProfiles } from "@/lib/profiles";
 import { useT } from "@/lib/i18n";
+import { MobileTabBarSurface, MobileTabHighlight } from "@/components/mobile-tab-bar-surface";
 import { useMobileRemote } from "./mobile-remote";
 import { useSheetLock } from "./mobile-sheet-lock";
 
@@ -60,7 +62,7 @@ export function BottomTabBar({
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)" }}
     >
       <style>{TAB_BAR_SLIDE_CSS}</style>
-      <div className="pointer-events-auto flex w-[min(400px,100%)] items-center justify-between rounded-xl border border-edge-soft/60 bg-elevated/80 px-2 py-2 shadow-[0_12px_34px_-10px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
+      <MobileTabBarSurface>
         {TABS.map((t) => {
           const on = t.id === active;
           const Icon = t.icon;
@@ -73,14 +75,10 @@ export function BottomTabBar({
               onClick={() => onSelect(t.id)}
               className="flex flex-1 items-center justify-center"
             >
-              <span
-                className={`flex h-10 w-[52px] items-center justify-center rounded-[13px] transition-[background-color,transform] duration-200 active:scale-95 ${
-                  on ? "bg-ink" : "bg-transparent"
-                }`}
-              >
+              <MobileTabHighlight active={on}>
                 {t.id === "profile" ? (
                   <span
-                    className="flex h-[23px] w-[23px] items-center justify-center overflow-hidden rounded-full text-[10px] font-bold text-white ring-1 ring-black/10"
+                    className={`flex h-[23px] w-[23px] items-center justify-center overflow-hidden rounded-full text-[10px] font-bold ${avatarLetters(color)} ring-1 ring-black/10`}
                     style={{ background: avatar ? undefined : color }}
                   >
                     {avatar ? (
@@ -102,11 +100,11 @@ export function BottomTabBar({
                     className={on ? "text-canvas" : "text-ink-subtle"}
                   />
                 )}
-              </span>
+              </MobileTabHighlight>
             </button>
           );
         })}
-      </div>
+      </MobileTabBarSurface>
     </nav>
   );
 }

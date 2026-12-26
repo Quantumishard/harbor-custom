@@ -1,4 +1,5 @@
 import { getSession, setSession } from "./session";
+import { inheritMalSessionOwner } from "./session-owner";
 import { ensureRefreshed } from "./auth";
 
 let inflight: Promise<void> | null = null;
@@ -26,12 +27,19 @@ async function run(): Promise<void> {
     const res = await tauriFetch("https://api.myanimelist.net/v2/users/@me", {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
-    if (res.status === 401) {
-      const refreshed = await ensureRefreshed();
-      if (!refreshed) setSession(null);
-    }
+    // This signs out by itself when the account does not renew the sign-in any more.
+    if (res.status === 401) await ensureRefreshed();
+    if (!res.ok) return;
+    const { name = session.userName, picture } = (await res.json()) as {
+      name?: string;
+      picture?: string;
+    };
+    if (getSession() !== session) return;
+    if (name === session.userName && picture === session.avatar) return;
+    const next = { ...session, userName: name, avatar: picture };
+    inheritMalSessionOwner(session, next);
+    setSession(next);
   } catch {
-    if (!navigator.onLine) return;
-    setSession(null);
+    // Nobody answered. That says nothing about the sign-in.
   }
 }

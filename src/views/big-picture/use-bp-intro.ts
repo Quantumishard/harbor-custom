@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { bpBootElapsedMs } from "./bp-boot-splash";
 
 const MIN_VISIBLE_MS = 5000;
+// Coming back to Big Picture in the same session, the splash only covers the switch.
+const MIN_AGAIN_MS = 600;
 const MAX_VISIBLE_MS = 8000;
 const FADE_MS = 620;
 
@@ -13,6 +15,8 @@ const FADE_MS = 620;
 const MIN_AFTER_MOUNT_MS = 3500;
 
 export type BpIntroPhase = "showing" | "leaving" | "done";
+
+let shownBefore = false;
 
 export function useBpIntro(active: boolean, contentReady: boolean): BpIntroPhase {
   const [phase, setPhase] = useState<BpIntroPhase>(active ? "showing" : "done");
@@ -58,6 +62,7 @@ export function useBpIntro(active: boolean, contentReady: boolean): BpIntroPhase
       if (leftRef.current) return;
       leftRef.current = true;
       stopSkip();
+      shownBefore = true;
       setPhase("leaving");
       if (!pendingKey) return;
       const key = pendingKey;
@@ -81,7 +86,7 @@ export function useBpIntro(active: boolean, contentReady: boolean): BpIntroPhase
     // asked for. It is replayed once the fade is over.
     function skip(e: Event) {
       const key = e instanceof KeyboardEvent ? e.key : "";
-      if (/^Arrow/.test(key)) pendingKey = key;
+      if (key.startsWith("Arrow")) pendingKey = key;
       window.clearTimeout(cap);
       window.clearTimeout(leaveTimer);
       beginLeave();
@@ -92,7 +97,7 @@ export function useBpIntro(active: boolean, contentReady: boolean): BpIntroPhase
     const tick = () => {
       if (!contentReady) return;
       const waited = Date.now() - openedAt;
-      const remaining = Math.max(0, MIN_VISIBLE_MS - waited);
+      const remaining = Math.max(0, (shownBefore ? MIN_AGAIN_MS : MIN_VISIBLE_MS) - waited);
       window.clearTimeout(cap);
       leaveTimer = window.setTimeout(beginLeave, remaining);
     };

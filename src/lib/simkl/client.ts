@@ -76,7 +76,14 @@ async function tokenIsRejected(
   try {
     const check = await doFetch("/users/settings", { token, method: "POST" });
     assertOwner();
-    return check.status === 401 || check.status === 403;
+    if (check.status !== 401 && check.status !== 403) return false;
+    // A Cloudflare block page (or any HTML error) is not Simkl refusing the token; only a
+    // JSON error from Simkl itself signs the listener out.
+    const body = await check
+      .clone()
+      .json()
+      .catch(() => null);
+    return !!body && typeof body === "object";
   } catch {
     // An account change rethrows through assertOwner; anything else is inconclusive.
     assertOwner();
@@ -127,7 +134,11 @@ async function sendRequest<T>(
     // Simkl answers 401 for more than a dead token, and signing the listener out costs
     // a manual re-authorization, so ask a cheap authenticated read with the very same
     // token before ending the session. Anything inconclusive keeps the connection.
-    if (await tokenIsRejected(opts.token, assertOwner)) setSession(null);
+    const rejected = await tokenIsRejected(opts.token, assertOwner);
+    // Reading the confirmation body is asynchronous; an account switch meanwhile must not
+    // let the old account's answer clear the replacement session.
+    assertOwner();
+    if (rejected) setSession(null);
     throw new SimklApiError(401, "unauthorized");
   }
 

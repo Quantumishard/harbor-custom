@@ -40,6 +40,7 @@ export function HeroMangaAdaptation({ meta }: { meta: Meta }) {
   return (
     <button
       type="button"
+      data-harbor-reading
       onClick={open}
       className="group flex items-center gap-2.5 transition-opacity duration-150 hover:opacity-80"
     >

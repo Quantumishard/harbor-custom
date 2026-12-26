@@ -17,23 +17,30 @@ export type VolumeIndicatorState = {
 
 export type VolumeHudPosition = "center" | "top" | "top-left" | "top-right";
 
-const POS: Record<VolumeHudPosition, string> = {
+export const HUD_POSITION_CLASS: Record<VolumeHudPosition, string> = {
   center: "left-[calc(50%-8rem)] top-[calc(50%-2.25rem)]",
   top: "left-[calc(50%-8rem)] top-9",
   "top-left": "left-6 top-9",
   "top-right": "right-6 top-9",
 };
 
-const JAKARTA = '"Plus Jakarta Sans", "Inter", system-ui, sans-serif';
+export function hudPositionClass(position: VolumeHudPosition, avoidTopLock = false): string {
+  if (avoidTopLock && position === "top") return "left-[calc(50%-8rem)] top-[4.5rem]";
+  return HUD_POSITION_CLASS[position];
+}
+
+export const JAKARTA = '"Plus Jakarta Sans", "Inter", system-ui, sans-serif';
 
 export function VolumeIndicator({
   state,
   allowBoost,
   position,
+  avoidTopLock = false,
 }: {
   state: VolumeIndicatorState;
   allowBoost: boolean;
   position: VolumeHudPosition;
+  avoidTopLock?: boolean;
 }) {
   const t = useT();
   const { settings } = useSettings();
@@ -48,7 +55,9 @@ export function VolumeIndicator({
   const Icon = muted ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className={`pointer-events-none absolute z-30 w-64 ${POS[position]}`}>
+    <div
+      className={`pointer-events-none absolute z-30 w-64 ${hudPositionClass(position, avoidTopLock)}`}
+    >
       <ThreeLiquidGlassSurface
         radius="20px"
         shaderRadius={0.28}

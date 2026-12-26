@@ -13,7 +13,7 @@ test("theme author names are native profile buttons with keyboard focus", () => 
   assert.match(trigger, /<button/);
   assert.match(trigger, /type="button"/);
   assert.match(trigger, /requestOpenProfile\(handle\)/);
-  assert.match(trigger, /aria-label=\{`Open \$\{name\} profile`\}/);
+  assert.match(trigger, /aria-label=\{t\("Open \{name\} profile", \{ name \}\)\}/);
   assert.match(trigger, /event\.stopPropagation\(\)/);
   assert.doesNotMatch(trigger, /tabIndex=\{/);
 });

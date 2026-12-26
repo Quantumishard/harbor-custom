@@ -14,7 +14,9 @@ export function matchesPlaylistSearch(name: string, query: string): boolean {
 export function MusicPlaylistSearch({
   query,
   onChange,
+  label,
 }: {
+  label?: string;
   query: string;
   onChange: (query: string) => void;
 }) {
@@ -26,8 +28,8 @@ export function MusicPlaylistSearch({
         type="search"
         value={query}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={t("music.playlist.search")}
-        aria-label={t("music.playlist.search")}
+        placeholder={label ?? t("music.playlist.search")}
+        aria-label={label ?? t("music.playlist.search")}
       />
     </label>
   );

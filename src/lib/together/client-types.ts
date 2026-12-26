@@ -1,7 +1,10 @@
+import type { ListenQueue, ListenSuggestion, SongRequestAction } from "@/lib/listen-together/queue";
 import type {
   Participant,
   ParticipantLocation,
+  ParticipantSyncPhase,
   PlayInvite,
+  ReactionEmoji,
   RoomCode,
   RoomCommand,
   SummonTarget,
@@ -19,13 +22,26 @@ export type RoomSnapshot = {
   started: boolean;
   relayVersion: number | null;
   lastError: string | null;
+  /** Latest sync phase each participant reported (relay v12+). */
+  participantStatus: Record<string, ParticipantSyncPhase>;
+  /** Seconds each guest last reported being ahead (+) or behind (−) the host (relay v13+). */
+  participantOffset: Record<string, number>;
+  /** The host's connection dropped and the relay is holding its role (relay v12+). */
+  hostAway: boolean;
+  listenSessionId?: string;
+  allowGuestQueue?: boolean;
+  suggestions?: ListenSuggestion[];
+  listenQueue?: ListenQueue | null;
 };
 
 export type RoomEvent =
+  | { kind: "listen-request"; request: ListenSuggestion; action: SongRequestAction }
+  | { kind: "listen-request-status"; delivered: boolean; action?: SongRequestAction }
   | { kind: "snapshot"; snapshot: RoomSnapshot }
   | { kind: "incoming-state"; state: SyncState }
   | { kind: "incoming-command"; from: string; command: RoomCommand }
   | { kind: "chat"; from: string; name: string; text: string; at: number }
+  | { kind: "reaction"; from: string; name: string; emoji: ReactionEmoji; at: number }
   | { kind: "invite"; from: string; name: string; invite: PlayInvite; at: number }
   | { kind: "host-leaving"; from: string; name: string; at: number }
   | { kind: "summon"; from: string; name: string; target: SummonTarget; at: number }

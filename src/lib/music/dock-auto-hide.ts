@@ -54,6 +54,7 @@ export function musicDockCanAutoHide({
   visible,
   collapsed,
   expanded,
+  lyricsOpen = false,
   queueOpen,
   sourceOpen,
   dragging,
@@ -64,6 +65,7 @@ export function musicDockCanAutoHide({
   visible: boolean;
   collapsed: boolean;
   expanded: boolean;
+  lyricsOpen?: boolean;
   queueOpen: boolean;
   sourceOpen: boolean;
   dragging: boolean;
@@ -75,6 +77,7 @@ export function musicDockCanAutoHide({
     visible &&
     !collapsed &&
     !expanded &&
+    !lyricsOpen &&
     !queueOpen &&
     !sourceOpen &&
     !dragging &&

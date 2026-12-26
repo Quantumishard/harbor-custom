@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { NavChevron } from "@/components/nav-arrow";
 import { loadGameCatalog } from "@/lib/games/catalog";
 import { DEFAULT_CATALOG_FILTERS, type CatalogFilters } from "@/lib/games/catalog-filters";
@@ -48,7 +48,6 @@ export function GameDetailStudio({
   const nextButton = useRef<HTMLButtonElement>(null);
   const [slots, setSlots] = useState(3),
     [page, setPage] = useState(0);
-  const rtl = isRtl(useUiLanguage());
   const currentGame = useRef(game);
   currentGame.current = game;
   const studioCompany = company;
@@ -220,7 +219,7 @@ export function GameDetailStudio({
                 disabled={currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
               >
-                <NavChevron dir={rtl ? "right" : "left"} size={18} />
+                <NavChevron dir="left" size={18} />
               </button>
               <button
                 ref={nextButton}
@@ -231,7 +230,7 @@ export function GameDetailStudio({
                 disabled={currentPage >= pages - 1 && (!hasMore || pending || failed)}
                 onClick={nextPage}
               >
-                <NavChevron dir={rtl ? "left" : "right"} size={18} />
+                <NavChevron dir="right" size={18} />
               </button>
             </div>
           )}

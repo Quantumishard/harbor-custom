@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hookHarness } from "./helpers/hook-harness.ts";
+import * as hotkeys from "../src/lib/hotkeys.ts";
+import * as interactionLock from "../src/lib/player/interaction-lock.ts";
 import {
   resolveSkipPillProgress,
   resolveSkipPillWindowMs,
@@ -14,10 +16,13 @@ test("a valid zero-start intro waits for playback and remains skippable after re
   const h = hookHarness("src/views/player/skip-pill-container.tsx", "SkipPillContainer", {
     "react/jsx-runtime": { jsx: (_type: any, props: any) => props },
     "@/lib/player/playback-clock": {
-      usePlaybackPosition: () => position,
+      usePlaybackSample: (_active: boolean, select: (pos: number) => number | null) =>
+        select(position),
       getPlaybackPosition: () => position,
     },
     "@/components/player/skip-pill": { SkipPill() {} },
+    "@/lib/hotkeys": hotkeys,
+    "@/lib/player/interaction-lock": interactionLock,
     "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
     "@/lib/skip-intro": {
       activeSegment: (_segments: any, at: number) => (at < 90 ? segment : null),
@@ -64,10 +69,13 @@ test("the pill line starts empty where the pill appeared and advances with the c
   const h = hookHarness("src/views/player/skip-pill-container.tsx", "SkipPillContainer", {
     "react/jsx-runtime": { jsx: (_type: any, props: any) => props },
     "@/lib/player/playback-clock": {
-      usePlaybackPosition: () => position,
+      usePlaybackSample: (_active: boolean, select: (pos: number) => number | null) =>
+        select(position),
       getPlaybackPosition: () => position,
     },
     "@/components/player/skip-pill": { SkipPill() {} },
+    "@/lib/hotkeys": hotkeys,
+    "@/lib/player/interaction-lock": interactionLock,
     "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
     "@/lib/skip-intro": {
       activeSegment: (_segments: any, at: number) => (at >= 12 && at < 92 ? segment : null),
@@ -100,17 +108,27 @@ test("the pill line starts empty where the pill appeared and advances with the c
   assert.equal(middle.progress, 0.5);
 });
 
-function containerHarness(active: (at: number) => any, hideSec: number, position: () => number) {
+function containerHarness(
+  active: (at: number) => any,
+  hideSec: number,
+  position: () => number,
+  watch?: (active: boolean, select: (pos: number) => number | null) => void,
+) {
   return hookHarness(
     "src/views/player/skip-pill-container.tsx",
     "SkipPillContainer",
     {
       "react/jsx-runtime": { jsx: (_type: any, props: any) => props },
       "@/lib/player/playback-clock": {
-        usePlaybackPosition: position,
+        usePlaybackSample: (active: boolean, select: (pos: number) => number | null) => {
+          watch?.(active, select);
+          return select(position());
+        },
         getPlaybackPosition: position,
       },
       "@/components/player/skip-pill": { SkipPill() {} },
+      "@/lib/hotkeys": hotkeys,
+      "@/lib/player/interaction-lock": interactionLock,
       "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
       "@/lib/skip-intro": {
         activeSegment: (_segments: any, at: number) => active(at),
@@ -135,6 +153,8 @@ function containerHarness(active: (at: number) => any, hideSec: number, position
         clearTimeout: globalThis.clearTimeout,
         setInterval: globalThis.setInterval,
         clearInterval: globalThis.clearInterval,
+        addEventListener() {},
+        removeEventListener() {},
       },
     },
   );
@@ -323,4 +343,31 @@ test("an early-ending outro does not suppress the Up Next card at the real end",
   assert.equal(probe.segment?.kind, "outro", "the synthetic outro covers the real tail");
   assert.ok(probe.segment.startSec > credits.endSec);
   assert.equal(probe.hasNextEp, true);
+});
+
+test("skip progress ticks only in a segment or the next episode window", () => {
+  const segment = { kind: "intro", startSec: 10, endSec: 30, source: "chapters" };
+  let active = false;
+  let sample: (pos: number) => number | null = () => null;
+  const h = containerHarness(
+    (at) => (at >= 10 && at < 30 ? segment : null),
+    0,
+    () => 45,
+    (enabled, select) => {
+      active = enabled;
+      sample = select;
+    },
+  );
+  const args = {
+    skipSegments: [segment],
+    durationSec: 100,
+    hasNextEpisode: true,
+    hasNextEpDisplay: false,
+  };
+  h.render(args);
+  assert.equal(active, true);
+  assert.deepEqual([0, 10, 21, 31, 84, 85, 95].map(sample), [null, 10, 21, null, null, 85, 95]);
+  h.render({ ...args, skipSegments: [], hasNextEpisode: false });
+  assert.equal(active, false);
+  h.unmount();
 });

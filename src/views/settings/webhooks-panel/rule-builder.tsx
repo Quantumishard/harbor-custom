@@ -615,7 +615,7 @@ function RuleEditor({
 
       <SettingGroup label={t("Then notify")}>
         <ToggleRow
-          label="Desktop"
+          label={t("Desktop")}
           sub={t("Show a system notification on this device.")}
           value={draft.channels.desktop}
           onChange={(v) => setDraft({ ...draft, channels: { ...draft.channels, desktop: v } })}

@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { MusicPlaybackDiagnostics } from "./music-playback-diagnostics";
 import { Check, ExternalLink, Music2, Unplug, X } from "@/components/icons/music-icons";
 import { ModalShell, useModalExit } from "@/components/modal-shell";
 import { MusicSourceRow } from "@/components/music/music-source-row";
@@ -43,7 +44,12 @@ type PickerRequest = {
 };
 
 type MusicSourcePickerContextValue = {
-  openSourcePicker: (track: MusicTrack, queue?: MusicTrack[], onReady?: PlaybackReady) => void;
+  openSourcePicker: (
+    track: MusicTrack,
+    queue?: MusicTrack[],
+    onReady?: PlaybackReady,
+    options?: { singleSong?: boolean },
+  ) => void;
 };
 
 const MusicSourcePickerContext = createContext<MusicSourcePickerContextValue | null>(null);
@@ -93,7 +99,13 @@ function MusicSourcePickerRoot({ children, active }: { children: ReactNode; acti
     return () => window.clearTimeout(timer);
   }, [resolving, dismiss]);
   const openSourcePicker = useCallback(
-    (track: MusicTrack, queue = [track], onReady?: PlaybackReady, forceChoice = false) => {
+    (
+      track: MusicTrack,
+      queue = [track],
+      onReady?: PlaybackReady,
+      options?: { singleSong?: boolean; forceChoice?: boolean },
+    ) => {
+      const forceChoice = options?.forceChoice ?? false;
       if (!active) return;
       cancelMusicQueueAutomation();
       const current = ++generation.current;
@@ -111,7 +123,7 @@ function MusicSourcePickerRoot({ children, active }: { children: ReactNode; acti
       };
       if (!forceChoice) {
         setResolving(track);
-        void resolveAndPlayMusicTrack(track, queue)
+        void resolveAndPlayMusicTrack(track, queue, options?.singleSong)
           .then((result) => {
             if (generation.current !== current) return;
             if (!result) {
@@ -195,7 +207,7 @@ export function MusicSourcePicker({
       if (!dialog || dialogs.item(dialogs.length - 1) !== dialog) return;
       const buttons = [
         ...dialog.querySelectorAll<HTMLElement>(
-          "button:not(:disabled), input:not(:disabled), a[href], summary",
+          "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], summary",
         ),
       ].filter((node) => node.getClientRects().length > 0);
       const first = buttons[0],
@@ -240,7 +252,6 @@ export function MusicSourcePicker({
   const failedTrack = request.failedTrack ?? request.track;
   const failedSource = request.failure ? failedTrack.connectorId : undefined;
   const providerLink = musicProviderSearch(failedTrack);
-
   const load = useCallback(() => {
     const generation = ++loadGeneration.current;
     setLoading(true);
@@ -372,6 +383,10 @@ export function MusicSourcePicker({
                 <ExternalLink size={13} />
               </button>
             )}
+            <MusicPlaybackDiagnostics
+              compact
+              context={{ failure: request.failure, connector: failedTrack.connectorId }}
+            />
           </section>
         )}
         {!loading && !spotify?.playbackReady && (
@@ -476,7 +491,7 @@ export function MusicSourcePicker({
       closing={closing}
       onDismiss={close}
       width={560}
-      backdropClassName="music-source-modal"
+      backdropClassName="music-source-modal bg-black/50"
       labelledBy="music-source-title"
     >
       {content}

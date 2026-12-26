@@ -1,4 +1,4 @@
-import { saveStremioBookmark } from "@/lib/stremio";
+import { saveStremioBookmark } from "@/lib/stremio-bookmark";
 import { traktRequest } from "./client";
 import { fetchWatchlist } from "./watchlist";
 import type { TraktIds, TraktItem } from "./types";

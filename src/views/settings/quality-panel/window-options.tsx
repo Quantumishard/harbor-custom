@@ -6,6 +6,7 @@ import { Section, Segmented, ToggleRow } from "../shared";
 import { Anchored } from "../player-panel/choice";
 import { FullscreenPreview } from "../fullscreen-preview";
 import { VolumeHudPreview } from "../player-panel/volume-hud-preview";
+import { SpeedHudPreview } from "../player-panel/speed-hud-preview";
 
 export function PlayerWindowOptions() {
   const { settings, update } = useSettings();
@@ -19,7 +20,7 @@ export function PlayerWindowOptions() {
         >
           <Anchored id="set-what-fullscreen-does">
             <Anchored id="set-fullscreen-mode">
-              <SettingRow wide label={t("What fullscreen does")}>
+              <SettingRow wide desktopOnly label={t("What fullscreen does")}>
                 <select
                   aria-label={t("What fullscreen does")}
                   value={normalizeFullscreenMode(settings.fullscreenMode)}
@@ -36,12 +37,14 @@ export function PlayerWindowOptions() {
             </Anchored>
           </Anchored>
           <ToggleRow
+            desktopOnly
             label={t("Stay in fullscreen after closing the player")}
             sub={t("Keep Harbor fullscreen when you close the player.")}
             value={settings.keepFullscreenOnExit}
             onChange={(v) => update({ keepFullscreenOnExit: v })}
           />
           <ToggleRow
+            desktopOnly
             label={t("Restore window position after fullscreen")}
             sub={t("Return the window to its previous position. Turn off to center it instead.")}
             value={settings.fullscreenRestorePosition}
@@ -75,6 +78,37 @@ export function PlayerWindowOptions() {
                   { value: "top-right", label: t("Top right") },
                 ]}
                 onChange={(playerVolumeHudPosition) => update({ playerVolumeHudPosition })}
+              />
+            </SettingRow>
+          )}
+        </SettingsWorkbench>
+      </Section>
+      <Section title={t("Speed pop-up")}>
+        <SettingsWorkbench
+          compact
+          preview={
+            settings.playerSpeedHud ? (
+              <SpeedHudPreview position={settings.playerSpeedHudPosition} />
+            ) : null
+          }
+        >
+          <ToggleRow
+            label={t("Speed pop-up while watching")}
+            sub={t("Show the playback speed when you change it with a shortcut or the speed menu.")}
+            value={settings.playerSpeedHud}
+            onChange={(v) => update({ playerSpeedHud: v })}
+          />
+          {settings.playerSpeedHud && (
+            <SettingRow wide label={t("Speed pop-up position")}>
+              <Segmented
+                value={settings.playerSpeedHudPosition}
+                options={[
+                  { value: "center", label: t("Center") },
+                  { value: "top", label: t("Top") },
+                  { value: "top-left", label: t("Top left") },
+                  { value: "top-right", label: t("Top right") },
+                ]}
+                onChange={(playerSpeedHudPosition) => update({ playerSpeedHudPosition })}
               />
             </SettingRow>
           )}

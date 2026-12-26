@@ -4,7 +4,6 @@ import { Poster } from "@/components/poster";
 import type { HarborRankExplanation, PersonRankEntry, RankSource } from "@/lib/harbor-rank";
 import type { Meta } from "@/lib/cinemeta";
 import { isHarborExplanation } from "@/lib/people-rankings";
-import { RankNumeral } from "./rank-numeral";
 import { PersonScore } from "./person-score";
 import { PersonMedals } from "./person-medals";
 import { PersonKnownStrip } from "./person-known-strip";
@@ -23,6 +22,14 @@ const EYEBROW: Record<RankSource, string> = {
   consensus: "Consensus #1",
 };
 
+const SIZE =
+  "harbor-people-hero relative isolate min-h-[360px] overflow-clip sm:min-h-[440px] lg:min-h-[560px]";
+const ROOM = "hero-reveal relative max-w-[46rem] px-12 pb-10 pt-40";
+/**
+ * A name of two lines, with what stands under it, is higher than the photo from a width of 1240px.
+ * Only with a score: without one there is no sentence under the name.
+ */
+const TWO_LINE_NAME = "min-h-[calc(1.9*clamp(40px,5.5vw,76px)+59px)]";
 const REVEAL = "animate-in fade-in slide-in-from-bottom-2 duration-250 motion-reduce:animate-none";
 const revealAt = (ms: number): CSSProperties => ({
   animationDelay: `${ms}ms`,
@@ -58,29 +65,29 @@ export function PeopleHero({
       ? t("{v} avg", { v: person.avgRating.toFixed(1) })
       : undefined,
   ].filter(Boolean);
+  // The sentence under the name says it, and so do the words of "Consensus #1".
+  const saysFirst = ranked || source === "consensus";
   const showSecondary = source === "harbor" || source === "consensus";
 
   return (
-    <section className="harbor-people-hero relative isolate min-h-[360px] overflow-hidden sm:min-h-[440px] lg:min-h-[560px]">
+    <section className={SIZE}>
       <PeopleHeroBackdrop stills={person.stills ?? []} fallback={bg} seed={String(person.id)} />
 
-      <div className="hero-reveal relative max-w-[46rem] px-12 pb-10 pt-40">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -bottom-4 start-6 -z-10 opacity-90"
-        >
-          <RankNumeral rank={1} size="hero" />
-        </span>
-
+      <div data-harbor-over-art className={ROOM}>
         <div className="relative flex flex-col gap-4">
           <span
             className={`text-[11px] uppercase tracking-[0.2em] text-ink-subtle ${REVEAL}`}
             style={revealAt(0)}
           >
+            {!saysFirst && <span dir="ltr">#1</span>}
+            {!saysFirst && " · "}
             {t(EYEBROW[source])}
           </span>
 
-          <div className={`flex items-end gap-6 ${REVEAL}`} style={revealAt(40)}>
+          <div
+            className={`flex items-end gap-6 ${ranked ? TWO_LINE_NAME : ""} ${REVEAL}`}
+            style={revealAt(40)}
+          >
             <button
               type="button"
               onClick={() => onOpenPerson(person.id)}
@@ -90,7 +97,7 @@ export function PeopleHero({
               {face ? (
                 <img
                   src={face}
-                  alt={person.name}
+                  alt=""
                   className="absolute inset-0 h-full w-full object-cover object-[center_top]"
                 />
               ) : (
@@ -170,6 +177,39 @@ export function PeopleHero({
                 {t("How this is ranked")}
               </button>
             )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Holds the picture's place while a ranking loads: block for block as high as PeopleHero. */
+export function PeopleHeroSkeleton({ scored }: { scored: boolean }) {
+  return (
+    <section aria-hidden className={SIZE}>
+      <div className={ROOM}>
+        <div className="flex flex-col gap-4 rounded-md">
+          <div className="harbor-shimmer h-[16.5px] w-28" />
+          <div className={`flex items-end gap-6 rounded-lg ${scored ? TWO_LINE_NAME : ""}`}>
+            <div className="harbor-shimmer h-[188px] w-[128px] shrink-0" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-md pb-1">
+              <div className="harbor-shimmer h-[clamp(38px,5.2vw,72px)] w-4/5" />
+              <div className="harbor-shimmer h-4 w-2/5" />
+              <div className="harbor-shimmer h-4 w-3/5" />
+            </div>
+          </div>
+          {scored && (
+            <div className="harbor-shimmer h-[calc(clamp(40px,4vw,60px)+45.5px)] w-64 max-w-full" />
+          )}
+          <div className="flex gap-2 overflow-hidden rounded-md py-1.5">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="harbor-shimmer h-[108px] w-[72px] shrink-0" />
+            ))}
+          </div>
+          <div className="flex gap-3 rounded-full pt-2">
+            <div className="harbor-shimmer h-12 w-44" />
+            <div className="harbor-shimmer h-12 w-40" />
           </div>
         </div>
       </div>

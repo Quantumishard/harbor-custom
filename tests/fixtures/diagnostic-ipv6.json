@@ -1,0 +1,10 @@
+[
+  ["peer ::1", "peer <ip>"],
+  ["bind ::", "bind <ip>"],
+  ["peer ::abcd:1234", "peer <ip>"],
+  ["network 2001:db8::/32", "network <ip>/32"],
+  ["connect [::1]:8080", "connect [<ip>]:8080"],
+  ["[2001:db8::]", "[<ip>]"],
+  ["mapped ::ffff:192.0.2.1", "mapped <ip>"],
+  ["[12:34:56] [harbor::cast]", "[12:34:56] [harbor::cast]"]
+]

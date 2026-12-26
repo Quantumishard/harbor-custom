@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMusicVideoSurfaces } from "../src/lib/music/video-surfaces.ts";
+import { createMusicVideoSurfaces, musicVideoErrorKey } from "../src/lib/music/video-surfaces.ts";
 import type { MusicTrack } from "../src/lib/music/types.ts";
 
 const song = (id: string): MusicTrack => ({
@@ -258,4 +258,49 @@ test("an unregister with no decoder never asks the hold", async () => {
   await flush();
   assert.equal(holds, 0);
   assert.equal(store.getSnapshot().status, "idle");
+});
+
+test("video errors identify provider restrictions without exposing raw extractor messages", () => {
+  assert.equal(
+    musicVideoErrorKey("YouTube rate limit. Wait 121 seconds before retrying."),
+    "music.videos.rateLimited",
+  );
+  assert.equal(
+    musicVideoErrorKey(new Error("YouTube rejected the video stream (HTTP 429).")),
+    "music.videos.rateLimited",
+  );
+  assert.equal(
+    musicVideoErrorKey("YouTube requires browser verification"),
+    "music.videos.browserVerification",
+  );
+  assert.equal(
+    musicVideoErrorKey("YouTube rate limit or browser verification"),
+    "music.videos.restricted",
+  );
+  assert.equal(
+    musicVideoErrorKey("YouTube HTTP 403 https://private.example/token"),
+    "music.videos.playbackError",
+  );
+  assert.equal(musicVideoErrorKey(undefined), "music.videos.playbackError");
+});
+
+test("rate limit message follows the failed video across surfaces and resets on retry", async () => {
+  let loads = 0;
+  const store = createMusicVideoSurfaces(async () => {
+    if (++loads === 1) throw "YouTube rate limit. Wait 120 seconds before retrying.";
+  });
+  const close = store.register(Symbol(), song("a"));
+  await flush();
+  assert.equal(store.getSnapshot().status, "unavailable");
+  assert.equal(store.getSnapshot().errorKey, "music.videos.rateLimited");
+  const closeExpanded = store.register(Symbol(), song("a"), 1);
+  await flush();
+  assert.equal(store.getSnapshot().errorKey, "music.videos.rateLimited");
+  store.retry();
+  await flush();
+  assert.equal(store.getSnapshot().status, "playing");
+  assert.equal(store.getSnapshot().errorKey, null);
+  closeExpanded();
+  close();
+  await flush();
 });

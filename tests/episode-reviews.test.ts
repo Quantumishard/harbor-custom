@@ -1,3 +1,4 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -466,6 +467,7 @@ function loadGridCard(onReviews: () => void = () => {}) {
       "@/components/poster": { Poster: () => null },
       "@/lib/skip-intro": { prefetchSegments: () => {} },
       "@/lib/dates": { formatAirDate: () => "" },
+      "@/lib/episode-absolute": episodeAbsolute,
       "@/lib/i18n": {
         useT: () => (text: string, vars?: { n?: number }) =>
           text.replace("{n}", String(vars?.n ?? "")),

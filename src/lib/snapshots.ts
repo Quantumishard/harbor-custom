@@ -1,3 +1,4 @@
+import { LOCAL_STORAGE_CHARS } from "@/lib/storage-quota";
 import { useSyncExternalStore } from "react";
 import { setItemWithRecovery } from "./storage-recovery";
 import {
@@ -32,7 +33,13 @@ const PREFIX = "harbor.snap.";
 const INDEX_KEY = "harbor.snap.index";
 const RETENTION_KEY = "harbor.snap.retention";
 const MAX_ENTRIES = 80;
-const MAX_TOTAL_BYTES = 2.5 * 1024 * 1024;
+// Frame sizes are counted in characters, as the store counts them. A quarter of the store, so frames
+// never crowd out what the user made.
+const MAX_TOTAL_CHARS = LOCAL_STORAGE_CHARS / 4;
+// Room a frame save leaves free when the store had it before the save, the size storage recovery's
+// boot probe asks for: enough for the next settings or layout write.
+const HEADROOM_CHARS = 32 * 1024;
+const HEADROOM_PROBE_KEY = "harbor.storage.probe";
 const DEFAULT_RETENTION_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -42,7 +49,9 @@ function readIndex(): IndexEntry[] {
   try {
     const raw = localStorage.getItem(INDEX_KEY);
     if (!raw) return [];
-    return JSON.parse(raw) as IndexEntry[];
+    return (JSON.parse(raw) as IndexEntry[]).filter(
+      (e) => typeof e?.id === "string" && Number.isFinite(e.t),
+    );
   } catch {
     return [];
   }
@@ -98,7 +107,7 @@ function pruneExpired(index: IndexEntry[]): IndexEntry[] {
   return kept;
 }
 
-function frameBytes(id: string): number {
+function frameChars(id: string): number {
   try {
     return localStorage.getItem(PREFIX + id)?.length ?? 0;
   } catch {
@@ -106,21 +115,50 @@ function frameBytes(id: string): number {
   }
 }
 
-function enforceByteBudget(index: IndexEntry[]): IndexEntry[] {
+/** Storage recovery can delete frames to make room for other saves without updating this index. */
+function liveIndex(sizes?: Map<string, number>): IndexEntry[] {
+  return readIndex().filter((e) => {
+    const size = frameChars(e.id);
+    sizes?.set(e.id, size);
+    return size > 0;
+  });
+}
+
+function enforceCharBudget(index: IndexEntry[], sizes: Map<string, number>): IndexEntry[] {
   let total = 0;
-  for (const e of index) total += frameBytes(e.id);
-  while (total > MAX_TOTAL_BYTES && index.length > 1) {
+  for (const e of index) total += sizes.get(e.id) ?? 0;
+  while (total > MAX_TOTAL_CHARS && index.length > 1) {
     const evicted = index.shift();
     if (!evicted) break;
-    total -= frameBytes(evicted.id);
+    total -= sizes.get(evicted.id) ?? 0;
     dropEntry(evicted.id);
+  }
+  return index;
+}
+
+/** Whether the store still takes HEADROOM_CHARS more. */
+function hasHeadroom(): boolean {
+  try {
+    localStorage.setItem(HEADROOM_PROBE_KEY, "x".repeat(HEADROOM_CHARS));
+    localStorage.removeItem(HEADROOM_PROBE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Drops the oldest frames, never the newest, until the room is back. */
+function leaveHeadroom(index: IndexEntry[]): IndexEntry[] {
+  while (index.length > 1 && !hasHeadroom()) {
+    const evicted = index.shift();
+    if (evicted) dropEntry(evicted.id);
   }
   return index;
 }
 
 let loadedSavedFrames = false;
 function loadSavedFrames(): void {
-  if (loadedSavedFrames || snapshotsDisabled()) return;
+  if (typeof indexedDB === "undefined" || loadedSavedFrames || snapshotsDisabled()) return;
   loadedSavedFrames = true;
   hydrateSavedFrames(() => {
     if (snapshotsDisabled()) clearSavedFrames();
@@ -191,15 +229,10 @@ export function saveSnapshot(
     pruneSavedFrames(Date.now() - retentionMs());
     bumpSnapVersion();
   }
-  // Large HD frames can hit the shared WebView storage quota even with no old
-  // snapshots to evict. Recover disposable caches instead of silently losing it.
-  try {
-    if (!setItemWithRecovery(PREFIX + id, dataUrl)) return durableAvailable;
-  } catch {
-    return durableAvailable;
-  }
-  let index = readIndex().filter((e) => e.id !== id);
-  index = pruneExpired(index).filter((e) => frameBytes(e.id) > 0);
+  const hadRoom = hasHeadroom();
+  const sizes = new Map<string, number>();
+  let index = liveIndex(sizes).filter((e) => e.id !== id);
+  index = pruneExpired(index);
   index.push({
     id,
     t: Date.now(),
@@ -209,7 +242,22 @@ export function saveSnapshot(
     const evicted = index.shift();
     if (evicted) dropEntry(evicted.id);
   }
-  index = enforceByteBudget(index);
+  for (;;) {
+    try {
+      localStorage.setItem(PREFIX + id, dataUrl);
+      break;
+    } catch {
+      if (index.length === 1) {
+        if (!durableAvailable && setItemWithRecovery(PREFIX + id, dataUrl)) break;
+        // Keep the old index so a failed replacement retains its aliases.
+        return durableAvailable;
+      }
+      dropEntry(index.shift()!.id);
+    }
+  }
+  sizes.set(id, dataUrl.length);
+  index = enforceCharBudget(index, sizes);
+  if (hadRoom) index = leaveHeadroom(index);
   writeIndex(index);
   bumpSnapVersion();
   return true;
@@ -270,7 +318,7 @@ export function clearAllSnapshots(): number {
 
 export function snapshotCount(): number {
   loadSavedFrames();
-  return new Set([...savedFrameIds(), ...readIndex().map((entry) => entry.id)]).size;
+  return new Set([...savedFrameIds(), ...liveIndex().map((entry) => entry.id)]).size;
 }
 
 export function getSnapshotRetentionDays(): number {

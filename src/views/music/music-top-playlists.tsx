@@ -117,7 +117,7 @@ function PlaylistGenreFilters({
 
 function TopPlaylistsSkeleton() {
   return (
-    <div className="music-top-playlists-grid" aria-hidden="true">
+    <div data-loading-boxes className="music-top-playlists-grid" aria-hidden="true">
       {Array.from({ length: SKELETON_CARDS }).map((_, index) => (
         <div key={index} className="music-top-playlists-ghost">
           <span className="music-top-playlists-ghost-cover" />

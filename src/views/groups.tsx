@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, Plus, UsersRound } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
 import { useT } from "@/lib/i18n";
 import { currentAuthor } from "@/lib/theme-auth";
@@ -22,7 +23,7 @@ export function GroupsView() {
   const rest = d.groups.filter((g) => !mineIds.has(g.id));
 
   return (
-    <div className="relative h-full overflow-y-auto bg-canvas">
+    <div data-scene-page="primary" className="relative h-full overflow-y-auto bg-canvas">
       <GroupsHeroMosaic groups={[...d.mine, ...d.groups]} />
       <div
         aria-hidden
@@ -33,7 +34,7 @@ export function GroupsView() {
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-[1180px] px-6 pb-24 pt-28 sm:px-10">
+      <div className="relative mx-auto w-full max-w-[1180px] px-4 pb-28 pt-20 sm:px-10 sm:pt-28">
         <header className="flex flex-col gap-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-1.5">
@@ -168,6 +169,7 @@ function TagChip({
           ? "bg-ink text-canvas"
           : "bg-surface text-ink-muted ring-1 ring-edge-soft hover:bg-elevated hover:text-ink"
       }`}
+      {...chosen(active)}
     >
       {label}
     </button>

@@ -74,6 +74,8 @@ export function registeredAccountSections(): AccountSectionKey[] {
 const APPLY_ORDER: SectionKey[] = [
   "profiles",
   "lists",
+  "mangalists",
+  "collections",
   "collrows",
   "pinned",
   "catalogs",

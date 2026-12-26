@@ -1,3 +1,4 @@
+import { isTvBuild } from "@/lib/platform";
 import { memo, useRef, useState, type ReactNode } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useProxiedImageSrc } from "@/lib/remote-image-proxy";
@@ -6,6 +7,7 @@ import { BP_FLUID_BOX, BP_TILE_BOX, bpBoxCss, bpBoxPx, type BpArtBox } from "./b
 import { publishBpMeta, registerBpTarget } from "./bp-focus-meta";
 import { bpTintPlate, useArtGlow, useArtTint } from "./bp-art-color";
 import { BpArt } from "./bp-art-img";
+import { tileClass, tileImageClass } from "./bp-tile-face";
 import { BpCardMarks } from "./bp-card-marks";
 import {
   bpCardZones,
@@ -53,6 +55,22 @@ const SHAPE = {
   rank: { ratio: "2 / 3", box: RANK_BOX, art: RANK_ART },
 } as const;
 
+// Keep the exact width and height (including numeral space) so a parked
+// track retains its scrollLeft and the rows below keep their offsetTop.
+export function BpTileSlot({ shape }: { shape: BpTileShape }) {
+  const dims = SHAPE[shape];
+  return (
+    <div
+      aria-hidden
+      className="shrink-0"
+      style={{
+        width: bpBoxCss(dims.box),
+        aspectRatio: shape === "rank" ? RANK_CELL_RATIO : dims.ratio,
+      }}
+    />
+  );
+}
+
 // A fluid poster cell comes from BP_POSTER_COLUMNS, clamp(122px, 9.8vw, 186px),
 // which never exceeds the poster box across the viewport range, so one request
 // serves both and a title in a rail and a grid still shares one decode. A fluid
@@ -69,6 +87,7 @@ function BpTileBody({
   shape = "poster",
   onSelect,
   autofocus,
+  eager,
   corner,
   fluid,
   rank,
@@ -77,6 +96,7 @@ function BpTileBody({
   shape?: BpTileShape;
   onSelect: (meta: Meta) => void;
   autofocus?: boolean;
+  eager?: boolean;
   corner?: ReactNode;
   fluid?: boolean;
   /** 1-based position, drawn as the numeral behind a shape="rank" cell. */
@@ -119,15 +139,20 @@ function BpTileBody({
   // lag because no frame was ever idle when a key arrived.
 
   const [loaded, setLoaded] = useState(false);
+  // On webOS the ring reuses the loaded poster tint. Avoid a second
+  // decode and two tile renders on every focus change.
+  const sampleArt = !isTvBuild();
   const [focused, setFocused] = useState(false);
   const dims = SHAPE[shape];
   // Extraction refetches and decodes the whole poster, and the glow only paints
   // on the focused tile, so a grid of hundreds must not all pay for it.
-  const glow = useArtGlow(focused && loaded ? src : undefined);
+  const focusGlow = useArtGlow(focused && loaded ? src : undefined);
   // The only reader of the persisted tint store. Without this call bp-art-color
   // never hydrates, so its sample queue stays gated shut and the colours written
   // to IndexedDB every session are read back on none.
-  const plate = bpTintPlate(useArtTint(src, loaded));
+  const tint = useArtTint(src, loaded);
+  const glow = sampleArt ? focusGlow : tint;
+  const plate = bpTintPlate(tint);
 
   // The badges live in the tile rather than in every caller, so bp-home,
   // bp-anime, bp-discover and the search rows all gain them untouched.
@@ -154,6 +179,7 @@ function BpTileBody({
       type="button"
       data-bp-focusable
       data-bp-tile={shape === "wide" ? "wide" : "poster"}
+      data-bp-on-art={art.url ? "" : undefined}
       data-bp-autofocus={autofocus ? "true" : undefined}
       data-bp-restore-key={meta.id}
       ref={(el) => {
@@ -161,15 +187,13 @@ function BpTileBody({
         registerBpTarget(el, { meta });
       }}
       onFocus={() => {
-        setFocused(true);
+        if (sampleArt) setFocused(true);
         publishBpMeta(meta);
       }}
-      onBlur={() => setFocused(false)}
+      onBlur={sampleArt ? () => setFocused(false) : undefined}
       onClick={() => onSelect(meta)}
       aria-label={meta.name}
-      className={`group overflow-hidden rounded-[var(--bp-r-xs)] bg-[var(--bp-panel)] ${
-        ranked ? "absolute end-0 top-0" : "relative"
-      } ${ranked ? "w-[60%]" : fluid ? "w-full" : "shrink-0"}`}
+      className={tileClass(ranked, fluid)}
       style={
         {
           width: ranked || fluid ? undefined : bpBoxCss(dims.box),
@@ -179,12 +203,11 @@ function BpTileBody({
       }
     >
       <BpArt
+        eager={eager}
         src={src}
         onLoad={() => setLoaded(true)}
         onError={art.onError}
-        className={`object-cover transition-opacity duration-[var(--bp-dur-slow)] ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
+        className={tileImageClass(loaded)}
       />
       {art.url && !loaded && (
         <span

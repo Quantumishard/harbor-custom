@@ -7,6 +7,8 @@ export type MusicCheckpoint = {
   key?: string;
   /** Where the queue came from, so the dock title can go back there after a restart. */
   origin?: MusicCheckpointOrigin | null;
+  playlistSeeds?: MusicTrack[];
+  playlistRecommendations?: { profile: string; tracks: MusicTrack[] };
   sourceKey?: string;
   position?: number;
   /**
@@ -21,7 +23,7 @@ export type MusicCheckpoint = {
 const DB_NAME = "harbor-music-session";
 const STORE_NAME = "checkpoint";
 const DB_VERSION = 1;
-const ROW_ID = "current";
+const FIRST_ROW = "current";
 
 /**
  * The resume point used to live only in localStorage, which on a real install sits at the
@@ -55,26 +57,30 @@ function openDb(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
-export function writeCheckpointToDb(value: MusicCheckpoint | null): void {
+/** `whose` library the song was played from; the first one on this PC has no name. */
+export function writeCheckpointToDb(value: MusicCheckpoint | null, whose: string | null): void {
   void openDb().then((db) => {
     if (!db) return;
     try {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      if (value) store.put(value, ROW_ID);
-      else store.delete(ROW_ID);
+      if (value) store.put(value, whose ?? FIRST_ROW);
+      else store.delete(whose ?? FIRST_ROW);
     } catch {
       // A failed checkpoint must never interrupt playback.
     }
   });
 }
 
-export function readCheckpointFromDb(): Promise<MusicCheckpoint | null> {
+export function readCheckpointFromDb(whose: string | null): Promise<MusicCheckpoint | null> {
   return openDb().then((db) => {
     if (!db) return null;
     return new Promise<MusicCheckpoint | null>((resolve) => {
       try {
-        const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(ROW_ID);
+        const request = db
+          .transaction(STORE_NAME, "readonly")
+          .objectStore(STORE_NAME)
+          .get(whose ?? FIRST_ROW);
         request.onsuccess = () => resolve((request.result as MusicCheckpoint) ?? null);
         request.onerror = () => resolve(null);
       } catch {

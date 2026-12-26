@@ -9,26 +9,41 @@ import {
   useSyncExternalStore,
 } from "react";
 import { BackToTop } from "@/components/back-to-top";
-import { CatalogRows } from "@/components/catalog/catalog-rows";
+import { CatalogRows, MAX_PER_ROW, type CatalogRow } from "@/components/catalog/catalog-rows";
+import { SectionEditBar } from "@/components/catalog/section-edit-bar";
 import { CatalogCustomizeBar } from "@/components/catalog/customize-bar";
 import { ContinueCard } from "@/components/continue-card";
 import { dismissCw, isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
 import { PeekHero } from "@/components/peek-hero";
 import { Row, ScrollRootContext } from "@/components/row";
 import { TmdbNudge } from "@/components/nudge";
+import { NothingCame } from "@/components/nothing-came";
 import { useAuth } from "@/lib/auth";
 import { useProfiles, anyProfileSharesStremioWith } from "@/lib/profiles";
-import { topSeries, type Meta } from "@/lib/cinemeta";
+import type { Meta } from "@/lib/cinemeta";
+import { loadCatalogShelves } from "@/lib/cinemeta-catalog";
 import { useHideAnimeMetas } from "@/lib/anime-hide";
 import { useT } from "@/lib/i18n";
 import { publishResumeStates } from "@/lib/hover-preview/store";
 import { listPager } from "@/lib/list-pager";
-import { CATALOG_REQUEST_TIMEOUT_MS, upsertOrdered, withTimeout } from "@/lib/progressive-rows";
-import { hasPageRowChanges, resetPageRows, usePageRows } from "@/lib/page-rows";
-import { useSettings } from "@/lib/settings";
+import {
+  CATALOG_REQUEST_TIMEOUT_MS,
+  upsertOrdered,
+  withoutRepeats,
+  withTimeout,
+} from "@/lib/progressive-rows";
+import {
+  hasPageRowChanges,
+  PAGE_HERO,
+  resetPageRows,
+  togglePageRowHidden,
+  usePageRows,
+} from "@/lib/page-rows";
+import { useTmdbPageSettings } from "@/lib/tmdb-page-settings";
 import {
   ANIME_CLOUD_ID,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
   library,
   type LibraryItem,
@@ -44,17 +59,18 @@ import {
 import { sortCwFinal } from "@/lib/cw-order";
 import { useCwAdvance } from "./home/hooks/use-cw-advance";
 import { useScrollMemory } from "@/lib/view";
+import { useStateOf } from "@/lib/use-state-of";
 import { buildShowHero, bucketCopy } from "./shows/hero-curation";
 import { showSpecs } from "./shows/show-specs";
 import { useCollectionRowsForPage } from "@/lib/page-collection-rows";
 
 const HERO_POOL_TARGET = 6;
-const MAX_PER_ROW = 30;
 
 type ShowRow = {
   key: string;
   title: string;
   metas: Meta[];
+  limit?: number;
   page: number;
   hasMore: boolean;
   fetcher?: (page: number) => Promise<Meta[]>;
@@ -62,7 +78,7 @@ type ShowRow = {
 };
 
 export function Shows({ active = true }: { active?: boolean }) {
-  const { settings } = useSettings();
+  const settings = useTmdbPageSettings();
   const { authKey } = useAuth();
   const { activeProfile, profiles } = useProfiles();
   const hideSharedCw =
@@ -70,46 +86,52 @@ export function Shows({ active = true }: { active?: boolean }) {
   const cwVersion = useCwDismissVersion();
   const t = useT();
   const pageRows = usePageRows("shows");
+  const [reload, setReload] = useState(0);
+  const [settled, setSettled] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [hero, setHero] = useState<Meta[]>([]);
   const [rows, setRows] = useState<ShowRow[]>([]);
-  const [items, setItems] = useState<LibraryItem[]>([]);
+  const [items, setItems] = useStateOf<LibraryItem[]>(authKey, []);
   const rowsRef = useRef<ShowRow[]>([]);
   const loadingRef = useRef<Set<string>>(new Set());
   const scrollRef = useRef<HTMLElement>(null);
-  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
 
-  useScrollMemory("shows", scrollRef, active);
-
-  const scrollCb = useCallback((el: HTMLElement | null) => {
-    (scrollRef as { current: HTMLElement | null }).current = el;
-    setScrollEl(el);
-  }, []);
+  useScrollMemory("shows", scrollRef, active, false, { rowsArriveLater: true });
 
   useEffect(() => {
-    if (!authKey) {
-      setItems([]);
-      return;
-    }
+    if (!authKey) return;
+    let cancelled = false;
     library(authKey)
-      .then(setItems)
+      .then((held) => {
+        if (!cancelled) setItems(held);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [authKey]);
 
   useEffect(() => {
-    let cancelled = false;
     setHero([]);
     setRows([]);
+  }, [settings.tmdbKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSettled(false);
+    setFailed(false);
+    let heroRequest: Promise<void> | undefined;
     (async () => {
       if (settings.tmdbKey) {
         const specs = showSpecs(settings.tmdbKey);
         const order = specs.map((spec) => spec.key);
-        void withTimeout(buildShowHero(settings.tmdbKey), CATALOG_REQUEST_TIMEOUT_MS)
+        heroRequest = withTimeout(buildShowHero(settings.tmdbKey), CATALOG_REQUEST_TIMEOUT_MS)
           .then((heroPool) => {
-            if (!cancelled) setHero(heroPool);
+            if (!cancelled && heroPool.length) setHero(heroPool);
           })
           .catch(() => {});
         const results = await Promise.allSettled(
@@ -147,43 +169,49 @@ export function Shows({ active = true }: { active?: boolean }) {
           "Romance",
           "Horror",
         ];
-        const [top, ...byGenre] = await Promise.all([
-          withTimeout(topSeries(), CATALOG_REQUEST_TIMEOUT_MS).catch(() => [] as Meta[]),
-          ...genreList.map((g) =>
-            withTimeout(topSeries(g), CATALOG_REQUEST_TIMEOUT_MS).catch(() => [] as Meta[]),
-          ),
-        ]);
+        const { top, byGenre, failed: unavailable } = await loadCatalogShelves("series", genreList);
         if (cancelled) return;
-        setHero(top.filter((m) => m.background).slice(0, HERO_POOL_TARGET));
+        setFailed(unavailable);
+        const slides = top.filter((m) => m.background).slice(0, HERO_POOL_TARGET);
+        if (slides.length) setHero(slides);
         const built: ShowRow[] = [
           {
             key: "cinemeta-top",
             title: "Top Series",
-            metas: top.slice(0, 30),
+            metas: top,
+            limit: MAX_PER_ROW,
             page: 1,
             hasMore: false,
             fetcher: listPager(top),
           },
         ];
         for (let i = 0; i < genreList.length; i++) {
-          const list = byGenre[i] ?? [];
-          if (list.length === 0) continue;
+          if (byGenre[i].length === 0) continue;
           built.push({
             key: `cinemeta-genre-${genreList[i].toLowerCase().replace(/[^a-z]/g, "")}`,
             title: `Top ${genreList[i]}`,
-            metas: list.slice(0, 30),
+            metas: byGenre[i],
+            limit: MAX_PER_ROW,
             page: 1,
             hasMore: false,
-            fetcher: listPager(list),
+            fetcher: listPager(byGenre[i]),
           });
         }
         startTransition(() => setRows(built));
       }
-    })().catch(console.error);
+    })()
+      .catch((error) => {
+        console.error(error);
+        if (!cancelled) setFailed(true);
+      })
+      .finally(async () => {
+        await heroRequest;
+        if (!cancelled) startTransition(() => setSettled(true));
+      });
     return () => {
       cancelled = true;
     };
-  }, [settings.tmdbKey]);
+  }, [settings.tmdbKey, reload]);
 
   const localCwVer = useSyncExternalStore(subscribeLocalCw, localCwVersion);
   const continueWatching = useMemo(
@@ -193,7 +221,7 @@ export function Shows({ active = true }: { active?: boolean }) {
           (i) =>
             i.type === "series" &&
             !ANIME_CLOUD_ID.test(i._id) &&
-            isCwMember(i) &&
+            (isCwMember(i) || isCwAdvanceSource(i)) &&
             !isCwDismissed(i),
         ),
       ).slice(0, 16),
@@ -238,7 +266,7 @@ export function Shows({ active = true }: { active?: boolean }) {
     if (!row || !row.fetcher || !row.hasMore || row.metas.length >= MAX_PER_ROW) return;
     loadingRef.current.add(rowKey);
     const next = row.page + 1;
-    row
+    return row
       .fetcher(next)
       .then((more) => {
         setRows((rs) =>
@@ -269,6 +297,7 @@ export function Shows({ active = true }: { active?: boolean }) {
   const top10 = useMemo(() => shownTrending.slice(0, 10), [shownTrending]);
 
   const restRows = useMemo(() => {
+    if (rows[0]?.limit) return withoutRepeats(rows, pageRows.custom, hero);
     const seen = new Set<string>();
     for (const m of hero) seen.add(m.id);
     return rows
@@ -278,7 +307,7 @@ export function Shows({ active = true }: { active?: boolean }) {
         metas: r.metas.filter((m) => !seen.has(m.id)),
       }))
       .filter((r) => r.metas.length >= 4);
-  }, [rows, hero, top10.length]);
+  }, [rows, hero, top10.length, pageRows.custom]);
 
   const showCollections = useCollectionRowsForPage("shows");
   const collectionRows = useMemo<ShowRow[]>(
@@ -325,14 +354,54 @@ export function Shows({ active = true }: { active?: boolean }) {
     ];
   }, [top10, rows, allRestRows]);
 
+  const pageBlocks = useMemo<CatalogRow[]>(() => {
+    if (cwItems.length === 0) return catalogRows;
+    const resume: CatalogRow = {
+      key: "continueWatching",
+      title: "Pick up where you left off",
+      metas: [],
+      node: (title) => (
+        <Row
+          title={title}
+          min={260}
+          shape="landscape"
+          scrollKey="shows:cw"
+          scrollAnchorKey={cwItems[0]?._id ?? ""}
+        >
+          {cwItems.map((it) => (
+            <ContinueCard
+              key={it._id}
+              item={it}
+              onDismiss={(item) =>
+                item.manualWatched
+                  ? dismissManualWatched(item._id, { acknowledged: true })
+                  : dismissCw(item, authKey, { acknowledged: true })
+              }
+            />
+          ))}
+        </Row>
+      ),
+    };
+    return [resume, ...catalogRows];
+  }, [cwItems, catalogRows, authKey]);
+
+  const heroHidden = pageRows.custom.hidden.includes(PAGE_HERO);
+  const showHero = !heroHidden && (!settled || shownHero.length > 0);
   return (
-    <main ref={scrollCb} className="relative h-full overflow-y-auto overflow-x-hidden bg-canvas">
-      <ScrollRootContext.Provider value={scrollEl}>
+    <main
+      data-catalog-page
+      ref={scrollRef}
+      className="relative h-full overflow-y-auto overflow-x-hidden bg-canvas"
+    >
+      <ScrollRootContext.Provider value={scrollRef}>
         <div className="relative flex w-full flex-col gap-12 px-12 pb-32 pt-32">
           <PageMast />
           <div className="relative">
-            <PeekHero slides={shownHero} />
-            <div className="absolute bottom-3 end-3 z-20">
+            {showHero && <PeekHero slides={shownHero} />}
+            <div
+              data-hero-customize
+              className={showHero ? "absolute bottom-3 end-3 z-20" : undefined}
+            >
               <CatalogCustomizeBar
                 editMode={pageRows.editMode}
                 hasChanges={hasPageRowChanges(pageRows.custom)}
@@ -341,30 +410,19 @@ export function Shows({ active = true }: { active?: boolean }) {
               />
             </div>
           </div>
+          {pageRows.editMode && (
+            <SectionEditBar
+              name={t("Featured hero")}
+              hidden={heroHidden}
+              onToggle={() => pageRows.persist(togglePageRowHidden(pageRows.custom, PAGE_HERO))}
+            />
+          )}
           {!settings.tmdbKey && <TmdbNudge />}
-          {cwItems.length > 0 && (
-            <Row
-              title={t("Pick up where you left off")}
-              min={260}
-              shape="landscape"
-              scrollKey="shows:cw"
-              scrollAnchorKey={cwItems[0]?._id ?? ""}
-            >
-              {cwItems.map((it) => (
-                <ContinueCard
-                  key={it._id}
-                  item={it}
-                  onDismiss={(item) =>
-                    item.manualWatched
-                      ? dismissManualWatched(item._id, { acknowledged: true })
-                      : dismissCw(item, authKey, { acknowledged: true })
-                  }
-                />
-              ))}
-            </Row>
+          {settled && failed && (
+            <NothingCame title={t("Couldn't load shows")} onRetry={() => setReload((n) => n + 1)} />
           )}
           <CatalogRows
-            rows={catalogRows}
+            rows={pageBlocks}
             editMode={pageRows.editMode}
             custom={pageRows.custom}
             onPersist={pageRows.persist}

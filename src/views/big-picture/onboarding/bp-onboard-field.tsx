@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { isAndroid } from "@/lib/platform";
+import { isAndroid, isWebOsTv } from "@/lib/platform";
+import { useTvField } from "@/lib/use-tv-field";
 import { BP_ROW_FLUSH } from "./bp-step-parts";
 import { Eye, EyeOff } from "lucide-react";
 import { SFX } from "@/lib/sfx";
@@ -13,7 +13,7 @@ const FIELD_SCOPE = { ...BP_ROW_FLUSH, containIntrinsicSize: "auto 96px" } as co
  * decides when a draft becomes a saved value.
  *
  * Trap: submitFocusedText() blurs and fires dispatchTvNav("down"), so whatever
- * sits directly below a field is where a phone "Done" lands.
+ * sits directly below a field is where a phone submit (Enter/Search or voice) lands.
  */
 export function BpOnboardField({
   label,
@@ -38,12 +38,7 @@ export function BpOnboardField({
   onSubmit?: () => void;
   active?: boolean;
 }) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [armed, setArmed] = useState(false);
-  // The ring lands here the moment the step opens, and on Android focusing a
-  // writable input throws the system IME over the whole screen before the user
-  // has asked for anything. Held readOnly until OK, so the keyboard is a choice.
-  const locked = isAndroid() && !armed;
+  const field = useTvField(isAndroid() || isWebOsTv());
 
   const t = useBpT();
   const masked = !!secret && !revealed;
@@ -62,9 +57,8 @@ export function BpOnboardField({
             <input
               data-bp-focusable
               data-tv-text-auto
-              ref={inputRef}
-              readOnly={locked}
-              inputMode={locked ? "none" : undefined}
+              {...field.props}
+              inputMode={field.locked ? "none" : undefined}
               type={masked ? "password" : "text"}
               value={value}
               spellCheck={false}
@@ -75,16 +69,11 @@ export function BpOnboardField({
               onKeyDown={(e) => {
                 if (e.key !== "Enter") return;
                 e.stopPropagation();
-                if (locked) {
-                  setArmed(true);
-                  requestAnimationFrame(() => inputRef.current?.focus());
-                  return;
-                }
+                if (field.onKeyDown(e)) return;
                 if (!onSubmit) return;
                 e.preventDefault();
                 onSubmit();
               }}
-              onBlur={() => setArmed(false)}
               placeholder={placeholder}
               aria-label={label}
               className="min-w-0 flex-1 bg-transparent text-[clamp(16px,2.3vh,30px)] font-semibold tracking-[0.01em] text-ink outline-none placeholder:text-ink-subtle"

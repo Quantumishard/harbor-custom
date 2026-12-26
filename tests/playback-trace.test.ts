@@ -41,7 +41,7 @@ test("a freeze is classified as a hold or a dropped-frame event", () => {
   assert.match(mpv, /traceFrameDrops\(reason\);/);
   assert.match(
     mpv,
-    /if \(name === "eof-reached" && data === true\) \{[\s\S]*?traceFrameDrops\("eof"\)/,
+    /if \(name === "eof-reached" && data === true && !awaitingMediaClock\) \{[\s\S]*?traceFrameDrops\("eof"\)/,
   );
 });
 

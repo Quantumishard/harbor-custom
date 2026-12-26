@@ -1,3 +1,22 @@
+import type { PlayerBridge, TrackInfo } from "./bridge";
+
+export function selectManualSubtitle(
+  bridge: PlayerBridge | null,
+  tracks: TrackInfo[],
+  id: string | null,
+  remember: (track: TrackInfo | null) => void,
+) {
+  if (!bridge) return;
+  const track = id == null ? null : tracks.find((t) => t.id === id);
+  if (track === undefined) return;
+  const selected = bridge.setSubtitleTrack(id);
+  if (!selected) remember(track);
+  else
+    void selected.then((ok) => {
+      if (ok) remember(track);
+    });
+}
+
 export type SubtitleSelectionOrigin = "manual" | "automatic" | "restore";
 
 export type SubtitleSelectionRequest = Readonly<{

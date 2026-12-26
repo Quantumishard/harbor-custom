@@ -56,15 +56,27 @@ export function SidePanel({
   const fallbackBackdrop = meta.background ?? meta.poster;
 
   const tiles = useMemo(() => {
-    const sample = stills.length > 4 ? pickRandom(stills, 4, Date.now() ^ stills.length) : stills;
-    return Array.from({ length: 4 }, (_, i) => sample[i] ?? fallbackBackdrop);
+    if (stills.length > 4) return pickRandom(stills, 4, Date.now() ^ stills.length);
+    // Compared at one size, because the title's own picture is often one of the stills.
+    const seen = new Set<string | undefined>();
+    const different = [...stills, fallbackBackdrop].filter((src, i) => {
+      if (!src && i > 0) return false;
+      const picture = artAtWidth(src, 200);
+      return !seen.has(picture) && seen.add(picture);
+    });
+    return different.length < 4 ? different.slice(0, 1) : different.slice(0, 4);
   }, [stills, fallbackBackdrop]);
+  const large = tiles.length === 1;
 
-  const lightboxImages = stills.length > 0 ? stills : fallbackBackdrop ? [fallbackBackdrop] : [];
+  const lightboxImages =
+    fallbackBackdrop && tiles.includes(fallbackBackdrop) && !stills.includes(fallbackBackdrop)
+      ? [...stills, fallbackBackdrop]
+      : stills;
 
   const openAt = (tileSrc: string | undefined) => {
-    if (!tileSrc || lightboxImages.length === 0) return;
-    const startIndex = Math.max(0, lightboxImages.indexOf(tileSrc));
+    if (!tileSrc) return;
+    const startIndex = lightboxImages.indexOf(tileSrc);
+    if (startIndex < 0) return;
     onOpenLightbox({ images: lightboxImages, startIndex, title: meta.name });
   };
 
@@ -78,20 +90,28 @@ export function SidePanel({
           {String(activeIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      {/* One large picture is as tall as two rows of small ones and the gap between them. */}
+      <div
+        data-css-artwork="stills"
+        className={
+          large ? "relative pb-[calc((100%-0.5rem)*9/16+0.5rem)]" : "grid grid-cols-2 gap-2"
+        }
+      >
         {tiles.map((src, i) => (
           <Still
             meta={meta}
             key={`${meta.id}-${i}`}
             src={src}
-            alt={meta.name}
+            large={large}
             expandLabel={t("Expand {title} image", { title: meta.name })}
             onClick={lightboxImages.length > 0 ? () => openAt(src) : undefined}
           />
         ))}
       </div>
       {description && (
-        <p className="text-[12.5px] leading-snug text-ink-muted line-clamp-3">{description}</p>
+        <p dir="auto" className="text-[12.5px] leading-snug text-ink-muted line-clamp-3">
+          {description}
+        </p>
       )}
       {live.value && (
         <div className="mt-auto flex items-center gap-1.5 rounded-full border border-edge-soft bg-canvas/40 px-2.5 py-1 text-[12px] font-semibold text-ink self-start">
@@ -115,29 +135,31 @@ export function SidePanel({
 function Still({
   meta,
   src,
-  alt,
+  large,
   onClick,
   expandLabel,
 }: {
   meta: Meta;
   src: string | undefined;
-  alt: string;
+  large: boolean;
   onClick?: () => void;
   expandLabel: string;
 }) {
   const onContextMenu = useTitleContext(meta, src);
+  const place = large ? "absolute inset-0 h-full w-full" : "relative aspect-[16/9]";
   if (!src) {
-    return <div className="aspect-[16/9] rounded-md bg-elevated/45" />;
+    return <div data-preview-still className={`${place} rounded-md bg-elevated/45`} />;
   }
   if (!onClick) {
     return (
       <div
         onContextMenu={onContextMenu}
-        className="relative aspect-[16/9] overflow-hidden rounded-md border border-edge-soft"
+        data-preview-still
+        className={`${place} overflow-hidden rounded-md border border-edge-soft`}
       >
         <img
           src={src}
-          alt={alt}
+          alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -150,11 +172,12 @@ function Still({
       onClick={onClick}
       onContextMenu={onContextMenu}
       aria-label={expandLabel}
-      className="group/still relative aspect-[16/9] overflow-hidden rounded-md border border-edge-soft transition-colors duration-200 hover:border-ink"
+      data-preview-still
+      className={`group/still ${place} overflow-hidden rounded-md border border-edge-soft transition-colors duration-200 hover:border-ink`}
     >
       <img
-        src={artAtWidth(src, 200)}
-        alt={alt}
+        src={artAtWidth(src, large ? 300 : 200)}
+        alt=""
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover/still:scale-[1.04]"
       />

@@ -17,7 +17,6 @@ export default {
   "games.hub.findVideos": "Find gameplay",
   "games.hub.resources": "ROM hacking communities",
   "games.patch.open": "Apply a patch",
-  "games.emulation.openLibrary": "Open your retro library",
   "games.atlas.search": "Search this collection",
   "games.catalog.showing": "{count} games shown",
   "games.atlas.sort.discussed": "Most rated",

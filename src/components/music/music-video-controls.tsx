@@ -22,6 +22,7 @@ import "./music-video-surface.css";
 
 export type MusicVideoControlsProps = {
   lyrics: LyricLine[] | null;
+  translatedLyrics?: (string | null)[] | null;
   lyricsState: "off" | "loading" | "on" | "unavailable";
   onToggleLyrics: () => void;
   currentTime: number;
@@ -36,17 +37,19 @@ export type MusicVideoLyricLine = { index: number; text: string };
 export function musicVideoLyricLine(
   lines: LyricLine[] | null,
   currentTime: number,
+  translatedLyrics?: (string | null)[] | null,
 ): MusicVideoLyricLine | null {
   if (!lines || lines.length === 0) return null;
   const index = lyricIndexAt(lines, currentTime);
   if (index < 0) return null;
   const text = lines[index].text.trim();
   if (!text) return null;
-  return { index, text };
+  return { index, text: translatedLyrics?.[index]?.trim() || text };
 }
 
 export function MusicVideoControls({
   lyrics,
+  translatedLyrics,
   lyricsState,
   onToggleLyrics,
   currentTime,
@@ -68,7 +71,8 @@ export function MusicVideoControls({
   const shownQuality = qualities.includes(quality) ? quality : "auto";
   const unavailable = lyricsState === "unavailable";
   const loading = lyricsState === "loading";
-  const line = lyricsState === "on" ? musicVideoLyricLine(lyrics, currentTime) : null;
+  const line =
+    lyricsState === "on" ? musicVideoLyricLine(lyrics, currentTime, translatedLyrics) : null;
   const lyricsLabel = unavailable
     ? t("No lyrics for this track")
     : loading
@@ -81,7 +85,9 @@ export function MusicVideoControls({
     <>
       {line && (
         <div className="music-video-subtitle" aria-hidden="true">
-          <span key={line.index}>{line.text}</span>
+          <span key={line.index} dir="auto">
+            {line.text}
+          </span>
         </div>
       )}
       <div className="music-video-controls">

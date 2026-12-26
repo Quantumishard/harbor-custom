@@ -16,18 +16,19 @@ function load(file, storage, fetcher, idb = {}) {
     },
     stringify: JSON.stringify,
   };
-  new Function("require", "exports", "localStorage", "fetch", "JSON", code)(
+  new Function("require", "exports", "localStorage", "JSON", code)(
     () => ({
+      safeFetch: fetcher,
       mappingStore: () => ({}),
-      privateCwProfileId: () => "",
+      cwProfileScope: () => ({ profileId: "", sharedId: "", private: false }),
       isNuvioProviderActive: () => false,
       getNuvioActiveSlot: () => 1,
+      setItemOrThrow: (key, value) => storage.setItem(key, value),
       animeDbReadProvider: idb.read ?? (async () => null),
       animeDbWriteProvider: idb.write ?? (async () => false),
     }),
     api,
     storage,
-    fetcher,
     json,
   );
   return { api, parses: () => parses };

@@ -1,3 +1,4 @@
+import { TitleLogo } from "@/components/title-logo";
 import { useEffect, useRef } from "react";
 import { Loader2, X } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
@@ -60,7 +61,7 @@ export function BpAutoStep({
 
       <div className="relative flex flex-col items-center gap-[clamp(14px,1.8vh,28px)] text-center">
         {meta.logo ? (
-          <img
+          <TitleLogo
             src={meta.logo}
             alt={meta.name}
             className="max-h-[clamp(80px,14vh,200px)] w-auto max-w-[min(56vw,860px)] object-contain drop-shadow-[0_8px_34px_rgba(0,0,0,0.75)]"

@@ -60,6 +60,9 @@ function harness(options: {
     },
     "../../settings/load": { loadStoredSettings: () => settings },
     "./tmdb-title-fallback": { pickTmdbTitle, shouldUseEnglishTitle, tmdbLanguageBase },
+    "../../metadata-ai-translation": {
+      aiTranslateTitles: async (entries: Array<{ text?: string }>) => entries.map((e) => e.text),
+    },
   });
   return { api, requests, settings };
 }

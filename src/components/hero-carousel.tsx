@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { observe, usePageVisible } from "@/lib/visibility";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
+import { observe } from "@/lib/visibility";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
+import { isTvBuild } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { Hero } from "./hero";
 import { NavChevron } from "@/components/nav-arrow";
@@ -32,6 +35,7 @@ export function HeroCarousel({
   bottomAlign = false,
   playSquare = false,
   moreInfo = false,
+  compact = false,
   onActive,
 }: {
   slides: Slide[];
@@ -42,6 +46,7 @@ export function HeroCarousel({
   bottomAlign?: boolean;
   playSquare?: boolean;
   moreInfo?: boolean;
+  compact?: boolean;
   /** The slide on show, for a caller that has something of its own to place over it. */
   onActive?: (index: number) => void;
 }) {
@@ -50,19 +55,35 @@ export function HeroCarousel({
   const [dragging, setDragging] = useState(false);
   const [offset, setOffset] = useState(0);
   const [inViewport, setInViewport] = useState(true);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const { settings } = useSettings();
   const t = useT();
   const rtl = isRtl(useUiLanguage());
   const reduce = useReducedMotion();
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const hasSlides = slides.length > 0;
+  // Each Hero subscribes to metadata, artwork and playback. Keep the
+  // offscreen slide out of the opening commit on slower TVs.
+  const [warm, setWarm] = useState(
+    () => !isTvBuild() || typeof window.requestIdleCallback !== "function",
+  );
+  const hasNeighbor = slides.length > 1;
+  const selectSlide = (index: number) => {
+    if (!warm) setWarm(true);
+    setActive(index);
+  };
+  useEffect(() => {
+    if (warm || !hasNeighbor) return;
+    const ticket = window.requestIdleCallback(() => setWarm(true), { timeout: 850 });
+    return () => window.cancelIdleCallback(ticket);
+  }, [warm, hasNeighbor]);
 
   useEffect(() => {
     const el = viewportRef.current;
-    if (!el) return;
+    if (!hasSlides || !el) return;
     return observe(el, setInViewport);
-  }, []);
+  }, [hasSlides]);
 
   useEffect(() => {
     for (const s of slides) {
@@ -82,10 +103,12 @@ export function HeroCarousel({
   const downRef = useRef(false);
 
   useEffect(() => {
-    if (paused || dragging || !inViewport || !pageVisible || slides.length < 2) return;
+    if (paused || dragging || !inViewport || !pageInSight || slides.length < 2) return;
     if (settings.heroTrailerAudio) return;
     const id = setInterval(
-      () => setActive((a) => (a + 1) % slides.length),
+      () => {
+        if (!keysAreIn(viewportRef.current)) setActive((a) => (a + 1) % slides.length);
+      },
       billboard ? BILLBOARD_ROTATE_MS : ROTATE_MS,
     );
     return () => clearInterval(id);
@@ -93,7 +116,7 @@ export function HeroCarousel({
     paused,
     dragging,
     inViewport,
-    pageVisible,
+    pageInSight,
     slides.length,
     settings.heroTrailerAudio,
     billboard,
@@ -114,10 +137,14 @@ export function HeroCarousel({
   }, [safeActive]);
 
   if (slides.length === 0) {
+    // Leaves the room the slide dots take, so the page below stays put once the slides arrive.
     return (
-      <div
-        className={`harbor-hero-stage animate-pulse border border-edge-soft bg-elevated/30 ${full ? "min-h-[max(78vh,640px)] rounded-none" : "min-h-[560px] rounded-2xl"}`}
-      />
+      <div className={full ? undefined : compact ? "pb-7" : "pb-[30px]"}>
+        <div
+          data-compact-hero={compact || undefined}
+          className={`harbor-hero-stage animate-pulse border border-edge-soft bg-elevated/30 ${full ? "min-h-[max(78vh,640px)] rounded-none" : "min-h-[560px] rounded-2xl"}`}
+        />
+      </div>
     );
   }
 
@@ -146,6 +173,7 @@ export function HeroCarousel({
     const dx = e.clientX - startX.current;
     if (Math.abs(dx) > DRAG_BUDGE && !moved.current) {
       moved.current = true;
+      if (!warm) setWarm(true);
       setDragging(true);
       try {
         viewportRef.current?.setPointerCapture(e.pointerId);
@@ -208,7 +236,8 @@ export function HeroCarousel({
     }
   };
 
-  const trackTransform = `translate3d(calc(${-safeActive * 100}% + ${offset - safeActive * SLIDE_GAP_PX}px), 0, 0)`;
+  // A 3D translation keeps the entire strip on its own layer even at rest.
+  const trackTransform = `translateX(calc(${-safeActive * 100}% + ${offset - safeActive * SLIDE_GAP_PX}px))`;
 
   const slideStyle = (isActive: boolean, distance: number): React.CSSProperties => {
     if (!billboard) {
@@ -240,7 +269,7 @@ export function HeroCarousel({
 
   return (
     <div
-      className={full ? "relative" : "flex flex-col gap-5"}
+      className={full ? "relative" : compact ? "flex flex-col gap-1" : "flex flex-col gap-5"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -274,12 +303,13 @@ export function HeroCarousel({
           {slides.map((s, i) => {
             const isActive = i === safeActive;
             const distance = Math.abs(i - safeActive);
-            const shouldMount = distance <= 1 || dragging;
+            const shouldMount = isActive || dragging || (distance === 1 && warm);
             return (
               <div
                 key={`${s.meta.id}-${i}`}
                 dir={rtl ? "rtl" : "ltr"}
                 aria-hidden={!isActive}
+                inert={!isActive}
                 className={`w-full shrink-0 ${billboard ? "[grid-area:1/1]" : ""}`}
                 style={slideStyle(isActive, distance)}
               >
@@ -296,9 +326,11 @@ export function HeroCarousel({
                     bottomAlign={bottomAlign}
                     playSquare={playSquare}
                     moreInfo={moreInfo}
+                    compact={compact}
                   />
                 ) : (
                   <div
+                    data-compact-hero={compact || undefined}
                     className={`harbor-hero-stage w-full bg-elevated/30 ${full ? "h-[78vh] min-h-[640px] rounded-none" : "h-[560px] rounded-2xl"}`}
                   />
                 )}
@@ -306,17 +338,18 @@ export function HeroCarousel({
             );
           })}
         </div>
-        {slides.length > 1 && (
+        {!compact && slides.length > 1 && (
           <>
             <button
               type="button"
               tabIndex={-1}
               data-tv-skip="true"
-              onClick={() => setActive((a) => (a - 1 + slides.length) % slides.length)}
+              onClick={() => selectSlide((safeActive - 1 + slides.length) % slides.length)}
               aria-label={t("Previous")}
               className="group/hl absolute inset-y-0 start-0 z-30 my-auto flex h-14 w-14 items-center justify-center"
             >
               <NavChevron
+                physical
                 dir="left"
                 size={40}
                 className="text-white/90 opacity-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition-all duration-200 group-hover/hl:opacity-100 group-active/hl:scale-90"
@@ -326,11 +359,12 @@ export function HeroCarousel({
               type="button"
               tabIndex={-1}
               data-tv-skip="true"
-              onClick={() => setActive((a) => (a + 1) % slides.length)}
+              onClick={() => selectSlide((safeActive + 1) % slides.length)}
               aria-label={t("Next")}
               className="group/hr absolute inset-y-0 end-0 z-30 my-auto flex h-14 w-14 items-center justify-center"
             >
               <NavChevron
+                physical
                 dir="right"
                 size={40}
                 className="text-white/90 opacity-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition-all duration-200 group-hover/hr:opacity-100 group-active/hr:scale-90"
@@ -341,19 +375,29 @@ export function HeroCarousel({
       </div>
       {slides.length > 1 && (
         <div
-          className={`flex justify-center gap-2.5 ${full ? "absolute bottom-4 inset-x-0" : "pt-1"}`}
+          className={`flex justify-center ${compact ? "gap-1.5" : "gap-2.5"} ${full ? "absolute bottom-4 inset-x-0" : "pt-1"}`}
         >
           {slides.map((_, i) => (
             <button
               key={i}
-              tabIndex={-1}
+              tabIndex={compact ? undefined : -1}
               data-tv-skip="true"
-              onClick={() => setActive(i)}
+              aria-current={compact && i === safeActive ? "true" : undefined}
+              onClick={() => selectSlide(i)}
               aria-label={t("Slide {n}", { n: i + 1 })}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === safeActive ? "w-12 bg-ink" : "w-6 bg-ink-muted/70 hover:bg-ink-muted"
-              }`}
-            />
+              className={
+                compact
+                  ? "grid h-6 min-w-5 place-items-center rounded-full"
+                  : `relative h-1.5 rounded-full transition-all duration-300 before:absolute before:-inset-x-1.25 before:-inset-y-2.5 ${i === safeActive ? "w-12 bg-ink" : "w-6 bg-ink-muted/70 hover:bg-ink-muted"}`
+              }
+            >
+              {compact && (
+                <span
+                  aria-hidden
+                  className={`h-1.5 rounded-full ${i === safeActive ? "w-5 bg-accent" : "w-1.5 bg-ink-muted/60"}`}
+                />
+              )}
+            </button>
           ))}
         </div>
       )}

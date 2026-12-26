@@ -1,4 +1,6 @@
 import { ListVideo, RotateCcw, ServerCrash, WifiOff } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { TvModalClose } from "@/components/tv-modal-close";
 import { useT } from "@/lib/i18n";
 import type { SourceError } from "./hooks/use-auto-retry";
 
@@ -16,8 +18,18 @@ const STATUS_TEXT: Record<number, string> = {
   504: "Gateway Timeout",
 };
 
-function describe(error: SourceError): { title: string; detail: string; offline: boolean } {
+export function describeSourceError(error: SourceError): {
+  title: string;
+  detail: string;
+  offline: boolean;
+} {
   const status = error.status;
+  if (error.brokeOff && status !== 404 && status !== 410)
+    return {
+      title: "The stream broke off",
+      detail: "It stopped before the end. Your place is kept, so you can go on from there.",
+      offline: false,
+    };
   if (error.exhausted)
     return {
       title: "Harbor couldn't start any source",
@@ -25,12 +37,18 @@ function describe(error: SourceError): { title: string; detail: string; offline:
         "Every source Harbor tried failed to start. Pick a different one, or try again in a moment.",
       offline: false,
     };
-  if (status === 0)
+  if (status === 0 && !error.local && !error.noVideo)
     return {
       title: "This source didn't respond",
       detail:
         "The provider's server could not be reached. It may be offline, or you have no connection.",
       offline: true,
+    };
+  if (status === 404 || status === 410)
+    return {
+      title: "This link no longer works",
+      detail: "The provider no longer has this file. Pick another source.",
+      offline: false,
     };
   if (status >= 500)
     return {
@@ -57,18 +75,46 @@ export function SourceErrorCard({
   error,
   onChoose,
   onRetry,
+  onLeave,
 }: {
   error: SourceError;
   onChoose: () => void;
   onRetry: () => void;
+  onLeave: () => void;
 }) {
   const t = useT();
-  const info = describe(error);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const chooseRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    retryRef.current?.focus();
+    // What lies behind the window stays out of reach of the keys while it is there.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const here = document.activeElement;
+      const edge = e.shiftKey ? retryRef.current : chooseRef.current;
+      const inside = here === retryRef.current || here === chooseRef.current;
+      if (inside && here !== edge) return;
+      e.preventDefault();
+      (e.shiftKey ? chooseRef : retryRef).current?.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  const info = describeSourceError(error);
   const codeLabel = error.status === 0 ? t("No response") : `HTTP ${error.status}`;
+  const told =
+    !error.exhausted && !error.local && (error.status > 0 || !(error.brokeOff || error.noVideo));
   const statusName = STATUS_TEXT[error.status];
 
   return (
-    <div className="animate-fade-in absolute inset-0 z-[90] flex items-center justify-center bg-canvas/85 p-6 backdrop-blur-md">
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="source-error-title"
+      aria-describedby="source-error-detail"
+      data-tv-focus-scope
+      className="animate-fade-in absolute inset-0 z-[90] flex items-center justify-center bg-canvas/85 p-6 backdrop-blur-md"
+    >
       <div className="animate-modal-in flex w-[min(94vw,440px)] flex-col items-center gap-5 rounded-2xl border border-edge-soft bg-elevated/95 px-7 py-8 text-center shadow-[0_30px_90px_-25px_rgba(0,0,0,0.7)]">
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/12 text-rose-300">
           {info.offline ? (
@@ -78,16 +124,20 @@ export function SourceErrorCard({
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <h2 className="font-display text-[20px] font-medium text-ink">{t(info.title)}</h2>
-          <p className="text-[13.5px] leading-relaxed text-ink-muted">{t(info.detail)}</p>
+          <h2 id="source-error-title" className="font-display text-[20px] font-medium text-ink">
+            {t(info.title)}
+          </h2>
+          <p id="source-error-detail" className="text-[13.5px] leading-relaxed text-ink-muted">
+            {t(info.detail)}
+          </p>
         </div>
-        {(!error.exhausted || !!error.host) && (
+        {(told || !!error.host) && (
           <div className="flex w-full flex-col gap-1 rounded-xl border border-edge-soft bg-canvas/50 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-                {error.exhausted ? t("Last source tried") : t("Source said")}
+                {told ? t("Source said") : t("Last source tried")}
               </span>
-              {!error.exhausted && (
+              {told && (
                 <span className="font-mono text-[13px] font-semibold text-rose-300">
                   {codeLabel}
                   {statusName ? ` ${statusName}` : ""}
@@ -103,6 +153,7 @@ export function SourceErrorCard({
         )}
         <div className="flex w-full items-center gap-2.5">
           <button
+            ref={retryRef}
             type="button"
             onClick={onRetry}
             className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-edge-soft text-[14px] font-semibold text-ink-muted transition-colors hover:border-edge hover:text-ink"
@@ -111,6 +162,7 @@ export function SourceErrorCard({
             {t("Retry")}
           </button>
           <button
+            ref={chooseRef}
             type="button"
             onClick={onChoose}
             className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-accent text-[14px] font-semibold text-canvas transition-opacity hover:opacity-90"
@@ -120,6 +172,7 @@ export function SourceErrorCard({
           </button>
         </div>
       </div>
+      <TvModalClose onClose={onLeave} label={t("Leave")} />
     </div>
   );
 }

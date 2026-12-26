@@ -294,7 +294,8 @@ function checkOne(
     if (!ok) return "anime-title-mismatch";
   }
 
-  const hasFileIdx = s.fileIdx != null;
+  // A native library row's fileIdx is Harbor's own guess, so its filename is still checked.
+  const hasFileIdx = s.fileIdx != null && !s.addonId?.endsWith("-library");
   if (
     strict &&
     opts.kind === "series" &&

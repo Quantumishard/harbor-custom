@@ -60,8 +60,6 @@ const catalog03: Record<string, string> = {
   Checking: "Sprawdzanie",
   "Checking SVP installation...": "Sprawdzanie instalacji SVP...",
   "Checking availability": "Sprawdzanie dostępności",
-  "Checking harborcommunity.site for a newer build.":
-    "Sprawdzanie dostępności nowszej kompilacji w harborcommunity.site.",
   "Checking plots, cast, and scenes": "Sprawdzanie fabuły, obsady i scen",
   "Checking sources and audio": "Sprawdzanie źródeł i dźwięku",
   "Checking the local SVP and VapourSynth installation...":
@@ -72,7 +70,6 @@ const catalog03: Record<string, string> = {
   "Checking your connection": "Sprawdzanie połączenia",
   "Checking {total} episodes for sources.": "Sprawdzanie źródeł dla {total} odcinków.",
   "Checking...": "Sprawdzanie...",
-  "Checking…": "Sprawdzanie…",
   "Checks that this network can reach trackers and peers.":
     "Sprawdza, czy ta sieć może połączyć się z trackerami i peerami.",
   "Childhood cancer research and treatment. Families are never billed for care, travel, housing, or food.":
@@ -364,12 +361,10 @@ const catalog03: Record<string, string> = {
   Conflict: "Konflikt",
   "Congrats! Tap to view your badges.": "Gratulacje! Dotknij, aby wyświetlić swoje odznaki.",
   Connect: "Połącz",
-  "Connect / Verify": "Połącz / zweryfikuj",
   "Connect AniList in Harbor on your computer to see your lists here.":
     "Połącz AniList w Harbor na komputerze, aby zobaczyć tutaj swoje listy.",
   "Connect Discord or Telegram and Harbor posts a message when something you follow is about to drop. Hit Test to send yourself a sample first.":
     "Połącz konto Discord lub Telegram, a Harbor wyśle wiadomość, gdy będzie zbliżać się premiera obserwowanej pozycji. Najpierw wybierz Testuj, aby wysłać sobie przykładową wiadomość.",
-  "Connect Letterboxd": "Połącz z Letterboxd",
   "Connect MyAnimeList": "Połącz z MyAnimeList",
   "Connect MyAnimeList in Harbor on your computer to see your lists here.":
     "Połącz MyAnimeList w Harbor na komputerze, aby zobaczyć tutaj swoje listy.",
@@ -598,8 +593,6 @@ const catalog03: Record<string, string> = {
   "Could not remove photo.": "Nie udało się usunąć zdjęcia.",
   "Could not remove your rating": "Nie udało się usunąć Twojej oceny",
   "Could not resolve hostname": "Nie udało się rozpoznać nazwy hosta",
-  "Could not resolve that Letterboxd list URL.":
-    "Nie udało się rozpoznać adresu URL tej listy Letterboxd.",
   "Could not respond to that invite.": "Nie udało się odpowiedzieć na to zaproszenie.",
   "Could not save changes.": "Nie udało się zapisać zmian.",
   "Could not save that edit.": "Nie udało się zapisać tej zmiany.",
@@ -690,8 +683,6 @@ const catalog03: Record<string, string> = {
     "Nie udało się połączyć z Harbor. Sprawdź połączenie.",
   "Couldn't reach Harbor. Showing this device only.":
     "Nie udało się połączyć z Harbor. Wyświetlane jest tylko to urządzenie.",
-  "Couldn't reach Letterboxd. Try refreshing.":
-    "Nie udało się połączyć z Letterboxd. Spróbuj odświeżyć.",
   "Couldn't reach MyAnimeList. Check the connection and reopen Big Picture.":
     "Nie udało się połączyć z MyAnimeList. Sprawdź połączenie i ponownie otwórz Big Picture.",
   "Couldn't reach MyAnimeList. Try refreshing.":

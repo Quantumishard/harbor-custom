@@ -45,7 +45,6 @@ const brands: Record<string, string> = {
   "Through the decades": "Qua các thập kỷ",
   Discover: "Khám phá",
   Networks: "Kênh",
-  Studio: "Hãng phim",
   Network: "Kênh",
   "Nothing matches those filters yet.": "Chưa có gì khớp với bộ lọc này.",
 };

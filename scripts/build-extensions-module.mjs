@@ -19,6 +19,13 @@ const dest = join(repo, "src-tauri/resources/capstan");
 export const extensionsModuleName = (target) =>
   target.includes("windows") ? "harbor-extensions-module.exe" : "harbor-extensions-module";
 
+/** Cargo watches the staged folder, so rewriting an unchanged file rebuilds the whole app. */
+export function writeIfChanged(path, content) {
+  const next = Buffer.from(content);
+  if (existsSync(path) && readFileSync(path).equals(next)) return;
+  writeFileSync(path, next);
+}
+
 export function extensionsModuleProblems(directory, target) {
   try {
     const manifest = JSON.parse(readFileSync(join(directory, "extensions-module.json"), "utf8"));
@@ -68,9 +75,13 @@ export function buildExtensionsModule(target = hostTriple()) {
   );
   mkdirSync(dest, { recursive: true });
   const executable = join(dest, extensionsModuleName(target));
-  copyFileSync(join(targetDir, target, "release", extensionsModuleName(target)), executable);
-  const sha256 = createHash("sha256").update(readFileSync(executable)).digest("hex");
-  writeFileSync(
+  const built = join(targetDir, target, "release", extensionsModuleName(target));
+  const bytes = readFileSync(built);
+  if (!existsSync(executable) || !readFileSync(executable).equals(bytes)) {
+    copyFileSync(built, executable);
+  }
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  writeIfChanged(
     join(dest, "extensions-module.json"),
     JSON.stringify({ kind: "harbor-extensions", abi: 2, version, target, sha256 }, null, 2) + "\n",
   );
@@ -86,13 +97,13 @@ export function buildExtensionsModule(target = hostTriple()) {
         bytes: statSync(path).size,
       }))
       .filter((file) => !["MANIFEST.txt", "STAGE.json"].includes(file.path))
-      .sort((a, b) => a.path.localeCompare(b.path));
-    writeFileSync(
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
+    writeIfChanged(
       join(dest, "MANIFEST.txt"),
       files.map((file) => `${String(file.bytes).padStart(10)}  ${file.path}`).join("\n") + "\n",
     );
     const plan = JSON.parse(readFileSync(join(dest, "STAGE.json"), "utf8"));
-    writeFileSync(
+    writeIfChanged(
       join(dest, "STAGE.json"),
       JSON.stringify(
         { ...plan, files: files.length, bytes: files.reduce((sum, file) => sum + file.bytes, 0) },

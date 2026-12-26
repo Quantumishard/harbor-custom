@@ -15,18 +15,8 @@ const lists: Record<string, string> = {
     "الصق قائمة عامة من Trakt أو MDBList أو TMDB أو Letterboxd أو IMDb أو MyAnimeList. يجلب Harbor العناوين ويبقي الصور حادّة.",
 
   "Every collection": "كل المجموعات",
-  "Every saga in one place. Search anything: if it exists, it's here.":
-    "كل ملحمة في مكان واحد. ابحث عن أي شيء: إن كان موجودًا، فهو هنا.",
-  "Search every collection on TMDB...": "ابحث في كل المجموعات على TMDB...",
-  "That's every collection TMDB knows about.": "هذه كل مجموعة تعرفها TMDB.",
-  "That's every {category} collection we could find.":
-    "هذه كل مجموعة {category} تمكّنا من العثور عليها.",
 
-  Title: "العنوان",
-  Source: "المصدر",
   "From {source}": "من {source}",
-  "Name (optional)": "الاسم (اختياري)",
-  Size: "الحجم",
   "Custom length": "مدة مخصّصة",
   "Around {min} min": "نحو {min} دقيقة",
   "{media} between {lo}-{hi} minutes. Pick a length, not a wall of options.":

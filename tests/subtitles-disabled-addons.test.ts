@@ -1,3 +1,4 @@
+import { filterAdultAddons } from "../src/lib/addons-store/adult-filter.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -39,6 +40,7 @@ function load() {
   const module = { exports: {} };
   new Function("require", "module", "exports", outputText)(
     (name: string) => {
+      if (name === "@/lib/addons-store/adult-filter") return { filterAdultAddons };
       if (name === "@/lib/addons") return { userAddons: async () => cloud };
       if (name === "@/lib/nuvio/nuvio-client")
         return { isNuvioProviderActive: () => false, isNuvioSignedIn: () => false };

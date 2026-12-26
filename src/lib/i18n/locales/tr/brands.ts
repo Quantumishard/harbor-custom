@@ -44,7 +44,6 @@ const brands: Record<string, string> = {
   "Through the decades": "On yıllar boyunca",
   Discover: "Keşfet",
   Networks: "Kanallar",
-  Studio: "Stüdyo",
   Network: "Kanal",
   "Nothing matches those filters yet.": "Bu filtrelere uyan bir şey henüz yok.",
 };

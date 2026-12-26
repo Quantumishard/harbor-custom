@@ -29,7 +29,7 @@ import { HeroShadowPreview } from "./hero-shadow-preview";
 import { CwEndPreview } from "./cw-end-preview";
 import { AnimeIdentityStatus } from "./anime-identity-status";
 
-export function HomeTab() {
+export function HomeTab({ paired = false }: { paired?: boolean } = {}) {
   const { settings, update } = useSettings();
   const t = useT();
   const isNuvio = settings.accountProvider === "nuvio";
@@ -245,7 +245,7 @@ export function HomeTab() {
             onChange={(v) => update({ animeOnlyInAnimeRoom: v })}
             preview={<HomeRowPreview kind="anime-room" />}
           />
-          {!isNuvio && (
+          {!paired && !isNuvio && (
             <ToggleRow
               label={t("Keep Continue Watching private to each profile")}
               sub={t(
@@ -257,111 +257,113 @@ export function HomeTab() {
           )}
         </SettingGroup>
 
-        <SettingGroup label={t("Continue Watching sources")}>
-          <p className={`${ROW_DESC} -mt-1 mb-1`}>
-            {t(
-              "Choose which services feed your Continue Watching row. Turn on as many as you like and Harbor merges them, keeping the most recent progress for each title. What you watch is still scrobbled to every connected service regardless of what you pick here.",
-            )}
-          </p>
-          <ToggleRow
-            label={isNuvio ? t("Nuvio library") : t("Harbor library")}
-            sub={
-              isNuvio
-                ? t("Your own Nuvio account progress. The primary source for almost everyone.")
-                : t("Your own Harbor account progress. The primary source for almost everyone.")
-            }
-            value={settings.cwSources.library}
-            onChange={(v) => update({ cwSources: { ...settings.cwSources, library: v } })}
-            lockReason={
-              !isNuvio && settings.cwPerProfile
-                ? t("Unavailable while Continue Watching is kept private to each profile.")
-                : undefined
-            }
-          />
-          <ToggleRow
-            label={t("Downloads")}
-            sub={t("Titles you are part-way through in your local downloads, even offline.")}
-            value={settings.cwSources.local}
-            onChange={(v) => update({ cwSources: { ...settings.cwSources, local: v } })}
-          />
-          <ToggleRow
-            label={t("Trakt progress")}
-            leading={<img src={traktLogo} alt="" className="size-[18px] object-contain" />}
-            sub={t(
-              "Pulls what you have part-watched on Trakt into the row, marked with the Trakt logo. Requires a connected Trakt account.",
-            )}
-            value={settings.cwSources.trakt}
-            onChange={(v) => {
-              update({ cwSources: { ...settings.cwSources, trakt: v } });
-              setExternalCwSources({
-                trakt: v,
-                simkl: settings.cwSources.simkl,
-                publicmetadb: settings.cwSources.publicmetadb,
-                nuvio: isNuvio,
-              });
-            }}
-            lockReason={
-              !isNuvio && settings.cwPerProfile
-                ? t(
-                    "Unavailable while Continue Watching is kept private to each profile, because Trakt progress is shared across every profile on this account.",
-                  )
-                : undefined
-            }
-          />
-          <ToggleRow
-            label={t("Simkl progress")}
-            leading={<img src={simklLogo} alt="" className="size-[18px] object-contain" />}
-            sub={t(
-              "Pulls what you have part-watched on Simkl into the row, marked with the Simkl logo. Requires a connected Simkl account.",
-            )}
-            value={settings.cwSources.simkl}
-            onChange={(v) => {
-              update({ cwSources: { ...settings.cwSources, simkl: v } });
-              setExternalCwSources({
-                trakt: settings.cwSources.trakt,
-                simkl: v,
-                publicmetadb: settings.cwSources.publicmetadb,
-                nuvio: isNuvio,
-              });
-            }}
-            lockReason={
-              !isNuvio && settings.cwPerProfile
-                ? t(
-                    "Unavailable while Continue Watching is kept private to each profile, because Simkl progress is shared across every profile on this account.",
-                  )
-                : undefined
-            }
-          />
-          <ToggleRow
-            label={t("PublicMetaDB progress")}
-            sub={t(
-              "Pulls what you have part-watched on PublicMetaDB into the row, marked with the PublicMetaDB logo. Requires a connected PublicMetaDB account.",
-            )}
-            value={settings.cwSources.publicmetadb}
-            onChange={(v) => {
-              update({ cwSources: { ...settings.cwSources, publicmetadb: v } });
-              setExternalCwSources({
-                trakt: settings.cwSources.trakt,
-                simkl: settings.cwSources.simkl,
-                publicmetadb: v,
-                nuvio: isNuvio,
-              });
-            }}
-          />
-          <ToggleRow
-            label={t("Also clear provider playback progress")}
-            sub={t(
-              "When you dismiss a Continue Watching card, also delete its saved playback position from every connected provider. Watch history, ratings, and watchlist statuses are unchanged.",
-            )}
-            value={settings.cwClearProviderProgress}
-            onChange={(v) => update({ cwClearProviderProgress: v })}
-            lockReason={
-              !isNuvio && settings.cwPerProfile
-                ? t("Unavailable while Continue Watching is kept private to each profile.")
-                : undefined
-            }
-          />
-        </SettingGroup>
+        {!paired && (
+          <SettingGroup label={t("Continue Watching sources")}>
+            <p className={`${ROW_DESC} -mt-1 mb-1`}>
+              {t(
+                "Choose which services feed your Continue Watching row. Turn on as many as you like and Harbor merges them, keeping the most recent progress for each title. What you watch is still scrobbled to every connected service regardless of what you pick here.",
+              )}
+            </p>
+            <ToggleRow
+              label={isNuvio ? t("Nuvio library") : t("Harbor library")}
+              sub={
+                isNuvio
+                  ? t("Your own Nuvio account progress. The primary source for almost everyone.")
+                  : t("Your own Harbor account progress. The primary source for almost everyone.")
+              }
+              value={settings.cwSources.library}
+              onChange={(v) => update({ cwSources: { ...settings.cwSources, library: v } })}
+              lockReason={
+                !isNuvio && settings.cwPerProfile
+                  ? t("Unavailable while Continue Watching is kept private to each profile.")
+                  : undefined
+              }
+            />
+            <ToggleRow
+              label={t("Downloads")}
+              sub={t("Titles you are part-way through in your local downloads, even offline.")}
+              value={settings.cwSources.local}
+              onChange={(v) => update({ cwSources: { ...settings.cwSources, local: v } })}
+            />
+            <ToggleRow
+              label={t("Trakt progress")}
+              leading={<img src={traktLogo} alt="" className="size-[18px] object-contain" />}
+              sub={t(
+                "Pulls what you have part-watched on Trakt into the row, marked with the Trakt logo. Requires a connected Trakt account.",
+              )}
+              value={settings.cwSources.trakt}
+              onChange={(v) => {
+                update({ cwSources: { ...settings.cwSources, trakt: v } });
+                setExternalCwSources({
+                  trakt: v,
+                  simkl: settings.cwSources.simkl,
+                  publicmetadb: settings.cwSources.publicmetadb,
+                  nuvio: isNuvio,
+                });
+              }}
+              lockReason={
+                !isNuvio && settings.cwPerProfile
+                  ? t(
+                      "Unavailable while Continue Watching is kept private to each profile, because Trakt progress is shared across every profile on this account.",
+                    )
+                  : undefined
+              }
+            />
+            <ToggleRow
+              label={t("Simkl progress")}
+              leading={<img src={simklLogo} alt="" className="size-[18px] object-contain" />}
+              sub={t(
+                "Pulls what you have part-watched on Simkl into the row, marked with the Simkl logo. Requires a connected Simkl account.",
+              )}
+              value={settings.cwSources.simkl}
+              onChange={(v) => {
+                update({ cwSources: { ...settings.cwSources, simkl: v } });
+                setExternalCwSources({
+                  trakt: settings.cwSources.trakt,
+                  simkl: v,
+                  publicmetadb: settings.cwSources.publicmetadb,
+                  nuvio: isNuvio,
+                });
+              }}
+              lockReason={
+                !isNuvio && settings.cwPerProfile
+                  ? t(
+                      "Unavailable while Continue Watching is kept private to each profile, because Simkl progress is shared across every profile on this account.",
+                    )
+                  : undefined
+              }
+            />
+            <ToggleRow
+              label={t("PublicMetaDB progress")}
+              sub={t(
+                "Pulls what you have part-watched on PublicMetaDB into the row, marked with the PublicMetaDB logo. Requires a connected PublicMetaDB account.",
+              )}
+              value={settings.cwSources.publicmetadb}
+              onChange={(v) => {
+                update({ cwSources: { ...settings.cwSources, publicmetadb: v } });
+                setExternalCwSources({
+                  trakt: settings.cwSources.trakt,
+                  simkl: settings.cwSources.simkl,
+                  publicmetadb: v,
+                  nuvio: isNuvio,
+                });
+              }}
+            />
+            <ToggleRow
+              label={t("Also clear provider playback progress")}
+              sub={t(
+                "When you dismiss a Continue Watching card, also delete its saved playback position from every connected provider. Watch history, ratings, and watchlist statuses are unchanged.",
+              )}
+              value={settings.cwClearProviderProgress}
+              onChange={(v) => update({ cwClearProviderProgress: v })}
+              lockReason={
+                !isNuvio && settings.cwPerProfile
+                  ? t("Unavailable while Continue Watching is kept private to each profile.")
+                  : undefined
+              }
+            />
+          </SettingGroup>
+        )}
 
         <SettingGroup label={t("Navigation")}>
           <ToggleRow
@@ -384,76 +386,80 @@ export function HomeTab() {
         </SettingGroup>
       </Section>
 
-      <Section
-        title={t("Continue Watching screenshots")}
-        subtitle={t(
-          "When you back out of a title, Harbor saves a frame so the Continue Watching card looks like the spot you left. Tune how long they stick around, or wipe them all.",
-        )}
-      >
-        <CwSnapshotShowcase />
-        <RetentionPicker
-          value={settings.cwSnapshotRetentionDays}
-          onChange={(v) => update({ cwSnapshotRetentionDays: v })}
-        />
-        <ToggleRow
-          label={t("Full quality frames")}
-          sub={t(
-            "Save sharper frames instead of light thumbnails. They look crisper on the card but take more space, so fewer are kept before the oldest roll off.",
-          )}
-          value={settings.cwSnapshotFullQuality}
-          onChange={(v) => update({ cwSnapshotFullQuality: v })}
-        />
-        <ToggleRow
-          label={t("Prefer episode still artwork")}
-          newId="home:prefer-episode-still"
-          sub={t(
-            "Show the detail page's episode still on the card instead of your saved frame. The saved frame is kept as a fallback when no still exists.",
-          )}
-          value={settings.cwPreferEpisodeStill}
-          onChange={(v) => update({ cwPreferEpisodeStill: v })}
-        />
-        <ClearSnapshotsButton />
-      </Section>
+      {!paired && (
+        <>
+          <Section
+            title={t("Continue Watching screenshots")}
+            subtitle={t(
+              "When you back out of a title, Harbor saves a frame so the Continue Watching card looks like the spot you left. Tune how long they stick around, or wipe them all.",
+            )}
+          >
+            <CwSnapshotShowcase />
+            <RetentionPicker
+              value={settings.cwSnapshotRetentionDays}
+              onChange={(v) => update({ cwSnapshotRetentionDays: v })}
+            />
+            <ToggleRow
+              label={t("Full quality frames")}
+              sub={t(
+                "Save sharper frames instead of light thumbnails. They look crisper on the card but take more space, so fewer are kept before the oldest roll off.",
+              )}
+              value={settings.cwSnapshotFullQuality}
+              onChange={(v) => update({ cwSnapshotFullQuality: v })}
+            />
+            <ToggleRow
+              label={t("Prefer episode still artwork")}
+              newId="home:prefer-episode-still"
+              sub={t(
+                "Show the detail page's episode still on the card instead of your saved frame. The saved frame is kept as a fallback when no still exists.",
+              )}
+              value={settings.cwPreferEpisodeStill}
+              onChange={(v) => update({ cwPreferEpisodeStill: v })}
+            />
+            <ClearSnapshotsButton />
+          </Section>
 
-      <Section
-        title={t("Anime identity (experimental)")}
-        subtitle={t(
-          "Download a local anime mapping database so Continue Watching can group parts of the same show and write progress to the correct tracker entry. Off by default.",
-        )}
-      >
-        <ToggleRow
-          label={t("Use the local anime identity database")}
-          newId="home:anime-identity"
-          sub={t(
-            "Downloads about six megabytes once a week and keeps a small local database. Without it, the app behaves exactly as before.",
-          )}
-          value={settings.animeIdentityEnabled}
-          onChange={(v) => update({ animeIdentityEnabled: v })}
-        />
-        {settings.animeIdentityEnabled && (
-          <ToggleRow
-            label={t("Repair verified anime Continue Watching identities")}
-            newId="home:anime-identity-repair"
-            sub={t(
-              "Opt in to a display-only correction when a saved native stream or exact catalog episode proof and the local database establish one anime owner. Saved progress stays intact; external tracker, next-up and ambiguous cards are untouched.",
+          <Section
+            title={t("Anime identity (experimental)")}
+            subtitle={t(
+              "Download a local anime mapping database so Continue Watching can group parts of the same show and write progress to the correct tracker entry. Off by default.",
             )}
-            value={settings.animeIdentityRepairEnabled}
-            onChange={(v) => update({ animeIdentityRepairEnabled: v })}
-          />
-        )}
-        {settings.animeIdentityEnabled && (
-          <ToggleRow
-            label={t("Use the anime database for live scrobbling")}
-            newId="home:anime-identity-live-scrobble"
-            sub={t(
-              "Resolve an anime episode once as playback starts and use its verified owner for AniList, MAL, Simkl, Trakt and PublicMetaDB. Does not backfill history or synchronize accounts. Off by default.",
+          >
+            <ToggleRow
+              label={t("Use the local anime identity database")}
+              newId="home:anime-identity"
+              sub={t(
+                "Downloads about six megabytes once a week and keeps a small local database. Without it, the app behaves exactly as before.",
+              )}
+              value={settings.animeIdentityEnabled}
+              onChange={(v) => update({ animeIdentityEnabled: v })}
+            />
+            {settings.animeIdentityEnabled && (
+              <ToggleRow
+                label={t("Repair verified anime Continue Watching identities")}
+                newId="home:anime-identity-repair"
+                sub={t(
+                  "Opt in to a display-only correction when a saved native stream or exact catalog episode proof and the local database establish one anime owner. Saved progress stays intact; external tracker, next-up and ambiguous cards are untouched.",
+                )}
+                value={settings.animeIdentityRepairEnabled}
+                onChange={(v) => update({ animeIdentityRepairEnabled: v })}
+              />
             )}
-            value={settings.animeIdentityLiveScrobbleEnabled}
-            onChange={(v) => update({ animeIdentityLiveScrobbleEnabled: v })}
-          />
-        )}
-        <AnimeIdentityStatus enabled={settings.animeIdentityEnabled} />
-      </Section>
+            {settings.animeIdentityEnabled && (
+              <ToggleRow
+                label={t("Use the anime database for live scrobbling")}
+                newId="home:anime-identity-live-scrobble"
+                sub={t(
+                  "Resolve an anime episode once as playback starts and use its verified owner for AniList, MAL, Simkl, Trakt and PublicMetaDB. Does not backfill history or synchronize accounts. Off by default.",
+                )}
+                value={settings.animeIdentityLiveScrobbleEnabled}
+                onChange={(v) => update({ animeIdentityLiveScrobbleEnabled: v })}
+              />
+            )}
+            <AnimeIdentityStatus enabled={settings.animeIdentityEnabled} />
+          </Section>
+        </>
+      )}
     </>
   );
 }

@@ -7,6 +7,8 @@ const subtitles: Record<string, string> = {
     "Harbor は字幕をお使いの mpv に送ります。mpv の字幕メニューから選んでください。",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "スタイル付き（ASS）字幕の色、サイズ、看板文字の位置はそのままで、指定したフォントを使用します。",
+  "{count} hidden by Subtitle languages in Settings": "設定の「字幕言語」により{count}件非表示",
+  "No subtitles in your languages right now.": "現在、設定した言語の字幕はありません。",
 };
 
 export default subtitles;

@@ -4,8 +4,8 @@ import { HarborLoader } from "@/components/harbor-loader";
 import { CustomArtwork } from "@/components/custom-artwork";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { isLocalUrl } from "@/lib/player/local-url";
-import { usePlaybackPositionGated } from "@/lib/player/playback-clock";
 import type { PlayerSrc } from "@/lib/view";
+import { isMobilePhoneLayout } from "@/lib/platform";
 import { Topbar } from "@/chrome/topbar";
 import { useT } from "@/lib/i18n";
 import { useActiveKid } from "@/lib/profiles";
@@ -17,7 +17,7 @@ import { readinessScore, type EngineStats } from "@/lib/torrent/engine-stats";
 import { isBundledEngineUrl, isLocalEngineUrl } from "@/lib/stremio-server";
 import { StreamLoadingBar } from "./stream-loading-bar";
 import { useP2pPreparingStatus } from "./use-p2p-preparing-status";
-import { useMedia } from "@/components/hover-preview/scene";
+import { useMedia } from "@/hooks/use-media";
 
 const LOADER_BUBBLES = [8, 20, 33, 47, 60, 72, 85, 94];
 
@@ -32,6 +32,7 @@ export function CinematicPlayerLoader({
   snap,
   forceShow,
   failed,
+  onRetry,
   onCancel,
   engineStats,
   onShowingChange,
@@ -40,6 +41,7 @@ export function CinematicPlayerLoader({
   snap: PlayerSnapshot;
   forceShow?: boolean;
   failed?: boolean;
+  onRetry: () => void;
   onCancel: () => void;
   engineStats?: EngineStats | null;
   onShowingChange?: (showing: boolean) => void;
@@ -76,8 +78,6 @@ export function CinematicPlayerLoader({
   const streamBytes = src.streamRef?.size ?? engineStats?.streamLen ?? null;
   const ready = isInfoHash ? readinessScore(engineStats ?? null, true) : 0;
   const heavyForP2p = isInfoHash && streamBytes != null && streamBytes > 20 * 1024 ** 3;
-  const clockTick = usePlaybackPositionGated(true);
-  void clockTick;
   const everPlayedRef = useRef(false);
   if (snap.firstFrameReady) {
     everPlayedRef.current = true;
@@ -124,7 +124,7 @@ export function CinematicPlayerLoader({
         kid ? "bg-[#0c4a6e]" : "bg-black"
       } ${showing ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
     >
-      <Topbar connecting />
+      {!isMobilePhoneLayout() && <Topbar connecting />}
       {backdrop && (
         <img
           src={backdrop}
@@ -213,7 +213,10 @@ export function CinematicPlayerLoader({
                   {t("Go back")}
                 </button>
                 <button
-                  onClick={prep.retry}
+                  onClick={() => {
+                    prep.retry();
+                    onRetry();
+                  }}
                   className="harbor-connecting-btn2 flex h-11 cursor-pointer items-center rounded-full bg-[#26262c] px-6 text-[13.5px] font-medium text-white/70 transition-colors hover:bg-[#31313a] hover:text-white"
                 >
                   {t("Try again")}

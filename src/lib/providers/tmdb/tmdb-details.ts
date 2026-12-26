@@ -1,10 +1,11 @@
 import type { Meta } from "../../cinemeta";
 import { movieReleaseDates, type MovieRelease } from "./movie-release-dates";
 import { get, IMG, effectiveTmdbLanguage } from "./tmdb-client";
+import type { TmdbSeason } from "./tmdb-season";
 import { tmdbBackdropUrl, tmdbPosterUrl } from "./tmdb-image-rungs";
 import { loadStoredSettings } from "@/lib/settings/load";
 import { pickLogo, fetchMovieAssets, textlessTmdbBackdrops } from "./tmdb-images";
-import { imageLangParam, imageLangRank } from "./tmdb-image-lang";
+import { imageLangParam, preferredImagePath } from "./tmdb-image-lang";
 import {
   mergeTrailerVideoGroups,
   pickTrailerVideos,
@@ -14,13 +15,20 @@ import {
 import type { PersonRef } from "./tmdb-people";
 import { isAnimeItem } from "./tmdb-meta-mappers";
 import {
-  pickTmdbTitle,
   shouldUseEnglishTitle,
   tmdbEnglishTranslation,
   tmdbEnglishTitle,
 } from "./tmdb-title-fallback";
+import {
+  aiPickTmdbTitle,
+  aiTranslateOverview,
+  aiTranslateOverviews,
+  aiTranslateTitle,
+  aiTranslateTitles,
+} from "@/lib/metadata-ai-translation";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
-import { episodeTextLanguage } from "@/lib/episode-text-language";
+import { episodeTextLanguage, isTextInLanguage } from "@/lib/episode-text-language";
+import { isGenericEpisodeName } from "../anime-episode-build";
 import { isGenericSeasonName } from "@/lib/season-name";
 
 export type CastEntry = {
@@ -68,6 +76,7 @@ export type Episode = {
   runtime: number | null;
   voteAverage: number | null;
   imdbRating?: number | null;
+  absoluteNumber?: number;
 };
 
 export type ExtraVideo = {
@@ -89,6 +98,7 @@ export type TmdbDetail = {
   imdbId: string | null;
   title: string;
   originalTitle: string;
+  altTitles?: string[];
   tagline: string;
   overview: string;
   poster?: string;
@@ -276,7 +286,13 @@ export async function tmdbDetails(
     language: metaLang,
     include_image_language: imageLangParam(),
   });
-  if (!raw) return null;
+  // Reject list and error payloads before starting related requests.
+  if (!Number.isSafeInteger(raw?.id) || raw.id <= 0) return null;
+  const titleText = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const original = titleText(raw.original_title) || titleText(raw.original_name);
+  const requestedTitle =
+    titleText(raw.title) || titleText(raw.name) || original || titleText(meta.name);
+  if (!requestedTitle) return null;
 
   const metaLangBase = metaLang.split("-")[0]?.toLowerCase() ?? "";
   let enNameById: Map<number, string> | null = null;
@@ -353,9 +369,11 @@ export async function tmdbDetails(
     kind === "tv" ? [...videos, ...seasonVideos.map((entry) => entry.video)] : videos;
   const chosenVideos =
     kind === "tv"
-      ? mergeTrailerVideoGroups(
-          sortTrailerVideos(pickTrailerVideos(seasonVideos.map((entry) => entry.video))),
-          sortTrailerVideos(pickTrailerVideos(videos)),
+      ? sortTrailerVideos(
+          mergeTrailerVideoGroups(
+            pickTrailerVideos(videos),
+            pickTrailerVideos(seasonVideos.map((entry) => entry.video)),
+          ),
         )
       : sortTrailerVideos(pickTrailerVideos(videos));
   const trailerVideos: ExtraVideo[] = chosenVideos.map((video) => {
@@ -470,10 +488,10 @@ export async function tmdbDetails(
     }
   }
 
-  const toMeta = (r: any): Meta => ({
+  const toMeta = async (r: any): Promise<Meta> => ({
     id: kind === "movie" ? `tmdb:movie:${r.id}` : `tmdb:tv:${r.id}`,
     type: kind === "movie" ? "movie" : "series",
-    name: pickTmdbTitle({
+    name: await aiPickTmdbTitle({
       localized: r.title ?? r.name ?? "",
       original: r.original_title ?? r.original_name ?? "",
       english: englishRelatedNames?.get(r.id),
@@ -490,8 +508,8 @@ export async function tmdbDetails(
     adult: r.adult,
   });
 
-  const recommendations: Meta[] = recommendationResults.map(toMeta);
-  const similar: Meta[] = similarResults.map(toMeta);
+  const recommendations: Meta[] = await Promise.all(recommendationResults.map(toMeta));
+  const similar: Meta[] = await Promise.all(similarResults.map(toMeta));
 
   const seasons: Season[] = (raw.seasons ?? [])
     .filter((s: any) => s.season_number > 0 && (s.episode_count ?? 0) > 0)
@@ -521,8 +539,7 @@ export async function tmdbDetails(
           : undefined;
 
   const anime = isAnimeItem(raw);
-  const requestedTitle = raw.title || raw.name;
-  const originalTitle = raw.original_title || raw.original_name || requestedTitle;
+  const originalTitle = original || requestedTitle;
 
   let overview = raw.overview ?? "";
   let tagline = raw.tagline ?? "";
@@ -535,34 +552,41 @@ export async function tmdbDetails(
 
   let finalPosterPath = raw.poster_path;
   if (!settings.posterBaseUrl && posterSource?.length) {
-    const best = [...posterSource].sort(
-      (a: any, b: any) =>
-        imageLangRank(b.iso_639_1, origLang) - imageLangRank(a.iso_639_1, origLang) ||
-        (b.vote_average ?? 0) - (a.vote_average ?? 0),
-    )[0];
-    if (best) finalPosterPath = best.file_path;
+    finalPosterPath = preferredImagePath(posterSource, origLang) ?? finalPosterPath;
   }
 
   const useEnglishForAnime = anime && !settings.translateTitles;
   const useEnglishForFallback = shouldUseEnglishTitle({
     localized: requestedTitle,
-    original: raw.original_title || raw.original_name || "",
+    original,
     originalLanguage: raw.original_language,
     targetLanguage: metaLang,
     translateTitles: settings.translateTitles,
   });
+  const pickedTitle =
+    useEnglishForFallback || useEnglishForAnime
+      ? enTitle || requestedTitle
+      : settings.translateTitles
+        ? requestedTitle
+        : originalTitle;
+  const finalTitle = await aiTranslateTitle(pickedTitle, {
+    language: metaLang,
+    englishFallback: settings.translateTitles && useEnglishForFallback,
+  });
+  const overviewEnglishFallback =
+    !!enTrans?.overview?.trim() && overview.trim() === enTrans.overview.trim();
+  const translatedOverview = await aiTranslateOverview(overview, {
+    language: metaLang,
+    englishFallback: overviewEnglishFallback,
+  });
+  if (translatedOverview?.trim()) overview = translatedOverview.trim();
 
   return {
     kind,
     id: raw.id,
     imdbId: raw.external_ids?.imdb_id ?? null,
-    title:
-      useEnglishForFallback || useEnglishForAnime
-        ? enTitle || requestedTitle
-        : settings.translateTitles
-          ? requestedTitle
-          : originalTitle,
-    originalTitle: raw.original_title ?? raw.original_name ?? "",
+    title: finalTitle?.trim() || pickedTitle,
+    originalTitle: original,
     tagline,
     overview,
     poster: tmdbPosterUrl(finalPosterPath),
@@ -654,13 +678,17 @@ export async function tmdbSeasonEpisodes(
   tvId: number,
   seasonNumber: number,
   lang?: string,
+  { throwOnFailure = false } = {},
 ): Promise<Episode[]> {
   if (!key) return [];
   const requested = lang ?? (effectiveTmdbLanguage() || "en");
-  const data = await get<any>(key, `tv/${tvId}/season/${seasonNumber}`, {
+  const data = await get<TmdbSeason>(key, `tv/${tvId}/season/${seasonNumber}`, {
     language: requested,
   });
-  if (!data?.episodes) return [];
+  if (!Array.isArray(data?.episodes)) {
+    if (throwOnFailure) throw new Error("Season unavailable");
+    return [];
+  }
   const toEpisodes = (d: any, language = requested): Episode[] =>
     d.episodes.map((e: any) => ({
       id: e.id,
@@ -675,16 +703,88 @@ export async function tmdbSeasonEpisodes(
       runtime: e.runtime ?? null,
       voteAverage: e.vote_average ?? null,
     }));
-  const episodes = toEpisodes(data);
+  let episodes = toEpisodes(data);
   const base = requested.split("-")[0]?.toLowerCase() ?? "";
   const wantsEnglishFallback = base !== "" && base !== "en" && base !== "ja";
-  const japanese = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]/;
-  const fellBackToJapanese =
-    wantsEnglishFallback &&
-    episodes.some((e) => japanese.test(e.name) || japanese.test(e.overview));
-  if (fellBackToJapanese) {
-    const en = await get<any>(key, `tv/${tvId}/season/${seasonNumber}`, { language: "en-US" });
-    if (en?.episodes) return toEpisodes(en, "en");
+  const validName = (name: string) =>
+    !!name.trim() && !isGenericEpisodeName(name) && isTextInLanguage(name, requested);
+  const validOverview = (overview: string) =>
+    !!overview.trim() && isTextInLanguage(overview, requested);
+  // TMDB fills some locales with placeholders such as Arabic "الحلقة 1" and an
+  // empty overview. Use the English episode text then, and translate it to the
+  // selected language, instead of showing the placeholder.
+  const needsEnglish =
+    wantsEnglishFallback && episodes.some((e) => !validName(e.name) || !validOverview(e.overview));
+  if (needsEnglish) {
+    const en = await get<TmdbSeason>(key, `tv/${tvId}/season/${seasonNumber}`, {
+      language: "en-US",
+    });
+    if (en?.episodes) {
+      const englishByNumber = new Map<number, Episode>();
+      for (const entry of toEpisodes(en, "en")) {
+        englishByNumber.set(entry.episodeNumber, entry);
+      }
+      episodes = episodes.map((e) => {
+        const english = englishByNumber.get(e.episodeNumber);
+        if (!english) return e;
+        let next = e;
+        if (!validName(next.name) && english.name.trim() && !isGenericEpisodeName(english.name)) {
+          next = { ...next, name: english.name, nameLanguage: "en" };
+        }
+        if (!validOverview(next.overview) && english.overview.trim()) {
+          next = { ...next, overview: english.overview, overviewLanguage: "en" };
+        }
+        if (!next.stillPath && english.stillPath) {
+          next = { ...next, stillPath: english.stillPath };
+        }
+        return next;
+      });
+    }
+  }
+  const nameIndexes: number[] = [];
+  const overviewIndexes: number[] = [];
+  for (let i = 0; i < episodes.length; i++) {
+    const e = episodes[i]!;
+    if (e.name.trim() && !isGenericEpisodeName(e.name) && !isTextInLanguage(e.name, requested)) {
+      nameIndexes.push(i);
+    }
+    if (e.overview.trim() && !isTextInLanguage(e.overview, requested)) {
+      overviewIndexes.push(i);
+    }
+  }
+  if (nameIndexes.length > 0) {
+    const texts = nameIndexes.map((i) => episodes[i]!.name.trim());
+    const translated = await aiTranslateTitles(
+      texts.map((text) => ({ text })),
+      requested,
+    ).catch(() => texts);
+    nameIndexes.forEach((episodeIndex, j) => {
+      const text = translated[j]?.trim();
+      if (!text) return;
+      const current = episodes[episodeIndex]!;
+      episodes[episodeIndex] = {
+        ...current,
+        name: text,
+        nameLanguage: episodeTextLanguage(text, requested),
+      };
+    });
+  }
+  if (overviewIndexes.length > 0) {
+    const texts = overviewIndexes.map((i) => episodes[i]!.overview.trim());
+    const translated = await aiTranslateOverviews(
+      texts.map((text) => ({ text })),
+      requested,
+    ).catch(() => texts);
+    overviewIndexes.forEach((episodeIndex, j) => {
+      const text = translated[j]?.trim();
+      if (!text) return;
+      const current = episodes[episodeIndex]!;
+      episodes[episodeIndex] = {
+        ...current,
+        overview: text,
+        overviewLanguage: episodeTextLanguage(text, requested),
+      };
+    });
   }
   return episodes;
 }

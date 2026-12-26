@@ -57,7 +57,10 @@ if (typeof window === "undefined") {
   };
 }
 
-(globalThis as any).fetch = async (url: string, _opts?: any) => {
+/** The add-ons that the made-up cloud holds for each profile. */
+const cloud = new Map<number, any[]>();
+
+(globalThis as any).fetch = async (url: string, opts?: any) => {
   if (url.includes("/manifest.json")) {
     return {
       ok: true,
@@ -73,10 +76,15 @@ if (typeof window === "undefined") {
       text: async () => JSON.stringify({ id: "com.test.nuvioaddon", name: "Test Nuvio Addon" }),
     };
   }
+  if (url.includes("/rpc/sync_push_addons")) {
+    const { p_profile_id, p_addons } = JSON.parse(opts.body);
+    cloud.set(p_profile_id, p_addons);
+  }
+  const asked = /\/addons\?profile_id=eq\.(\d)/.exec(url);
   return {
     ok: true,
     status: 200,
-    json: async () => [],
+    json: async () => (asked && cloud.get(Number(asked[1]))) || [],
     text: async () => "ok",
   };
 };
@@ -169,6 +177,8 @@ test("Nuvio multi-profile addon isolation and syncing", async (t) => {
       },
     ]);
 
+    for (const slot of [1, 2]) cloud.set(slot, readCachedNuvioAddons(slot));
+
     // Check slot 1 cached addons
     const p1Addons = readCachedNuvioAddons(1);
     assert.equal(p1Addons.length, 1);
@@ -245,6 +255,7 @@ test("Nuvio multi-profile addon isolation and syncing", async (t) => {
         JSON.stringify([{ transportUrl: "secret-a" }]),
       );
       localStorage.setItem("harbor.cw.dismissed.private.v1.nuvio-1", JSON.stringify(["tt12345"]));
+      localStorage.setItem("harbor.search.recent.nuvio-1", JSON.stringify(["heat"]));
       localStorage.setItem(
         "harbor.installed-addons.default",
         JSON.stringify([{ transportUrl: "stremio-addon" }]),
@@ -267,6 +278,7 @@ test("Nuvio multi-profile addon isolation and syncing", async (t) => {
       // Nuvio slot caches must be wiped
       assert.equal(localStorage.getItem("harbor.installed-addons.nuvio-1"), null);
       assert.equal(localStorage.getItem("harbor.cw.dismissed.private.v1.nuvio-1"), null);
+      assert.equal(localStorage.getItem("harbor.search.recent.nuvio-1"), null);
 
       // Stremio addons must be untouched
       assert.notEqual(localStorage.getItem("harbor.installed-addons.default"), null);
@@ -274,7 +286,7 @@ test("Nuvio multi-profile addon isolation and syncing", async (t) => {
   );
 
   await t.test(
-    "signOutNuvio purges Nuvio manual watched and slot caches without touching Stremio manual watched",
+    "signOutNuvio purges the add-ons, leaves what only this PC has and does not touch Stremio manual watched",
     async () => {
       localStorage.setItem(
         "harbor.manualwatched.v1.stremio-profile-xyz",
@@ -286,13 +298,17 @@ test("Nuvio multi-profile addon isolation and syncing", async (t) => {
         JSON.stringify([{ transportUrl: "debrid-key" }]),
       );
       localStorage.setItem("harbor.cw.dismissed.private.v1.nuvio-1", JSON.stringify(["tt999"]));
+      localStorage.setItem("harbor.search.recent.nuvio-1", JSON.stringify(["heat"]));
 
       await signOutNuvio();
 
-      // Nuvio keys must be cleared
-      assert.equal(localStorage.getItem("harbor.manualwatched.v1.nuvio.1"), null);
+      // The account gives the add-ons back; their addresses can hold a key
       assert.equal(localStorage.getItem("harbor.installed-addons.nuvio-1"), null);
-      assert.equal(localStorage.getItem("harbor.cw.dismissed.private.v1.nuvio-1"), null);
+
+      // The next sign-in finds the rest
+      assert.notEqual(localStorage.getItem("harbor.manualwatched.v1.nuvio.1"), null);
+      assert.notEqual(localStorage.getItem("harbor.cw.dismissed.private.v1.nuvio-1"), null);
+      assert.notEqual(localStorage.getItem("harbor.search.recent.nuvio-1"), null);
 
       // Stremio manual watched key MUST be intact
       assert.notEqual(localStorage.getItem("harbor.manualwatched.v1.stremio-profile-xyz"), null);

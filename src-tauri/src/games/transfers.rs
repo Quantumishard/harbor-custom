@@ -26,6 +26,8 @@ const STORE_BYTES: usize = 4 * 1024 * 1024;
 #[path = "transfer_batch.rs"]
 mod batch;
 pub use batch::NewBatch;
+#[cfg(test)]
+pub use batch::BatchFile;
 #[path = "transfer_relink.rs"]
 mod relink;
 pub use relink::Relink;
@@ -46,10 +48,12 @@ pub enum Status {
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TorboxOrigin {
     pub torrent_id: String,
     pub file_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional, type = r#""torrent" | "web""#))]
     pub kind: Option<String>,
 }
 impl TorboxOrigin {
@@ -108,6 +112,7 @@ pub struct Transfer {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct NewTransfer {
     #[serde(default)]
     pub source_link: Option<String>,
@@ -121,6 +126,7 @@ pub struct NewTransfer {
     pub game: Option<DownloadGame>,
     pub url: String,
     pub destination: String,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub expected_bytes: Option<u64>,
     pub expected_sha256: Option<String>,
 }

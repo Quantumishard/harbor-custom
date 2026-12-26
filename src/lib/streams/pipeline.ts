@@ -14,7 +14,7 @@ import { applyStreamPriority } from "./priority-partition";
 import { enhanceAnimeStreams } from "./anitomy";
 import { partitionByExactAnimeEpisode } from "./anime-identity-core";
 import { fetchLibraryStreams, type LibraryListings, type LibraryQuery } from "./library";
-import { parseStream } from "./parser";
+import { parseSound, parseStream } from "./parser";
 import { applyTrust, type Rejection, type TrustOptions } from "./trust";
 import { computeCorpusStats, rankAndPick, scoreStream, type ScoreOptions } from "./scoring";
 import type { ParsedStream, RankedPicker, Stream } from "./types";
@@ -233,8 +233,9 @@ export async function runPipeline(
   const buildPartial = async (addonStreams: Stream[]): Promise<PipelineResult> => {
     const merged = mergeAndDedupe(library, addonStreams);
     const pre = merged.map(parseStream);
-    if (input.isAnime && input.animeAbsoluteEpisode != null) {
-      await enhanceAnimeStreams(pre);
+    if (input.isAnime) {
+      readSound(pre);
+      if (input.animeAbsoluteEpisode != null) await enhanceAnimeStreams(pre);
     }
     const { kept: parsed, extraRejected } = applyAnimeEpisodeFilter(pre, input);
     applyDebridFlags(parsed);
@@ -397,6 +398,7 @@ export async function runPipeline(
   };
 
   if (input.isAnime) {
+    readSound(preParsed);
     await enhanceAnimeStreams(preParsed);
   }
 
@@ -495,6 +497,11 @@ async function runCorePipeline(
     dlog(`[pipeline] core pipeline failed, falling back to JS: ${e}`);
     return null;
   }
+}
+
+/** Only anime shows a sound mark, and reading one costs on every source. */
+function readSound(parsed: ParsedStream[]): void {
+  for (const stream of parsed) Object.assign(stream, parseSound(stream));
 }
 
 function mergeAndDedupe(library: Stream[], addons: Stream[]): Stream[] {

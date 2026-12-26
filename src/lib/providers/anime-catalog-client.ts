@@ -34,6 +34,7 @@ export function createAnimeCatalogClient(
       interval: options.intervalMs ?? 550,
       nextStart: 0,
       unavailableUntil: 0,
+      limited: false,
     },
     // Midnight's public cache-miss budget is 60/minute, lower than Tenrai's.
     {
@@ -42,13 +43,14 @@ export function createAnimeCatalogClient(
       interval: options.fallbackIntervalMs ?? 1100,
       nextStart: 0,
       unavailableUntil: 0,
+      limited: false,
     },
   ];
   let queue = Promise.resolve();
   let lastError: unknown = new Error("Anime catalogs temporarily unavailable");
   const inflight = new Map<string, Promise<unknown>>();
 
-  return function catalogRequest<T>(path: string, signal?: AbortSignal): Promise<{ data: T }> {
+  function catalogRequest<T>(path: string, signal?: AbortSignal): Promise<{ data: T }> {
     if (!/^\/(?:anime|top\/anime|seasons)(?:[/?]|$)/.test(path) || path.includes("..")) {
       return Promise.reject(new Error("Invalid anime catalog path"));
     }
@@ -66,6 +68,7 @@ export function createAnimeCatalogClient(
         // Queue time never consumes the request's network timeout.
         const timer = setTimeout(() => controller.abort(), timeout);
         let retry = cooldown;
+        let limited = false;
         try {
           const response = await provider.fetch(`${provider.base}${path}`, {
             signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal,
@@ -73,6 +76,7 @@ export function createAnimeCatalogClient(
             headers: { Accept: "application/json" },
           });
           if (response.status === 429) {
+            limited = true;
             retry = catalogRetryDelay(response.headers.get("retry-after"), now());
           }
           // A missing title or invalid query says nothing about provider health.
@@ -106,6 +110,7 @@ export function createAnimeCatalogClient(
           signal?.throwIfAborted();
           lastError = error;
           provider.unavailableUntil = now() + retry;
+          provider.limited = limited;
         } finally {
           clearTimeout(timer);
           provider.nextStart = now() + provider.interval;
@@ -121,7 +126,14 @@ export function createAnimeCatalogClient(
     const result = pending.finally(() => inflight.delete(path));
     inflight.set(path, result);
     return result;
-  };
+  }
+
+  return Object.assign(catalogRequest, {
+    /** The user asks again, or the connection is back. A service that asked for a pause keeps it. */
+    wake() {
+      for (const provider of providers) if (!provider.limited) provider.unavailableUntil = 0;
+    },
+  });
 }
 
 export const animeCatalogRequest = createAnimeCatalogClient({
@@ -129,3 +141,4 @@ export const animeCatalogRequest = createAnimeCatalogClient({
   // Harbor Web uses the explicitly allowed same-origin proxy.
   fallbackFetch: async (...args) => (await import("../safe-fetch")).safeFetch(...args),
 });
+if (typeof window !== "undefined") window.addEventListener("online", animeCatalogRequest.wake);

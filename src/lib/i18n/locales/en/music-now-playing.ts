@@ -42,6 +42,9 @@ const musicNowPlaying: Record<string, string> = {
   "music.dock.part.quality": "Quality badge",
   "music.dock.part.source": "Source",
   "music.dock.part.time": "Time",
+  "Full-page lyrics": "Full-page lyrics",
+  "Follow lyrics": "Follow lyrics",
+  "Compact lyrics": "Compact lyrics",
   "music.dock.part.queue": "Listening queue",
   "music.dock.part.like": "Like",
 

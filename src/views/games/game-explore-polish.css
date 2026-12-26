@@ -522,7 +522,6 @@
   color: #fff;
 }
 .games-seasonal.is-halloween .games-season-event {
-  overflow: hidden;
   border-radius: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -615,6 +614,12 @@
   margin-inline: 0;
   padding-inline: 0;
   scroll-padding-inline: 0;
+}
+/* A child's rows fade out at both ends, so they need the room for it here too. */
+[data-kids="on"] .games-recommendations .harbor-row-track {
+  margin-inline: -24px;
+  padding-inline: 24px;
+  scroll-padding-inline: 24px;
 }
 .games-recommendations .games-section-kicker > .games-for-you-mark {
   width: 20px;

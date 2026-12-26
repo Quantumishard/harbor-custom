@@ -20,6 +20,7 @@ test("already loaded poster stays revealed without scheduling a redundant crossf
     complete: { get: () => loaded, configurable: true },
     naturalWidth: { get: () => (loaded ? 200 : 0), configurable: true },
   });
+  let webOS = false;
   const settings = { posterEffect: "fade", posterQuality: "max" };
   const probes = [];
   const observerRoots = [];
@@ -29,6 +30,7 @@ test("already loaded poster stays revealed without scheduling a redundant crossf
     react: React,
     "./row": { ScrollRootContext, resolveRowScrollRoot: (ref) => ref?.current },
     "react/jsx-runtime": jsx,
+    "@/lib/platform": { isWebOsTv: () => webOS, isTvBuild: () => webOS },
     "@/lib/settings": { useSettings: () => ({ settings }) },
     "@/lib/img-size": imgSize,
     "@/lib/visibility": {
@@ -89,6 +91,20 @@ test("already loaded poster stays revealed without scheduling a redundant crossf
     assert.ok(document.querySelector("[data-loaded]"));
     await React.act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     assert.equal(document.querySelectorAll("img").length, 1);
+    webOS = true;
+    await React.act(() =>
+      render({ key: "unavailable", seed: "other", fallbackTitle: "Missing art" }),
+    );
+    assert.equal(document.querySelector(".harbor-poster").textContent, "Missing art");
+    await React.act(() =>
+      render({
+        key: "unavailable",
+        seed: "other",
+        src: "arrived.jpg",
+        fallbackTitle: "Missing art",
+      }),
+    );
+    assert.equal(document.querySelector(".harbor-poster").textContent, "");
   } finally {
     await React.act(() => root.unmount());
     dom.window.close();

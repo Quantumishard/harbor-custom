@@ -242,6 +242,7 @@ function Row({
         {canPrev && (
           <button
             aria-label={t("Scroll left")}
+            data-tv-skip
             onClick={() => scrollPage(-1)}
             className="absolute start-0 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-edge-soft/55 bg-canvas/90 text-ink opacity-0 backdrop-blur transition-opacity duration-150 hover:bg-canvas group-hover/row:opacity-100 focus-visible:opacity-100 rtl:translate-x-1/2"
           >
@@ -251,6 +252,7 @@ function Row({
         {canNext && (
           <button
             aria-label={t("Scroll right")}
+            data-tv-skip
             onClick={() => scrollPage(1)}
             className="absolute end-0 top-1/2 z-10 flex h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-edge-soft/55 bg-canvas/90 text-ink opacity-0 backdrop-blur transition-opacity duration-150 hover:bg-canvas group-hover/row:opacity-100 focus-visible:opacity-100 rtl:-translate-x-1/2"
           >

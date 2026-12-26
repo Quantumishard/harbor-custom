@@ -25,52 +25,47 @@ export function GameHeroSkeleton({ failed, retry }: { failed: boolean; retry: ()
       <span className="sr-only" role="status">
         {t(failed ? "games.loadError" : "common.loading")}
       </span>
-      <div className="games-showcase-content games-inset">
-        <div className="games-showcase-identity">
-          <GameSkeleton className="games-skeleton-logo" />
-        </div>
-        <div className="games-showcase-deck is-description games-skeleton-lines">
-          <GameSkeleton />
-          <GameSkeleton />
-          <GameSkeleton />
-        </div>
-        <div className="games-showcase-facts">
-          <GameSkeleton className="games-skeleton-facts" />
-        </div>
-        <div className="games-actions">
-          <GameSkeleton className="games-skeleton-action" />
-          <GameSkeleton className="games-skeleton-action" />
-        </div>
-      </div>
-      <div className="games-showcase-ratings games-inset">
-        <div className="games-discovery-ratings">
-          {[0, 1, 2, 3].map((i) => (
-            <GameSkeleton key={i} className="games-skeleton-rating" />
-          ))}
-        </div>
-      </div>
-      <div className="games-showcase-footer games-inset">
-        <GameSkeleton className="games-skeleton-motion" />
-        <div className="games-feature-picker">
-          {[0, 1, 2].map((i) => (
-            <div className="games-skeleton-picker" key={i}>
-              <GameSkeleton />
-              <span>
-                <GameSkeleton />
-                <GameSkeleton />
-              </span>
-            </div>
-          ))}
-        </div>
-        <GameSkeleton className="games-skeleton-pages" />
-      </div>
-      {failed && (
+      {failed ? (
         <div className="games-showcase-retry" role="alert">
           <p>{t("games.loadError")}</p>
           <button className="games-button" onClick={retry}>
             {t("common.retry")}
           </button>
         </div>
+      ) : (
+        <>
+          <div className="games-showcase-content games-inset">
+            <div className="games-showcase-identity">
+              <GameSkeleton className="games-skeleton-logo" />
+            </div>
+            <div className="games-showcase-metadata">
+              <div className="games-showcase-facts">
+                <GameSkeleton className="games-skeleton-facts" />
+              </div>
+              <div className="games-showcase-genres">
+                <span>
+                  <GameSkeleton className="games-skeleton-genres" />
+                </span>
+              </div>
+            </div>
+            <div className="games-showcase-deck is-description games-skeleton-lines">
+              <GameSkeleton />
+              <GameSkeleton />
+              <GameSkeleton />
+            </div>
+            <div className="games-actions">
+              <GameSkeleton className="games-skeleton-action" />
+              <GameSkeleton className="games-skeleton-action" />
+            </div>
+          </div>
+          <div className="games-showcase-ratings games-inset">
+            <div className="games-discovery-ratings">
+              {[0, 1, 2, 3].map((i) => (
+                <GameSkeleton key={i} className="games-skeleton-rating" />
+              ))}
+            </div>
+          </div>
+        </>
       )}
     </section>
   );

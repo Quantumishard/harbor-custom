@@ -1,5 +1,17 @@
-import { useCallback, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
+import type { ActionFeedback } from "@/components/player/action-indicator";
+import { useT } from "@/lib/i18n";
+import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
+import type { AbLoopState } from "./use-ab-loop";
+import type { SourceError } from "./use-auto-retry";
 import { useClipRecorder } from "./use-clip-recorder";
 import { useFrameGrab } from "./use-frame-grab";
 import { useGifRecorder } from "./use-gif-recorder";
@@ -16,6 +28,7 @@ export function usePlayerHotkeys(params: {
   drawMode: boolean;
   setDrawMode: Dispatch<SetStateAction<boolean>>;
   closePlayer: () => Promise<void>;
+  sourceError: SourceError | null;
   returnToPreview?: () => void;
   playPauseToggle: () => void;
   seekStep: (delta: number) => void;
@@ -23,9 +36,12 @@ export function usePlayerHotkeys(params: {
   toggleFullscreen: () => void;
   togglePip: () => void;
   fullscreen: boolean;
-  cycleSubtitles: () => void;
-  cycleAudio: () => void;
+  cycleSubtitles: (direction: 1 | -1) => TrackInfo | null | undefined;
+  cycleAudio: (direction: 1 | -1) => void;
   onSubSize: (direction: 1 | -1) => void;
+  onDownload?: () => void;
+  onCast?: () => void;
+  onEditLayout?: () => void;
   canShowShortcuts: () => boolean;
   playNext: () => void;
   playPrev: () => void;
@@ -47,6 +63,9 @@ export function usePlayerHotkeys(params: {
   onReloadSource?: () => void;
   onRestartServer?: () => void;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onOsd?: (feedback: ActionFeedback) => void;
+  onSpeedFeedback?: (rate: number) => void;
+  ab?: AbLoopState;
 }) {
   const {
     bridgeRef,
@@ -56,6 +75,7 @@ export function usePlayerHotkeys(params: {
     drawMode,
     setDrawMode,
     closePlayer,
+    sourceError,
     returnToPreview,
     playPauseToggle,
     seekStep,
@@ -66,6 +86,9 @@ export function usePlayerHotkeys(params: {
     cycleSubtitles,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
+    onEditLayout,
     canShowShortcuts,
     playNext,
     playPrev,
@@ -87,9 +110,27 @@ export function usePlayerHotkeys(params: {
     onReloadSource,
     onRestartServer,
     onVolumeFeedback,
+    onOsd,
+    onSpeedFeedback,
+    ab,
   } = params;
 
-  const [showStats, setShowStats] = useState(false);
+  const t = useT();
+  const [showStats, setShowStatsState] = useState(false);
+  const [statsPage, setStatsPage] = useState<0 | 1 | 2 | 3 | 4 | 5>(1);
+  const [showConsole, setShowConsole] = useState(false);
+  // Only a toggle from the keyboard confirms on screen, not the initial state.
+  const statsToggled = useRef(false);
+  const setShowStats = useCallback((updater: (prev: boolean) => boolean) => {
+    statsToggled.current = true;
+    setShowStatsState(updater);
+  }, []);
+  useEffect(() => {
+    if (!statsToggled.current) return;
+    statsToggled.current = false;
+    onOsd?.({ icon: "stats", title: t("Stats"), value: showStats ? t("On") : t("Off") });
+  }, [showStats, onOsd, t]);
+  const toggleStats = useCallback(() => setShowStats((v) => !v), [setShowStats]);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const closeShortcuts = useCallback(() => setShowShortcuts(false), []);
   const { holdSpeedActive, subtitleOffsetSec } = useKeyboardShortcuts({
@@ -98,6 +139,7 @@ export function usePlayerHotkeys(params: {
     drawMode,
     setDrawMode,
     closePlayer,
+    sourceError,
     returnToPreview,
     playPauseToggle,
     seekStep,
@@ -108,7 +150,14 @@ export function usePlayerHotkeys(params: {
     cycleSubtitles,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
+    onEditLayout,
+    showStats,
     setShowStats,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
     showShortcuts,
     setShowShortcuts,
     canShowShortcuts,
@@ -126,8 +175,15 @@ export function usePlayerHotkeys(params: {
     toggleDvr: () => {
       if (liveOverlay.isLive) toggleDvr();
     },
-    toggleSleep: () =>
-      sleep.mode.kind === "off" ? sleep.set({ kind: "end_episode" }) : sleep.cancel(),
+    toggleSleep: () => {
+      if (sleep.mode.kind === "off") {
+        sleep.set({ kind: "end_episode" });
+        onOsd?.({ icon: "sleep", title: t("Sleep timer"), value: t("End of episode") });
+      } else {
+        sleep.cancel();
+        onOsd?.({ icon: "sleep", title: t("Sleep timer"), value: t("Off") });
+      }
+    },
     onScreenshot: quickToolsEnabled ? () => frameGrab.trigger() : undefined,
     onGifRecord: quickToolsEnabled ? () => gif.toggle() : undefined,
     onClipRecord: quickToolsEnabled ? () => clip.openChooser() : undefined,
@@ -142,11 +198,22 @@ export function usePlayerHotkeys(params: {
     onRestartServer,
     onFrameStep: (dir) => bridgeRef.current?.frameStep?.(dir),
     onVolumeFeedback,
+    onOsd,
+    onSpeedFeedback,
+    onLoopStart: quickToolsEnabled ? ab?.setA : undefined,
+    onLoopEnd: quickToolsEnabled ? ab?.setB : undefined,
+    onLoopClear: quickToolsEnabled ? ab?.clear : undefined,
   });
 
   return {
     holdSpeedActive,
     showStats,
+    setShowStats,
+    statsPage,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
+    toggleStats,
     shortcuts: { open: showShortcuts, close: closeShortcuts },
     subtitleOffsetSec,
   };

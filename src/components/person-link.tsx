@@ -48,7 +48,10 @@ export function PersonLink({
 
   useEffect(() => {
     if (!anchor) return;
-    const onScroll = () => setAnchor(null);
+    const onScroll = (event: Event) => {
+      const own = event.target instanceof Element && event.target.closest("[data-person-card]");
+      if (!own) setAnchor(null);
+    };
     window.addEventListener("scroll", onScroll, true);
     return () => window.removeEventListener("scroll", onScroll, true);
   }, [anchor]);

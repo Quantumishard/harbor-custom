@@ -20,7 +20,6 @@ const queueBasket: Record<string, string> = {
   "{count} items in queue": "{count} pozycji w kolejce",
   "{count} items in queue#one": "{count} pozycja w kolejce",
   "{count} items in queue#few": "{count} pozycje w kolejce",
-  Cancel: "Anuluj",
   "All items will be removed from your queue. Downloaded files will not be deleted.":
     "Wszystkie pozycje zostaną usunięte z kolejki. Pobrane pliki nie zostaną usunięte.",
   "Your queue is empty. Add an item or switch to This show.":

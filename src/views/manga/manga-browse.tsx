@@ -1,20 +1,39 @@
-import { BookCheck, ChevronDown, Clock3, Loader2, Sparkles } from "lucide-react";
+import { ArrowDownToLine, BookCheck, ChevronDown, Clock3, Loader2, Sparkles } from "lucide-react";
+import { chosen } from "@/lib/chosen";
 import { Search } from "@/components/icons/search-icon";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isTvBuild } from "@/lib/platform";
+import { VirtualGrid } from "@/components/virtual-grid";
+import {
+  memo,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useT } from "@/lib/i18n";
 import { Row } from "@/components/row";
 import {
   MANGA_PAGE,
   popularManga,
   popularMangaStream,
-  searchManga,
   searchMangaStream,
   type MangaSummary,
 } from "@/lib/manga/api";
 import { useMangaFavorites } from "@/lib/manga-favorites";
+import { mangaSearchScore, rankMangaSearch } from "@/lib/manga/search-relevance";
 import { useSessionState } from "@/lib/session-state";
+import { useSettings } from "@/lib/settings";
+import { usesBuiltInStyles } from "@/lib/theme";
 import { subscribeMangaLibraryChanged } from "@/lib/manga/library-events";
-import { activeMangaSource, activeMangaSourceId, subscribeMangaSources } from "@/lib/manga/sources";
+import {
+  activeMangaSource,
+  activeMangaSourceId,
+  listMangaSources,
+  subscribeMangaSources,
+} from "@/lib/manga/sources";
 import type { SuwayomiSource } from "@/lib/manga/sources/suwayomi/provider";
 import {
   bySuwayomiSourceOrder,
@@ -39,28 +58,44 @@ import {
   loadMangaLangFilter,
   subscribeMangaLangFilter,
 } from "./manga-browse/langs";
-import { MangaCard } from "./manga-browse/manga-card";
+import { MangaCard as MangaCardView } from "./manga-browse/manga-card";
 import { useOpenTitle } from "./use-open-title";
+import { PrivateReadingToggle } from "./private-reading-toggle";
+import { useMangaDownloadsCount } from "@/lib/manga-downloads";
+
+const MangaCard = memo(MangaCardView);
 
 type Status = "loading" | "ready" | "error";
 type SortMode = "latest" | "new" | "chapters";
 type StatusFilter = "all" | "completed" | "ongoing";
 
 const GRID = "repeat(auto-fill, minmax(150px, 1fr))";
+const mangaKey = (manga: MangaSummary) => manga.id;
+const mangaCover = (manga: MangaSummary) => manga.cover;
+// A portrait cover, the title's two reserved lines and their gap.
+const mangaRowHeight = (width: number) => width * 1.5 + 36 + 10;
 type SearchResultGroup = { sourceId: string; name: string; items: MangaSummary[] };
 
 export function MangaBrowse({
+  scrollRef,
+  active,
   onOpen,
   onManageSources,
+  onOpenDownloads,
   onBrowseExtension,
   onOpenLibrary,
 }: {
+  scrollRef: RefObject<HTMLElement | null>;
+  active: boolean;
   onOpen: (mangaId: string) => void;
   onManageSources: () => void;
+  onOpenDownloads: () => void;
   onBrowseExtension: (source: SuwayomiSource) => void;
   onOpenLibrary?: () => void;
 }) {
   const t = useT();
+  const downloadsCount = useMangaDownloadsCount();
+  const { settings } = useSettings();
   const [query, setQuery] = useSessionState<string>("manga.query", "");
   const [tagId, setTagId] = useSessionState<string>("manga.tag", "");
   const [sortMode, setSortMode] = useSessionState<SortMode>("manga.sort", "latest");
@@ -77,10 +112,14 @@ export function MangaBrowse({
     loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""),
   );
   const [reorderSources, setReorderSources] = useState<SuwayomiSource[]>([]);
+  const [orderRevision, setOrderRevision] = useState(0);
 
   const offsetRef = useRef(0);
   const seenRef = useRef(new Set<string>());
   const reqRef = useRef(0);
+  const initialPending = useRef(false);
+  const morePending = useRef(false);
+  const searchAbort = useRef<AbortController | null>(null);
   const queryRef = useRef("");
   const tagRef = useRef("");
   queryRef.current = query;
@@ -89,15 +128,17 @@ export function MangaBrowse({
   const fetchPage = useCallback((offset: number) => {
     const q = queryRef.current.trim();
     const tag = tagRef.current || undefined;
-    return q || tagRef.current ? searchManga(q, offset, tag) : popularManga(offset, tag);
+    return q || tagRef.current
+      ? searchMangaStream(q, offset, tag, () => {}, searchAbort.current?.signal)
+      : popularManga(offset, tag);
   }, []);
 
   const fetchPageStream = useCallback(
-    (offset: number, onChunk: (items: MangaSummary[]) => void) => {
+    (offset: number, onChunk: (items: MangaSummary[]) => void, signal?: AbortSignal) => {
       const q = queryRef.current.trim();
       const tag = tagRef.current || undefined;
       return q || tagRef.current
-        ? searchMangaStream(q, offset, tag, onChunk)
+        ? searchMangaStream(q, offset, tag, onChunk, signal)
         : popularMangaStream(offset, tag, onChunk);
     },
     [],
@@ -121,7 +162,7 @@ export function MangaBrowse({
   useEffect(
     () =>
       subscribeMangaLangFilter(() => {
-        if (activeMangaSource()?.kind !== "suwayomi") return;
+        if (activeMangaSource()?.kind !== "suwayomi" && activeMangaSourceId() !== "all") return;
         reload();
       }),
     [reload],
@@ -131,6 +172,7 @@ export function MangaBrowse({
     () =>
       subscribeMangaSources(() => {
         const id = activeMangaSourceId();
+        setOrderedIds(loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""));
         if (id === sourceRef.current) return;
         sourceRef.current = id;
         setTagId("");
@@ -146,12 +188,19 @@ export function MangaBrowse({
     () =>
       subscribeSuwayomiSourceOrder(() => {
         setOrderedIds(loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""));
+        setOrderRevision((revision) => revision + 1);
       }),
     [],
   );
 
   useEffect(() => {
     const id = ++reqRef.current;
+    searchAbort.current?.abort();
+    searchAbort.current = null;
+    initialPending.current = false;
+    morePending.current = false;
+    setLoadingMore(false);
+    setSearchGroups([]);
     if (tagId === FAVORITES) {
       setItems([]);
       offsetRef.current = 0;
@@ -178,9 +227,17 @@ export function MangaBrowse({
         void cachedSuwayomiSources(config)
           .then((all) => {
             if (id !== reqRef.current) return { okSources: 0, failedSources: 0 };
-            const filtered = all.filter((source) =>
-              langFilterMatches(loadMangaLangFilter(config.baseUrl), source.lang),
-            );
+            const filtered = all
+              .filter((source) =>
+                langFilterMatches(loadMangaLangFilter(config.baseUrl), source.lang),
+              )
+              .sort(
+                bySuwayomiSourceOrder(
+                  loadSuwayomiSourceOrder(config.baseUrl),
+                  (source) => source.id,
+                  sourceDisplayName,
+                ),
+              );
             return searchExtensions(
               config,
               filtered,
@@ -223,32 +280,45 @@ export function MangaBrowse({
             if (id === reqRef.current) setStatus("error");
           });
       }, 350);
-      return () => window.clearTimeout(timer);
+      return () => {
+        window.clearTimeout(timer);
+        if (reqRef.current === id) reqRef.current++;
+      };
     }
     setStatus("loading");
     setItems([]);
     offsetRef.current = 0;
     seenRef.current = new Set();
-    setHasMore(true);
+    setHasMore(false);
+    initialPending.current = true;
+    const controller = new AbortController();
+    searchAbort.current = controller;
     const timer = window.setTimeout(
       () => {
         let any = false;
-        fetchPageStream(0, (chunk) => {
-          if (id !== reqRef.current || chunk.length === 0) return;
-          any = true;
-          setStatus("ready");
-          const fresh = chunk.filter((m) => !seenRef.current.has(m.id));
-          fresh.forEach((m) => seenRef.current.add(m.id));
-          if (fresh.length) setItems((prev) => [...prev, ...fresh]);
-        })
+        fetchPageStream(
+          0,
+          (chunk) => {
+            if (id !== reqRef.current || chunk.length === 0) return;
+            any = true;
+            setStatus("ready");
+            const fresh = chunk.filter((m) => !seenRef.current.has(m.id));
+            fresh.forEach((m) => seenRef.current.add(m.id));
+            if (fresh.length) setItems((prev) => [...prev, ...fresh]);
+          },
+          controller.signal,
+        )
           .then((all) => {
             if (id !== reqRef.current) return;
+            initialPending.current = false;
             offsetRef.current = MANGA_PAGE;
             setHasMore(all.length > 0);
             setStatus("ready");
           })
           .catch(() => {
-            if (id !== reqRef.current || any) return;
+            if (id !== reqRef.current) return;
+            initialPending.current = false;
+            if (any) return;
             setItems([]);
             setHasMore(false);
             setStatus("error");
@@ -256,18 +326,31 @@ export function MangaBrowse({
       },
       query.trim() ? 350 : 0,
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      if (reqRef.current === id) reqRef.current++;
+    };
   }, [query, tagId, reloadTick, fetchPageStream, allExtensionsMode, extensionsSearchMode]);
 
   useEffect(() => {
-    if (status !== "ready" || !hasMore || items.length === 0) return;
+    if (
+      !active ||
+      queryRef.current.trim() ||
+      loadingMore ||
+      initialPending.current ||
+      status !== "ready" ||
+      !hasMore ||
+      items.length === 0
+    )
+      return;
     const id = reqRef.current;
     const next = offsetRef.current;
     const timer = window.setTimeout(() => {
-      if (id === reqRef.current) void fetchPage(next).catch(() => {});
+      if (id === reqRef.current && !morePending.current) void fetchPage(next).catch(() => {});
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [status, hasMore, items.length, fetchPage]);
+  }, [active, status, hasMore, items.length, loadingMore, fetchPage]);
 
   const displayItems = useMemo<(MangaSummary & { sourceId?: string })[]>(() => {
     let list: (MangaSummary & { sourceId?: string })[];
@@ -282,7 +365,47 @@ export function MangaBrowse({
           cover: e.cover,
           sourceId: e.sourceId,
         }));
-      list = qf ? favs.filter((m) => m.title.toLowerCase().includes(qf)) : favs;
+      list = qf
+        ? rankMangaSearch(
+            favs.filter((m) => mangaSearchScore(m, qf) > 0),
+            qf,
+          )
+        : favs;
+    } else if (query.trim() && activeMangaSourceId() === "all") {
+      // Stream results immediately, then put each arriving provider's results
+      // in its configured slot; relevance only sorts inside a source.
+      const sources = listMangaSources();
+      const ranks = new Map(sources.map((source, index) => [source.id, index]));
+      const extensionRanks = new Map(
+        sources
+          .filter((s) => s.kind === "suwayomi")
+          .map(
+            (s) =>
+              [
+                s.id,
+                new Map(loadSuwayomiSourceOrder(s.baseUrl).map((id, index) => [id, index])),
+              ] as const,
+          ),
+      );
+      const rank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER;
+      const relevance = new Map(items.map((m) => [m.id, mangaSearchScore(m, query)]));
+      list = [...items].sort((a, b) => {
+        const [aSource, aId = ""] = a.id.split("::", 2);
+        const [bSource, bId = ""] = b.id.split("::", 2);
+        const diff = rank(aSource) - rank(bSource);
+        if (diff !== 0 || aSource !== bSource) return diff;
+        const ext = extensionRanks.get(aSource);
+        if (ext) {
+          const aExt = aId.split("~", 1)[0],
+            bExt = bId.split("~", 1)[0];
+          const diff =
+            (ext.get(aExt) ?? Number.MAX_SAFE_INTEGER) - (ext.get(bExt) ?? Number.MAX_SAFE_INTEGER);
+          if (diff || aExt !== bExt) return diff || aExt.localeCompare(bExt);
+        }
+        return (relevance.get(b.id) ?? 0) - (relevance.get(a.id) ?? 0);
+      });
+    } else if (query.trim()) {
+      list = rankMangaSearch(items, query);
     } else {
       const favs: MangaSummary[] = [];
       const rest: MangaSummary[] = [];
@@ -300,7 +423,7 @@ export function MangaBrowse({
       return [...list].sort((a, b) => chapterNumber(b.lastChapter) - chapterNumber(a.lastChapter));
     }
     return list;
-  }, [items, favItems, tagId, query, sortMode, statusFilter]);
+  }, [items, favItems, tagId, query, sortMode, statusFilter, orderRevision, reloadTick]);
 
   // Search results follow the arranged extension order, with sources that have
   // no custom position falling in alphabetically after the ordered ones.
@@ -317,8 +440,16 @@ export function MangaBrowse({
   );
 
   const loadMore = useCallback(() => {
-    if (loadingMore || status !== "ready" || !hasMore) return;
+    if (
+      initialPending.current ||
+      morePending.current ||
+      loadingMore ||
+      status !== "ready" ||
+      !hasMore
+    )
+      return;
     const id = reqRef.current;
+    morePending.current = true;
     setLoadingMore(true);
     fetchPage(offsetRef.current)
       .then((list) => {
@@ -327,11 +458,13 @@ export function MangaBrowse({
         fresh.forEach((m) => seenRef.current.add(m.id));
         if (fresh.length) setItems((prev) => [...prev, ...fresh]);
         offsetRef.current += MANGA_PAGE;
+        morePending.current = false;
         setHasMore(fresh.length > 0);
         setLoadingMore(false);
       })
       .catch(() => {
         if (id !== reqRef.current) return;
+        morePending.current = false;
         setHasMore(false);
         setLoadingMore(false);
       });
@@ -343,26 +476,58 @@ export function MangaBrowse({
   // Recreate the observer only when the sentinel appears. Recreating it on every
   // loadingMore/items change makes it fire again while the sentinel is still in
   // view, which walks the whole source catalog without a scroll.
-  const showSentinel = status === "ready" && displayItems.length > 0;
+  const showSentinel =
+    !initialPending.current && hasMore && status === "ready" && displayItems.length > 0;
   useEffect(() => {
-    if (!showSentinel) return;
+    if (!showSentinel || !active) return;
     const el = sentinelRef.current;
     if (!el) return;
     const obs = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) loadMoreRef.current();
       },
-      { root: null, rootMargin: "800px 0px" },
+      // An intermediate overflow clip defeats a viewport root's lookahead.
+      {
+        root: isTvBuild() ? scrollRef.current : null,
+        // A page can end partway through a row. Start the next batch
+        // while there is still time to mount and decode its first covers.
+        rootMargin: isTvBuild() ? "0px 0px 2400px" : "800px 0px",
+      },
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [showSentinel]);
+  }, [showSentinel, active, scrollRef]);
+
+  const resolveFavorite = useCallback(
+    (entry: MangaSummary & { sourceId?: string }) =>
+      void openTitle(entry.id, entry.title, entry.altTitle, entry.sourceId),
+    [openTitle],
+  );
+  const uniform =
+    isTvBuild() &&
+    tagId !== FAVORITES &&
+    usesBuiltInStyles(settings) &&
+    displayItems.every((item) => item.year == null);
+  const resolveOpen = tagId === FAVORITES ? resolveFavorite : undefined;
+  const renderCard = useCallback(
+    (m: (typeof displayItems)[number], _index: number, width?: number) => (
+      <MangaCard
+        key={uniform ? undefined : m.id}
+        cardWidth={width}
+        manga={m}
+        onOpen={onOpen}
+        resolveOpen={resolveOpen}
+        missing={tagId === FAVORITES && missing.has(m.id)}
+      />
+    ),
+    [uniform, onOpen, tagId, resolveOpen, missing],
+  );
 
   const emptyKind = tagId === FAVORITES ? "favorites" : query.trim() || tagId ? "search" : "source";
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="flex flex-wrap items-center gap-3 mb-1">
+      <div data-manga-browse-controls className="flex flex-wrap items-center gap-3 mb-1">
         <div className="relative max-w-sm flex-1">
           <Search
             size={16}
@@ -379,7 +544,24 @@ export function MangaBrowse({
         <SourceDropdown />
         <TagDropdown tagId={tagId} onSelect={setTagId} onOpenLibrary={onOpenLibrary} />
         {activeSource?.kind === "suwayomi" && <LanguageDropdown />}
-        <ManageServersButton onClick={onManageSources} className="ms-auto me-2" />
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <PrivateReadingToggle />
+          <button
+            type="button"
+            aria-label={t("Downloads")}
+            onClick={onOpenDownloads}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-edge-soft bg-elevated/40 px-3 text-[13px] text-ink transition-colors hover:bg-elevated/70"
+          >
+            <ArrowDownToLine size={16} strokeWidth={2} />
+            {t("Downloads")}
+            {downloadsCount > 0 && (
+              <span className="rounded-full bg-elevated px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-ink ring-1 ring-edge-soft">
+                {downloadsCount}
+              </span>
+            )}
+          </button>
+          <ManageServersButton onClick={onManageSources} className="shrink-0" />
+        </div>
       </div>
       <div className="-mt-3 flex flex-wrap items-center gap-2 border-b border-edge-soft/60 pb-4">
         {!allExtensionsMode ? (
@@ -446,7 +628,7 @@ export function MangaBrowse({
             <SearchGroupSection
               key={group.sourceId}
               name={group.name}
-              items={group.items}
+              items={rankMangaSearch(group.items, query)}
               onOpen={onOpen}
             />
           ))}
@@ -459,22 +641,30 @@ export function MangaBrowse({
         <BrowseEmpty kind={emptyKind} onRetry={reload} />
       ) : (
         <>
-          <div className="grid gap-x-4 gap-y-7" style={{ gridTemplateColumns: GRID }}>
-            {displayItems.map((m) => (
-              <MangaCard
-                key={m.id}
-                manga={m}
-                onOpen={onOpen}
-                resolveOpen={
-                  tagId === FAVORITES
-                    ? (entry) =>
-                        void openTitle(entry.id, entry.title, entry.altTitle, entry.sourceId)
-                    : undefined
-                }
-                missing={tagId === FAVORITES && missing.has(m.id)}
+          {isTvBuild() ? (
+            <div data-manga-browse-grid>
+              <VirtualGrid
+                items={displayItems}
+                scrollRef={scrollRef}
+                paused={!active}
+                estimateRowHeight={288}
+                gapY={28}
+                overscan={2}
+                getArtwork={mangaCover}
+                uniformHeight={uniform ? mangaRowHeight : undefined}
+                getKey={mangaKey}
+                renderItem={renderCard}
               />
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div
+              data-manga-browse-grid
+              className="grid gap-x-4 gap-y-7"
+              style={{ gridTemplateColumns: GRID }}
+            >
+              {displayItems.map((item, i) => renderCard(item, i))}
+            </div>
+          )}
           <div ref={sentinelRef} className="h-4" />
           {loadingMore && (
             <div className="flex justify-center py-6">
@@ -523,6 +713,7 @@ function FilterButton({
           ? "bg-ink text-canvas"
           : "bg-elevated/40 text-ink-muted ring-1 ring-edge-soft/60 hover:bg-elevated hover:text-ink"
       }`}
+      {...chosen(active)}
     >
       {icon}
       {label}
@@ -557,7 +748,8 @@ function SearchGroupSection({
         </h3>
       </button>
       <div className={open ? "" : "hidden"}>
-        <Row min={140}>
+        {/* Another search shows other titles, and its row begins at the left end. */}
+        <Row min={140} scrollKey={`manga:search:${name}`} scrollAnchorKey={items[0]?.id ?? ""}>
           {items.map((manga) => (
             <MangaCard key={manga.id} manga={manga} onOpen={onOpen} />
           ))}

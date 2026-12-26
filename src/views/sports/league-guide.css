@@ -196,7 +196,7 @@
   text-align: start;
   color: var(--color-ink-muted);
 }
-.sh-league-guide-table td:nth-child(2) > span {
+.sh-league-guide-table :first-child + td > span {
   display: flex;
   align-items: center;
   gap: 10px;

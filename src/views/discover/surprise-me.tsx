@@ -12,7 +12,7 @@ import { externalWatchedIds, subscribeExternalWatched } from "@/lib/feed/externa
 import { useAuth } from "@/lib/auth";
 import { libraryIfChanged } from "@/lib/stremio";
 import { stremioMovieWatched } from "@/lib/stremio-watched";
-import { filterSurprisePool, reconcileSurpriseTiles } from "./surprise-me-filter";
+import { filterSurprisePool, reconcileSurpriseTiles, TILE_COUNT } from "./surprise-me-filter";
 
 const EXCLUDE_WATCHED_KEY = "harbor.discover.surprise.hide-watched-movies.v1";
 
@@ -32,7 +32,7 @@ function updateExcludeWatched(value: boolean): void {
   }
 }
 
-export function SurpriseMe({ pool }: { pool: Meta[] }) {
+export function SurpriseMe({ pool, loading }: { pool: Meta[]; loading: boolean }) {
   const t = useT();
   const { openMeta } = useView();
   const { authKey } = useAuth();
@@ -94,8 +94,9 @@ export function SurpriseMe({ pool }: { pool: Meta[] }) {
     setTiles((current) => reconcileSurpriseTiles(current, eligible, seed));
   }, [eligible]);
 
+  const disabled = !eligible.length || checkingStremio;
   const surprise = () => {
-    if (!eligible.length || checkingStremio) return;
+    if (disabled) return;
     let pick = eligible[Math.floor(Math.random() * eligible.length)];
     if (eligible.length > 1) {
       while (pick.id === lastRef.current)
@@ -134,8 +135,12 @@ export function SurpriseMe({ pool }: { pool: Meta[] }) {
           >
             <span
               className={
-                "absolute top-[3px] h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform " +
-                (excludeWatched ? "translate-x-[19px]" : "translate-x-[3px]")
+                "absolute top-[3px] h-3.5 w-3.5 rounded-full " +
+                (excludeWatched ? "bg-on-accent" : "bg-white") +
+                " shadow-sm transition-transform " +
+                (excludeWatched
+                  ? "translate-x-[19px] rtl:-translate-x-[19px]"
+                  : "translate-x-[3px] rtl:-translate-x-[3px]")
               }
             />
           </span>
@@ -143,11 +148,12 @@ export function SurpriseMe({ pool }: { pool: Meta[] }) {
       </div>
       <button
         type="button"
-        disabled={eligible.length === 0 || checkingStremio}
+        disabled={disabled}
         onClick={surprise}
         className="group relative flex min-h-[56px] flex-1 items-center overflow-hidden rounded-2xl ring-1 ring-edge-soft/50 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <div className="absolute inset-0 flex">
+        {/* Every picture has its own place from the first one on, counted from the bright end. */}
+        <div className="absolute inset-0 flex flex-row-reverse">
           {tiles.map((m) => (
             <SurpriseTile key={m.id} meta={m} />
           ))}
@@ -162,7 +168,7 @@ export function SurpriseMe({ pool }: { pool: Meta[] }) {
             <span className="text-[11.5px] text-ink-muted">
               {checkingStremio
                 ? t("Checking watched movies...")
-                : eligible.length === 0
+                : eligible.length === 0 && !(loading && pool.length === 0)
                   ? excludeWatched
                     ? t("No unwatched titles available")
                     : t("No titles available")
@@ -190,7 +196,8 @@ const SurpriseTile = memo(function SurpriseTile({ meta }: { meta: Meta }) {
       draggable={false}
       loading="lazy"
       onError={poster.onError}
-      className="h-full min-w-0 flex-1 object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+      style={{ width: `${100 / TILE_COUNT}%` }}
+      className="h-full shrink-0 object-cover transition-transform duration-700 group-hover:scale-[1.04]"
     />
   );
 });

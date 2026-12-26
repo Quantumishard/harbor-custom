@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { boatBuilt } from "./setup-boat";
 import { SetupHarbor, type HarborSession } from "./setup-harbor";
 import { SetupRecovery } from "./setup-recovery";
@@ -12,75 +12,87 @@ import {
 } from "./setup-states";
 import { SetupStremio } from "./setup-stremio";
 import { SetupTmdb } from "./setup-tmdb";
-import { STEP_ORDER, clearSetupToken, setupToken, type SetupStepId } from "./setup-wire";
+import { STEP_ORDER, type SetupPayload, type SetupStepId } from "./setup-wire";
 import type { SetupChrome } from "./setup-shell";
 import { useSetupLink } from "./use-setup-link";
 
 type Pending = { code: string; session: HarborSession };
 
-export function MobileOnboard({ onExit }: { onExit: () => void }) {
-  const token = useMemo(() => setupToken(), []);
-
-  // Strips ?setup= as well as closing the page. Without it a reload re-enters
-  // setup against a code the TV has already retired, with nothing on screen
-  // that can get the user to the remote they were promised.
-  const leave = useCallback(() => {
-    clearSetupToken();
-    onExit();
-  }, [onExit]);
-
+export function MobileOnboard({
+  onExit,
+  setupOnly = false,
+  initialCode,
+}: {
+  onExit: () => void;
+  setupOnly?: boolean;
+  initialCode: string | null;
+}) {
+  const [token, setToken] = useState(initialCode);
   if (!token) {
     return (
       <SetupNoToken
-        chrome={{ status: "unreachable", stepIndex: 0, stepCount: 0, built: 0 }}
-        onExit={leave}
+        chrome={{ setupOnly, status: "unreachable", stepIndex: 0, stepCount: 0, built: 0 }}
+        onCode={setToken}
       />
     );
   }
-  return <OnboardFlow token={token} onExit={leave} />;
+  return (
+    <OnboardFlow
+      setupOnly={setupOnly}
+      token={token}
+      onExit={onExit}
+      onReset={() => setToken(null)}
+    />
+  );
 }
 
-function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
+export function OnboardFlow({
+  token,
+  onExit,
+  onReset,
+  setupOnly,
+}: {
+  setupOnly: boolean;
+  token: string;
+  onReset: () => void;
+  onExit: () => void;
+}) {
   const link = useSetupLink(token);
   const [passed, setPassed] = useState<SetupStepId[]>([]);
   const [recovery, setRecovery] = useState<Pending | null>(null);
 
-  // Releases the binding so a second phone, or this one after a reload, is not
-  // refused with boundElsewhere for the rest of the offer's life. Not done in an
-  // unmount cleanup: the client's own effect was registered first, so by the
-  // time this component tears down the socket is already closed.
-  const abandonRef = useRef(link.abandon);
-  abandonRef.current = link.abandon;
-  useEffect(() => {
-    const bye = () => abandonRef.current();
-    window.addEventListener("pagehide", bye);
-    return () => window.removeEventListener("pagehide", bye);
-  }, []);
-
-  const leave = useCallback(() => {
-    abandonRef.current();
+  const leave = async () => {
+    await link.abandon();
     onExit();
-  }, [onExit]);
+  };
 
-  // The TV drops a step out of `pending` the moment it lands. Recomputing the
-  // queue from every offer would advance the phone off the success screen the
-  // user is still reading, so the queue is taken once and held.
-  const lockedQueue = useRef<SetupStepId[] | null>(null);
-  const pending = link.offer?.pending;
-  if (!lockedQueue.current && pending) {
-    lockedQueue.current = STEP_ORDER.filter((s) => pending.includes(s));
+  // Hold the step numbers steady while the TV fills in missing credentials.
+  const queue = useRef<SetupStepId[]>([]).current;
+  const pending = link.armed ? link.offer?.pending : undefined;
+  for (const step of STEP_ORDER) {
+    if (pending?.includes(step) && !queue.includes(step)) queue.push(step);
   }
-  const queue = lockedQueue.current ?? [];
 
-  const active = queue.find((s) => !passed.includes(s)) ?? null;
+  const active = queue.find((s) => !passed.includes(s) && pending?.includes(s)) ?? null;
+  // A service login may return after Skip or after the TV has covered the step.
+  const editing = useRef(active);
+  editing.current = active;
+  const deliver = (payload: SetupPayload) => {
+    if (editing.current === payload.step) return link.deliver(payload);
+  };
+  const [timedOut, setTimedOut] = useState(false);
+  const bringing = !!link.offer?.bringing && !timedOut;
+  useEffect(() => {
+    if (!bringing) return;
+    const timer = setTimeout(() => setTimedOut(true), 20_000);
+    return () => clearTimeout(timer);
+  }, [bringing]);
   const stepCount = queue.length;
   const stepIndex = active ? queue.indexOf(active) : Math.max(stepCount - 1, 0);
 
-  // Taken from this run's own confirmations, not from `passed`. A skipped step
-  // must never build a piece of the boat, or the finish screen hands back a
-  // whole one to somebody who set nothing up.
-  const landed = queue.filter((s) => link.deliveryOf(s) === "confirmed").length;
+  const landed = queue.filter((s) => link.offer?.done.includes(s)).length;
   const chrome: SetupChrome = {
+    setupOnly,
     status: link.status,
     idleHost: link.idleHost,
     stepIndex,
@@ -88,20 +100,66 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
     built: boatBuilt(landed, stepCount),
   };
 
-  const pass = (step: SetupStepId) =>
+  const [finishState, setFinishState] = useState<"idle" | "sending" | "failed" | "done">("idle");
+  const finishing = useRef(false);
+  const sendFinish = link.finish;
+  const finish = useCallback(async () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    setFinishState("sending");
+    const result = await sendFinish();
+    finishing.current = false;
+    setFinishState(result.ok ? "done" : "failed");
+  }, [sendFinish]);
+  const ready = link.armed && !active && !bringing && !recovery && link.status === "connected";
+  useEffect(() => {
+    if (ready && finishState === "idle") void finish();
+  }, [ready, finishState, finish]);
+
+  const pass = (step: SetupStepId) => {
+    editing.current = null;
     setPassed((prev) => (prev.includes(step) ? prev : [...prev, step]));
+  };
 
-  const finished = queue.length > 0 && active === null;
-
-  if (link.status === "unreachable" && !link.armed) {
-    return <SetupUnreachable chrome={chrome} onRetry={link.reconnect} onExit={leave} />;
+  if (finishState === "done") {
+    return (
+      <SetupDone
+        chrome={chrome}
+        done={link.offer?.done ?? []}
+        services={link.offer?.services}
+        onExit={leave}
+      />
+    );
   }
-  // Checked after the finish screen on purpose. A user who completed every step
-  // and then sat still used to watch success flip to "that code has expired".
-  if (link.expired && !finished) return <SetupExpired chrome={chrome} onExit={leave} />;
+  if (link.expired) return <SetupExpired chrome={chrome} onExit={onReset} />;
+  if (finishState === "sending") return <SetupConnecting chrome={chrome} bringing />;
+  if (
+    finishState === "failed" ||
+    (link.status === "unreachable" && (!link.armed || !active || bringing))
+  ) {
+    return (
+      <SetupUnreachable
+        chrome={chrome}
+        onRetry={
+          finishState === "failed" && link.status === "connected"
+            ? () => void finish()
+            : () => {
+                setFinishState("idle");
+                link.reconnect();
+              }
+        }
+        onExit={leave}
+      />
+    );
+  }
   if (!link.armed) {
-    return link.idleHost ? (
-      <SetupIdleHost chrome={chrome} onRetry={link.reconnect} onExit={leave} />
+    return link.idleHost || link.busyElsewhere ? (
+      <SetupIdleHost
+        busyElsewhere={link.busyElsewhere}
+        chrome={chrome}
+        onRetry={link.reconnect}
+        onExit={leave}
+      />
     ) : (
       <SetupConnecting chrome={chrome} />
     );
@@ -113,7 +171,7 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
         chrome={chrome}
         code={recovery.code}
         onContinue={() => {
-          link.deliver({
+          deliver({
             step: "harbor",
             session: recovery.session.session,
             handle: recovery.session.handle,
@@ -125,13 +183,15 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
     );
   }
 
+  if (bringing || !active) return <SetupConnecting chrome={chrome} bringing />;
+
   if (active === "tmdb") {
     return (
       <SetupTmdb
         chrome={chrome}
         delivery={link.deliveryOf("tmdb")}
         reject={link.rejectOf("tmdb")}
-        onDeliver={(key) => link.deliver({ step: "tmdb", key })}
+        onDeliver={(key) => deliver({ step: "tmdb", key })}
         onRetry={() => link.resetDelivery("tmdb")}
         onSkip={() => pass("tmdb")}
         onContinue={() => pass("tmdb")}
@@ -145,7 +205,7 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
         chrome={chrome}
         delivery={link.deliveryOf("stremio")}
         reject={link.rejectOf("stremio")}
-        onDeliver={(authKey) => link.deliver({ step: "stremio", authKey })}
+        onDeliver={(authKey) => deliver({ step: "stremio", authKey })}
         onRetry={() => link.resetDelivery("stremio")}
         onSkip={() => pass("stremio")}
         onContinue={() => pass("stremio")}
@@ -160,7 +220,7 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
         delivery={link.deliveryOf("harbor")}
         reject={link.rejectOf("harbor")}
         onDeliver={(s) =>
-          link.deliver({
+          deliver({
             step: "harbor",
             session: s.session,
             handle: s.handle,
@@ -175,5 +235,5 @@ function OnboardFlow({ token, onExit }: { token: string; onExit: () => void }) {
     );
   }
 
-  return <SetupDone chrome={chrome} done={link.offer?.done ?? []} onExit={leave} />;
+  return null;
 }

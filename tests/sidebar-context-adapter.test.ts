@@ -99,6 +99,7 @@ async function fixture(run: (h: any) => Promise<void>, shellNavigation = false) 
     HTMLInputElement: dom.window.HTMLInputElement,
     HTMLTextAreaElement: dom.window.HTMLTextAreaElement,
     HTMLSelectElement: dom.window.HTMLSelectElement,
+    Event: dom.window.Event,
     KeyboardEvent: dom.window.KeyboardEvent,
     MutationObserver: dom.window.MutationObserver,
     localStorage: dom.window.localStorage,

@@ -72,15 +72,8 @@ const chrome: Record<string, string> = {
   Playlists: "プレイリスト",
   Library: "ライブラリ",
   "My Library": "マイライブラリ",
-  Downloads: "ダウンロード",
   Addons: "アドオン",
-  Settings: "設定",
-  "Who's watching?": "どなたが視聴しますか？",
-  "Pick a profile to continue.": "続行するプロフィールを選択してください。",
-  "Add profile": "プロフィールを追加",
-  "Profile not found.": "プロフィールが見つかりません。",
   "Switch to {name}": "{name}に切り替え",
-  "Edit {name}": "{name}を編集",
   "Enter {name}'s PIN": "{name}のPINを入力",
   "Profile is locked. Enter the 4-digit PIN to continue.":
     "プロフィールはロックされています。続行するには4桁のPINを入力してください。",
@@ -104,39 +97,6 @@ const chrome: Record<string, string> = {
     "現在のPINを確認してから、新しいPINを設定してください。",
   "Confirm your current PIN to remove the lock.":
     "ロックを解除するには、現在のPINを確認してください。",
-  "Use Trakt avatar": "Traktのアバターを使用",
-  "Use AniList avatar": "AniListのアバターを使用",
-  "Use Simkl avatar": "Simklのアバターを使用",
-  "Share with {name}": "{name}と共有",
-  "Use the primary profile's Stremio library, watchlist, and addons.":
-    "メインプロフィールのStremioライブラリ、ウォッチリスト、アドオンを使用します。",
-  "Use a separate Stremio account": "別のStremioアカウントを使用",
-  "Sign in from the sidebar after saving. Library and addons stay separate.":
-    "保存後、サイドバーからサインインしてください。ライブラリとアドオンは別々に保持されます。",
-  "Delete profile": "プロフィールを削除",
-  "Delete this profile?": "このプロフィールを削除しますか？",
-  "Save changes": "変更を保存",
-  "Create profile": "プロフィールを作成",
-  "Only the primary profile can edit other profiles.":
-    "他のプロフィールを編集できるのはメインプロフィールだけです。",
-  "PIN on": "PINオン",
-  "PIN off": "PINオフ",
-  "no tab locks": "タブのロックなし",
-  "{n} tabs locked": "{n}個のタブをロック",
-  Security: "セキュリティ",
-  "Profile security": "プロフィールのセキュリティ",
-  "PIN & sidebar locks": "PINとサイドバーのロック",
-  "Pick a PIN and which sidebar tabs require it.":
-    "PINを設定し、入力が必要なサイドバーのタブを選択してください。",
-  "4-digit PIN is set.": "4桁のPINが設定されています。",
-  "No PIN set.": "PINが設定されていません。",
-  "Set PIN": "PINを設定",
-  "Sidebar access": "サイドバーへのアクセス",
-  "No locks. All sidebar tabs open without a PIN.":
-    "ロックはありません。すべてのサイドバータブをPINなしで開けます。",
-  "{n} tabs require this profile's PIN.": "{n}個のタブでこのプロフィールのPINが必要です。",
-  "Lock sidebar tabs": "サイドバーのタブをロック",
-  "Locks only activate once a PIN is set.": "ロックはPINを設定すると有効になります。",
   "No tabs selected": "タブが選択されていません",
 };
 

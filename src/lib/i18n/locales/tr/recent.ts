@@ -129,8 +129,6 @@ const recent: Record<string, string> = {
   Weak: "Zayıf",
   "Webtoon strip": "Webtoon şeridi",
   "What are you sharing?": "Ne paylaşıyorsunuz?",
-  Win: "Ödül",
-  Wins: "Ödüller",
   "Your award pack": "Ödül paketiniz",
   "Your badge pack": "Rozet paketiniz",
   "could not be optimized": "optimize edilemedi",

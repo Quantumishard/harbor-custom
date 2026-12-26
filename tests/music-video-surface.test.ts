@@ -99,18 +99,27 @@ test("the dock wiring outlives the surface, so an unmounted screen never strands
 
 test("re-adopting a live session reuses the stream it already holds instead of resolving again", () => {
   assert.match(hostSource, /export function musicVideoHostSource/);
-  const resolve = source.slice(
-    source.indexOf("const held ="),
-    source.indexOf("musicVideoStream(track, attempt > 0)"),
+  assert.match(source, /const stream = ready \? musicVideoHostSource\(key\) : null/);
+  assert.match(source, /const showing = ready && !!stream/);
+  assert.doesNotMatch(source, /setDecoded|setBroken/);
+  assert.doesNotMatch(source, /setMusicVideoHostSource/);
+  const session = readFileSync(
+    new URL("../src/lib/music/video-session.ts", import.meta.url),
+    "utf8",
   );
-  assert.match(resolve, /musicVideoHostSource\(key\)/);
-  assert.match(resolve, /if \(held\) \{[^}]*return;/);
+  assert.ok(
+    session.indexOf("await waitForMusicVideoHostReady") <
+      session.indexOf("activation = activateMusicVideo"),
+  );
 });
 
 test("the video lyric overlay follows the saved live sync", () => {
   assert.match(source, /useLyricSync\(track\)/);
-  assert.match(source, /applyLyricSync\(lyrics, syncPoints\)/);
+  assert.match(source, /applyLyricSync\(currentLyrics, syncPoints\)/);
   assert.match(source, /lyrics=\{timedLyrics\}/);
+  assert.match(source, /lyricsLoadedTrack === lyricsTrackKey \? lyrics : null/);
+  assert.match(source, /useLyricTranslation\(track, currentLyrics, lyricsOn && ready && !mini\)/);
+  assert.match(source, /translatedLyrics=\{translation.lines\}/);
 });
 
 test("every piece of the geometry chase is gone from the surface", () => {

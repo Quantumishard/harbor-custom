@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
+import { besideAnchor, type BesidePlace } from "@/lib/beside-anchor";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import badge1080i from "@/assets/badges/1080i.png";
@@ -427,9 +428,7 @@ function BadgeWithTooltip({ note, children }: { note: QualityNote; children: Rea
   const t = useT();
   const wrapRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; place: "above" | "below" } | null>(
-    null,
-  );
+  const [pos, setPos] = useState<(BesidePlace & { left: number }) | null>(null);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -437,16 +436,10 @@ function BadgeWithTooltip({ note, children }: { note: QualityNote; children: Rea
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const desiredHeight = 120;
-    const place: "above" | "below" =
-      rect.top - desiredHeight - TOOLTIP_GAP > 12 ? "above" : "below";
-    const top =
-      place === "above" ? rect.top - TOOLTIP_GAP - desiredHeight : rect.bottom + TOOLTIP_GAP;
+    const place = besideAnchor(rect, { first: "above", enough: 120, gap: TOOLTIP_GAP });
     let left = rect.left + rect.width / 2 - TOOLTIP_WIDTH / 2;
     left = Math.max(12, Math.min(left, vw - TOOLTIP_WIDTH - 12));
-    setPos({ top, left, place });
-    void vh;
+    setPos({ ...place, left });
   }, [open]);
 
   useEffect(() => {
@@ -474,8 +467,7 @@ function BadgeWithTooltip({ note, children }: { note: QualityNote; children: Rea
         createPortal(
           <div
             style={{
-              top: pos.top,
-              left: pos.left,
+              ...pos,
               width: TOOLTIP_WIDTH,
               background:
                 "linear-gradient(var(--color-elevated), var(--color-elevated)), var(--color-canvas)",

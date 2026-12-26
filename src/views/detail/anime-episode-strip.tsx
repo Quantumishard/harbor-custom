@@ -86,6 +86,8 @@ export function AnimeEpisodeStrip({
         upcoming: isUpcomingDate(ep.airdate) || (!!unairedIds && unairedIds.has(ep.id)),
         meta: epMeta,
         sourceMetaId: ep.sourceMetaId,
+        heatmapSeason: ep.imdbSeason ?? ep.seasonNumber,
+        heatmapEpisode: ep.imdbEpisode ?? ep.number,
         // Anime numbering differs from IMDb's, so reviews use the IMDb season and episode.
         reviews: episodeReviewsTarget(ep.imdbId, ep.imdbSeason, ep.imdbEpisode),
         play: (opts) =>
@@ -202,6 +204,8 @@ function AnimeEpisodeStripCard({
   return (
     <div
       data-ep={ep.number}
+      data-heatmap-season={ep.imdbSeason ?? ep.seasonNumber}
+      data-heatmap-episode={ep.imdbEpisode ?? ep.number}
       data-no-card-ring
       onContextMenu={(e) =>
         onContextMenu?.(
@@ -226,6 +230,7 @@ function AnimeEpisodeStripCard({
           <Poster
             src={ep.thumbnail ?? undefined}
             seed={String(ep.id)}
+            episodeNumber={ep.number}
             ratio="landscape"
             className=""
             lazy
@@ -283,9 +288,16 @@ function AnimeEpisodeStripCard({
             {ep.filler && <FillerBadge />}
           </span>
           <span className="text-[11.5px] text-ink-subtle">
-            {showSeason ? `S${seasonNumber} · E${episodeNumber}` : `E${episodeNumber}`}
-            {ep.length ? ` · ${t("{n} min", { n: ep.length })}` : ""}
-            {upcoming && ep.airdate ? ` · ${formatAirDate(ep.airdate)}` : ""}
+            {[
+              showSeason ? `S${seasonNumber} · E${episodeNumber}` : `E${episodeNumber}`,
+              ep.absoluteNumber && ep.absoluteNumber !== episodeNumber
+                ? t("Abs E{n}", { n: ep.absoluteNumber })
+                : null,
+              ep.length ? t("{n} min", { n: ep.length }) : null,
+              formatAirDate(ep.airdate) || null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </button>
         <AnimeReviewsButton meta={parentMeta ?? meta} ep={ep} />

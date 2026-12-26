@@ -191,7 +191,10 @@ test("notes and actor browser register with Harbor's Back navigation", () => {
     new URL("../src/views/settings/updates-panel.tsx", import.meta.url),
     "utf8",
   );
+  const notes = updates.indexOf("<ExperimentalChangelog />");
+  assert.ok(notes >= 0);
+  assert.ok(notes < updates.indexOf("{(usesAndroidMpv() || isWebOsTv()) && <DeviceUpdates />"));
   assert.ok(
-    updates.indexOf("<ExperimentalChangelog />") < updates.indexOf("{supportsInAppUpdates &&"),
+    notes < updates.indexOf("{!usesAndroidMpv() && !isWebOsTv() && supportsInAppUpdates &&"),
   );
 });

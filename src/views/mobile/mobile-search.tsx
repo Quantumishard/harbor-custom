@@ -13,14 +13,16 @@ import { useSettings } from "@/lib/settings";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { tmdbCollection, tmdbDiscover, tmdbTrending } from "@/lib/providers/tmdb";
-import { topMovies, topSeries } from "@/lib/cinemeta";
+import { topMovies } from "@/lib/cinemeta";
+import { loadTopCatalog } from "@/lib/cinemeta-catalog";
 import { rpdbPoster } from "@/lib/providers/rpdb";
-import { listBrowseCatalogs, browseFetcher } from "@/lib/catalog-browse";
-import { fetchAddonCatalogPage, fetchAddonMeta, isCollectionCatalog } from "@/lib/addons";
+import { listBrowseCatalogs, loadCollectionPage } from "@/lib/catalog-browse";
+import { fetchAddonMeta, isCollectionCatalog, loadAddonCatalogPage } from "@/lib/addons";
 import { MobileDetail } from "./mobile-detail";
 import { MobileAwards } from "./mobile-awards";
 import { MobileGenrePage } from "./mobile-genre-page";
 import { useMobileRemote } from "./mobile-remote";
+import { interleave, mobileResults } from "./mobile-search-results";
 import { LocalLibraryBrand } from "@/components/local-library-brand";
 import { MediaServerBrand } from "@/components/media-server-brand";
 import type { MediaServerProvider } from "@/lib/media-server/types";
@@ -70,29 +72,25 @@ const EXPLORE = [
   { label: "Trending", kind: "trending" as const, caption: "On the rise", img: "trending" },
 ];
 
-function interleave(a: Meta[], b: Meta[]): Meta[] {
-  const out: Meta[] = [];
-  const seen = new Set<string>();
-  const n = Math.max(a.length, b.length);
-  for (let i = 0; i < n; i++) {
-    for (const m of [a[i], b[i]]) {
-      if (m && !seen.has(m.id)) {
-        seen.add(m.id);
-        out.push(m);
-      }
-    }
-  }
-  return out;
-}
-
-type Catalog = { title: string; metas: Meta[] | null; empty?: string };
+type Catalog = { title: string; metas: Meta[] | null; retry?: () => void };
 
 export function MobileSearch() {
   const t = useT();
   const { settings, update } = useSettings();
   const { authKey } = useAuth();
-  const { query, results, status, recent, setQuery, clear, recordRecent, removeRecent } =
-    useSearch();
+  const {
+    query,
+    results,
+    status,
+    recent,
+    setQuery,
+    clear,
+    recordRecent,
+    removeRecent,
+    allProvidersFailed,
+    retry,
+  } = useSearch();
+  const catalogRequest = useRef(0);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [collections, setCollections] = useState(false);
   const [genreView, setGenreView] = useState<(typeof CATEGORIES)[number] | null>(null);
@@ -103,65 +101,58 @@ export function MobileSearch() {
   const hasAiKey = !!(settings.aiSearchKey.trim() || settings.aiGroqKey.trim());
 
   const leaveOverlays = () => {
+    catalogRequest.current++;
     setCatalog(null);
     setCollections(false);
     setGenreView(null);
   };
 
-  const openCatalog = async (title: string, fetcher: () => Promise<Meta[]>, empty?: string) => {
+  const openCatalog = async (title: string, fetcher: () => Promise<Meta[]>) => {
+    const request = ++catalogRequest.current;
     setCollections(false);
-    setCatalog({ title, metas: null, empty });
+    setCatalog({ title, metas: null });
     try {
-      setCatalog({ title, metas: await fetcher(), empty });
+      const metas = await fetcher();
+      if (request === catalogRequest.current) setCatalog({ title, metas });
     } catch {
-      setCatalog({ title, metas: [], empty });
+      if (request === catalogRequest.current) {
+        setCatalog({ title, metas: [], retry: () => openCatalog(title, fetcher) });
+      }
     }
   };
 
   const openGenre = (c: (typeof CATEGORIES)[number]) => {
-    setCatalog(null);
-    setCollections(false);
+    leaveOverlays();
     setGenreView({ ...c, label: t(c.label) });
   };
 
   const openExplore = (e: (typeof EXPLORE)[number]) =>
     openCatalog(t(e.label), async () => {
-      if (key) {
-        if (e.kind === "trending") {
-          const [m, t] = await Promise.all([
-            tmdbTrending(key, "movie", "week"),
-            tmdbTrending(key, "tv", "week"),
-          ]);
-          return interleave(m, t);
-        }
-        if (e.kind === "popular") {
-          const [m, t] = await Promise.all([
-            tmdbDiscover(key, "movie", { sort_by: "popularity.desc" }),
-            tmdbDiscover(key, "tv", { sort_by: "popularity.desc" }),
-          ]);
-          return interleave(m, t);
-        }
-        return tmdbDiscover(key, "movie", {
-          sort_by: "primary_release_date.desc",
-          "vote_count.gte": "60",
-        });
+      if (key && e.kind === "recent") {
+        return tmdbDiscover(
+          key,
+          "movie",
+          { sort_by: "primary_release_date.desc", "vote_count.gte": "60" },
+          true,
+        );
       }
       const skip = e.kind === "trending" ? 100 : 0;
+      const load = (type: "movie" | "tv") => {
+        if (!key) return loadTopCatalog(type === "movie" ? "movie" : "series", undefined, skip);
+        return e.kind === "trending"
+          ? tmdbTrending(key, type, "week", 1, true)
+          : tmdbDiscover(key, type, { sort_by: "popularity.desc" }, true);
+      };
       const [m, t] = await Promise.all([
-        topMovies(undefined, skip).catch(() => []),
-        topSeries(undefined, skip).catch(() => []),
+        load("movie").catch(() => null),
+        load("tv").catch(() => null),
       ]);
-      return interleave(m, t);
+      if (!m && !t) throw new Error("Catalog unavailable");
+      return interleave(m ?? [], t ?? []);
     });
 
   const searching = query.trim().length > 0;
-  const resultMetas = useMemo(() => {
-    if (!results) return [];
-    const base = interleave(results.movies ?? [], results.series ?? []);
-    const top = results.topMatch?.meta;
-    if (top && !base.some((m) => m.id === top.id)) return [top, ...base];
-    return base;
-  }, [results]);
+  const resultMetas = useMemo(() => (results ? mobileResults(results) : []), [results]);
 
   const viewKey = searching
     ? "results"
@@ -218,20 +209,22 @@ export function MobileSearch() {
               onClose={() => query.trim() && recordRecent(query)}
             />
           ) : (
-            <Results status={status} metas={resultMetas} onOpenDetail={setDetailMeta} />
+            <Results
+              status={status}
+              metas={resultMetas}
+              onOpenDetail={setDetailMeta}
+              retry={allProvidersFailed ? retry : undefined}
+            />
           )
         ) : collections ? (
           <CollectionsBrowser
+            key={`${authKey} ${settings.pluginsOutsideTab}`}
             authKey={authKey}
             onBack={() => setCollections(false)}
             onOpenDetail={setDetailMeta}
           />
         ) : catalog ? (
-          <CatalogView
-            catalog={catalog}
-            onBack={() => setCatalog(null)}
-            onOpenDetail={setDetailMeta}
-          />
+          <CatalogView catalog={catalog} onBack={leaveOverlays} onOpenDetail={setDetailMeta} />
         ) : (
           <Landing
             recent={recent}
@@ -753,10 +746,12 @@ function GenreCollage({ art, rpdbKey }: { art: Meta[]; rpdbKey: string }) {
 }
 
 function Results({
+  retry,
   status,
   metas,
   onOpenDetail,
 }: {
+  retry?: () => void;
   status: string;
   metas: Meta[];
   onOpenDetail: (m: Meta) => void;
@@ -764,6 +759,7 @@ function Results({
   const t = useT();
   if (metas.length === 0) {
     if (status === "loading" || status === "typing") return <LoaderBlock />;
+    if (retry) return <LoadFailure text={t("music.error.search")} onRetry={retry} />;
     return <EmptyState Icon={SearchIcon} text={t("No matches yet. Try another title.")} />;
   }
   return <Grid metas={metas} onOpenDetail={onOpenDetail} />;
@@ -785,8 +781,10 @@ function CatalogView({
       <div key={catalog.metas === null ? "loading" : "loaded"} className="ms-view-in">
         {catalog.metas === null ? (
           <LoaderBlock />
+        ) : catalog.retry ? (
+          <LoadFailure onRetry={catalog.retry} />
         ) : catalog.metas.length === 0 ? (
-          <EmptyState Icon={Trophy} text={catalog.empty ?? t("Nothing to show here right now.")} />
+          <EmptyState Icon={Trophy} text={t("Nothing to show here right now.")} />
         ) : (
           <Grid metas={catalog.metas} onOpenDetail={onOpenDetail} />
         )}
@@ -795,7 +793,7 @@ function CatalogView({
   );
 }
 
-function CollectionsBrowser({
+export function CollectionsBrowser({
   authKey,
   onBack,
   onOpenDetail,
@@ -809,26 +807,40 @@ function CollectionsBrowser({
   const [list, setList] = useState<Meta[] | null>(null);
   const [active, setActive] = useState<Meta | null>(null);
   const [members, setMembers] = useState<Meta[] | null>(null);
+  const memberRequest = useRef(0);
+  const [membersFailed, setMembersFailed] = useState(false);
+  const [listFailed, setListFailed] = useState(false);
+  const [hasProviders, setHasProviders] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    setList(null);
+    setListFailed(false);
+    setList((previous) => (previous?.length ? previous : null));
     (async () => {
       try {
+        let discoveryFailed = false;
         const cats = await listBrowseCatalogs(authKey, {
           pluginRows: settings.pluginsOutsideTab,
+          onDiscoveryFailure: () => {
+            discoveryFailed = true;
+          },
         });
         const wanted = cats.filter((c) =>
           isCollectionCatalog({ type: c.type, id: c.id, name: c.name }),
         );
-        const pages = await Promise.all(
-          wanted.map((c) => browseFetcher(c, null)(1).catch(() => [] as Meta[])),
-        );
         if (!alive) return;
+        const pages = await Promise.all(wanted.map((c) => loadCollectionPage(c).catch(() => null)));
+        if (!alive) return;
+        setHasProviders(wanted.length > 0);
+        if ((discoveryFailed || wanted.length > 0) && pages.every((page) => !page)) {
+          setListFailed(true);
+          return;
+        }
         const seen = new Set<string>();
         const merged: Meta[] = [];
         for (const page of pages) {
-          for (const m of page) {
+          for (const m of page ?? []) {
             if (!m?.id || seen.has(m.id)) continue;
             seen.add(m.id);
             merged.push(m);
@@ -836,21 +848,24 @@ function CollectionsBrowser({
         }
         setList(merged);
       } catch {
-        if (alive) setList([]);
+        if (alive) setListFailed(true);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [authKey, settings.pluginsOutsideTab]);
+  }, [authKey, settings.pluginsOutsideTab, attempt]);
 
   const openCollection = async (meta: Meta) => {
+    const request = ++memberRequest.current;
+    setMembersFailed(false);
     setActive(meta);
     setMembers(null);
     try {
-      setMembers(await loadCollectionMembers(meta));
+      const titles = await loadCollectionMembers(meta);
+      if (request === memberRequest.current) setMembers(titles);
     } catch {
-      setMembers([]);
+      if (request === memberRequest.current) setMembersFailed(true);
     }
   };
 
@@ -860,6 +875,7 @@ function CollectionsBrowser({
         <BackBar
           title={active.name}
           onBack={() => {
+            memberRequest.current++;
             setActive(null);
             setMembers(null);
           }}
@@ -868,7 +884,9 @@ function CollectionsBrowser({
           key={`members:${active.id}:${members === null ? "loading" : "loaded"}`}
           className="ms-view-in"
         >
-          {members === null ? (
+          {membersFailed ? (
+            <LoadFailure onRetry={() => openCollection(active)} />
+          ) : members === null ? (
             <LoaderBlock />
           ) : members.length === 0 ? (
             <EmptyState Icon={Layers} text={t("This collection has no titles to show yet.")} />
@@ -884,12 +902,17 @@ function CollectionsBrowser({
     <div className="flex flex-col gap-5">
       <BackBar title={t("Collections")} onBack={onBack} />
       <div key={`list:${list === null ? "loading" : "loaded"}`} className="ms-view-in">
-        {list === null ? (
+        {listFailed && <LoadFailure onRetry={() => setAttempt((n) => n + 1)} />}
+        {listFailed && !list?.length ? null : list === null ? (
           <LoaderBlock />
         ) : list.length === 0 ? (
           <EmptyState
             Icon={Layers}
-            text={t("No collections yet. Add a collections addon to browse curated sets.")}
+            text={
+              hasProviders
+                ? t("No collections on these servers.")
+                : t("No collections yet. Add a collections addon to browse curated sets.")
+            }
           />
         ) : (
           <div className="grid grid-cols-3 gap-x-3 gap-y-4">
@@ -996,6 +1019,22 @@ function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
+function LoadFailure({ text, onRetry }: { text?: string; onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col items-center gap-4 pt-20 text-center">
+      <p className="text-[14px] text-ink-muted">{text ?? t("Could not load this list.")}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="h-11 rounded-full bg-ink px-6 text-[14px] font-semibold text-canvas active:scale-95"
+      >
+        {t("Try again")}
+      </button>
+    </div>
+  );
+}
+
 function EmptyState({ Icon, text }: { Icon: typeof SearchIcon; text: string }) {
   return (
     <div className="flex flex-col items-center gap-3 pt-20 text-center">
@@ -1070,8 +1109,9 @@ async function loadCollectionMembers(meta: Meta): Promise<Meta[]> {
     const full = await fetchAddonMeta(base, meta.type, meta.id).catch(() => null);
     found = dedupeMetas(fromVideos(full), meta.id);
     if (found.length === 0) {
-      const page = await fetchAddonCatalogPage(base, meta.type, meta.id, 0).catch(() => []);
-      found = dedupeMetas(page, meta.id);
+      const page = await loadAddonCatalogPage(base, meta.type, meta.id, 0);
+      if (page.failed) throw new Error("Collection unavailable");
+      found = dedupeMetas(page.metas, meta.id);
     }
   }
   return found;

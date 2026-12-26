@@ -1,3 +1,5 @@
+import type { Meta } from "@/lib/cinemeta";
+import { PosterPicker } from "./context-menu/poster-picker";
 import {
   ArrowDown,
   ArrowLeft,
@@ -14,6 +16,7 @@ import {
   Eye,
   EyeOff,
   Heart,
+  Image as PosterIcon,
   Info,
   Navigation,
   Pencil,
@@ -55,6 +58,7 @@ import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useIsFavorite } from "@/lib/media-favorites";
 import { MyListSubmenu } from "./context-menu/my-list-submenu";
 import { useSettings } from "@/lib/settings";
+import { toggleQueueSubscription, useQueueSubscriptions } from "@/lib/queue";
 import { DropShowConfirmModal } from "@/components/drop-show-confirm-modal";
 import { getAnimeCanonicalId, getAnimeCwId } from "@/lib/anime-cw-ids";
 import { useCanDropShow } from "@/lib/drop-show-eligibility";
@@ -115,7 +119,7 @@ import { queueAdd, queueIndexOf } from "@/lib/queue";
 import { captureMembershipProfile, isMembershipProfileCurrent } from "@/lib/membership-operations";
 import { ANIME_CLOUD_ID, cloudWriteId, libraryGetOneStrict, type LibraryItem } from "@/lib/stremio";
 import { resolveQueueEpisode } from "@/lib/queue-resolve-episode";
-import { useQueueSurface } from "@/hooks/use-queue-surface";
+import { useCanQueueHere, useQueueSurface } from "@/hooks/use-queue-surface";
 
 const MENU_WIDTH = 220;
 const SUBTITLE_MENU_WIDTH = 360;
@@ -140,8 +144,10 @@ const VIEW_LABELS: Record<ViewSummonable, string> = {
 };
 
 export function ContextMenu() {
+  const subscriptions = useQueueSubscriptions();
   const { state, close: closeCurrent, completeClose, open } = useContextMenu();
   const queueSurface = useQueueSurface();
+  const canQueueHere = useCanQueueHere();
   const queueMenuRef = useRef(state);
   queueMenuRef.current = state;
 
@@ -194,6 +200,9 @@ export function ContextMenu() {
       ? current
       : null;
   };
+  const [posterMeta, setPosterMeta] = useState<{ meta: Meta; displayedPoster?: string } | null>(
+    null,
+  );
   const [dropRequest, setDropRequest] = useState<{
     id: string;
     type?: string;
@@ -460,6 +469,9 @@ export function ContextMenu() {
     return () => document.removeEventListener("contextmenu", handler);
   }, [open, closeCurrent, player?.meta, topKind, activeAddon, pageContext, inSession]);
 
+  const posterDialog = posterMeta && (
+    <PosterPicker key={posterMeta.meta.id} {...posterMeta} onClose={() => setPosterMeta(null)} />
+  );
   const dropConfirmDialog = dropRequest ? (
     <DropShowConfirmModal
       title={dropRequest.name}
@@ -484,6 +496,7 @@ export function ContextMenu() {
       <>
         {viewer}
         {manualDownloadDialog}
+        {posterDialog}
         {dropConfirmDialog}
       </>
     );
@@ -573,7 +586,7 @@ export function ContextMenu() {
   }
 
   if (state.target.kind === "meta") {
-    const meta = state.target.meta;
+    const { meta, posterForPicker } = state.target;
     const organizedMedia = meta.type === "movie" || meta.type === "series" || meta.type === "anime";
     const handleDetails = () => {
       if (meta.type === "manga") openManga(meta.id);
@@ -620,86 +633,151 @@ export function ContextMenu() {
         />,
       );
     }
-    if (queueSurface && organizedMedia && (!episodeScope || targetEpisode)) {
-      const exactTarget = meta.type === "movie" || !!targetEpisode;
-      const queued = exactTarget && queueIndexOf(meta, targetEpisode) >= 0;
-
+    // Details replaces unresolved Simkl IDs. Never pin artwork to a temporary key.
+    if (
+      organizedMedia &&
+      !isPlayer &&
+      !episodeScope &&
+      !state.target.hidePosterPicker &&
+      !meta.id.startsWith("simkl:") &&
+      appSettings.tmdbKey?.trim() &&
+      !appSettings.addonOnlyMetadata
+    ) {
       items.push(
         <Item
-          key="add-to-queue"
-          icon={
-            queued ? <Check size={14} strokeWidth={2} /> : <ListPlus size={14} strokeWidth={2} />
-          }
-          label={queued ? t("In your watching queue") : t("Add to watching queue")}
-          accent={queued}
-          disabled={queued}
-          onClick={async () => {
-            if (exactTarget) {
-              queueAdd(meta, targetEpisode);
-              close();
-              return;
-            }
-
-            const session = state.session;
-            const profile = captureMembershipProfile();
-            const requestAuthKey = authKey;
-            const privateOnly =
-              appSettings.cwPerProfile && anyProfileSharesStremioWith(activeProfile, profiles);
-
-            const isCurrent = () => {
-              const current = queueMenuRef.current;
-              return (
-                current?.session === session &&
-                current.phase === "open" &&
-                current.target.isValid?.() !== false &&
-                isMembershipProfileCurrent(profile) &&
-                readActiveStremioAuthKey() === requestAuthKey
-              );
-            };
-
-            const assertCurrent = () => {
-              if (!isCurrent()) {
-                throw new Error("The queue request is no longer active.");
-              }
-            };
-
-            assertCurrent();
-
-            let libraryItem: LibraryItem | null = null;
-            const anime = meta.type === "anime" || ANIME_CLOUD_ID.test(meta.id);
-
-            if (!privateOnly && !anime && requestAuthKey && appSettings.cwSources.library) {
-              const libraryId = cloudWriteId(meta.id, targetImdb ?? null, !!targetImdb);
-
-              if (libraryId) {
-                libraryItem = await libraryGetOneStrict(requestAuthKey, libraryId);
-                assertCurrent();
-              }
-            }
-
-            const episode = await resolveQueueEpisode({
-              meta,
-              imdbId: targetImdb,
-              tmdbKey: appSettings.tmdbKey,
-              libraryItem,
-              privateOnly,
-              isCurrent,
-            });
-
-            assertCurrent();
-
-            if (!episode) {
-              throw new Error(
-                "Could not find an episode to add. Open the title and choose an episode.",
-              );
-            }
-
-            queueAdd(meta, episode);
-            close();
+          key="poster-picker"
+          icon={<PosterIcon size={14} />}
+          label={t("poster.change")}
+          onClick={() => {
+            setPosterMeta({ meta, displayedPoster: posterForPicker });
+            close(false);
           }}
         />,
       );
     }
+    // Pages without the queue button say that it worked.
+    const queuedNote = () => {
+      if (!queueSurface) emitListToast(t("In your watching queue"));
+    };
+    const canQueue = canQueueHere && organizedMedia && !playerActions;
+    const queueActions: import("@/lib/context-actions").ContextAction[] = [];
+    if (canQueue && (!episodeScope || targetEpisode)) {
+      const exactTarget = meta.type === "movie" || !!targetEpisode;
+      const queued = exactTarget && queueIndexOf(meta, targetEpisode) >= 0;
+      queueActions.push({
+        id: "queue:add",
+        label: t(queued ? "In your watching queue" : "Add to watching queue"),
+        icon: <ListPlus size={14} />,
+        disabled: queued,
+        active: queued,
+        run: async () => {
+          if (exactTarget) {
+            queueAdd(meta, targetEpisode);
+            queuedNote();
+            close();
+            return;
+          }
+
+          const session = state.session;
+          const profile = captureMembershipProfile();
+          const requestAuthKey = authKey;
+          const privateOnly =
+            appSettings.cwPerProfile && anyProfileSharesStremioWith(activeProfile, profiles);
+
+          const isCurrent = () => {
+            const current = queueMenuRef.current;
+            return (
+              current?.session === session &&
+              current.phase === "open" &&
+              current.target.isValid?.() !== false &&
+              isMembershipProfileCurrent(profile) &&
+              readActiveStremioAuthKey() === requestAuthKey
+            );
+          };
+
+          const assertCurrent = () => {
+            if (!isCurrent()) {
+              throw new Error("The queue request is no longer active.");
+            }
+          };
+
+          assertCurrent();
+
+          let libraryItem: LibraryItem | null = null;
+          const anime = meta.type === "anime" || ANIME_CLOUD_ID.test(meta.id);
+
+          if (!privateOnly && !anime && requestAuthKey && appSettings.cwSources.library) {
+            const libraryId = cloudWriteId(meta.id, targetImdb ?? null, !!targetImdb);
+
+            if (libraryId) {
+              libraryItem = await libraryGetOneStrict(requestAuthKey, libraryId);
+              assertCurrent();
+            }
+          }
+
+          const episode = await resolveQueueEpisode({
+            meta,
+            imdbId: targetImdb,
+            tmdbKey: appSettings.tmdbKey,
+            libraryItem,
+            privateOnly,
+            isCurrent,
+          });
+
+          assertCurrent();
+
+          if (!episode) {
+            throw new Error(
+              "Could not find an episode to add. Open the title and choose an episode.",
+            );
+          }
+
+          queueAdd(meta, episode);
+          queuedNote();
+          close();
+        },
+      });
+    }
+    if (canQueue && meta.type !== "movie") {
+      const subscribed = subscriptions.some((entry) => entry.meta.id === meta.id);
+      queueActions.push({
+        id: "queue:auto-add",
+        label: t("Auto-add new episodes to queue"),
+        icon: <ListPlus size={14} />,
+        checked: subscribed,
+        run: () => {
+          toggleQueueSubscription(meta);
+        },
+      });
+    }
+    // The list of these shows belongs to the queue button, which not every page has.
+    if (canQueue && queueSurface)
+      queueActions.push({
+        id: "queue:manage",
+        label: t("Manage auto-added shows"),
+        icon: <ListPlus size={14} />,
+        run: () => {
+          window.dispatchEvent(new Event("harbor:queue-subscriptions-open"));
+        },
+      });
+    if (queueActions.length)
+      items.push(
+        <ActionItems
+          key="queue-options"
+          source={{
+            actions: () => [
+              {
+                id: "queue:options",
+                label: t("Watching queue"),
+                icon: <ListPlus size={14} />,
+                children: queueActions,
+              },
+            ],
+            isValid: state.target.isValid,
+          }}
+          onClose={close}
+        />,
+      );
     if (!state.target.player && (meta.type === "movie" || meta.type === "series")) {
       items.push(
         <Item
@@ -764,46 +842,30 @@ export function ContextMenu() {
           membershipOnly: !organizedMedia,
         },
       };
+    // These answers come late, so they stand last: whatever they add moves no other row.
     if (organizedMedia && !playerActions && (!episodeScope || targetEpisode)) {
-      const summary = watchedState.summary;
-      const status = watchedState.loading
+      const summary = watchedState.summary ?? watchedState.expected;
+      // What only Harbor itself knows may change with the answers of the services. The row keeps
+      // its place meanwhile and cannot be chosen, so that a late answer never swaps it under a click.
+      const checking = watchedState.guessed;
+      const watchedStatus = summary?.status;
+      const choices =
+        watchedStatus === "watched"
+          ? [false]
+          : checking || watchedStatus === "unwatched"
+            ? [true]
+            : [true, false];
+      const status = checking
         ? null
-        : summary?.status === "unknown"
+        : watchedStatus === "unknown"
           ? t("Watched status unavailable")
-          : summary?.status === "partial"
+          : summary && watchedStatus === "partial"
             ? t("{watched} of {total} released episodes known watched", {
                 watched: summary.watched,
                 total: summary.total,
               })
             : null;
-      const choices = watchedState.loading
-        ? []
-        : summary?.status === "watched"
-          ? [false]
-          : summary?.status === "unwatched"
-            ? [true]
-            : [true, false];
-      if (
-        status ||
-        summary?.unavailable.length ||
-        choices.length ||
-        watchedError?.session === state.session
-      )
-        items.push(<Separator key="title-state-separator" />);
-      if (status)
-        items.push(
-          <p key="watched-status" role="status" className="px-3 py-1.5 text-[12px] text-ink-subtle">
-            {status}
-          </p>,
-        );
-      if (summary?.unavailable.length)
-        items.push(
-          <p key="watched-unavailable" className="px-3 py-1.5 text-[12px] text-ink-subtle">
-            {t("Could not check watched status: {providers}", {
-              providers: summary.unavailable.map((provider) => t(provider)).join(", "),
-            })}
-          </p>,
-        );
+      items.push(<Separator key="title-state-separator" />);
       choices.forEach((on, index) =>
         items.push(
           <Item
@@ -875,9 +937,24 @@ export function ContextMenu() {
               }
             }}
             accent={!on}
+            disabled={checking}
           />,
         ),
       );
+      if (status)
+        items.push(
+          <p key="watched-status" role="status" className="px-3 py-1.5 text-[12px] text-ink-subtle">
+            {status}
+          </p>,
+        );
+      if (summary?.unavailable.length)
+        items.push(
+          <p key="watched-unavailable" className="px-3 py-1.5 text-[12px] text-ink-subtle">
+            {t("Could not check watched status: {providers}", {
+              providers: summary.unavailable.map((provider) => t(provider)).join(", "),
+            })}
+          </p>,
+        );
       if (watchedError?.session === state.session)
         items.push(
           <p key="watched-error" role="alert" className="px-3 py-2 text-[12px] text-danger">
@@ -1397,6 +1474,7 @@ export function ContextMenu() {
         <EmptyMenu session={state.session} close={closeCurrent} completeClose={completeClose} />
         {viewer}
         {manualDownloadDialog}
+        {posterDialog}
         {dropConfirmDialog}
       </>
     );
@@ -1405,6 +1483,7 @@ export function ContextMenu() {
     <>
       {viewer}
       {manualDownloadDialog}
+      {posterDialog}
       {dropConfirmDialog}
       <LastPlaybackCommand key={state.session} enabled={allowNavigation} onClose={close}>
         {(_last, lastRow) => (

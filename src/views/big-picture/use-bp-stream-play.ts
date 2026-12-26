@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ResolvingSelection } from "@/views/play-picker/use-pick-handler";
+import type { PlaybackContinuation } from "@/lib/playback-history";
 import type { Meta } from "@/lib/cinemeta";
 import { useActiveKid } from "@/lib/profiles";
+import { absoluteNumberInVideos } from "@/lib/episode-absolute";
 import { useSettings } from "@/lib/settings";
 import type { ScoredStream } from "@/lib/streams/types";
 import { useTogether } from "@/lib/together/provider";
 import { useView, type PlayEpisode, type PlayerSrc } from "@/lib/view";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { keepSeasonLockOnAutomaticPlay } from "@/lib/season-lock";
 import { playError, streamIdentity, type PickerError } from "@/views/play-picker/picker-utils";
 import {
   streamMatchesRememberedSource,
   streamMatchesSource,
   streamOfferedByAddon,
 } from "@/lib/playback-history";
+import { startAsRequested } from "@/lib/remote/phone-playback";
+import type { RemotePlayback } from "@/lib/remote/protocol";
 import { useAutoCandidates } from "@/views/play-picker/use-auto-candidates";
 import { useAutoFire } from "@/views/play-picker/use-auto-fire";
 import { usePickHandler } from "@/views/play-picker/use-pick-handler";
@@ -52,10 +57,18 @@ export function useBpStreamPlay(params: {
   s: BpStreams;
   autoPlay?: boolean;
   resume?: boolean;
+  remote?: RemotePlayback;
+  /** How many sources the player already gave up on for this title. */
+  attempt?: number;
+  queueItemId?: string;
+  continuation?: PlaybackContinuation;
   intent?: "play" | "download";
+  /** Where the source before this one stood. */
+  startPositionMs?: number;
   onPick?: (s: ScoredStream) => void | Promise<void>;
 }): BpStreamPlay {
-  const { meta, episode, s, autoPlay, resume, intent, onPick } = params;
+  const { meta, episode, s, autoPlay, resume, remote, intent, onPick } = params;
+  const { attempt, queueItemId, continuation, startPositionMs } = params;
   const { settings, update } = useSettings();
   const { openPlayer } = useView();
   const kid = useActiveKid();
@@ -98,6 +111,11 @@ export function useBpStreamPlay(params: {
   const p2pAutoConsent = settings.p2pAutoConsent || !!kid;
   const season = isAnimeMetaId ? null : (episode?.season ?? null);
   const episodeNo = isAnimeMetaId ? null : (episode?.episode ?? null);
+
+  const derivedAbsolute = useMemo(
+    () => absoluteNumberInVideos(meta.videos, season, episodeNo),
+    [meta.videos, season, episodeNo],
+  );
 
   const isLiveLike = isLivePlaybackSrc({ meta });
   // onPick means the caller owns playback (switch source), so auto-fire must not
@@ -142,14 +160,18 @@ export function useBpStreamPlay(params: {
     sourceEntryFirst: seasonLock,
     season,
     episode: episodeNo,
+    absoluteEpisode: episode?.absoluteNumber ?? derivedAbsolute,
     expectedTitle: meta.name,
     expectedTitles: s.animeTitles,
     isAnime: s.isAnimeRequest,
     filterDisabled: s.filterDisabled,
+    lastResort: !!autoPlay && s.done && (attempt ?? 0) === 0,
   });
 
   const openPlayerGated = useCallback(
     (src: PlayerSrc) => {
+      src = startAsRequested(src, remote);
+      if (startPositionMs !== undefined) src = { ...src, startPositionMs };
       const applicable =
         settings.subtitlePreselect &&
         !inSession &&
@@ -164,19 +186,33 @@ export function useBpStreamPlay(params: {
       setResolving(null);
       setPreselect(src);
     },
-    [settings.subtitlePreselect, inSession, openPlayer],
+    [settings.subtitlePreselect, inSession, openPlayer, remote, startPositionMs],
   );
 
+  const keepSeasonLock = useCallback(
+    (stream: ScoredStream) =>
+      !!episode &&
+      // A room guest's start on the host's source never tried the kept source.
+      keepSeasonLockOnAutomaticPlay(meta, episode, stream, {
+        retry: (attempt ?? 0) > 0,
+        roomGuest: !!hostSourceForMedia,
+      }),
+    [meta, episode, attempt, hostSourceForMedia],
+  );
   const { onPlay, abortResolve, debridDown, resetDebridDown, p2pConfirm, confirmP2p, cancelP2p } =
     usePickHandler({
       meta,
       imdbId: s.imdbId,
       imdbIdVerified: s.imdbIdVerified,
       episode,
+      attempt,
+      queueItemId,
+      continuation,
       resume,
       debrids: s.debrids,
       isCached: s.isCached,
       seasonLock,
+      keepSeasonLock,
       p2pAutoConsent,
       streamMode: settings.streamMode,
       inSession,
@@ -215,6 +251,7 @@ export function useBpStreamPlay(params: {
     autoActive,
     autoCandidates,
     resolving,
+    attempt,
     autoAttemptIdx,
     autoSettleReady: s.autoSettleReady,
     pipelineDone: s.done,

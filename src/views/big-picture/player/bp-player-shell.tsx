@@ -8,12 +8,15 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { sceneHomeEnabled, supportsSceneTheme } from "../../home/scene-home";
+import { useSettings } from "@/lib/settings";
 import { createPortal } from "react-dom";
 import { useView, type PlayerSrc } from "@/lib/view";
 import { useReportPlayerControlsInset } from "@/lib/player/controls-inset";
-import { runBpBack } from "../bp-back";
+import { pushBpBack, runBpBack } from "../bp-back";
 import { BpHintBar, type BpAction } from "../bp-hint-bar";
 import { useBpT } from "../bp-i18n";
+import { forgetBpPosition } from "../bp-restore";
 import { bpOverscan } from "../bp-safe-area";
 import { ensureBigPictureTokens } from "../bp-tokens";
 import { useBpFocusRoot } from "../use-bp-focus";
@@ -78,7 +81,9 @@ function BpRailRow({
  */
 export function BpPlayerShell({
   src,
+  onExit,
   forcePanel = null,
+  ownsVisibility = false,
   children,
 }: {
   src: PlayerSrc;
@@ -89,6 +94,8 @@ export function BpPlayerShell({
    * itself owns how it ends, through pushBpBack and its own buttons.
    */
   forcePanel?: string | null;
+  ownsVisibility?: boolean;
+  onExit?: () => void;
   children?: ReactNode;
 }) {
   const t = useBpT();
@@ -96,8 +103,7 @@ export function BpPlayerShell({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const chromeRef = useRef<HTMLDivElement | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tick, setTick] = useState(true);
-  const [dock, setDock] = useState(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const locked = forcePanel !== null;
   const panel = forcePanel ?? openId;
 
@@ -109,16 +115,28 @@ export function BpPlayerShell({
   const rail = useMemo(() => bpSlotsIn(slots, "rail"), [slots]);
   const activePanel = useMemo(() => bpPanelSlot(slots, panel), [slots, panel]);
 
-  const playback = useBpPlayback(src, tick);
+  // Only the scrubber needs the high-frequency local playback clock.
+  const playback = useBpPlayback(src, false);
+  const { settings } = useSettings();
+  // Keep the small transport surface through idle fades. A peek only
+  // displays the scrubber and custom slots own their own rendering.
+  const retain =
+    sceneHomeEnabled() && supportsSceneTheme(settings) && !transport.length && !rail.length;
   const { phase, mounted, wakeChrome, peekChrome, hideChrome, holdChrome } = useBpPlayerChrome({
     playing: playback.playing,
     pinned: panel !== null,
+    retain,
   });
 
   const up = phase === "up";
+  useLayoutEffect(() => {
+    if (!ownsVisibility) return;
+    const root = document.documentElement;
+    root.toggleAttribute("data-player-chrome-visible", up);
+    return () => root.removeAttribute("data-player-chrome-visible");
+  }, [ownsVisibility, up]);
+  const project = retain && phase !== "peek";
   useReportPlayerControlsInset(chromeRef, mounted && phase !== "down");
-
-  useEffect(() => setTick(phase !== "down"), [phase]);
 
   useLayoutEffect(() => {
     ensureBigPictureTokens();
@@ -130,25 +148,25 @@ export function BpPlayerShell({
     if (!locked && openId && !activePanel) setOpenId(null);
   }, [locked, openId, activePanel]);
 
-  // The chrome is clamp-sized, so its height is a different number on a 1280x800
-  // handheld and a 4K panel. A stage surface parked at a guessed offset lands on
-  // the transport at one of them, so the shell measures and publishes the real
-  // one and every stage surface reads it as --bp-player-dock.
+  // The stage is the only built-in consumer. Changing an inherited variable
+  // on the root restyles the whole transport and all its icons mid-fade.
+  // Preserve the root variable for the DOM renderer.
   useEffect(() => {
     const el = chromeRef.current;
-    // phase, not mounted: the chrome stays laid out through its fade, and a
-    // stage surface should start dropping with it rather than snap when the
-    // element finally unmounts 320ms later.
-    if (!mounted || phase === "down" || !el) {
-      setDock(0);
-      return;
-    }
-    const measure = () => setDock(Math.round(el.getBoundingClientRect().height) + DOCK_GAP);
+    const target = retain ? stageRef.current : rootRef.current;
+    if (!mounted || phase === "down" || !el || !target) return;
+    const measure = () => {
+      const dock = Math.round(el.getBoundingClientRect().height) + DOCK_GAP;
+      target.style.setProperty("--bp-player-dock", dock + "px");
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [mounted, phase, up, activePanel]);
+    return () => {
+      ro.disconnect();
+      target.style.removeProperty("--bp-player-dock");
+    };
+  }, [mounted, phase, retain]);
 
   // Whatever held the ring is about to become inert, and an element that keeps
   // focus while it is inert hands Enter and Space to something invisible.
@@ -182,30 +200,38 @@ export function BpPlayerShell({
     [locked, wakeChrome],
   );
 
-  const onBack = useCallback(() => {
-    if (runBpBack()) return;
-    // A forced panel already had its say through runBpBack. Falling through to
-    // hideChrome would switch the focus engine off and strand it on screen with
-    // nothing able to reach its buttons.
+  // Register once, before the panels' passive effects. Both the remote
+  // bridge and keyboard walk this stack from the most recent handler.
+  const exit = onExit ?? exitPlayback;
+  const backRef = useRef<() => void>(() => {});
+  backRef.current = () => {
     if (locked) return;
-    if (panel !== null) {
-      closePanel();
-      return;
-    }
-    // Back does not leave playback from here. It puts the chrome away, and the
-    // next Back falls through uncaught to the player's own confirm-and-exit.
-    hideChrome();
-  }, [locked, panel, closePanel, hideChrome]);
+    if (panel !== null) closePanel();
+    else if (up) hideChrome();
+    else exit();
+  };
+  useLayoutEffect(
+    () =>
+      pushBpBack(() => {
+        backRef.current();
+        return true;
+      }),
+    [],
+  );
+  const onBack = useCallback(() => {
+    runBpBack();
+  }, []);
 
-  // Through a ref, not the value: playback is a fresh object on every clock
-  // tick, and a handler that changes four times a second tears the idle key
-  // listener down and rebuilds it four times a second with it.
+  // Keep the idle key listener stable through session changes.
   const playbackRef = useRef(playback);
   playbackRef.current = playback;
+  const routeKey = `player:${src.meta.id}:${panel ?? ""}`;
   const onSelect = useCallback(() => {
     playbackRef.current.playPause();
+    // Start on Play, so a second OK resumes instead of pressing whatever was used last.
+    forgetBpPosition(routeKey);
     wakeChrome();
-  }, [wakeChrome]);
+  }, [routeKey, wakeChrome]);
 
   // Exactly one of these is ever live, and an open panel silences both unless
   // it asked the shell to keep driving. Two window listeners acting on arrows
@@ -220,7 +246,7 @@ export function BpPlayerShell({
     // while the chrome is DOWN, which is exactly when nothing is registered.
     onDir: bpPlayerHandledKey,
     enabled: up && (!activePanel || activePanel.shellNav),
-    routeKey: `player:${src.meta.id}:${panel ?? ""}`,
+    routeKey,
   });
 
   useBpPlayerIdleKeys({
@@ -267,9 +293,8 @@ export function BpPlayerShell({
     const o = bpOverscan();
     const vars: Record<string, string> = {};
     if (o > 0) vars["--bp-overscan"] = String(o);
-    if (dock > 0) vars["--bp-player-dock"] = `${dock}px`;
     return vars as CSSProperties;
-  }, [dock]);
+  }, []);
 
   return createPortal(
     <BpPlayerProvider value={api}>
@@ -283,6 +308,7 @@ export function BpPlayerShell({
         style={rootStyle}
       >
         <div
+          ref={stageRef}
           inert={activePanel ? true : undefined}
           className="pointer-events-none absolute inset-0 z-30"
         >
@@ -293,7 +319,7 @@ export function BpPlayerShell({
           ))}
         </div>
 
-        {mounted && (
+        {(mounted || project) && (
           <div
             ref={chromeRef}
             // One surface owns the ring. A panel that renders in place marks
@@ -310,7 +336,7 @@ export function BpPlayerShell({
               style={{ background: "var(--bp-scrim-up)" }}
             />
             <div className="relative flex flex-col gap-[clamp(9px,1.2vh,18px)] pt-[clamp(24px,3.2vh,52px)] pb-[calc(clamp(52px,6.4vh,74px)_+_var(--bp-safe-y,0px))]">
-              {up && (
+              {(up || (project && !top.length)) && (
                 <div className="px-[var(--bp-gutter)]">
                   {top.length > 0 ? (
                     top.map((s) => <div key={s.key}>{s.node}</div>)
@@ -323,11 +349,11 @@ export function BpPlayerShell({
               <div className="flex flex-col gap-[clamp(3px,0.5vh,9px)]">
                 <BpRailRow index={0} rowKey="bp-player-scrub">
                   <div className="px-[var(--bp-gutter)]">
-                    <BpPlayerScrub playback={playback} active={up} />
+                    <BpPlayerScrub playback={playback} active={up} tick={phase !== "down"} />
                   </div>
                 </BpRailRow>
 
-                {up && (
+                {(up || project) && (
                   <BpRailRow index={1} rowKey="bp-player-transport">
                     <div
                       data-bp-scroll-x
@@ -346,7 +372,7 @@ export function BpPlayerShell({
                   </BpRailRow>
                 )}
 
-                {up && (
+                {(up || project) && (
                   <BpRailRow index={2} rowKey="bp-player-rail">
                     {rail.length > 0 ? (
                       <div
@@ -361,6 +387,7 @@ export function BpPlayerShell({
                       </div>
                     ) : (
                       <BpPlayerRail
+                        onExit={exit}
                         panels={panels}
                         panel={panel}
                         playback={playback}

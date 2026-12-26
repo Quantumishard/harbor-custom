@@ -53,7 +53,10 @@ function detailMapper(language: string, translateTitles = true) {
       fetchMovieAssets: async () => null,
       textlessTmdbBackdrops: () => [],
     },
-    "./tmdb-image-lang": { imageLangParam: () => "ja,en", imageLangRank: () => 0 },
+    "./tmdb-image-lang": {
+      imageLangParam: () => "ja,en",
+      preferredImagePath: (items: { file_path: string }[]) => items[0]?.file_path,
+    },
     "./tmdb-trailers": {
       pickTrailers: () => [],
       pickTrailerVideos: () => [],
@@ -67,8 +70,24 @@ function detailMapper(language: string, translateTitles = true) {
       tmdbEnglishTitle,
       tmdbEnglishTranslation,
     },
+    "@/lib/metadata-ai-translation": {
+      aiPickTmdbTitle: async (args: Parameters<typeof pickTmdbTitle>[0]) => pickTmdbTitle(args),
+      aiTranslateTitle: async (text: string | undefined) => text,
+      aiTranslateOverview: async (text: string | undefined) => text,
+      aiTranslateTitles: async (entries: Array<{ text?: string }>) =>
+        entries.map((entry) => entry.text),
+      aiTranslateOverviews: async (entries: Array<{ text?: string }>) =>
+        entries.map((entry) => entry.text),
+    },
     "@/lib/storage-recovery": { setItemWithRecovery: () => undefined },
-    "@/lib/episode-text-language": { episodeTextLanguage: () => language },
+    "@/lib/episode-text-language": {
+      episodeTextLanguage: () => language,
+      isTextInLanguage: () => true,
+    },
+    "../anime-episode-build": {
+      isGenericEpisodeName: (text: string) =>
+        !text || /^episode\s*\d+$/i.test(text.trim()) || /^الحلقة\s*\d+$/.test(text.trim()),
+    },
     "@/lib/season-name": { isGenericSeasonName: () => false },
     "./movie-release-dates": { movieReleaseDates: () => [] },
   };
@@ -82,11 +101,11 @@ function detailMapper(language: string, translateTitles = true) {
     module,
     module.exports,
   );
-  return (value: Record<string, unknown>, type: "movie" | "series") => {
+  return (value: Record<string, unknown>, type: "movie" | "series", name?: string) => {
     raw = value;
     return module.exports.tmdbDetails(
       "key",
-      { id: type === "movie" ? "tmdb:movie:1" : "tmdb:tv:1", type },
+      { id: type === "movie" ? "tmdb:movie:1" : "tmdb:tv:1", type, name },
       language,
     );
   };
@@ -164,4 +183,15 @@ test("anime detail titles respect Japanese metadata and fall back for Arabic met
     assert.equal((await detailMapper("ar-SA")(raw, type)).title, english);
     assert.equal((await detailMapper("ja-JP", false)(raw, type)).title, english);
   }
+});
+
+test("a malformed detail response never passes a missing title to secondary lookups", async () => {
+  const detail = detailMapper("en-US");
+  assert.equal(await detail({ results: [] }, "movie", "Catalog"), null);
+  assert.equal(await detail({ id: 1 }, "movie"), null);
+  assert.equal((await detail({ id: 1, title: " " }, "movie", "Catalog")).title, "Catalog");
+  assert.equal(
+    (await detail({ id: 1, name: {}, original_name: "Original" }, "series", "Catalog")).title,
+    "Original",
+  );
 });

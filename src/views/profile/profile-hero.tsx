@@ -1,21 +1,32 @@
+import { BadgeImage } from "@/components/badge-image";
 import {
   Activity,
   Check,
   ImagePlus,
   Loader2,
+  LockKeyhole,
   MapPin,
+  MessageCircle,
   Settings2,
   Share2,
   UserMinus,
+  UserCheck,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ConfirmableAction } from "@/components/context-menu/action-items";
 import { ShareModal } from "./share-modal";
+import { ProfileJoinedAt } from "./profile-joined-at";
+import { profileBackgroundUrl } from "@/lib/social/profile-card-appearance";
 import { countryFlagSrc } from "@/components/flag";
 import { acceptFriend, removeFriend, sendFriendRequest } from "@/lib/social/friends";
+import { type DmError } from "@/lib/social/dm";
+import { socialGet } from "@/lib/social/client";
+import { openDmConversation } from "@/lib/social/dm-store";
+import { requestOpenDm, useDmState } from "@/lib/social/dm-store";
 import { PRESENCE_META, useMyPresence } from "@/lib/social/presence";
 import { useT } from "@/lib/i18n";
+import { OWN_PROFILE } from "@/lib/social/open-profile";
 import { useView } from "@/lib/view";
 import { useContextMenu } from "@/lib/context-menu";
 import {
@@ -65,6 +76,7 @@ export function ProfileHero({
   badges,
   userFont,
   hideBanner,
+  signedIn = false,
   onEdit,
   onPatch,
 }: {
@@ -75,10 +87,12 @@ export function ProfileHero({
   badges?: HeroBadge[];
   userFont?: string;
   hideBanner?: boolean;
+  signedIn?: boolean;
   onEdit?: () => void;
   onPatch?: (next: ProfileSummary) => void;
 }) {
   const t = useT();
+  const backgroundUrl = profileBackgroundUrl(p);
   const { openFeed } = useView();
   const { open: openContext } = useContextMenu();
   const [relationship, setRelationship] = useState(p.friendStatus);
@@ -90,8 +104,15 @@ export function ProfileHero({
       }),
     [p.handle],
   );
-  const openUserContext = (event: React.MouseEvent) =>
-    openContext(event, userContextTarget(p.handle, friendContextActions(p.handle, relationship)));
+  // Without a Harbor account there is no name to show and no page to share.
+  const isPublic = p.handle !== OWN_PROFILE;
+  const openUserContext = isPublic
+    ? (event: React.MouseEvent) =>
+        openContext(
+          event,
+          userContextTarget(p.handle, friendContextActions(p.handle, relationship)),
+        )
+    : undefined;
   const nameFont = userFont ? { fontFamily: `"${userFont}", var(--font-display)` } : undefined;
   const nameBadges = orderShownBadges(badges ?? [], p.shownBadges)
     .filter((b) => b.iconUrl)
@@ -121,9 +142,9 @@ export function ProfileHero({
     <header className="relative w-full overflow-hidden">
       <div className="relative h-48 w-full sm:h-60">
         {!hideBanner &&
-          (p.bannerUrl ? (
+          (backgroundUrl ? (
             <img
-              src={p.bannerUrl}
+              src={backgroundUrl}
               alt=""
               className="h-full w-full object-cover"
               draggable={false}
@@ -146,7 +167,7 @@ export function ProfileHero({
             }}
           />
         )}
-        {p.isOwner && !p.bannerUrl && !hideBanner && onEdit && (
+        {p.isOwner && !backgroundUrl && !hideBanner && onEdit && (
           <button
             onClick={onEdit}
             className="absolute end-4 top-24 inline-flex items-center gap-1.5 rounded-full bg-elevated/70 px-3 py-1.5 text-[12px] font-medium text-ink ring-1 ring-edge-soft backdrop-blur transition-colors hover:bg-elevated"
@@ -156,7 +177,7 @@ export function ProfileHero({
         )}
       </div>
 
-      <div className="relative mx-auto -mt-20 w-full max-w-6xl px-6 pb-6 lg:px-10">
+      <div className="relative mx-auto -mt-20 w-full max-w-6xl px-4 pb-6 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-6">
           <div
             onContextMenu={openUserContext}
@@ -170,21 +191,23 @@ export function ProfileHero({
               dotClass={dotClass}
               alias={p.alias}
             />
-            <StatusBubble
-              slogan={p.slogan}
-              isOwner={p.isOwner}
-              onSave={async (next) => {
-                const s = await saveSlogan(next);
-                onPatch?.(s);
-              }}
-            />
+            {isPublic && (
+              <StatusBubble
+                slogan={p.slogan}
+                isOwner={p.isOwner}
+                onSave={async (next) => {
+                  const s = await saveSlogan(next);
+                  onPatch?.(s);
+                }}
+              />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1
                 onContextMenu={openUserContext}
                 tabIndex={0}
-                className="font-display text-[30px] leading-tight text-ink"
+                className="min-w-0 font-display text-[26px] leading-tight text-ink [overflow-wrap:anywhere] sm:text-[30px]"
                 style={nameFont}
               >
                 {p.alias}
@@ -196,9 +219,11 @@ export function ProfileHero({
               {p.featured && <FeaturedBadge />}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-subtle">
-              <span onContextMenu={openUserContext} className="text-ink-muted">
-                @{p.handle}
-              </span>
+              {isPublic && (
+                <span onContextMenu={openUserContext} className="text-ink-muted">
+                  @{p.handle}
+                </span>
+              )}
               {p.pronouns && <span>{p.pronouns}</span>}
               <span className={presenceText}>{presenceLabel}</span>
               {p.location && (
@@ -217,9 +242,14 @@ export function ProfileHero({
                   {countryName(p.location)}
                 </span>
               )}
+              <ProfileJoinedAt
+                value={p.memberSince}
+                show={p.showJoinDate !== false}
+                className="basis-full text-[11.5px] text-ink-subtle"
+              />
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {p.isOwner && onEdit ? (
               <>
                 <button
@@ -228,12 +258,14 @@ export function ProfileHero({
                 >
                   <Activity size={18} /> {t("Activity")}
                 </button>
-                <button
-                  onClick={() => setSharing(true)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface px-4 text-[14px] font-medium text-ink ring-1 ring-edge transition-colors hover:bg-raised"
-                >
-                  <Share2 size={18} /> {t("Share")}
-                </button>
+                {isPublic && (
+                  <button
+                    onClick={() => setSharing(true)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface px-4 text-[14px] font-medium text-ink ring-1 ring-edge transition-colors hover:bg-raised"
+                  >
+                    <Share2 size={18} /> {t("Share")}
+                  </button>
+                )}
                 <EditProfileHint enabled={p.isOwner}>
                   <button
                     onClick={onEdit}
@@ -245,11 +277,14 @@ export function ProfileHero({
               </>
             ) : (
               !p.isOwner && (
-                <FriendButton
-                  handle={p.handle}
-                  initial={p.friendStatus ?? "none"}
-                  edgeId={p.friendEdgeId}
-                />
+                <>
+                  <MessageButton p={p} signedIn={signedIn} />
+                  <FriendButton
+                    handle={p.handle}
+                    initial={p.friendStatus ?? "none"}
+                    edgeId={p.friendEdgeId}
+                  />
+                </>
               )
             )}
           </div>
@@ -268,7 +303,7 @@ export function ProfileHero({
           />
         )}
 
-        <div className={`mt-5 grid gap-2 sm:gap-3 ${statCols}`}>
+        <div className={`mt-5 grid gap-2 max-[400px]:grid-cols-2 sm:gap-3 ${statCols}`}>
           {showStat("watchTime") && <WatchTimePill totalMinutes={watchMinutes(p.counts)} />}
           {showStat("episodes") && (
             <StatPill value={compactNumber(p.counts.episodesWatched ?? 0)} label={t("Episodes")} />
@@ -299,14 +334,7 @@ export function ProfileHero({
 function HeroBadge({ badge }: { badge: HeroBadge }) {
   return (
     <span className="group/badge relative inline-flex">
-      <img
-        src={badge.iconUrl}
-        width={22}
-        height={22}
-        alt={badge.name}
-        draggable={false}
-        className="inline-block"
-      />
+      <BadgeImage src={badge.iconUrl} alt={badge.name} className="inline-block h-[22px] w-[22px]" />
       <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-elevated px-2 py-1 text-[11px] font-medium text-ink opacity-0 shadow-lg ring-1 ring-edge-soft transition-opacity duration-150 group-hover/badge:opacity-100">
         {badge.name}
       </span>
@@ -342,6 +370,111 @@ function WatchTimePill({ totalMinutes }: { totalMinutes: number }) {
 }
 
 type FriendRel = NonNullable<ProfileSummary["friendStatus"]>;
+
+function MessageButton({ p, signedIn }: { p: ProfileSummary; signedIn: boolean }) {
+  const t = useT();
+  const dm = useDmState();
+  const noteId = useId();
+  const [busy, setBusy] = useState(false);
+  const [friendsOnly, setFriendsOnly] = useState(false);
+  const [blockedNow, setBlockedNow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // An existing thread outlives a policy change, so it always wins over the
+  // friends-only gate. Match by id when the API provides one, then by handle.
+  const existing = useMemo(() => {
+    const handle = p.handle.toLowerCase();
+    return dm.conversations.find(
+      (c) => (p.id && c.other?.id === p.id) || c.other?.handle?.toLowerCase() === handle,
+    );
+  }, [dm.conversations, p.id, p.handle]);
+
+  if (!signedIn || p.isOwner) return null;
+
+  const blocked = blockedNow || p.friendStatus === "blocked";
+  // Private profiles return before relationship resolution, so only gate on the
+  // policy when we actually know the friendship state. The server still enforces
+  // it on open.
+  const policyBlocked =
+    p.dmPolicy === "friends" &&
+    p.friendStatus !== undefined &&
+    p.friendStatus !== "friends" &&
+    !existing;
+  const restricted = blocked || friendsOnly || policyBlocked;
+  const reason = blocked
+    ? t("You cannot message this person.")
+    : policyBlocked || friendsOnly
+      ? t("{name} only accepts direct messages from friends.", { name: p.alias })
+      : "";
+  const note = error || reason;
+
+  const start = async () => {
+    if (busy || restricted) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (existing) {
+        requestOpenDm(existing.id);
+        return;
+      }
+      let id = p.id;
+      if (!id) {
+        id = (await socialGet<{ id: string }>(`/social/u/${encodeURIComponent(p.handle)}`)).id;
+      }
+      if (!id) throw new Error(t("This person could not be found."));
+      const conversation = await openDmConversation(id);
+      requestOpenDm(conversation.id);
+    } catch (err) {
+      const e = err as DmError;
+      if (e.code === "dm_friends_only") setFriendsOnly(true);
+      else if (e.code === "blocked") setBlockedNow(true);
+      else setError(e instanceof Error ? e.message : t("The conversation could not be opened."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`group/msg relative ${restricted ? "cursor-not-allowed" : ""}`}>
+      <button
+        type="button"
+        onClick={() => void start()}
+        disabled={busy || restricted}
+        aria-disabled={busy || restricted}
+        aria-busy={busy}
+        aria-describedby={note ? noteId : undefined}
+        title={restricted ? reason : undefined}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-[14px] font-semibold transition-colors ${
+          restricted
+            ? "pointer-events-none cursor-not-allowed bg-surface/50 text-ink-subtle opacity-60 ring-1 ring-edge-soft"
+            : "bg-surface text-ink ring-1 ring-edge hover:bg-raised"
+        }`}
+      >
+        {busy ? (
+          <Loader2 size={18} className="animate-spin" />
+        ) : restricted ? (
+          <LockKeyhole size={17} />
+        ) : (
+          <MessageCircle size={18} />
+        )}
+        {busy ? t("Opening...") : t("Message")}
+      </button>
+      {note && (
+        <span
+          id={noteId}
+          role={error ? "status" : "tooltip"}
+          className={`pointer-events-none absolute bottom-full end-0 z-30 mb-2 w-60 rounded-lg bg-elevated px-3 py-2 text-[11.5px] font-medium leading-snug shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)] ring-1 ring-edge-soft transition-opacity duration-150 ${
+            error
+              ? "text-danger opacity-100"
+              : "text-ink-muted opacity-0 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100"
+          }`}
+        >
+          {note}
+        </span>
+      )}
+    </div>
+  );
+}
 
 const FRIEND_BTN =
   "inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-[14px] font-semibold transition-colors disabled:opacity-70";
@@ -394,7 +527,7 @@ function FriendButton({
         actionId="friend:remove"
         className={`${FRIEND_BTN} bg-surface text-ink ring-1 ring-edge hover:bg-danger/12 hover:text-danger`}
       >
-        <Check size={18} strokeWidth={2.6} /> {t("Friends")}
+        <UserCheck size={18} strokeWidth={2.2} /> {t("Friends")}
       </ConfirmableAction>
     );
   }

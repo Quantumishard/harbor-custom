@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Facts } from "@/components/facts";
 import { Flag } from "@/components/flag";
 import { useContextMenu } from "@/lib/context-menu";
 import { saveSubtitleToDisk } from "@/lib/subtitles/save-to-disk";
@@ -356,25 +357,16 @@ function ResultRow({
             )}
           </span>
           <span className="flex flex-wrap items-center gap-2 text-[11.5px] text-ink-subtle">
-            <span className={`truncate font-semibold ${sourceColor}`}>{providerName}</span>
-            {result.format && (
-              <>
-                <span aria-hidden>·</span>
-                <span className="uppercase">{result.format}</span>
-              </>
-            )}
-            {typeof result.downloads === "number" && result.downloads > 0 && (
-              <>
-                <span aria-hidden>·</span>
+            <Facts as="span">
+              <span className={`truncate font-semibold ${sourceColor}`}>{providerName}</span>
+              {result.format && <span className="uppercase">{result.format}</span>}
+              {typeof result.downloads === "number" && result.downloads > 0 && (
                 <span>{t("{count} dl", { count: compactNumber(result.downloads) })}</span>
-              </>
-            )}
-            {matchDetails.compatibilityPercent > 0 && (
-              <>
-                <span aria-hidden>·</span>
+              )}
+              {matchDetails.compatibilityPercent > 0 && (
                 <span>{matchDetails.compatibilityPercent}%</span>
-              </>
-            )}
+              )}
+            </Facts>
             {classificationLabels.map(({ kind, label }) => (
               <span
                 key={kind}

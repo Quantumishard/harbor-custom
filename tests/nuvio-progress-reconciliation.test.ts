@@ -359,6 +359,83 @@ test("watched snapshots collect capped pages and reject repeated or contradictor
   });
 });
 
+test("zero-position cloud hints do not replace real local progress or get stored", async () => {
+  await customSnapshot("zero-hints", async () => {
+    saveLocalCw(
+      {
+        id: "zero-hint",
+        type: "series",
+        name: "Hint",
+        season: 1,
+        episode: 2,
+        positionMs: 120000,
+        durationMs: 1200000,
+        t: NOW - 5000,
+      },
+      "nuvio-1",
+    );
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("rpc")) {
+        return response([
+          {
+            profile_id: 1,
+            content_id: "zero-hint",
+            progress_key: "zero-hint_s1e3",
+            season: 1,
+            episode: 3,
+            progress_seconds: 0,
+            duration_seconds: 1200,
+            last_watched: NOW,
+            updated_at: new Date(NOW).toISOString(),
+          },
+          {
+            profile_id: 1,
+            content_id: "fresh-zero",
+            progress_key: "fresh-zero_s1e1",
+            season: 1,
+            episode: 1,
+            progress_seconds: 0,
+            duration_seconds: 1200,
+            last_watched: NOW,
+            updated_at: new Date(NOW).toISOString(),
+          },
+        ]);
+      }
+      return response([], 200, "*/0");
+    };
+    await pullWatchProgressFromNuvio(1);
+    const entry = localCwEntry("zero-hint", false, "nuvio-1");
+    assert.equal(entry?.episode, 2);
+    assert.equal(entry?.positionMs, 120000);
+    assert.equal(localCwEntry("fresh-zero", false, "nuvio-1"), null);
+  });
+});
+
+test("a zero-position progress push does not create or overwrite a local checkpoint", async () => {
+  await customSnapshot("zero-push", async () => {
+    globalThis.fetch = async () => response([], 503);
+    saveLocalCw(
+      {
+        id: "zero-push",
+        type: "series",
+        name: "Push",
+        season: 1,
+        episode: 2,
+        positionMs: 90000,
+        durationMs: 1200000,
+        t: NOW - 5000,
+      },
+      "nuvio-1",
+    );
+    assert.equal(await pushWatchProgressToNuvio(1, "zero-push", 0, 1200, 1, 3), false);
+    const entry = localCwEntry("zero-push", false, "nuvio-1");
+    assert.equal(entry?.episode, 2);
+    assert.equal(entry?.positionMs, 90000);
+    assert.equal(await pushWatchProgressToNuvio(1, "zero-new", 0, 1200, 1, 1), false);
+    assert.equal(localCwEntry("zero-new", false, "nuvio-1"), null);
+  });
+});
+
 test("failed local progress pushes remain protected across complete empty pulls", async () => {
   await customSnapshot("pending-progress", async () => {
     globalThis.fetch = async () => response([], 503);

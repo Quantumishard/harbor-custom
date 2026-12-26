@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, Check, Settings2 } from "lucide-react";
+import { TvMenuKeys } from "@/components/tv-modal-close";
 import { useT, useUiLanguage } from "@/lib/i18n";
 import {
   LEAGUES,
@@ -63,7 +64,14 @@ export function SportsCustomizeModal({ selected, onSave, onClose }: SportsCustom
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-edge-soft/40 bg-canvas shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("sports.customize.title")}
+        data-tv-focus-scope
+        className="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-edge-soft/40 bg-canvas shadow-2xl"
+      >
+        <TvMenuKeys onClose={onClose} />
         <div className="flex items-center justify-between border-b border-edge-soft/30 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink/10">
@@ -78,6 +86,7 @@ export function SportsCustomizeModal({ selected, onSave, onClose }: SportsCustom
           </div>
           <button
             onClick={onClose}
+            aria-label={t("Close")}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-elevated hover:text-ink"
           >
             <X size={16} />
@@ -211,6 +220,7 @@ function GroupTab({
 }) {
   return (
     <button
+      data-tv-initial-focus={active || undefined}
       onClick={onClick}
       className={`relative flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all ${
         active

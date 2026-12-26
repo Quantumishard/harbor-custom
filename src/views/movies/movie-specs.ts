@@ -185,7 +185,7 @@ export function movieSpecs(key: string, region: string): RowSpec[] {
     {
       key: "black-and-white",
       title: "In Black and White",
-      fetcher: (p) => blackAndWhitePage(p),
+      fetcher: blackAndWhitePage,
     },
     {
       key: "lang-jp",

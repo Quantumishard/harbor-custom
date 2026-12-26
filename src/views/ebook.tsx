@@ -1,3 +1,5 @@
+import { chosen } from "@/lib/chosen";
+import { useSettings } from "@/lib/settings";
 import { useLocalBackCapability } from "@/lib/use-local-back-capability";
 import {
   ArrowUp,
@@ -19,6 +21,7 @@ import {
   Settings,
   X,
   Info,
+  Pencil,
 } from "lucide-react";
 import {
   createContext,
@@ -57,6 +60,7 @@ import {
 } from "@/lib/ebook/use-nyt";
 import { useAnilist } from "@/lib/anilist/provider";
 import { useT, useUiLanguage } from "@/lib/i18n";
+import { useListDismiss } from "@/lib/use-list-dismiss";
 import {
   EBOOK_CATEGORIES,
   browsePopularEBooks,
@@ -104,12 +108,14 @@ import {
   listEBookProviders,
   loadSourceEBookCatalogPage,
   loadSourceEBookPage,
+  refreshLocalEBookIndexes,
   prefetchSourceEBookContent,
   searchSourceEBookCatalog,
   sourceEBookChapters,
   restoreSourceEBookChapters,
   sourceEBookContent,
   sourceEBookDetail,
+  invalidateSourceEBookDetail,
   type EBookChapter,
   type EBookChapterContent,
   type EBookCursor,
@@ -126,11 +132,16 @@ import {
 import { useScrollMemory, useView } from "@/lib/view";
 import { useSessionState } from "@/lib/session-state";
 import { useProfiles } from "@/lib/profiles";
-import { usePageVisible } from "@/lib/visibility";
+import { keysAreIn } from "@/lib/keyboard-navigation/geometry";
+import { usePageInSight } from "@/lib/page-in-sight";
 import { openUrl } from "@/lib/window";
 import { EBookSourcesView } from "./ebook/ebook-sources-panel";
 import { EBookSetup } from "./ebook/ebook-setup";
 import { EBookReader } from "./ebook/ebook-reader";
+import { DEFAULT_PDF_VIEW, type PdfViewSettings } from "@/lib/ebook/pdf-view-settings";
+import { EBookLocalDetailsEditor } from "./ebook/ebook-local-details-editor";
+import { selectedBookDetail } from "@/lib/ebook/selected-detail";
+import { applyLocalEBookDetails, isLocalEBook } from "@/lib/ebook/local-details";
 import { EBookWheelMenu, type EBookWheelTarget } from "./ebook/ebook-wheel-menu";
 import { MangaRail } from "./manga/manga-rail";
 
@@ -257,8 +268,9 @@ function scheduleEBookBackground(run: () => void, delay = 1_200): () => void {
 }
 
 export function EBookView() {
+  const { settings } = useSettings();
   const t = useT();
-  const { ebookId, openEBook, topKind } = useView();
+  const { ebookId, ebookPreview, openEBook, topKind } = useView();
   const browsing = !ebookId && topKind === "ebook";
   const listScrollRef = useRef<HTMLElement | null>(null);
   useScrollMemory("ebook", listScrollRef, !ebookId);
@@ -306,7 +318,7 @@ export function EBookView() {
     "ebook.appliedSort",
     "popular",
   );
-  const [selected, setSelected] = useState<EBook | null>(null);
+  const [selected, setSelected] = useState<EBook | null>(ebookPreview ?? null);
   const [wheelTarget, setWheelTarget] = useState<EBookWheelTarget | null>(null);
   const [readIntent, setReadIntent] = useState<string | null>(null);
   const [saved, setSaved] = useState<EBook[]>(() => ebookLibrary());
@@ -317,9 +329,11 @@ export function EBookView() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [popular, setPopular] = useState<EBook[] | null>(null);
   const [metadataVersion, setMetadataVersion] = useState(0);
+  const [localDetailsVersion, setLocalDetailsVersion] = useState(0);
   const [collectionsRefreshing, setCollectionsRefreshing] = useState(false);
   const searchSeq = useRef(0);
   const searchTimer = useRef<number | undefined>(undefined);
+  const searchController = useRef<AbortController | null>(null);
   const sourceSeq = useRef(0);
   const providerIdRef = useRef("");
   const cursorRef = useRef<EBookCursor>({});
@@ -392,20 +406,29 @@ export function EBookView() {
     resolvedCollections.length === 0 && (sourceCatalogItems === null || collectionsRefreshing);
   const currentItems = useMemo(() => {
     const items = new Map<string, EBook>();
-    for (const ebook of sourceItems ?? [])
-      for (const book of ebook.books ?? [ebook]) items.set(book.id, ebook);
-    for (const ebook of collectionBooks)
-      for (const book of ebook.books ?? [ebook]) items.set(book.id, ebook);
+    for (const ebook of sourceItems ?? []) {
+      const displayed = applyLocalEBookDetails(ebook);
+      for (const book of displayed.books ?? [displayed]) items.set(book.id, displayed);
+    }
+    for (const ebook of collectionBooks) {
+      const displayed = applyLocalEBookDetails(ebook);
+      for (const book of displayed.books ?? [displayed]) items.set(book.id, displayed);
+    }
     return items;
-  }, [collectionBooks, sourceItems]);
+  }, [collectionBooks, sourceItems, localDetailsVersion]);
   const displaySaved = useMemo(
-    () => saved.map((ebook) => currentItems.get(ebook.id) ?? mergeEBookMetadata([ebook], [])[0]),
-    [currentItems, saved],
+    () =>
+      saved.map((ebook) =>
+        applyLocalEBookDetails(currentItems.get(ebook.id) ?? mergeEBookMetadata([ebook], [])[0]),
+      ),
+    [currentItems, saved, localDetailsVersion],
   );
   const displayFavorites = useMemo(
     () =>
-      favorites.map((ebook) => currentItems.get(ebook.id) ?? mergeEBookMetadata([ebook], [])[0]),
-    [currentItems, favorites],
+      favorites.map((ebook) =>
+        applyLocalEBookDetails(currentItems.get(ebook.id) ?? mergeEBookMetadata([ebook], [])[0]),
+      ),
+    [currentItems, favorites, localDetailsVersion],
   );
   const continueBookmarks = useMemo(() => {
     const candidates = new Map<string, EBook>();
@@ -487,6 +510,9 @@ export function EBookView() {
   }, [collectionScope, liveCollections]);
 
   const loadSources = useCallback((requestedProvider?: string, requestedTag?: string) => {
+    searchSeq.current += 1;
+    searchController.current?.abort();
+    window.clearTimeout(searchTimer.current);
     const seq = ++sourceSeq.current;
     cursorRef.current = {};
     setHasMore(false);
@@ -618,11 +644,13 @@ export function EBookView() {
     const extensions = subscribeEBookExtensions(loadSources);
     return () => {
       sourceSeq.current += 1;
+      searchSeq.current += 1;
+      searchController.current?.abort();
       window.clearTimeout(searchTimer.current);
       sources();
       extensions();
     };
-  }, [browsing, loadSources, metadataVersion, uiLanguage]);
+  }, [browsing, loadSources, metadataVersion, uiLanguage, settings.hideContent.adult]);
 
   useEffect(() => {
     const update = () => {
@@ -632,6 +660,18 @@ export function EBookView() {
     window.addEventListener("harbor:ebook-library", update);
     return () => window.removeEventListener("harbor:ebook-library", update);
   }, []);
+
+  useEffect(() => {
+    const update = () => {
+      if (ebookId) invalidateSourceEBookDetail(ebookId);
+      setLocalDetailsVersion((value) => value + 1);
+      // A catalog loaded with an earlier override must be rebuilt from its source
+      // after edits are reset, rather than keeping a stale title or cover.
+      setMetadataVersion((value) => value + 1);
+    };
+    window.addEventListener("harbor:ebook-local-details", update);
+    return () => window.removeEventListener("harbor:ebook-local-details", update);
+  }, [ebookId]);
 
   useEffect(() => {
     const update = () => setResumeVersion((version) => version + 1);
@@ -646,21 +686,20 @@ export function EBookView() {
     }
     const cached =
       currentItems.get(ebookId) ??
-      [...displayFavorites, ...displaySaved].find((ebook) => ebook.id === ebookId);
+      [...displayFavorites, ...displaySaved].find((ebook) => ebook.id === ebookId) ??
+      ebookPreview;
     setSelected(cached ?? null);
+    let active = true;
     const source = ebookId.startsWith("source:");
     void (source ? sourceEBookDetail(ebookId) : ebookDetail(ebookId))
       .then((detail) => {
-        if (!detail) return;
-        setSelected((current) => {
-          if (!current?.books?.length) return detail;
-          const books = current.books.map((book) => (book.id === detail.id ? detail : book));
-          if (current.id !== detail.id) return { ...current, books };
-          return { ...detail, books };
-        });
+        if (active && detail) setSelected(selectedBookDetail(cached, detail));
       })
       .catch(() => {});
-  }, [currentItems, ebookId, displayFavorites, displaySaved, uiLanguage]);
+    return () => {
+      active = false;
+    };
+  }, [currentItems, ebookId, ebookPreview, displayFavorites, displaySaved, uiLanguage]);
 
   useEffect(() => {
     const onBack = (event: Event) => {
@@ -683,6 +722,7 @@ export function EBookView() {
     const wasSearching = query.trim().length >= 2;
     setQuery(value);
     const seq = ++searchSeq.current;
+    searchController.current?.abort();
     window.clearTimeout(searchTimer.current);
     if (value.trim().length < 2) {
       setResults(null);
@@ -692,25 +732,30 @@ export function EBookView() {
     cursorRef.current = {};
     setHasMore(false);
     setResults(null);
+    const controller = new AbortController();
+    searchController.current = controller;
     searchTimer.current = window.setTimeout(() => {
+      if (controller.signal.aborted) return;
       void loadSourceEBookPage(
         value.trim(),
         providerId,
         {},
         {
           onSource: (items) => {
-            if (seq === searchSeq.current)
+            if (seq === searchSeq.current && items.length)
               setResults((current) => updateSourceItems(current, items));
           },
           onMetadata: (items) => {
-            if (seq === searchSeq.current)
+            if (seq === searchSeq.current && items.length)
               setResults((current) => updateSourceItems(current, items, true));
           },
         },
         browseTagRef.current,
+        { signal: controller.signal },
       )
         .then((page) => {
-          if (seq === searchSeq.current) {
+          if (seq === searchSeq.current && !controller.signal.aborted) {
+            setResults((current) => updateSourceItems(current, page.items));
             cursorRef.current = page.cursor;
             setHasMore(page.hasMore);
             void page.enriched.then((items) => {
@@ -766,6 +811,7 @@ export function EBookView() {
         },
       },
       browseTagRef.current,
+      { signal: term ? searchController.current?.signal : undefined },
     )
       .then((page) => {
         if (sourceId !== sourceSeq.current || searchId !== searchSeq.current) return;
@@ -1019,22 +1065,27 @@ export function EBookView() {
       : [appliedCategoryGroup, ...EBOOK_CATEGORIES[appliedCategoryGroup as EBookCategoryGroup]];
     return categories.some((item) => ebookMatchesGenre(ebook.genres, item));
   };
-  const filteredSourceItems = sourceItems
-    ? applyEBookBrowseFilters(sourceItems, {
+  // These values are after the detail/shelf early returns, so derive without hooks.
+  // The local-details event rerenders this view with the latest saved overrides.
+  const displayedSourceItems = sourceItems?.map(applyLocalEBookDetails) ?? null;
+  const displayedCatalogItems = sourceCatalogItems?.map(applyLocalEBookDetails) ?? null;
+  const displayedResults = results?.map(applyLocalEBookDetails) ?? null;
+  const filteredSourceItems = displayedSourceItems
+    ? applyEBookBrowseFilters(displayedSourceItems, {
         status: appliedBrowseStatus,
         language: appliedBrowseLanguage,
         sort: appliedBrowseSort,
       })
-    : sourceItems;
+    : displayedSourceItems;
   const catalog = filteredSourceItems?.filter(matchesCategory) ?? filteredSourceItems;
-  const filteredResults = results
-    ? applyEBookBrowseFilters(results, {
+  const filteredResults = displayedResults
+    ? applyEBookBrowseFilters(displayedResults, {
         status: appliedBrowseStatus,
         language: appliedBrowseLanguage,
         sort: appliedBrowseSort,
       }).filter(matchesCategory)
-    : results;
-  const popularBooks = preferredEBookPopular(sourceCatalogItems, popular);
+    : displayedResults;
+  const popularBooks = preferredEBookPopular(displayedCatalogItems, popular);
   const featuredBooks = (popularBooks ?? []).filter(
     (ebook) => ebook.cover && !/(?:^|\/)default(?:\.[a-z0-9]+)?(?:[?#]|$)/i.test(ebook.cover),
   );
@@ -1230,7 +1281,11 @@ export function EBookView() {
                   aria-label={t("Refresh eBook source")}
                   title={t("Refresh source")}
                   disabled={refreshing}
-                  onClick={() => (query.trim().length >= 2 ? search(query) : loadSources())}
+                  onClick={() => {
+                    refreshLocalEBookIndexes(providerId);
+                    if (query.trim().length >= 2) search(query);
+                    else loadSources();
+                  }}
                   className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-ink-muted ring-1 ring-inset ring-edge-soft transition-colors hover:bg-white/[0.10] hover:text-ink disabled:pointer-events-none disabled:opacity-60"
                 >
                   <RefreshCw
@@ -1420,14 +1475,7 @@ function EBookBrowseDropdown({
   const ref = useRef<HTMLDivElement>(null);
   const active = options.find((option) => option.id === value) ?? options[0];
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
 
   return (
     <div ref={ref} className="relative">
@@ -1473,7 +1521,7 @@ function EBookBrowseDropdown({
                 onSelect(option.id);
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] transition-colors hover:bg-elevated ${
+              className={`flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-start text-[13px] transition-colors hover:bg-raised ${
                 option.id === value ? "text-ink" : "text-ink-muted"
               }`}
             >
@@ -1518,9 +1566,10 @@ function EBookLibraryHero({
   const [shown, setShown] = useState(0);
   const [visible, setVisible] = useState(true);
   const [paused, setPaused] = useState(false);
-  const pageVisible = usePageVisible();
+  const pageInSight = usePageInSight();
   const current = ebooks[shown];
   const contextTarget = useEBookCardTarget(current, onOpen);
+  const picture = useRef<HTMLElement | null>(null);
   const loading = ebooks.length === 0;
   const currentTitle = current ? ebookTitleForLanguage(current, titleLanguage) : "";
   const authors = current?.authors.filter(Boolean).slice(0, 2).join(", ") ?? "";
@@ -1545,13 +1594,12 @@ function EBookLibraryHero({
     : [];
 
   useEffect(() => {
-    if (paused || ebooks.length < 2 || !pageVisible) return;
-    const id = window.setInterval(
-      () => setActive((index) => (index + 1) % ebooks.length),
-      EBOOK_HERO_ROTATE_MS,
-    );
+    if (paused || ebooks.length < 2 || !pageInSight) return;
+    const id = window.setInterval(() => {
+      if (!keysAreIn(picture.current)) setActive((index) => (index + 1) % ebooks.length);
+    }, EBOOK_HERO_ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [paused, ebooks.length, pageVisible]);
+  }, [paused, ebooks.length, pageInSight]);
 
   useEffect(() => {
     if (active >= ebooks.length) setActive(0);
@@ -1580,7 +1628,10 @@ function EBookLibraryHero({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onContextMenu={(event) => current && openMenu(current, event)}
-      ref={contextTarget}
+      ref={(node) => {
+        picture.current = node;
+        contextTarget(node);
+      }}
     >
       <div className="ebook-hero-library-photo" aria-hidden="true">
         <img src="/ebook-hero-open-books.png" alt="" draggable={false} decoding="async" />
@@ -1601,8 +1652,11 @@ function EBookLibraryHero({
           <span className="ebook-hero-kicker">
             {rank
               ? rankList
-                ? `#${rank.rank} New York Times Bestseller · ${rankList.displayName}`
-                : `#${rank.rank} New York Times Bestseller`
+                ? t("#{rank} New York Times Bestseller · {list}", {
+                    rank: rank.rank,
+                    list: rankList.displayName,
+                  })
+                : t("#{rank} New York Times Bestseller", { rank: rank.rank })
               : t("Featured book")}
           </span>
           {loading && (
@@ -1725,14 +1779,7 @@ function EBookDetailDropdown({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const active = options.find((option) => option.id === selected) ?? options[0];
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open]);
+  useListDismiss(open, () => setOpen(false), ref);
   return (
     <div ref={ref} className="relative">
       <button
@@ -2295,9 +2342,10 @@ function EBookChapterSection({
                 type="button"
                 aria-label={value === "list" ? t("List view") : t("Grid view")}
                 onClick={() => setView(value)}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+                className={`flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
                   view === value ? "bg-elevated text-ink" : "text-ink-subtle hover:text-ink"
                 }`}
+                {...chosen(view === value)}
               >
                 <Icon size={18} />
               </button>
@@ -2309,9 +2357,10 @@ function EBookChapterSection({
                 key={value}
                 type="button"
                 onClick={() => setSort(value)}
-                className={`h-9 rounded-lg px-4 text-[13px] font-medium capitalize transition-colors ${
+                className={`h-9 rounded-md px-4 text-[13px] font-medium capitalize transition-colors ${
                   sort === value ? "bg-elevated text-ink" : "text-ink-muted hover:text-ink"
                 }`}
+                {...chosen(sort === value)}
               >
                 {value === "newest" ? t("Newest") : t("Oldest")}
               </button>
@@ -2480,7 +2529,7 @@ function EBookInformation({ ebook }: { ebook: EBook }) {
   const rows = [
     { label: t("Author"), value: ebook.authors.join(" · ") || t("Not available") },
     {
-      label: t("First aired"),
+      label: t("First release"),
       value: ebook.publishedAt || (ebook.year ? String(ebook.year) : t("Not available")),
     },
     { label: t("Status"), value: ebook.status || t("Not available") },
@@ -2792,7 +2841,7 @@ function EBookInformation({ ebook }: { ebook: EBook }) {
 }
 
 function EBookDetails({
-  ebook,
+  ebook: originalEbook,
   sourceCandidates,
   onSourcesResolved,
   profile,
@@ -2810,6 +2859,12 @@ function EBookDetails({
   onBack: () => void;
   onOpen: (ebook: EBook) => void;
 }) {
+  const [localEditVersion, setLocalEditVersion] = useState(0);
+  const [editingLocalDetails, setEditingLocalDetails] = useState(false);
+  const ebook = useMemo(
+    () => (originalEbook ? applyLocalEBookDetails(originalEbook) : null),
+    [originalEbook, localEditVersion],
+  );
   const detailBestsellers = useNytList();
   const detailSnapshot = useNytSnapshot();
   const detailRank = ebook
@@ -2841,6 +2896,7 @@ function EBookDetails({
     content: EBookChapterContent | null;
     error?: string;
   } | null>(null);
+  const [pdfView, setPdfView] = useState<PdfViewSettings>(DEFAULT_PDF_VIEW);
   const ebookId = ebook?.id;
   const readStatus = useEBookReadStatus(ebook, profile);
   const sourceKey = (ebook?.books ?? (ebook ? [ebook] : []))
@@ -2988,6 +3044,7 @@ function EBookDetails({
   }, [ebookId, genreKey, recommendationsAttempt]);
   useEffect(() => {
     setReading(null);
+    setPdfView(DEFAULT_PDF_VIEW);
   }, [ebookId]);
   useEffect(() => {
     if (!ebook) return;
@@ -3295,13 +3352,13 @@ function EBookDetails({
                 {detailRank && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent ring-1 ring-inset ring-accent/25">
-                      {`#${detailRank.rank} New York Times Bestseller`}
+                      {t("#{rank} New York Times Bestseller", { rank: detailRank.rank })}
                     </span>
                     {detailRank.weeksOnList > 0 && (
                       <span className="rounded-full bg-elevated/60 px-3 py-1 text-[13px] text-ink-muted ring-1 ring-edge-soft backdrop-blur-sm">
                         {detailRank.weeksOnList === 1
-                          ? "1 week on the list"
-                          : `${detailRank.weeksOnList} weeks on the list`}
+                          ? t("1 week on the list")
+                          : t("{n} weeks on the list", { n: detailRank.weeksOnList })}
                       </span>
                     )}
                   </div>
@@ -3338,6 +3395,15 @@ function EBookDetails({
                     {saved ? <Library size={19} /> : <Bookmark size={19} />}
                     {saved ? t("Bookmarked") : t("Bookmark")}
                   </button>
+                  {isLocalEBook(ebook) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingLocalDetails(true)}
+                      className="inline-flex h-12 items-center gap-2.5 rounded-full bg-white/[0.06] px-5 text-[14px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors hover:bg-white/[0.10]"
+                    >
+                      <Pencil size={17} /> {t("Edit details")}
+                    </button>
+                  )}
                   {sourceOptions.length > 0 && sourceRoute && (
                     <EBookDetailDropdown
                       options={sourceOptions.map((source) => ({
@@ -3523,9 +3589,24 @@ function EBookDetails({
               : [{ volume: "", label: t("Chapters"), chapters: chapters ?? [reading.chapter] }]
           }
           onSelectChapter={readChapter}
-          onClose={() => setReading(null)}
+          pdfView={pdfView}
+          onPdfViewChange={setPdfView}
+          onClose={() => {
+            setReading(null);
+            setPdfView(DEFAULT_PDF_VIEW);
+          }}
         />
       )}
+      {editingLocalDetails &&
+        isLocalEBook(ebook) &&
+        createPortal(
+          <EBookLocalDetailsEditor
+            ebook={ebook}
+            onClose={() => setEditingLocalDetails(false)}
+            onSaved={() => setLocalEditVersion((value) => value + 1)}
+          />,
+          document.body,
+        )}
       {showScrollTop && !reading && (
         <div
           style={{

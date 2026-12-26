@@ -4,6 +4,7 @@ import { Box, RotateCcw, RotateCw } from "lucide-react";
 import type { SkinViewer } from "skinview3d";
 import { useT } from "@/lib/i18n";
 import type { SkinModel } from "@/lib/games/minecraft-skin";
+import { isPageVisible, onPageVisibleChange } from "@/lib/visibility";
 
 export function MinecraftSkinViewer({
   pixels,
@@ -120,11 +121,10 @@ export function MinecraftSkinViewer({
   useEffect(() => {
     const visibility = () => {
       if (viewer.current)
-        viewer.current.renderPaused = document.hidden || reduced || (!rotate && !animate);
+        viewer.current.renderPaused = !isPageVisible() || reduced || (!rotate && !animate);
     };
-    document.addEventListener("visibilitychange", visibility);
     visibility();
-    return () => document.removeEventListener("visibilitychange", visibility);
+    return onPageVisibleChange(visibility);
   }, [ready, rotate, animate, reduced]);
   useEffect(() => {
     const instance = viewer.current;

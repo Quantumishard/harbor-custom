@@ -32,7 +32,6 @@ const profileFill: Record<string, string> = {
   "Choose which stats show in the row at the top of your profile":
     "Wähle aus, welche Statistiken oben in deinem Profil angezeigt werden",
   "Clear status": "Status löschen",
-  "Connect Letterboxd": "Mit Letterboxd verbinden",
   "Contains spoilers": "Enthält Spoiler",
   "Copied for Discord": "Für Discord kopiert",
   "Copy for Discord": "Für Discord kopieren",
@@ -99,8 +98,6 @@ const profileFill: Record<string, string> = {
   "Leave group": "Gruppe verlassen",
   "Like comment": "Kommentar liken",
   "Like list": "Liste mit „Gefällt mir“ markieren",
-  "Link Letterboxd and the films and lists you keep there show up right here.":
-    "Verknüpfe Letterboxd und die Filme und Listen, die du dort pflegst, erscheinen genau hier.",
   "Link Simkl and everything you watch shows up right here.":
     "Verknüpfe Simkl und alles, was du ansiehst, erscheint genau hier.",
   "Link and social": "Links und soziale Netzwerke",
@@ -132,11 +129,10 @@ const profileFill: Record<string, string> = {
   "No status": "Kein Status",
   "No such captain": "Diesen Kapitän gibt es nicht",
   "Nothing tracked on Simkl yet": "Noch nichts auf Simkl erfasst",
-  "Off by default. Shows your Letterboxd name, lists and film counts on your profile for anyone who visits. Manage the connection itself in Settings, Letterboxd.":
-    "Standardmäßig deaktiviert. Zeigt allen Besuchern deines Profils deinen Letterboxd-Namen, deine Listen und deine Filmanzahl. Die Verbindung selbst verwaltest du unter Einstellungen, Letterboxd.",
+  "Off by default. Shows your Letterboxd name, lists and film counts on your profile. Only you can see them. Manage the connection itself in Settings, Letterboxd.":
+    "Standardmäßig deaktiviert. Zeigt deinen Letterboxd-Namen, deine Listen und deine Filmanzahl in deinem Profil. Nur du kannst sie sehen. Die Verbindung selbst verwaltest du unter Einstellungen, Letterboxd.",
   "Off by default. Shows your Simkl avatar, name and watch stats on your profile for anyone who visits. Manage the connection itself in Settings, Simkl.":
     "Standardmäßig deaktiviert. Zeigt allen Besuchern deines Profils deinen Simkl-Avatar, deinen Namen und deine Wiedergabestatistiken. Die Verbindung selbst verwaltest du unter Einstellungen, Simkl.",
-  "On Letterboxd": "Auf Letterboxd",
   "On Simkl": "Auf Simkl",
   "Online now": "Jetzt online",
   "Open @{handle} profile": "Profil von @{handle} öffnen",
@@ -174,7 +170,6 @@ const profileFill: Record<string, string> = {
   "Rating removed": "Bewertung entfernt",
   "Rating saved": "Bewertung gespeichert",
   "Ratings need a Harbor account": "Für Bewertungen ist ein Harbor-Konto erforderlich",
-  "Recent activity": "Letzte Aktivitäten",
   "Remove friend": "Freund entfernen",
   "Remove rating": "Bewertung entfernen",
   "Remove {alias}": "{alias} entfernen",

@@ -568,3 +568,38 @@
     transition: none;
   }
 }
+
+.music-dock-auto-hide[data-lyrics-open] {
+  animation: none;
+  transition: none;
+  transform: none;
+  will-change: auto;
+}
+/* One split control, with a small secondary target for the full lyrics view. */
+.music-dock-lyrics-split {
+  position: relative;
+  border-radius: 7px;
+}
+.music-dock-lyrics-split:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+.music-dock-lyrics-split[data-active] {
+  color: var(--color-accent);
+}
+.music-dock-lyrics-split[data-active] button[data-dock-lyrics],
+.music-dock-lyrics-split[data-active] button[data-dock-lyrics-menu] {
+  color: var(--color-accent);
+}
+.music-dock-lyrics-arrow {
+  position: relative;
+}
+.music-dock-lyrics-arrow::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 13px;
+  border-inline-start: 1px solid var(--color-edge-soft);
+}
+.music-dock-lyrics-arrow[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}

@@ -28,16 +28,23 @@ function PluginIcon({ src, name }: { src?: string; name: string }) {
   );
 }
 
-function EnableSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+function EnableSwitch({ name, on, onToggle }: { name: string; on: boolean; onToggle: () => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="shrink-0">
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={name}
+      onClick={onToggle}
+      className="shrink-0"
+    >
       <span
         aria-hidden
         className={`relative block h-6 w-10 rounded-full transition-colors ${on ? "bg-ink" : "bg-edge"}`}
       >
         <span
           className={`absolute start-[2px] top-0.5 h-5 w-5 rounded-full bg-canvas transition-transform ${
-            on ? "translate-x-4" : "translate-x-0"
+            on ? "translate-x-4 rtl:-translate-x-4" : "translate-x-0"
           }`}
         />
       </span>
@@ -119,6 +126,7 @@ export function PluginRow({
             </button>
           )}
           <EnableSwitch
+            name={manifest.name}
             on={installed.enabled}
             onToggle={() => void setPluginEnabled(installed.id, !installed.enabled)}
           />

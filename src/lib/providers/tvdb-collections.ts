@@ -1,3 +1,4 @@
+import { recentFailures } from "@/lib/recent-failures";
 import { safeFetch } from "@/lib/safe-fetch";
 import type { Meta } from "@/lib/cinemeta";
 import { HARBOR_TVDB_BASE } from "@/lib/config/endpoints";
@@ -85,11 +86,14 @@ export function searchTvdbCollections(query: string): Promise<TvdbCollectionHit[
   return searchTvdbCollectionsOrNull(query).then((v) => v ?? []);
 }
 
-const collCache = new Map<number, TvdbCollection | null>();
+const collCache = new Map<number, TvdbCollection>();
+const collFailures = recentFailures();
 const collInflight = new Map<number, Promise<TvdbCollection | null>>();
 
 export function fetchTvdbCollection(id: number): Promise<TvdbCollection | null> {
-  if (collCache.has(id)) return Promise.resolve(collCache.get(id) ?? null);
+  const hit = collCache.get(id);
+  if (hit) return Promise.resolve(hit);
+  if (collFailures.has(String(id))) return Promise.resolve(null);
   const pending = collInflight.get(id);
   if (pending) return pending;
   const p = (async () => {
@@ -105,7 +109,7 @@ export function fetchTvdbCollection(id: number): Promise<TvdbCollection | null> 
       }>;
     }>(`/lists/${id}/extended`);
     if (!data?.name) {
-      collCache.set(id, null);
+      collFailures.add(String(id));
       return null;
     }
     const entries: TvdbCollectionEntry[] = [];
@@ -133,7 +137,8 @@ export function fetchTvdbCollection(id: number): Promise<TvdbCollection | null> 
   return p;
 }
 
-const entityCache = new Map<string, TvdbEntityCard | null>();
+const entityCache = new Map<string, TvdbEntityCard>();
+const entityFailures = recentFailures();
 const entityInflight = new Map<string, Promise<TvdbEntityCard | null>>();
 
 export function fetchTvdbEntity(
@@ -141,7 +146,9 @@ export function fetchTvdbEntity(
   tvdbId: number,
 ): Promise<TvdbEntityCard | null> {
   const key = `${kind}:${tvdbId}`;
-  if (entityCache.has(key)) return Promise.resolve(entityCache.get(key) ?? null);
+  const hit = entityCache.get(key);
+  if (hit) return Promise.resolve(hit);
+  if (entityFailures.has(key)) return Promise.resolve(null);
   const pending = entityInflight.get(key);
   if (pending) return pending;
   const p = (async () => {
@@ -152,7 +159,7 @@ export function fetchTvdbEntity(
       remoteIds?: Array<{ id?: string | null }>;
     }>(`/${kind === "movie" ? "movies" : "series"}/${tvdbId}/extended`);
     if (!data?.name) {
-      entityCache.set(key, null);
+      entityFailures.add(key);
       return null;
     }
     const imdb = data.remoteIds?.map((r) => r.id ?? "").find((v) => /^tt\d+$/.test(v)) ?? null;

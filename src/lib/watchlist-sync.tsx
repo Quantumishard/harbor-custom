@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useAuth } from "@/lib/auth";
+import { readActiveStremioAuthKey, useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { library } from "@/lib/stremio";
 import { fetchWatchlist } from "@/lib/trakt/watchlist";
@@ -7,20 +7,24 @@ import type { TraktItem } from "@/lib/trakt/types";
 import { useTrakt } from "@/lib/trakt/provider";
 import { fetchWatchlist as fetchSimklWatchlist } from "@/lib/simkl/watchlist";
 import { useSimkl } from "@/lib/simkl/provider";
-import { setWatchlistAggregate } from "@/lib/watchlist";
+import { setWatchlistAggregate, watchlistAggregate } from "@/lib/watchlist";
 import { isNuvioProviderActive, resolveNuvioProfileIndex } from "@/lib/nuvio/nuvio-sync";
 import { getNuvioAccountId } from "@/lib/nuvio/nuvio-client";
 import { readCachedNuvioLibrary, pullNuvioLibrarySnapshot } from "@/lib/nuvio/nuvio-library";
 
-const STORE: { stremio: string[]; nuvio: string[]; trakt: string[]; simkl: string[] } = {
-  stremio: [],
-  nuvio: [],
-  trakt: [],
-  simkl: [],
+/** What is saved where; null until that service has answered. */
+const STORE: Record<"stremio" | "nuvio" | "trakt" | "simkl", string[] | null> = {
+  stremio: null,
+  nuvio: null,
+  trakt: null,
+  simkl: null,
 };
 
 function pushAggregate() {
-  setWatchlistAggregate([...STORE.stremio, ...STORE.nuvio, ...STORE.trakt, ...STORE.simkl]);
+  const answers = Object.values(STORE);
+  // As long as one has not answered, nothing that was marked before is known to be gone.
+  const before = answers.includes(null) ? watchlistAggregate() : [];
+  setWatchlistAggregate([...before, ...answers.flatMap((ids) => ids ?? [])]);
 }
 
 export function setStremioAggregate(ids: string[]): void {
@@ -37,10 +41,11 @@ export async function refreshWatchlistAggregates(
   authKey: string | null,
   traktConnected: boolean,
   simklConnected: boolean,
-  isCurrent: () => boolean = () => true,
+  isWanted: () => boolean = () => true,
 ): Promise<TraktItem[]> {
+  const isCurrent = () => isWanted() && readActiveStremioAuthKey() === authKey;
   const jobs: Array<Promise<void>> = [];
-  const nextStore = { ...STORE };
+  const nextStore: Partial<typeof STORE> = {};
   if (isNuvioProviderActive()) {
     nextStore.stremio = [];
     const slot = resolveNuvioProfileIndex();
@@ -123,6 +128,7 @@ export function WatchlistSync() {
       pushAggregate();
       return;
     }
+    STORE.stremio = null;
     let cancelled = false;
     library(authKey)
       .then((items) => {

@@ -253,3 +253,32 @@ test("refreshed URLs restore exact session state only for the same title, episod
     false,
   );
 });
+
+test("restored torrent forwards its saved exact-file selection to the picker", async () => {
+  const target = fixture();
+  target.src.url = "https://debrid.invalid/signed";
+  target.src.meta = { id: "tt1", type: "series", name: "Show" };
+  target.src.episode = { season: 2, episode: 5 };
+  const selection = {
+    mediaKind: "series" as const,
+    scope: "file" as const,
+    provenance: "manual" as const,
+    expected: { season: 2, episode: 5 },
+    file: {
+      infoHash: "abc",
+      provider: "tb" as const,
+      fileIdx: 4,
+      name: "Show.S02E05.mkv",
+    },
+  };
+  target.src.streamRef = { infoHash: "abc", fileIdx: 4, selection };
+  const { api, calls } = services(target);
+  assert.equal(await continueActualPlayback(target, {}, api), "picker-opened");
+  const call = calls[0] as [
+    string,
+    unknown,
+    unknown,
+    { continuation: { source: { selection?: unknown } } },
+  ];
+  assert.deepEqual(call[3].continuation.source.selection, selection);
+});

@@ -73,17 +73,9 @@ const chrome: Record<string, string> = {
   Playlists: "Playlists",
   Library: "Biblioteca",
   "My Library": "Minha Biblioteca",
-  Downloads: "Downloads",
   Addons: "Addons",
   "Direct/debrid": "Direto/debrid",
   "Direct/debrid only": "Somente direto/debrid",
-  Settings: "Configurações",
-  "Who's watching?": "Quem está assistindo?",
-  "Pick a profile to continue.": "Escolha um perfil para continuar.",
-  "Add profile": "Adicionar perfil",
-  "Profile not found.": "Perfil não encontrado.",
-  "Switch to {name}": "Mudar para {name}",
-  "Edit {name}": "Editar {name}",
   "Enter {name}'s PIN": "Insira o PIN de {name}",
   "Profile is locked. Enter the 4-digit PIN to continue.":
     "O perfil está bloqueado. Digite o PIN de 4 dígitos para continuar.",
@@ -105,40 +97,6 @@ const chrome: Record<string, string> = {
   "Enter current PIN": "Insira o PIN atual",
   "Confirm your current PIN, then pick a new one.": "Confirme seu PIN atual e escolha um novo.",
   "Confirm your current PIN to remove the lock.": "Confirme seu PIN atual para remover o bloqueio.",
-  "Use Trakt avatar": "Usar avatar do Trakt",
-  "Use AniList avatar": "Usar avatar do AniList",
-  "Use Simkl avatar": "Usar avatar do Simkl",
-  "Share with {name}": "Compartilhar com {name}",
-  "Use the primary profile's Stremio library, watchlist, and addons.":
-    "Usar a biblioteca, a watchlist e os addons do Stremio do perfil principal.",
-  "Use a separate Stremio account": "Usar uma conta Stremio separada",
-  "Sign in from the sidebar after saving. Library and addons stay separate.":
-    "Entre pela barra lateral após salvar. Biblioteca e addons permanecem separados.",
-  "Delete profile": "Excluir perfil",
-  "Delete this profile?": "Excluir este perfil?",
-  "Save changes": "Salvar alterações",
-  "Create profile": "Criar perfil",
-  "Only the primary profile can edit other profiles.":
-    "Somente o perfil principal pode editar outros perfis.",
-  "PIN on": "PIN ativado",
-  "PIN off": "PIN desativado",
-  "no tab locks": "sem bloqueios de aba",
-  "{n} tabs locked": "{n} abas bloqueadas",
-  Security: "Segurança",
-  "Profile security": "Segurança do perfil",
-  "PIN & sidebar locks": "PIN e bloqueios da barra lateral",
-  "Pick a PIN and which sidebar tabs require it.":
-    "Escolha um PIN e quais abas da barra lateral vão exigi-lo.",
-  "4-digit PIN is set.": "PIN de 4 dígitos definido.",
-  "No PIN set.": "Nenhum PIN definido.",
-  "Set PIN": "Definir PIN",
-  "Sidebar access": "Acesso à barra lateral",
-  "No locks. All sidebar tabs open without a PIN.":
-    "Sem bloqueios. Todas as abas da barra lateral abrem sem PIN.",
-  "{n} tabs require this profile's PIN.": "{n} abas exigem o PIN deste perfil.",
-  "Lock sidebar tabs": "Bloquear abas da barra lateral",
-  "Locks only activate once a PIN is set.":
-    "Os bloqueios só ficam ativos depois que um PIN é definido.",
   "No tabs selected": "Nenhuma aba selecionada",
 };
 

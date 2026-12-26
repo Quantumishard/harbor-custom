@@ -49,7 +49,7 @@ test("a stream without a container duration is not treated as a stall", () => {
   const autoRetry = read("src/views/player/hooks/use-auto-retry.ts");
   assert.match(autoRetry, /const hasMeaningful = hasProgress \|\| snap\.firstFrameReady;/);
   assert.doesNotMatch(autoRetry, /hasMeaningful = snap\.durationSec/);
-  assert.match(autoRetry, /\[src\.url, snap\.firstFrameReady, hasProgress, isLocal\]/);
+  assert.match(autoRetry, /\[src\.url, snap\.firstFrameReady, hasProgress, isLocal, recoveryKey\]/);
 });
 
 test("every stream pill variant can be dismissed", () => {

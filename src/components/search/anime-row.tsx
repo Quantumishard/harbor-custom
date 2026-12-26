@@ -1,3 +1,5 @@
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { Sparkles, Star } from "lucide-react";
 import { usePosterChain } from "@/components/poster";
 import type { AnimeHit } from "@/lib/search";
@@ -14,26 +16,29 @@ function animeHitMetaId(hit: AnimeHit): string {
   return `mal:${hit.malId}`;
 }
 
+function animeHitMeta(hit: AnimeHit): Meta {
+  return {
+    id: animeHitMetaId(hit),
+    type: "anime",
+    name: hit.name,
+    poster: hit.poster ?? undefined,
+    background: hit.background ?? hit.poster ?? undefined,
+    description: hit.overview,
+    releaseInfo: hit.year ?? undefined,
+    imdbRating: hit.score > 0 ? hit.score.toFixed(1) : undefined,
+    malId: hit.malId || undefined,
+    animeFormat: hit.format ?? undefined,
+  } as Meta;
+}
+
 export function AnimeRow({ items, onClose }: { items: AnimeHit[]; onClose: () => void }) {
   const { openMeta } = useView();
   const t = useT();
   if (items.length === 0) return null;
 
   const open = (hit: AnimeHit) => {
-    const meta: Meta = {
-      id: animeHitMetaId(hit),
-      type: "anime",
-      name: hit.name,
-      poster: hit.poster ?? undefined,
-      background: hit.background ?? hit.poster ?? undefined,
-      description: hit.overview,
-      releaseInfo: hit.year ?? undefined,
-      imdbRating: hit.score > 0 ? hit.score.toFixed(1) : undefined,
-      malId: hit.malId || undefined,
-      animeFormat: hit.format ?? undefined,
-    } as Meta;
     onClose();
-    openMeta(meta, { exact: true });
+    openMeta(animeHitMeta(hit), { exact: true });
   };
 
   return (
@@ -42,11 +47,11 @@ export function AnimeRow({ items, onClose }: { items: AnimeHit[]; onClose: () =>
         <Sparkles size={11} strokeWidth={2.2} />
         {t("Anime")}
       </h3>
-      <div className="grid min-w-0 gap-1">
+      <ResultList className="grid min-w-0 gap-1">
         {items.map((hit) => (
           <AnimeRowItem key={animeHitMetaId(hit)} hit={hit} onOpen={open} />
         ))}
-      </div>
+      </ResultList>
     </section>
   );
 }
@@ -67,23 +72,17 @@ function AnimeRowItem({ hit, onOpen }: { hit: AnimeHit; onOpen: (hit: AnimeHit) 
       onContextMenu={(event) =>
         open(event, {
           kind: "meta",
-          meta: {
-            id: animeHitMetaId(hit),
-            type: "anime",
-            name: hit.name,
-            poster: hit.poster ?? undefined,
-            background: hit.background ?? undefined,
-          },
+          posterForPicker: poster.defaultSrc,
+          meta: animeHitMeta(hit),
         })
       }
       className="group flex min-w-0 items-center gap-4 rounded-2xl border border-transparent px-3 py-2.5 text-start transition-colors hover:border-edge-soft hover:bg-elevated/50 active:scale-[0.997]"
     >
       <span className="flex h-[96px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
         {poster.src ? (
-          <img
+          <PacedImage
             src={poster.src}
             alt=""
-            loading="lazy"
             draggable={false}
             onError={poster.onError}
             className="h-full w-full object-cover"

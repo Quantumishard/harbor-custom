@@ -1,6 +1,28 @@
+import discoverWords from "./ko/discover-words";
+import playerWords from "./ko/player-words";
+import pickerWords from "./ko/picker-words";
+import sourceFailure from "./ko/source-failure";
+import interfaceFill from "./ko/interface-fill";
+import interfaceFill2 from "./ko/interface-fill-2";
+import accountSync from "./ko/account-sync";
+import letterboxd from "./ko/letterboxd";
+import profilePrivacy from "./ko/profile-privacy";
+import readerTools from "./ko/reader-tools";
 import seekSteps from "./ko/seek-steps";
+import searchShortcuts from "./ko/search-shortcuts";
+import torboxLibrary from "./ko/torbox-library";
+import noSources from "./ko/no-sources";
+import libraryDetails from "./ko/library-details";
+import episodeHeatmap from "./ko/episode-heatmap";
+import screensaver from "./ko/screensaver";
 import reviews from "./ko/reviews";
+import personWords from "./ko/person-words";
+import simklRemoval from "./ko/simkl-removal";
+import listRemoval from "./ko/list-removal";
 import playOrders from "./ko/play-orders";
+import pickerModern from "./ko/picker-modern";
+import androidConnect from "./ko/android-connect";
+import hdrAuto from "./ko/hdr-auto";
 import gameRomLibrary from "./ko/game-rom-library";
 import gameNotes from "./ko/game-notes";
 import gameLibraryRefinements from "./ko/game-library-refinements";
@@ -69,6 +91,7 @@ import gameCompanion from "./ko/game-companion";
 import gameWow from "./ko/game-wow";
 import gameSearch from "./ko/game-search";
 import mediaStart from "./ko/media-start";
+import christmas from "./ko/christmas";
 import spooktober from "./ko/spooktober";
 import listenTogether from "./ko/listen-together";
 import music from "./ko/music";
@@ -101,6 +124,7 @@ import plugins from "./ko/plugins";
 import brands from "./ko/brands";
 import bpSports from "./ko/bp-sports";
 import queueBasket from "./ko/queue-basket";
+import smartPicture from "./ko/smart-picture";
 import liveWeb from "./ko/live-web";
 
 import nytTv from "./ko/nyt-tv";
@@ -114,6 +138,12 @@ const ko: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "재생이 시작될 때 연령 등급과 콘텐츠 안내를 표시합니다.",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "게임",
   "games.explore": "둘러보기",
@@ -128,7 +158,6 @@ const ko: Record<string, string> = {
   Translations: "번역",
   "Translating…": "번역 중…",
   "Showing {lang}": "{lang} 표시 중",
-  "Show all": "모두 표시",
   "games.download.speed.title": "다운로드 속도",
   "games.download.speed.note":
     "이 프로필의 직접 다운로드와 토렌트가 함께 사용하는 제한입니다. 개별 토렌트의 제한은 더 낮을 수 있습니다.",
@@ -273,7 +302,10 @@ const ko: Record<string, string> = {
   "games.cache.price": "현재 가격은 Steam에서 확인하세요.",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -373,8 +405,15 @@ const ko: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Refract 동기화",
@@ -433,7 +472,23 @@ const ko: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract가 시청 목록 변경을 확인하지 못했습니다. 다시 시도하세요.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default ko;
 import videoCast from "./ko/video-cast";
+import castStudio from "./ko/cast-studio";
+import externalAudio from "./ko/external-audio";
+import themeHarbor from "./ko/theme-harbor";
+import awardWords from "./ko/award-words";

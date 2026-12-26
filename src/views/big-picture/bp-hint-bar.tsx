@@ -1,7 +1,7 @@
 import { useGamepads } from "@/lib/gamepad/store";
 import { detectLayout } from "@/lib/gamepad/layout";
 import { ButtonGlyph, type GlyphKind } from "@/components/gamepad-button-glyph";
-import { isAndroid } from "@/lib/platform";
+import { isAndroid, isWebOsTv } from "@/lib/platform";
 import { BP_NAV_JUMP } from "./bp-logic";
 import { useBpT } from "./bp-i18n";
 
@@ -58,7 +58,6 @@ const REMOTE_GLYPH: Partial<Record<BpAction, string>> = {
   type: "OK",
   back: "Back",
   exit: "Back",
-  nav: "Menu",
   actions: "▼",
   advance: "▼",
 };
@@ -118,7 +117,7 @@ export function BpHintBar({
   const pads = useGamepads();
   const usingPad = pads.length > 0;
   const layout = detectLayout(pads.map((pad) => pad.name));
-  const onTv = isAndroid();
+  const onTv = isAndroid() || isWebOsTv();
 
   // First because the bar is right aligned: a narrow window sheds the leftmost
   // hint, and this is the one that can afford to go.
@@ -154,8 +153,12 @@ export function BpHintBar({
         style={{ background: "var(--bp-scrim-up)" }}
       />
       <div className="relative flex items-center gap-[clamp(14px,1.6vw,30px)]">
+        <span
+          aria-hidden
+          className="absolute -inset-x-3 -inset-y-1.5 rounded-[var(--bp-r-sm)] bg-[var(--bp-void)] opacity-75"
+        />
         {hints.map((h) => (
-          <span key={h.action} className="flex items-center gap-2.5">
+          <span key={h.action} className="relative flex items-center gap-2.5">
             {h.art ? (
               <span data-bp-hint-chip role="img" aria-label={h.art.label}>
                 <ButtonGlyph

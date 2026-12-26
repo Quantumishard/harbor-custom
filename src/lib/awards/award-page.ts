@@ -256,14 +256,19 @@ const ROLE_DEPARTMENT: Record<string, string> = {
   writer: "Writing",
 };
 
-async function searchPerson(key: string, seed: PersonSeed): Promise<AwardPerson | null> {
+/** undefined when TMDB did not answer. */
+async function searchPerson(
+  key: string,
+  seed: PersonSeed,
+): Promise<AwardPerson | null | undefined> {
   const data = await get<{ results?: RawResult[] }>(key, "search/person", {
     query: seed.name,
     include_adult: "false",
   });
+  if (!data) return undefined;
   const want = norm(seed.name);
   const dept = ROLE_DEPARTMENT[classify(seed.role)] ?? "Acting";
-  const named = (data?.results ?? []).filter((r) => r.id && r.name);
+  const named = (data.results ?? []).filter((r) => r.id && r.name);
   const exact = named.filter((r) => norm(r.name!) === want);
   const matched = exact.length ? exact : named.filter((r) => tokenMatch(norm(r.name!), want));
   if (matched.length === 0) return null;
@@ -300,7 +305,10 @@ async function resolveFilms(key: string, seeds: FilmSeed[]): Promise<Meta[]> {
   return out;
 }
 
-async function resolvePeople(key: string, seeds: PersonSeed[]): Promise<AwardPerson[]> {
+async function resolvePeople(
+  key: string,
+  seeds: PersonSeed[],
+): Promise<{ people: AwardPerson[]; whole: boolean }> {
   const hits = await mapLimit(seeds, 8, (s) => searchPerson(key, s));
   const seen = new Set<number>();
   const out: AwardPerson[] = [];
@@ -309,7 +317,7 @@ async function resolvePeople(key: string, seeds: PersonSeed[]): Promise<AwardPer
     seen.add(p.id);
     out.push(p);
   }
-  return out;
+  return { people: out, whole: !hits.includes(undefined) };
 }
 
 const seedsMemo = new Map<AwardType, ReturnType<typeof buildSeeds>>();
@@ -323,13 +331,15 @@ function getSeeds(awardType: AwardType): ReturnType<typeof buildSeeds> {
   return s;
 }
 
-function peopleCacheKey(awardType: AwardType): string {
-  return `harbor.award.people.v1.${awardType}`;
-}
+// v1 could hold a list from which the winners TMDB had not answered for were missing.
+const PEOPLE_KEY = "harbor.award.people.v2.";
+const OLD_PEOPLE_KEY = "harbor.award.people.v1.";
+const INCOMPLETE_FOR_MS = 60 * 1000;
 
 function readPeopleCache(awardType: AwardType): AwardPeople | null {
   try {
-    const raw = localStorage.getItem(peopleCacheKey(awardType));
+    localStorage.removeItem(OLD_PEOPLE_KEY + awardType);
+    const raw = localStorage.getItem(PEOPLE_KEY + awardType);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AwardPeople;
     if (!parsed || !Array.isArray(parsed.actors)) return null;
@@ -342,22 +352,22 @@ function readPeopleCache(awardType: AwardType): AwardPeople | null {
 function writePeopleCache(awardType: AwardType, data: AwardPeople): void {
   if (data.actors.length === 0 && data.directors.length === 0 && data.writers.length === 0) return;
   try {
-    localStorage.setItem(peopleCacheKey(awardType), JSON.stringify(data));
+    localStorage.setItem(PEOPLE_KEY + awardType, JSON.stringify(data));
   } catch {
     /* ignore */
   }
 }
 
-const peopleMemo = new Map<AwardType, AwardPeople>();
+const peopleMemo = new Map<AwardType, { people: AwardPeople; until: number }>();
 const peopleInflight = new Map<AwardType, Promise<AwardPeople>>();
 
 export async function loadAwardPeople(tmdbKey: string, awardType: AwardType): Promise<AwardPeople> {
   if (!tmdbKey) return EMPTY_PEOPLE;
   const hit = peopleMemo.get(awardType);
-  if (hit) return hit;
+  if (hit && Date.now() < hit.until) return hit.people;
   const cached = readPeopleCache(awardType);
   if (cached) {
-    peopleMemo.set(awardType, cached);
+    peopleMemo.set(awardType, { people: cached, until: Infinity });
     return cached;
   }
   const existing = peopleInflight.get(awardType);
@@ -369,10 +379,15 @@ export async function loadAwardPeople(tmdbKey: string, awardType: AwardType): Pr
       resolvePeople(tmdbKey, seeds.directors),
     ]);
     const writers = await resolvePeople(tmdbKey, seeds.writers);
-    const data: AwardPeople = { actors, directors, writers };
-    peopleMemo.set(awardType, data);
-    writePeopleCache(awardType, data);
-    return data;
+    const people: AwardPeople = {
+      actors: actors.people,
+      directors: directors.people,
+      writers: writers.people,
+    };
+    const whole = actors.whole && directors.whole && writers.whole;
+    peopleMemo.set(awardType, { people, until: whole ? Infinity : Date.now() + INCOMPLETE_FOR_MS });
+    if (whole) writePeopleCache(awardType, people);
+    return people;
   })();
   peopleInflight.set(awardType, p);
   try {

@@ -1,3 +1,4 @@
+import { docWithoutKeys } from "@/lib/settings-sync/synced-keys";
 import { readIdMap } from "./id-map";
 import { allParked } from "./parked";
 import { boundAccount, lastPullAt, readRevs } from "./revs";
@@ -40,7 +41,7 @@ export function buildSyncBackup(): SyncBackup {
       const adapter = sectionAdapter(section);
       if (!adapter) continue;
       try {
-        sections[`${profile.id}:${section}`] = adapter.read(profile.id);
+        sections[`${profile.id}:${section}`] = docWithoutKeys(adapter.read(profile.id));
       } catch {
         /* same */
       }

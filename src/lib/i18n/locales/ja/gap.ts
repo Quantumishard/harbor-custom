@@ -43,7 +43,6 @@ const gap: Record<string, string> = {
   GL: "GL",
   Girl: "少女",
   "Hall of Fame": "殿堂入り",
-  Harbor: "Harbor",
   "Harbor Rank": "Harbor Rank",
   Heartstrings: "心に響く",
   Heartwarming: "心温まる",
@@ -75,7 +74,6 @@ const gap: Record<string, string> = {
   Rewatching: "再視聴中",
   SCORE: "スコア",
   Sat: "土",
-  Score: "スコア",
   Short: "短編",
   "Showing last synced ranking": "前回同期したランキングを表示中",
   Slice: "日常",
@@ -99,7 +97,6 @@ const gap: Record<string, string> = {
   "Trending now": "トレンド",
   Tue: "火",
   Unraveling: "謎が解けていく",
-  "Up {n} spots this week": "今週{n}ランク上昇",
   "Up {n} this week": "今週{n}上昇",
   VA: "声優",
   "View {name}": "{name}を見る",
@@ -124,12 +121,10 @@ const gap: Record<string, string> = {
   right: "右",
   service: "サービス",
   services: "サービス",
-  "{avg} avg · {n} rated": "平均{avg}・{n}件の評価",
   "{noms} noms": "{noms}件のノミネート",
   "{n} of {total}": "{total}件中{n}件",
   "{v} avg": "平均{v}",
   "{wins} major award wins, {noms} nominations": "主要賞{wins}件受賞、{noms}件ノミネート",
-  "{wins} wins": "{wins}件受賞",
 };
 
 export default gap;

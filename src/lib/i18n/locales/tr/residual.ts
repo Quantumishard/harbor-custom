@@ -334,7 +334,6 @@ const residual: Record<string, string> = {
   Versions: "Sürümler",
   "Versions ({count})": "Sürümler ({count})",
   "View {title}": "{title} içeriğini görüntüle",
-  Viewport: "Görüntü alanı",
   "Voice search": "Sesli arama",
   "Wait {seconds}s": "{seconds} sn bekleyin",
   "Waiting for": "Bekleniyor:",

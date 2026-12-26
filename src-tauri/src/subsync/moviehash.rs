@@ -70,6 +70,13 @@ fn total_from_content_range(h: &str) -> Option<u64> {
         .and_then(|s| s.trim().parse::<u64>().ok())
 }
 
+// The server's own total is the file's real size; the caller's hint only stands in when it sends none.
+fn hash_size(size_hint: u64, content_range: Option<&str>) -> Option<u64> {
+    content_range
+        .and_then(total_from_content_range)
+        .or((size_hint > 0).then_some(size_hint))
+}
+
 async fn range_get(
     client: &reqwest::Client,
     url: &str,
@@ -97,16 +104,11 @@ async fn http_hash(
     if head_resp.status() != reqwest::StatusCode::PARTIAL_CONTENT {
         return Err(format!("range unsupported: {}", head_resp.status()));
     }
-    let size = if size_hint >= CHUNK * 2 {
-        size_hint
-    } else {
-        head_resp
-            .headers()
-            .get(reqwest::header::CONTENT_RANGE)
-            .and_then(|h| h.to_str().ok())
-            .and_then(total_from_content_range)
-            .ok_or_else(|| "unknown size".to_string())?
-    };
+    let content_range = head_resp
+        .headers()
+        .get(reqwest::header::CONTENT_RANGE)
+        .and_then(|h| h.to_str().ok());
+    let size = hash_size(size_hint, content_range).ok_or_else(|| "unknown size".to_string())?;
     if size < CHUNK * 2 {
         return Err("file too small to hash".into());
     }
@@ -159,6 +161,15 @@ mod tests {
         let head = vec![0u8; CHUNK as usize];
         let tail = vec![0u8; CHUNK as usize];
         assert_eq!(hash_from_ends(131072, &head, &tail), "0000000000020000");
+    }
+
+    #[test]
+    fn the_servers_size_wins_over_the_given_one() {
+        assert_eq!(hash_size(700_000_000, Some("bytes 0-65535/652174912")), Some(652_174_912));
+        assert_eq!(hash_size(700_000_000, Some("bytes 0-65535/*")), Some(700_000_000));
+        assert_eq!(hash_size(700_000_000, None), Some(700_000_000));
+        assert_eq!(hash_size(0, Some("bytes 0-65535/652174912")), Some(652_174_912));
+        assert_eq!(hash_size(0, None), None);
     }
 
     #[test]

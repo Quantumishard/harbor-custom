@@ -3,6 +3,7 @@ import { CastCard } from "@/views/detail/cast-card";
 import { useT } from "@/lib/i18n";
 import type { BrandPerson, BrandStats } from "@/lib/providers/tmdb/tmdb-brands";
 import type { MetaFilter } from "@/lib/view";
+import { filterKey } from "./filter-key";
 
 type Branded = MetaFilter & { kind: "studio" | "network"; id: number; name: string };
 
@@ -11,11 +12,13 @@ export function PeopleRail<T extends BrandPerson>({
   kicker,
   people,
   note,
+  scrollKey,
 }: {
   title: string;
   kicker: string;
   people: T[];
   note: (p: T) => string;
+  scrollKey: string;
 }) {
   const posterRow = usePosterRow();
   if (people.length === 0) return null;
@@ -28,7 +31,7 @@ export function PeopleRail<T extends BrandPerson>({
     </span>
   );
   return (
-    <Row {...posterRow} shape="portrait" min={148} title={heading}>
+    <Row {...posterRow} shape="portrait" min={148} title={heading} scrollKey={scrollKey}>
       {people.map((p) => (
         <CastCard key={p.id} cast={{ ...p, character: note(p) }} />
       ))}
@@ -45,12 +48,14 @@ export function BrandPeople({ filter, stats }: { filter: Branded; stats: BrandSt
         title={t("Faces of {name}", { name: filter.name })}
         kicker={t("The actors who appear most across {name} titles", { name: filter.name })}
         people={stats.faces}
+        scrollKey={`${filterKey(filter)}:faces`}
         note={(p) => t("{n} titles", { n: p.titles })}
       />
       <PeopleRail
         title={t("Behind the camera")}
         kicker={t("The directors and creators {name} works with most", { name: filter.name })}
         people={stats.makers}
+        scrollKey={`${filterKey(filter)}:makers`}
         note={(p) => `${p.character} · ${t("{n} titles", { n: p.titles })}`}
       />
     </>

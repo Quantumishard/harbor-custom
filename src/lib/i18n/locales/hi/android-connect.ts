@@ -1,0 +1,105 @@
+const androidConnect: Record<string, string> = {
+  "tvSetup.encrypted": "कनेक्शन एन्क्रिप्टेड है। फ़ोन पर इंटरनेट ज़रूरी है।",
+  "tvSetup.enter": "टीवी पर दिख रहा कोड डालें",
+  "tvSetup.offline": "Harbor से कनेक्ट नहीं हो सका। फिर से कोशिश हो रही है…",
+  "devices.external": "बाहरी स्ट्रीमिंग सर्वर",
+  "devices.processingIntro":
+    "पेयर किया गया कंप्यूटर टीवी पर वीडियो भेजने से पहले तस्वीर को समायोजित कर सकता है और शेडर लगा सकता है।",
+  "devices.processingPair": "कोई कंप्यूटर पेयर नहीं है। “{devices}” में जाकर एक कंप्यूटर पेयर करें।",
+  "devices.processingSharing": "{name} पर Harbor में “{setting}” चालू करें।",
+  "devices.processingOffline":
+    "{name} ऑफ़लाइन है। उस कंप्यूटर पर Harbor खोलें और जाँचें कि दोनों डिवाइस एक ही नेटवर्क पर हैं।",
+  "devices.useProcessing": "प्रोसेसिंग के लिए उपयोग करें",
+  "devices.useP2p": "P2P के लिए उपयोग करें",
+  "devices.prefer": "चुने हुए सर्वर को प्राथमिकता दें",
+  "devices.streamScope": "सिर्फ़ स्ट्रीमिंग। रिमोट कंट्रोल या सेटिंग्स की अनुमति नहीं है।",
+  "devices.fullScope": "पेयर करने से रिमोट कंट्रोल की अनुमति मिलती है। कोड केवल भरोसेमंद डिवाइस से साझा करें।",
+  "devices.allowRemote": "पेयर किए गए डिवाइस को नियंत्रण दें",
+  "devices.shareEngine": "पेयर किए गए डिवाइस से P2P इंजन साझा करें",
+  "devices.engine": "P2P प्लेबैक",
+  "devices.autoEngine": "ज़रूरत पर अपने आप",
+  "Connect with other devices": "दूसरे डिवाइस से कनेक्ट करें",
+  "Pairing, remote control and playing through another device.":
+    "पेयरिंग, रिमोट कंट्रोल और दूसरे डिवाइस के ज़रिए चलाना।",
+  "Lets any device on your Wi-Fi open this Harbor as a web page.":
+    "आपके Wi-Fi का कोई भी डिवाइस इस Harbor को वेब पेज की तरह खोल सकता है।",
+  "Connect this Harbor with your phone, TV and other computers on the same Wi-Fi.":
+    "इस Harbor को उसी Wi-Fi पर अपने फ़ोन, टीवी और दूसरे कंप्यूटर से कनेक्ट करें।",
+  "nav.devices": "आपके डिवाइस",
+  "devices.pairOutward": "Harbor को दूर से नियंत्रित करने के लिए यहाँ से अपने फ़ोन या कंप्यूटर के साथ पेयर करें।",
+  "devices.codeShownOn": "{name} पर दिख रहा कोड डालें।",
+  "devices.typeCodeOn": "यह कोड {name} पर डालें।",
+  "devices.pairTvHint": "टीवी को पेयर करने के लिए पहले टीवी पर “आपके डिवाइस” खोलें।",
+  "devices.pairFromComputer":
+    "टीवी पर टाइप करने से बचने के लिए अपने कंप्यूटर पर “आपके डिवाइस” खोलें, “डिवाइस जोड़ें” चुनें और फिर यह टीवी चुनें।",
+  "devices.needConnect": "सेटिंग्स में “दूसरे डिवाइस से कनेक्ट करें” चालू करें, फिर दोबारा कोशिश करें।",
+  "devices.local": "यह डिवाइस",
+  "Changing settings on {device}": "{device} की सेटिंग बदली जा रही हैं",
+  "Return to this device": "इस डिवाइस पर वापस जाएँ",
+  "Enable network sharing on your processor. Keep both devices on the same trusted network.":
+    "प्रोसेसिंग डिवाइस पर नेटवर्क शेयरिंग चालू करें। दोनों डिवाइस एक ही भरोसेमंद नेटवर्क से जोड़ें।",
+  "Pairing code": "पेयरिंग कोड",
+  "IP address": "IP पता",
+  "Pair device": "डिवाइस जोड़ें",
+  "Devices and video processing": "डिवाइस और वीडियो प्रोसेसिंग",
+  "Burn in ASS subtitles": "ASS सबटाइटल वीडियो में जोड़ें",
+  "Auto-sync on processor": "प्रोसेसर पर सिंक करें",
+  Hue: "रंगत",
+  "Processor offline": "प्रोसेसर ऑफ़लाइन है",
+  "No reliable subtitle match": "भरोसेमंद मिलान नहीं मिला",
+  "Video processing failed": "वीडियो प्रोसेसिंग विफल",
+  "Process video for paired devices": "जुड़े डिवाइस के लिए वीडियो प्रोसेस करें",
+  "Let paired devices edit settings": "जुड़े डिवाइस को सेटिंग बदलने दें",
+  "Process HTML5 video": "HTML5 वीडियो प्रोसेस करें",
+  "Boost SDR to HDR": "SDR को HDR में बदलें",
+  "CPU encoding": "CPU एन्कोडिंग",
+  "Processing converts Dolby Vision to HDR10 for this video.":
+    "प्रोसेसिंग इस वीडियो के लिए Dolby Vision को HDR10 में बदल देगी।",
+  "Keep Dolby Vision": "Dolby Vision रखें",
+  "Video processing": "वीडियो प्रोसेसिंग",
+  "No compatible webOS package available": "कोई संगत webOS पैकेज उपलब्ध नहीं है",
+  "Desktop Only": "केवल डेस्कटॉप",
+  "Run in the background": "बैकग्राउंड में चलाएँ",
+  "Remote access, recording and alerts": "रिमोट एक्सेस, रिकॉर्डिंग और अलर्ट",
+  "Allow notifications": "सूचनाएँ दें",
+  "Open in another player": "दूसरे प्लेयर में खोलें",
+  "No compatible APK available": "कोई संगत APK उपलब्ध नहीं है",
+  "No logs available": "लॉग उपलब्ध नहीं हैं",
+  Recording: "रिकॉर्डिंग",
+  "Check Wi-Fi. Retrying…": "वाई-फ़ाई जाँचें। फिर कोशिश हो रही है…",
+  "Connect to Harbor": "Harbor से जुड़ें",
+  "Use the same trusted Wi-Fi. On your TV or computer, open Settings → Remotes and enable sharing.":
+    "एक ही भरोसेमंद वाई-फ़ाई इस्तेमाल करें। टीवी या कंप्यूटर पर सेटिंग → रिमोट में साझाकरण चालू करें।",
+  "Sent to remote device": "दूसरे डिवाइस को भेजा गया",
+  "Scan QR code": "QR कोड स्कैन करें",
+  "Camera unavailable. Allow camera access or paste the link.":
+    "कैमरा उपलब्ध नहीं है। अनुमति दें या लिंक पेस्ट करें।",
+  "Switch to Standard?": "मानक मोड में जाएँ?",
+  "Pairing link": "पेयरिंग लिंक",
+  "Paste pairing link": "पेयरिंग लिंक पेस्ट करें",
+  "Invalid Harbor link or QR code.": "Harbor लिंक या QR कोड अमान्य है।",
+  "Link your Discord account to share activity.": "गतिविधि साझा करने के लिए अपना Discord खाता जोड़ें।",
+  "Link Discord": "Discord जोड़ें",
+  Linked: "जुड़ा है",
+  "Connection failed": "कनेक्शन विफल",
+  Unlink: "खाता हटाएँ",
+  "That code did not match. Check it and try again.": "कोड मेल नहीं खाया। उसे जाँचें और फिर कोशिश करें।",
+  "That code has expired. Start again for a new one.":
+    "कोड की समय सीमा खत्म हो गई। नए कोड के लिए फिर से शुरू करें।",
+  "That Harbor already trusts this device. Forget it there, then pair again.":
+    "वह Harbor इस डिवाइस पर पहले से भरोसा करता है। वहाँ इसे हटाएँ, फिर दोबारा पेयर करें।",
+  "That Harbor is already pairing with something else. Try again in a few minutes.":
+    "वह Harbor अभी किसी और डिवाइस से पेयर हो रहा है। कुछ मिनट बाद फिर कोशिश करें।",
+  "The connection to that Harbor was lost. Keep both awake and on the same network.":
+    "उस Harbor से कनेक्शन टूट गया। दोनों को चालू और एक ही नेटवर्क पर रखें।",
+  "That Harbor did not answer.": "उस Harbor ने जवाब नहीं दिया।",
+  "Could not reach that Harbor. Check the address and that both are on the same network.":
+    "उस Harbor तक नहीं पहुँच सके। पता जाँचें और देखें कि दोनों एक ही नेटवर्क पर हैं।",
+  "Update Harbor on the other device first.": "पहले दूसरे डिवाइस पर Harbor अपडेट करें।",
+  "A different Harbor answered. Scan again before pairing.":
+    "किसी दूसरे Harbor ने जवाब दिया। पेयर करने से पहले फिर से खोजें।",
+  "Pairing is switched off on that Harbor.": "उस Harbor पर पेयरिंग बंद है।",
+  "That Harbor refused to pair.": "उस Harbor ने पेयर करने से मना कर दिया।",
+};
+
+export default androidConnect;

@@ -7,11 +7,6 @@ import type { SetupPayload, SetupStepId } from "./setup-wire";
 export type LinkStatus = "connecting" | "connected" | "unreachable";
 export type DeliveryState = "idle" | "sending" | "confirmed" | "rejected" | "timeout" | "offline";
 
-/**
- * A live socket whose TV never broadcasts an offer used to spin forever while
- * the header claimed it was connected. After this the phone says so and offers
- * the retry, because the TV having left the setup screen is the ordinary case.
- */
 const IDLE_HOST_GRACE_MS = 20_000;
 
 export type SetupLink = {
@@ -22,12 +17,14 @@ export type SetupLink = {
   armed: boolean;
   /** A connected TV that has not offered anything for long enough to say so. */
   idleHost: boolean;
+  busyElsewhere: boolean;
   deliveryOf: (step: SetupStepId) => DeliveryState;
   rejectOf: (step: SetupStepId) => HandoffClientReject | null;
   deliver: (payload: SetupPayload) => void;
   resetDelivery: (step: SetupStepId) => void;
   reconnect: () => void;
-  abandon: () => void;
+  finish: ReturnType<typeof useHandoffClient>["finish"];
+  abandon: () => Promise<void> | undefined;
 };
 
 type Marks = Partial<Record<SetupStepId, DeliveryState>>;
@@ -47,7 +44,11 @@ export function useSetupLink(token: string): SetupLink {
 
   const phase = hc.phase;
   const offer = hc.offer;
-  const armed = offer !== null;
+  // Don't show account forms until this phone has actually claimed the code.
+  // Keep an already claimed form mounted during a brief network interruption.
+  const paired = useRef(false);
+  if (phase === "ready" || phase === "complete") paired.current = true;
+  const armed = paired.current && offer !== null && hc.reject !== "boundElsewhere";
 
   const deliverRef = useRef(hc.deliver);
   deliverRef.current = hc.deliver;
@@ -117,15 +118,20 @@ export function useSetupLink(token: string): SetupLink {
   );
 
   const status: LinkStatus =
-    phase === "offline" ? "unreachable" : phase === "connecting" ? "connecting" : "connected";
+    phase === "offline" || (phase === "rejected" && !armed && hc.reject !== "boundElsewhere")
+      ? "unreachable"
+      : phase === "connecting"
+        ? "connecting"
+        : "connected";
 
-  const { abandon, retry } = hc;
+  const { finish, abandon, retry } = hc;
 
   return useMemo<SetupLink>(
     () => ({
       status,
       offer,
-      expired: phase === "expired",
+      expired: phase === "expired" || hc.reject === "badToken",
+      busyElsewhere: hc.reject === "boundElsewhere",
       armed,
       idleHost,
       deliveryOf,
@@ -133,12 +139,14 @@ export function useSetupLink(token: string): SetupLink {
       deliver,
       resetDelivery,
       reconnect: retry,
+      finish,
       abandon,
     }),
     [
       status,
       offer,
       phase,
+      hc.reject,
       armed,
       idleHost,
       deliveryOf,
@@ -146,6 +154,7 @@ export function useSetupLink(token: string): SetupLink {
       deliver,
       resetDelivery,
       retry,
+      finish,
       abandon,
     ],
   );

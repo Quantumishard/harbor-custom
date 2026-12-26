@@ -1,3 +1,5 @@
+import { usesAndroidMpv } from "@/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
@@ -14,6 +16,28 @@ export function WebhookLoopMount() {
   const authRef = useRef(authKey);
   authRef.current = authKey;
   const runningRef = useRef(false);
+
+  useEffect(() => {
+    if (!usesAndroidMpv()) return;
+    let cancelled = false;
+    async function sync() {
+      const enabled = settings.androidBackground && settings.webhooks.desktopEnabled;
+      const events = enabled
+        ? await (await import("@/lib/webhook-engine")).upcomingTvAlerts(settings.webhookRules)
+        : [];
+      if (!cancelled)
+        await invoke("android_system", {
+          request: { action: "alarms", group: "tv", enabled, events },
+        });
+    }
+    const tick = () => void sync().catch(() => console.warn("Android TV alerts unavailable"));
+    tick();
+    const timer = setInterval(tick, TICK_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [settings.androidBackground, settings.webhooks.desktopEnabled, settings.webhookRules]);
 
   useEffect(() => {
     const hasDestination =

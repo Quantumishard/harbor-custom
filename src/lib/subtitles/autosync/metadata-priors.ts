@@ -431,16 +431,15 @@ async function tmdbFacts(ref: EpisodeRef, key: string): Promise<RuntimeFact[]> {
 async function anilistFacts(ref: EpisodeRef): Promise<RuntimeFact[]> {
   if (!ref.anilistId && !ref.malId) return [];
   const query = "query($id:Int,$mal:Int){Media(id:$id,idMal:$mal,type:ANIME){duration format}}";
-  const body = JSON.stringify({
+  // The shared client honours AniList's rate-limit cooldown; a failure means no prior, not no runtime.
+  const { anilistRequest } = await import("@/lib/anilist/client");
+  const j = await anilistRequest<{ Media: { duration: number | null } | null }>(
     query,
-    variables: { id: ref.anilistId ?? null, mal: ref.malId ?? null },
-  });
-  const j = await getJson("https://graphql.anilist.co", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body,
-  });
-  const sec = minutesToSec(j?.data?.Media?.duration);
+    { id: ref.anilistId ?? null, mal: ref.malId ?? null },
+    undefined,
+    true,
+  ).catch(() => null);
+  const sec = minutesToSec(j?.Media?.duration);
   return sec
     ? [{ runtimeSec: sec, source: "anilist", scope: "series", weight: SOURCE_WEIGHT.anilist }]
     : [];

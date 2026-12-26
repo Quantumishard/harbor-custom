@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Eye, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { HoverTooltip } from "@/components/hover-tooltip";
+import { isTvBuild } from "@/lib/platform";
 import { LazyMount } from "@/components/lazy-mount";
 import { useT } from "@/lib/i18n";
 import { orderedSectionKeys, type DetailCustomization } from "@/lib/detail-customization";
@@ -25,6 +26,7 @@ export function ContentRails({
   onMove: (key: string, delta: -1 | 1) => void;
   onToggleHidden: (key: string) => void;
 }) {
+  const tv = isTvBuild();
   const available = sections.map((s) => s.key);
   const order = orderedSectionKeys(available, custom);
   const byKey = new Map(sections.map((s) => [s.key, s]));
@@ -52,19 +54,28 @@ export function ContentRails({
             >
               <div>
                 <div className="detail-layout-controls-content">
-                  <RailControls
-                    label={s.label}
-                    hidden={hidden}
-                    canUp={idx > 0}
-                    canDown={idx < order.length - 1}
-                    onUp={() => onMove(key, -1)}
-                    onDown={() => onMove(key, 1)}
-                    onToggleHidden={() => onToggleHidden(key)}
-                  />
+                  {(!tv || editMode) && (
+                    <RailControls
+                      label={s.label}
+                      hidden={hidden}
+                      canUp={idx > 0}
+                      canDown={idx < order.length - 1}
+                      onUp={() => onMove(key, -1)}
+                      onDown={() => onMove(key, 1)}
+                      onToggleHidden={() => onToggleHidden(key)}
+                    />
+                  )}
                 </div>
               </div>
             </div>
-            {!hidden && <LazyMount minHeight={s.minHeight ?? 280}>{s.node}</LazyMount>}
+            {!hidden && (
+              <LazyMount
+                minHeight={s.minHeight ?? 280}
+                rootMargin={tv && !editMode ? "800px 0px" : undefined}
+              >
+                {s.node}
+              </LazyMount>
+            )}
           </div>
         );
       })}

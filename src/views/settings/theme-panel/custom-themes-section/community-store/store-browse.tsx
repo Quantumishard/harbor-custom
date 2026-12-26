@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Filter, X } from "../../../icons";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 import { advanceFocus, tvFocus } from "@/lib/keyboard-navigation";
 import {
@@ -24,7 +25,14 @@ const SORTS = [
 
 type SortId = (typeof SORTS)[number]["id"];
 
-type MenuBox = { top: number; left: number; width: number; maxHeight: number; dropUp: boolean };
+type MenuBox = {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  dropUp: boolean;
+};
 
 const MENU_WIDTH = 360;
 const MENU_GAP = 6;
@@ -50,12 +58,13 @@ function measureMenu(anchor: HTMLElement): MenuBox {
     window.innerWidth - width - MENU_MARGIN,
   );
   const maxHeight = Math.max(120, Math.min(preferred, dropUp ? above : below));
-  const rawTop = dropUp ? rect.top - MENU_GAP - maxHeight : rect.bottom + MENU_GAP;
-  const top = Math.min(
-    Math.max(MENU_MARGIN, rawTop),
+  // It hangs from the edge next to its button, so it stands there too when it is short.
+  const away = (dropUp ? window.innerHeight - rect.top : rect.bottom) + MENU_GAP;
+  const edge = Math.min(
+    Math.max(MENU_MARGIN, away),
     Math.max(MENU_MARGIN, window.innerHeight - MENU_MARGIN - maxHeight),
   );
-  return { top, left, width, maxHeight, dropUp };
+  return { [dropUp ? "bottom" : "top"]: edge, left, width, maxHeight, dropUp };
 }
 
 function sortThemes(list: StoreTheme[], sort: SortId): StoreTheme[] {
@@ -183,6 +192,7 @@ export function StoreBrowse({
                 ? "bg-ink text-canvas"
                 : "bg-surface text-ink-muted ring-1 ring-edge-soft hover:text-ink hover:ring-edge"
             }`}
+            {...chosen(sort === s.id)}
           >
             {t(s.label)}
           </button>
@@ -228,6 +238,7 @@ export function StoreBrowse({
                   style={{
                     position: "fixed",
                     top: filterBox.top,
+                    bottom: filterBox.bottom,
                     left: filterBox.left,
                     width: filterBox.width,
                     maxHeight: filterBox.maxHeight,

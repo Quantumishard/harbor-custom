@@ -1,3 +1,4 @@
+import type { StartTorrent } from "@/lib/generated/games-requests-ipc";
 import type { DownloadGame } from "./transfers";
 export type TorrentFile = { index: number; path: string; bytes: number; padding?: boolean };
 export type TorrentPlan = {
@@ -51,15 +52,7 @@ export type GameTorrent = {
   peers: number;
   seeders?: number;
 };
-export type TorrentRequest = {
-  token: string;
-  parent: string;
-  name: string;
-  selected: number[];
-  downloadBps: number;
-  uploadBps: number;
-  game?: DownloadGame;
-};
+export type TorrentRequest = Omit<StartTorrent, "profile">;
 const errors = new Set([
   "torrent_seed_files",
   "torrent_seed_limits",

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { scrollWebOsRow } from "@/lib/keyboard-navigation/webos-scroll";
+import { isTvBuild } from "@/lib/platform";
 import { bpRailSignature, useBpLayoutReflow } from "../use-bp-row-layout";
 import {
   BpSearchGroup,
@@ -56,6 +58,33 @@ function railLeads(slots: readonly BpSearchSlot[]): boolean[] {
   return out;
 }
 
+// Pending groups contain only labels and placeholders. Mount focus,
+// reflow and scroll handlers when the first actionable group arrives.
+export function BpWaitingResults({ slots }: { slots: BpSearchSlot[] }) {
+  const pending = slots.filter((s) => s.state === "pending").slice(0, 4);
+  const leads = railLeads(pending);
+  return (
+    <div className={VIEWPORT}>
+      <div className="absolute inset-x-0 top-0 flex flex-col gap-[var(--bp-row-gap)]">
+        {pending.map((slot, i) => (
+          <div key={slot.key} data-bp-rail-row={i} className={leads[i] ? LEAD : undefined}>
+            <BpSearchGroup
+              rowKey={slot.key}
+              title={slot.title}
+              state="pending"
+              shape={slot.shape}
+              cells={slot.cells}
+              source={slot.source}
+              portrait={slot.portrait}
+              repeatPlate
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function BpSearchResults({
   slots,
   routeKey = "search",
@@ -70,6 +99,8 @@ export function BpSearchResults({
   viewportClassName?: string;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
+  const nativeScroll = isTvBuild();
+  const nativeMoved = useRef(false);
   const [activeRow, setActiveRow] = useState(0);
   const [railShift, setRailShift] = useState(0);
 
@@ -93,6 +124,7 @@ export function BpSearchResults({
     const rail = railRef.current;
     if (!rail) return;
     let lastRow = -1;
+    let lastShift = -1;
 
     const sync = (target?: EventTarget | null) => {
       const focused =
@@ -111,6 +143,21 @@ export function BpSearchResults({
       // with no target, which is ungated and still re-pins the row.
       if (target && idx === lastRow) return;
       lastRow = idx;
+      // The viewport clips earlier rows on LG. Moving its scroll position
+      // avoids reconciling every result and repainting a rail-sized layer.
+      if (nativeScroll && rail.parentElement) {
+        const top = section.offsetTop;
+        if (top !== lastShift) {
+          nativeMoved.current = true;
+          scrollWebOsRow(
+            rail.parentElement,
+            top,
+            target && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
+          );
+          lastShift = top;
+        }
+        return;
+      }
       setActiveRow(idx);
       // Written straight to the node. Routing this through state alone made the
       // transform trail a row behind the focus that caused it.
@@ -134,7 +181,17 @@ export function BpSearchResults({
       rail.removeEventListener("focusin", onFocus);
       ro.disconnect();
     };
-  }, [signature]);
+  }, [signature, nativeScroll, resetKey]);
+
+  useEffect(() => {
+    const page = railRef.current?.parentElement;
+    if (!nativeScroll || !page) return;
+    const moved = () => {
+      nativeMoved.current = page.scrollTop !== 0;
+    };
+    page.addEventListener("scroll", moved);
+    return () => page.removeEventListener("scroll", moved);
+  }, [nativeScroll]);
 
   // A new query rebuilds every slot. Leaving the rail parked where the last one
   // ended puts the field above a band of empty air. The ring is in the field or
@@ -144,21 +201,27 @@ export function BpSearchResults({
     const rail = railRef.current;
     if (!rail) return;
     if (rail.querySelector("[data-bp-focus='true']")) return;
+    if (nativeScroll && rail.parentElement) {
+      // Even a no-op scroll forces layout of every pending row in Blink.
+      // Only reset a rail the viewer has actually scrolled.
+      if (nativeMoved.current) {
+        nativeMoved.current = false;
+        scrollWebOsRow(rail.parentElement, 0, "auto");
+      }
+      return;
+    }
     setActiveRow(0);
     setRailShift(0);
     rail.style.transform = "translate3d(0, 0, 0)";
-  }, [resetKey]);
+  }, [resetKey, nativeScroll]);
 
   return (
-    <div className={viewportClassName ?? VIEWPORT}>
-      {/* No data-bp-scroll-y. The rail translates itself, and centerScroll
-          early-returns for anything inside [data-bp-rail-row], so marking this a
-          scroller is a lie the next reader would act on and it would not scroll
-          anyway. */}
+    <div data-bp-viewport={nativeScroll || undefined} className={viewportClassName ?? VIEWPORT}>
       <div
         ref={railRef}
+        data-bp-scroll-y={nativeScroll || undefined}
         className={RAIL}
-        style={{ transform: `translate3d(0, ${-railShift}px, 0)` }}
+        style={nativeScroll ? undefined : { transform: `translate3d(0, ${-railShift}px, 0)` }}
       >
         {slots.map((slot, i) => (
           // Indices come from position in this list, never from arithmetic, and

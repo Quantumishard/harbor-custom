@@ -143,28 +143,32 @@ export function EpisodeSection({
   const tvId = tmdbTvId(meta, detail);
   const [tmdbEps, setTmdbEps] = useState<Episode[]>([]);
   const [loadingEps, setLoadingEps] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     setTmdbEps([]);
-    if (ordering) {
+    setFailed(false);
+    if (ordering || !tmdbKey || tvId == null) {
       setLoadingEps(false);
       return;
     }
-    if (!tmdbKey || tvId == null) return;
     let alive = true;
     setLoadingEps(true);
-    tmdbSeasonEpisodes(tmdbKey, tvId, season)
+    tmdbSeasonEpisodes(tmdbKey, tvId, season, undefined, { throwOnFailure: true })
       .then((eps) => {
         if (!alive) return;
         setTmdbEps(eps);
         setLoadingEps(false);
       })
       .catch(() => {
-        if (alive) setLoadingEps(false);
+        if (!alive) return;
+        setFailed(true);
+        setLoadingEps(false);
       });
     return () => {
       alive = false;
     };
-  }, [ordering, tmdbKey, tvId, season]);
+  }, [ordering, tmdbKey, tvId, season, attempt]);
 
   const episodes = useMemo<Ep[]>(() => {
     if (ordering) {
@@ -232,6 +236,13 @@ export function EpisodeSection({
           {[0, 1, 2, 3].map((i) => (
             <EpisodeSkeleton key={i} />
           ))}
+        </div>
+      ) : failed && episodes.length === 0 ? (
+        <div className="flex items-center gap-3 text-[13.5px] text-ink-muted">
+          {t("Could not load episodes. Try again.")}
+          <button className="py-2 font-semibold text-ink" onClick={() => setAttempt((n) => n + 1)}>
+            {t("Try again")}
+          </button>
         </div>
       ) : episodes.length === 0 ? (
         <p className="text-[13.5px] text-ink-subtle">{t("No episodes to show here yet.")}</p>

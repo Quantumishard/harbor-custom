@@ -911,9 +911,6 @@
 .games-rom-chart-source {
   white-space: nowrap;
 }
-[dir="rtl"] .games-rom-chart-actions .games-icon-button svg {
-  scale: -1 1;
-}
 .games-rom-chart-source .games-source-art {
   width: 20px;
   height: 20px;

@@ -1,6 +1,7 @@
 import { safeFetch } from "@/lib/safe-fetch";
-import { authToken, currentAuthor } from "@/lib/theme-auth";
+import { authToken, captureSessionScope, currentAuthor } from "@/lib/theme-auth";
 import { readLists, type CustomList } from "@/lib/custom-lists";
+import { takingTurns } from "@/lib/in-turn";
 import { bakeDefaultPosters } from "./featured-posters";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
 
@@ -129,11 +130,13 @@ export async function fetchSharedList(
   return lists.find((l) => l.id === listId) ?? null;
 }
 
-export async function saveFeaturedLists(
+async function sendFeaturedLists(
   lists: FeaturedList[],
-  clear = false,
+  clear: boolean,
+  isCurrent: () => boolean,
 ): Promise<FeaturedList[]> {
   const baked = lists.length > 0 ? await bakeDefaultPosters(lists) : lists;
+  if (!isCurrent()) throw new Error("Account changed");
   const body: Record<string, unknown> = { featuredLists: baked };
   if (clear) body.clearFeaturedLists = true;
   const res = await safeFetch(`${BASE}/me/profile`, {
@@ -146,13 +149,39 @@ export async function saveFeaturedLists(
   return echoed.length || lists.length === 0 ? echoed : lists;
 }
 
-export async function unfeatureListByName(name: string): Promise<void> {
+// All lists are sent at once, so a change waits for the one before it.
+const inTurn = takingTurns();
+
+export function saveFeaturedLists(lists: FeaturedList[], clear = false): Promise<FeaturedList[]> {
+  const isCurrent = captureSessionScope();
+  return inTurn(() => sendFeaturedLists(lists, clear, isCurrent));
+}
+
+/**
+ * Puts what `change` makes of the lists on the own public page in their place. Resolves to those
+ * that are there now, or to null without anything to send. Nothing is sent once somebody else is
+ * open.
+ */
+export async function changeFeaturedLists(
+  change: (served: FeaturedList[]) => FeaturedList[],
+): Promise<FeaturedList[] | null> {
+  const isCurrent = captureSessionScope();
   const handle = currentAuthor()?.handle;
+  if (!handle) return null;
+  return inTurn(async () => {
+    const served = await fetchFeaturedLists(handle);
+    const next = change(served);
+    return next === served ? null : sendFeaturedLists(next, true, isCurrent);
+  });
+}
+
+export async function unfeatureListByName(name: string): Promise<void> {
   const target = normalizeListName(name);
-  if (!handle || !target) return;
-  const served = await fetchFeaturedLists(handle);
-  const kept = served.filter((l) => normalizeListName(l.name) !== target);
-  if (kept.length !== served.length) await saveFeaturedLists(kept, true);
+  if (!target) return;
+  await changeFeaturedLists((served) => {
+    const kept = served.filter((l) => normalizeListName(l.name) !== target);
+    return kept.length === served.length ? served : kept;
+  });
 }
 
 export function listShareUrl(handle: string, listId: string): string {

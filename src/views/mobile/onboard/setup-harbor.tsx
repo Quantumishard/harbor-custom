@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { loginIdentity, registerIdentity } from "@/lib/account/identity";
-import { authToken, currentAuthor, refreshTokenValue } from "@/lib/theme-auth";
+import { postJson } from "@/lib/account/client";
 import { SetupShell, type SetupChrome } from "./setup-shell";
 import { SetupSlipway } from "./setup-slipway";
 import {
@@ -21,14 +20,23 @@ const USERNAME_RE = /^[a-zA-Z0-9_]{3,24}$/;
 
 export type HarborSession = { session: string; handle: string; refresh: string | null };
 
-function readSession(): HarborSession | null {
-  const token = authToken();
-  const author = currentAuthor();
-  if (!token || !author) return null;
+// This page shares the website's origin. Never persist the TV session in the phone's account.
+export async function requestTvSession(
+  mode: "create" | "signin",
+  username: string,
+  password: string,
+) {
+  const result = await postJson<{
+    token: string;
+    refresh?: string;
+    user: { handle?: string; username: string };
+    recoveryCode?: string;
+  }>(mode === "create" ? "/identity/api/register" : "/identity/api/login", { username, password });
+  const handle = result.user?.handle || result.user?.username;
+  if (!result.token || !handle) throw new Error("Invalid response");
   return {
-    session: token,
-    handle: author.handle || author.username,
-    refresh: refreshTokenValue(),
+    session: { session: result.token, handle, refresh: result.refresh ?? null },
+    recoveryCode: result.recoveryCode,
   };
 }
 
@@ -57,7 +65,7 @@ export function SetupHarbor({
   onContinue: () => void;
 }) {
   const t = useT();
-  const [mode, setMode] = useState<"create" | "signin">("create");
+  const [mode, setMode] = useState<"create" | "signin">("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,25 +81,10 @@ export function SetupHarbor({
     if (!ready) return;
     setBusy(true);
     try {
-      if (mode === "create") {
-        const { recoveryCode } = await registerIdentity(username, password);
-        setPassword("");
-        const s = readSession();
-        if (!s) {
-          setError(t("Harbor signed you up but returned no session. Try signing in instead."));
-          return;
-        }
-        onRecovery(recoveryCode, s);
-        return;
-      }
-      await loginIdentity(username, password);
+      const { session, recoveryCode } = await requestTvSession(mode, username, password);
       setPassword("");
-      const s = readSession();
-      if (!s) {
-        setError(t("Harbor accepted that but returned no session. Try again."));
-        return;
-      }
-      onDeliver(s);
+      if (mode === "create" && recoveryCode) onRecovery(recoveryCode, session);
+      else onDeliver(session);
     } catch (e) {
       setError(
         reachFailed(e)
@@ -125,11 +118,7 @@ export function SetupHarbor({
       <SetupSlipway step="harbor" built={chrome.built} won={confirmed} />
       <SetupHeading
         title={confirmed ? t("You are aboard.") : t("Your Harbor account")}
-        body={
-          confirmed
-            ? undefined
-            : t("Syncs your profile, themes, lists and friends. Optional, and you can do it later.")
-        }
+        body={confirmed ? undefined : t("Bring your profiles, sign-ins and API keys to this TV.")}
       />
 
       {confirmed ? (
@@ -137,7 +126,7 @@ export function SetupHarbor({
       ) : (
         <SetupForm onSubmit={submit}>
           <div className="flex gap-2" role="tablist">
-            {(["create", "signin"] as const).map((m) => (
+            {(["signin", "create"] as const).map((m) => (
               <button
                 key={m}
                 type="button"

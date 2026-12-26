@@ -1,3 +1,4 @@
+import { PacedImage } from "@/components/paced-image";
 import { useT } from "@/lib/i18n";
 
 export type SearchFilterKey =
@@ -59,7 +60,7 @@ export function SearchFilterBar({
         }`}
       >
         {logo ? (
-          <img
+          <PacedImage
             src={logo}
             alt=""
             loading="lazy"

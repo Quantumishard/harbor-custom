@@ -6,7 +6,7 @@ import { ROW_ACTION, SettingRow } from "../kit";
 import { Section, Segmented, useSettingsActiveContext } from "../shared";
 import { focusJumpTarget } from "./jump-focus";
 
-export function AspectTab() {
+export function AspectTab({ paired = false }: { paired?: boolean } = {}) {
   const t = useT();
   const { settings, update } = useSettings();
   const { setActive } = useSettingsActiveContext();
@@ -23,27 +23,29 @@ export function AspectTab() {
         onChange={(v) => update({ cropMode: v })}
       />
       <AspectPreview mode={settings.cropMode} />
-      <SettingRow
-        wide
-        label={t("Change the ratio while watching")}
-        desc={t(
-          "Want to change the ratio mid-playback? The live aspect button is hidden by default to keep the player tidy.",
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              const from = e.currentTarget;
-              setActive("playerLayout");
-              focusJumpTarget(from);
-            }}
-            className={ROW_ACTION}
-          >
-            {t("Turn it on in Player layout")}
-          </button>
-        </div>
-      </SettingRow>
+      {!paired && (
+        <SettingRow
+          wide
+          label={t("Change the ratio while watching")}
+          desc={t(
+            "Want to change the ratio mid-playback? The live aspect button is hidden by default to keep the player tidy.",
+          )}
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                const from = e.currentTarget;
+                setActive("playerLayout");
+                focusJumpTarget(from);
+              }}
+              className={ROW_ACTION}
+            >
+              {t("Turn it on in Player layout")}
+            </button>
+          </div>
+        </SettingRow>
+      )}
     </Section>
   );
 }

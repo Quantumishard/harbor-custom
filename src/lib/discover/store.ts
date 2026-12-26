@@ -1,3 +1,4 @@
+import { durableSetItem, syncDurableStore } from "@/lib/durable-store";
 import { buildAffinity } from "./affinity";
 import { freshAffinity, type DiscoverStore, type EventKind, type ProfileSnapshot } from "./types";
 
@@ -36,11 +37,11 @@ function persistSoon() {
   persistTimer = window.setTimeout(() => {
     flushAffinity();
     try {
-      localStorage.setItem(KEY, JSON.stringify(mem));
+      durableSetItem(KEY, JSON.stringify(mem));
     } catch {
       mem = { ...mem, events: mem.events.slice(-Math.floor(MAX_EVENTS / 2)) };
       try {
-        localStorage.setItem(KEY, JSON.stringify(mem));
+        durableSetItem(KEY, JSON.stringify(mem));
       } catch {
         /* give up silently — we're on a constrained device */
       }
@@ -83,6 +84,7 @@ export function clearStore() {
   mem = { events: [], affinity: freshAffinity() };
   try {
     localStorage.removeItem(KEY);
+    syncDurableStore();
   } catch {
     /* ignore */
   }

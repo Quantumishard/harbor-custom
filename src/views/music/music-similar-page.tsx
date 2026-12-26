@@ -20,6 +20,7 @@ import { MusicPlaylistCover } from "@/components/music/music-playlist-cover";
 import "./music-playlist-page.css";
 import { useT } from "@/lib/i18n";
 import { artistCreditParts } from "@/lib/music/search-artists";
+import { forWhoBegan } from "@/components/music/for-who-began";
 import { addTracksToMusicPlaylist, createMusicPlaylist } from "@/lib/music/library";
 import { enqueueMusic, playMusic } from "@/lib/music/player";
 import { recordMusicSimilarPlayback } from "@/lib/music/playback-origin";
@@ -90,8 +91,11 @@ export function MusicSimilarPage({
   const save = () => {
     if (saved === "saving") return;
     setSaved("saving");
-    void createMusicPlaylist(label ?? t("music.similar.playlistName", { title: seed.title }))
-      .then((playlist) => addTracksToMusicPlaylist(playlist.id, visibleTracks))
+    const name = label ?? t("music.similar.playlistName", { title: seed.title });
+    void forWhoBegan(async (whose) => {
+      const playlist = await createMusicPlaylist(name, whose);
+      await addTracksToMusicPlaylist(playlist.id, visibleTracks, whose);
+    })
       .then(() => setSaved("done"))
       .catch(() => setSaved("error"));
   };

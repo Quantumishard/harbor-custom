@@ -46,7 +46,7 @@ export function AiExampleHint({
   }, [hidden, examples.length]);
   if (hidden) return null;
   return (
-    <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center overflow-hidden">
+    <div className="pointer-events-none absolute inset-x-0 inset-y-0 flex items-center overflow-hidden">
       <span
         key={i}
         className={`${cycled ? "animate-ai-status" : ""} flex whitespace-nowrap ${sizeClass}`}

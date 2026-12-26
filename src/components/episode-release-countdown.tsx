@@ -27,6 +27,43 @@ function subscribe(listener: () => void) {
 const snapshot = () => now;
 const subscribeInactive = () => () => {};
 
+// A retained shelf can subscribe once for all its cells. Use the same clock
+// and localized wording as the individual DOM badges.
+export function useReleaseLabel(active: boolean) {
+  const t = useT();
+  const clock = useSyncExternalStore(active ? subscribe : subscribeInactive, snapshot, snapshot);
+  return (date: string | null | undefined) => {
+    if (!active) return;
+    const countdown = episodeReleaseCountdown(date, clock);
+    if (!countdown) return;
+    if (countdown.kind === "days") {
+      return countdown.days === 1 ? t("Tomorrow") : t("In {n} days", { n: countdown.days });
+    }
+    if (countdown.days > 0) {
+      return t("In {d}d {h}h {m}m", {
+        d: countdown.days,
+        h: countdown.hours,
+        m: countdown.minutes,
+      });
+    }
+    if (countdown.hours > 0) return t("In {h}h {m}m", { h: countdown.hours, m: countdown.minutes });
+    return t("In {n} min", { n: countdown.minutes });
+  };
+}
+
+export function releaseTime(
+  date: string | null | undefined,
+  label: string | undefined,
+  className: string,
+) {
+  if (!label) return null;
+  return (
+    <time dateTime={date ?? undefined} className={`text-accent tabular-nums ${className}`}>
+      {label}
+    </time>
+  );
+}
+
 export function EpisodeReleaseCountdown({
   date,
   className = "text-[12px]",
@@ -34,24 +71,6 @@ export function EpisodeReleaseCountdown({
   date: string | null | undefined;
   className?: string;
 }) {
-  const t = useT();
-  const active = episodeReleaseCountdown(date) != null;
-  const clock = useSyncExternalStore(active ? subscribe : subscribeInactive, snapshot, snapshot);
-  const countdown = episodeReleaseCountdown(date, active ? clock : Date.now());
-  if (!countdown) return null;
-  let label: string;
-  if (countdown.kind === "days") {
-    label = countdown.days === 1 ? t("Tomorrow") : t("In {n} days", { n: countdown.days });
-  } else if (countdown.days > 0) {
-    label = t("In {d}d {h}h {m}m", { d: countdown.days, h: countdown.hours, m: countdown.minutes });
-  } else if (countdown.hours > 0) {
-    label = t("In {h}h {m}m", { h: countdown.hours, m: countdown.minutes });
-  } else {
-    label = t("In {n} min", { n: countdown.minutes });
-  }
-  return (
-    <time dateTime={date ?? undefined} className={`text-accent tabular-nums ${className}`}>
-      {label}
-    </time>
-  );
+  const label = useReleaseLabel(episodeReleaseCountdown(date) != null);
+  return releaseTime(date, label(date), className);
 }

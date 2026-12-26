@@ -88,7 +88,21 @@ function fixture(
     {
       "@/lib/player/playback-clock": { getPlaybackPosition: () => position },
       "@/lib/settings": {
-        useSettings: () => ({ settings: { publicmetadbScrobbleEnabled: true } }),
+        useSettings: () => ({
+          settings: {
+            publicmetadbScrobbleEnabled: true,
+            animeWatchedThreshold: 85,
+            nonAnimeWatchedThreshold: 85,
+          },
+        }),
+      },
+      "@/lib/watched-threshold": {
+        isAnimePlayback: (src: any) =>
+          src.meta.type === "anime" ||
+          src.isAnime === true ||
+          /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
+        watchedThreshold: (settings: any, anime: boolean) =>
+          anime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold,
       },
       "./provider": { usePublicMetaDb: () => ({ isConnected: true }) },
       "./ids": {
@@ -236,10 +250,10 @@ test("metadata enrichment keeps the completion guard for the same playback", asy
   assert.equal(h.counts().marked, 1);
 });
 
-test("PMDB completion below 90% prevents a second watched write at the local threshold", async () => {
+test("PMDB completion at the shared threshold prevents a second watched write", async () => {
   const h = fixture(undefined, async () => ({ action: "completed" }));
-  h.setPosition(850);
-  h.render();
+  h.setPosition(860);
+  h.render("playing");
   await flushPromises();
   h.render("paused");
   await flushPromises();
@@ -251,7 +265,7 @@ test("PMDB completion below 90% prevents a second watched write at the local thr
   h.unmount();
   await flushPromises();
   assert.equal(h.counts().marked, 1);
-  assert.equal(h.saves.length, 1);
+  assert.equal(h.saves.length, 0);
 });
 
 test("a rewatch records a new play for the same item", async () => {

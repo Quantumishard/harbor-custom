@@ -1,28 +1,22 @@
 const catalogGI: Record<string, string> = {
-  "GDP is shrinking": "GDP घट रहा है",
   "GIF export failed": "GIF एक्सपोर्ट विफल रहा",
   "GIF saved to {path}": "GIF {path} में सेव हुआ",
   GL: "GL",
   "GPU shaders that sharpen lines and clean up gradients on anime as it plays. Pick a mode, Harbor handles the shaders.":
     "GPU शेडर, जो एनीमे चलते समय रेखाओं को पैना और ग्रेडिएंट को साफ़ करते हैं। कोई मोड चुनें, शेडर Harbor संभाल लेगा।",
-  Gallery: "गैलरी",
   "Game search needs an API key before it can run.": "गेम खोज चलाने से पहले API कुंजी चाहिए।",
-  Games: "गेम",
   "Games, coloring and ocean wonders": "गेम, रंग भरना और महासागर के अजूबे",
-  Gamma: "गामा",
   "Gamma (midtones)": "गामा (मिडटोन)",
   "Gangster Opera": "गैंगस्टर ओपेरा",
   Gemini: "Gemini",
   "Gemini API key": "Gemini API कुंजी",
   "Gemini · in-player song ID": "Gemini · प्लेयर में गाने की ID",
-  General: "सामान्य",
   "General Sans": "General Sans",
   "Generate a Cloudflare API token with": "इसके साथ Cloudflare API टोकन जनरेट करें",
   "Generate a Cloudflare API token with {code1} and {code2} permissions at {code3}. Paste it into Harbor.":
     "{code3} पर {code1} और {code2} अनुमतियों वाला Cloudflare API टोकन जनरेट करें। इसे Harbor में पेस्ट करें।",
   "Generates a frame on the fly as you scrub the seek bar. Works on debrid streams and local files.":
     "सीक बार पर आगे-पीछे करते समय तुरंत फ़्रेम बनाता है। डीब्रिड स्ट्रीम और लोकल फ़ाइलों पर काम करता है।",
-  Genre: "शैली",
   "Genre Icon": "शैली आइकन",
   "Genre Master": "शैली विशेषज्ञ",
   "Genre release rule": "शैली रिलीज़ नियम",
@@ -38,21 +32,17 @@ const catalogGI: Record<string, string> = {
     "पोस्टर की पंक्ति में आगे बढ़ते समय आस-पास के पोस्टर को हल्का बड़ा करें।",
   "Genuine 48/60fps motion on anime, rendered right inside Harbor's player. SVP supplies the engine (VapourSynth + svpflow) and runs in your tray for licensing; Harbor's own player applies the interpolation, so it stays embedded and fully under your control. One-time install, then flip it on.":
     "ऐनिमे पर असली 48/60fps मोशन, जो सीधे Harbor के प्लेयर में रेंडर होता है। SVP इंजन (VapourSynth + svpflow) देता है और लाइसेंसिंग के लिए आपकी ट्रे में चलता है; Harbor का अपना प्लेयर इंटरपोलेशन लागू करता है, इसलिए यह एम्बेडेड और पूरी तरह आपके नियंत्रण में रहता है। बस एक बार इंस्टॉल करें, फिर इसे चालू कर दें।",
-  German: "जर्मन",
-  "German Cinema": "जर्मन सिनेमा",
   "German Films": "जर्मन फ़िल्में",
   Germany: "जर्मनी",
-  Get: "पाएँ",
   "Get Harbor for desktop": "डेस्कटॉप के लिए Harbor डाउनलोड करें",
   "Get SVP (free)": "SVP डाउनलोड करें (मुफ़्त)",
   "Get Started": "शुरू करें",
-  "Get a discount for paying early": "जल्दी भुगतान करने पर छूट पाएँ",
+  "Get a free key at sub.wyzie.io/redeem": "sub.wyzie.io/redeem पर मुफ़्त कुंजी पाएँ",
   "Get a free key at opensubtitles.com": "opensubtitles.com पर मुफ़्त कुंजी पाएँ",
   "Get a free key at subdl.com": "subdl.com पर मुफ़्त कुंजी पाएँ",
   "Get a free key at themoviedb.org": "themoviedb.org पर मुफ़्त कुंजी पाएँ",
   "Get a key at": "यहाँ से कुंजी पाएँ",
   "Get a relay": "रिले पाएँ",
-  "Get all your past payments refunded": "अपने सभी पिछले भुगतानों का रिफ़ंड पाएँ",
   "Get beta updates": "बीटा अपडेट पाएँ",
   "Get one free at {url}": "{url} पर एक मुफ़्त पाएँ",
   "Get started": "शुरू करें",
@@ -72,11 +62,8 @@ const catalogGI: Record<string, string> = {
   "Give each addon": "हर ऐडऑन को दें",
   "Give each score a home: on poster cards, on the detail page, or both. Flip the switch in each column.":
     "हर स्कोर को जगह दें: पोस्टर कार्ड पर, विवरण पेज पर या दोनों जगह। हर कॉलम में संबंधित स्विच टॉगल करें।",
-  "Give it a cover, a background, and the titles you want to show off. Then share the link.":
-    "इसे कवर, बैकग्राउंड और वे शीर्षक दें जिन्हें आप दिखाना चाहते हैं। फिर लिंक शेयर करें।",
   "Give to any charity below or subscribe to ElfHosted, and the badge lands on your profile.":
     "नीचे दी गई किसी भी चैरिटी को दान दें या ElfHosted की सदस्यता लें, और बैज आपकी प्रोफ़ाइल पर आ जाएगा।",
-  'Giving "two weeks\' notice" at a job means:': 'नौकरी में "दो हफ़्ते का नोटिस" देने का मतलब है:',
   Glass: "ग्लास",
   "Glass blur": "ग्लास ब्लर",
   "Glass cards": "ग्लास कार्ड",
@@ -86,7 +73,6 @@ const catalogGI: Record<string, string> = {
   "Global Impact": "वैश्विक प्रभाव",
   "Glow and title": "चमक और शीर्षक",
   Go: "जाएँ",
-  "Go Back": "वापस जाएँ",
   "Go back": "वापस जाएँ",
   "Go to ep": "एपिसोड पर जाएँ",
   "Go to episode": "एपिसोड पर जाएँ",
@@ -121,7 +107,6 @@ const catalogGI: Record<string, string> = {
   Grab: "डाउनलोड करें",
   "Grab each new episode as it airs": "हर नया एपिसोड प्रसारित होते ही डाउनलोड करें",
   Gradient: "ग्रेडिएंट",
-  Grand: "भव्य",
   "Grand Canvases": "भव्य कैनवस",
   "Grand Journeys": "भव्य यात्राएँ",
   "Grand Prize": "महापुरस्कार",
@@ -141,16 +126,14 @@ const catalogGI: Record<string, string> = {
     "अपनी पसंदीदा फ़िल्मों और शो को समूहित करें। रीवॉच शेल्फ़, वीकेंड की पसंद या ऐसी कोई भी चीज़ जिसे आप पास रखना चाहें।",
   "Group the movies and shows you want to keep close.":
     "उन फ़िल्मों और शो को समूहित करें जिन्हें आप पास रखना चाहते हैं।",
-  Grouped: "समूहित",
-  Groups: "समूह",
   "Groups are where people watch and read together. Start one and invite your friends.":
     "समूह वह जगह है जहाँ लोग साथ मिलकर देखते और पढ़ते हैं। एक समूह शुरू करें और अपने दोस्तों को आमंत्रित करें।",
   "Grown-ups only": "केवल वयस्कों के लिए",
   Guest: "मेहमान",
-  "Guest Stars": "अतिथि कलाकार",
-  "Guest Stars · {n}": "अतिथि कलाकार · {n}",
   "Guests pick their own source": "अतिथि अपना स्रोत खुद चुनते हैं",
-  Guide: "गाइड",
+  "Chat history": "चैट इतिहास",
+  "Keep chat history open": "चैट इतिहास खुला रखें",
+  "Shows earlier messages over the video": "वीडियो के ऊपर पिछले संदेश दिखाता है",
   "Guide address": "गाइड का पता",
   "Guide data only": "केवल गाइड डेटा",
   Guided: "निर्देशित",
@@ -171,7 +154,6 @@ const catalogGI: Record<string, string> = {
   "HEVC unsupported": "HEVC समर्थित नहीं है",
   "HEVC, HDR, TrueHD, plus real subtitle and audio menus.":
     "HEVC, HDR, TrueHD, साथ ही पूरे सबटाइटल और ऑडियो मेन्यू।",
-  HI: "HI",
   "HI/SDH": "HI/SDH",
   HIDIVE: "HIDIVE",
   HOME: "होम",
@@ -187,16 +169,12 @@ const catalogGI: Record<string, string> = {
     "आधे घंटे की शुरुआती बढ़त। यह सिर्फ़ बेहद अस्थिर कनेक्शन पर ही फ़ायदेमंद है।",
   "Half-hours, anthologies, and a few epics for the morning routine.":
     "सुबह की दिनचर्या के लिए आधे घंटे वाले कार्यक्रम, संकलन और कुछ महागाथाएँ।",
-  "Hall of Fame": "हॉल ऑफ़ फ़ेम",
   "Hand-tuned colors. Edit them in the section above.":
     "हाथ से सँवारे गए रंग। इन्हें ऊपर वाले सेक्शन में संपादित करें।",
-  Handle: "हैंडल",
   "Handles P2P playback and transcoding for this machine.":
     "इस मशीन के लिए P2P प्लेबैक और ट्रांसकोडिंग संभालता है।",
   "Hang tight, won't be a sec.": "ज़रा रुकें, बस एक पल लगेगा।",
   "Hangout Comedy": "मेलजोल वाली कॉमेडी",
-  Harbor: "Harbor",
-  "Harbor Rank": "Harbor रैंक",
   "Harbor Rank scores a whole career, not a single hit. Four things move a rank: how good the work is on average, how much of it earned wide acclaim, the major awards it won, and how often the person carried the work as a lead. Each pillar is weighted, added up, then adjusted for the breadth and recency of the body of work. Every number that feeds a score is shown on the card, so you can always see why.":
     "Harbor रैंक किसी एक हिट को नहीं, पूरे करियर को स्कोर करता है। रैंक चार बातों पर निर्भर करती है: काम औसतन कितना अच्छा है, उसके कितने हिस्से को व्यापक सराहना मिली, उसने कौन-कौन से प्रमुख पुरस्कार जीते और उस व्यक्ति ने कितनी बार मुख्य भूमिका में काम का नेतृत्व किया। हर पहलू को अलग भार देकर जोड़ा जाता है, फिर पूरे काम के दायरे और उसके हालिया होने के आधार पर स्कोर समायोजित किया जाता है। स्कोर में शामिल हर संख्या कार्ड पर दिखाई जाती है, इसलिए आप हमेशा देख सकते हैं कि वह स्कोर क्यों मिला।",
   "Harbor Reader": "Harbor रीडर",
@@ -232,8 +210,6 @@ const catalogGI: Record<string, string> = {
   "Harbor checks automatically every few hours.": "Harbor हर कुछ घंटों में अपने आप जाँच करता है।",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor नए वर्ज़न के लिए harborcommunity.site की जाँच करता है और उन्हें सीधे इंस्टॉल कर देता है।",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor नए वर्ज़न के लिए harborcommunity.site की जाँच करता है और उन्हें सीधे इंस्टॉल कर देता है। आपके चुने बिना कुछ भी इंस्टॉल नहीं होता और खारिज किया गया अपडेट आपको फिर कभी परेशान नहीं करता।",
   "Harbor could not find these": "Harbor इन्हें नहीं ढूँढ पाया",
   "Harbor could not open its web server. Try again, or set this up on the TV.":
     "Harbor अपना वेब सर्वर नहीं खोल पाया। फिर से कोशिश करें या इसे TV पर सेट अप करें।",
@@ -248,8 +224,6 @@ const catalogGI: Record<string, string> = {
   "Harbor couldn't reach MyAnimeList or AniList. Check your connection and try again.":
     "Harbor, MyAnimeList या AniList से संपर्क नहीं कर सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
   "Harbor couldn't reach the catalog servers.": "Harbor कैटलॉग सर्वर से कनेक्ट नहीं कर पाया।",
-  "Harbor couldn't reach the catalog servers. Check the connection and reopen Big Picture.":
-    "Harbor कैटलॉग सर्वर से कनेक्ट नहीं कर पाया। कनेक्शन जाँचें और Big Picture फिर से खोलें।",
   "Harbor couldn't reach the catalog servers. Check your connection and try again.":
     "Harbor कैटलॉग सर्वर से संपर्क नहीं कर सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
   "Harbor couldn't resolve a usable ID for this title. Add a TMDB key in Library settings or sign in to Stremio to broaden coverage.":
@@ -273,20 +247,13 @@ const catalogGI: Record<string, string> = {
   "Harbor eBook": "Harbor eBook",
   "Harbor finds intro and credits timing from AniSkip, TheIntroDB, and the file's own chapters, then shows a Skip button at the right moment.":
     "Harbor, AniSkip, TheIntroDB और फ़ाइल के अपने चैप्टर से इंट्रो और क्रेडिट का समय ढूँढता है, फिर सही समय पर स्किप बटन दिखाता है।",
-  "Harbor found episode sources for {season}, but none of them is a single downloadable package. It can still fetch the episodes one at a time.":
-    "Harbor को {season} के लिए एपिसोड के स्रोत मिले, लेकिन उनमें से कोई भी एक ही डाउनलोड करने योग्य पैकेज में नहीं है। फिर भी यह एपिसोड एक-एक करके ला सकता है।",
-  "Harbor found episode sources, but none was a downloadable package for {season}. Try another addon or refresh the sources.":
-    "Harbor को एपिसोड स्रोत मिले, लेकिन उनमें से कोई भी {season} के लिए डाउनलोड योग्य पैकेज नहीं था। कोई दूसरा ऐडऑन आज़माएँ या स्रोतों को रिफ़्रेश करें।",
   "Harbor found something at this address that looked like a Roku, but it didn't respond like one. The device may be offline or another product picked up the same broadcast.":
     "Harbor को इस पते पर ऐसा डिवाइस मिला जो Roku जैसा लगा, लेकिन उसने Roku की तरह जवाब नहीं दिया। हो सकता है कि डिवाइस ऑफ़लाइन हो या उसी ब्रॉडकास्ट का जवाब किसी दूसरे प्रोडक्ट ने दिया हो।",
   "Harbor identity": "Harbor की पहचान",
   "Harbor identity (avatar / color)": "Harbor की पहचान (अवतार / रंग)",
-  "Harbor in a browser": "ब्राउज़र में Harbor",
   "Harbor in your browser": "आपके ब्राउज़र में Harbor",
   "Harbor is an independent client. It is not affiliated with or endorsed by Stremio.":
     "Harbor एक स्वतंत्र क्लाइंट है। यह Stremio से संबद्ध नहीं है और न ही उसके द्वारा अनुमोदित है।",
-  "Harbor is closing. Harbor Shipyard will finish and reopen it.":
-    "Harbor बंद हो रहा है। Harbor Shipyard प्रक्रिया पूरी करके इसे फिर से खोलेगा।",
   "Harbor is having trouble, try again in a moment":
     "Harbor में समस्या आ रही है, कुछ देर बाद फिर कोशिश करें",
   "Harbor is open source. PRs that reference a bug get reviewed within 48h and ship with credit in the release notes.":
@@ -388,8 +355,6 @@ const catalogGI: Record<string, string> = {
   "Harbor would not be possible without Stremio. It is the foundation everything here is built on.":
     "Stremio के बिना Harbor संभव नहीं होता। यहाँ की हर चीज़ उसी नींव पर बनी है।",
   "Harbor {version} available": "Harbor {version} उपलब्ध है",
-  "Harbor {version} downloaded but did not install on its own.":
-    "Harbor {version} डाउनलोड हो गया, लेकिन अपने आप इंस्टॉल नहीं हुआ।",
   "Harbor's backend runs on ElfHosted. They run our servers at no cost to the community.":
     "Harbor का बैकएंड ElfHosted पर चलता है। वे समुदाय से कोई शुल्क लिए बिना हमारे सर्वर चलाते हैं।",
   "Harbor's backend runs on ElfHosted. They took it on without being asked, and Harbor has never charged for anything.":
@@ -400,8 +365,6 @@ const catalogGI: Record<string, string> = {
     "Harbor की बिल्ट-इन OpenSubtitles खोज डिफ़ॉल्ट रूप से चालू रहती है। अगर आप कोई OpenSubtitles ऐडऑन इंस्टॉल करते हैं, तो यह अपने आप बंद हो जाती है, ताकि नतीजे डुप्लिकेट न हों।",
   "Harbor's built-in frame interpolation. Smooths panning, best on anime. Needs a display refresh rate above the video's frame rate, and can stutter on weak GPUs. Lighter than SVP.":
     "Harbor का बिल्ट-इन फ़्रेम इंटरपोलेशन। यह पैनिंग को सहज बनाता है और एनीमे के लिए सबसे अच्छा है। इसके लिए डिस्प्ले का रिफ़्रेश रेट वीडियो के फ़्रेम रेट से अधिक होना चाहिए और कमज़ोर GPUs पर यह अटक सकता है। SVP से हल्का है।",
-  "Harbor's full video engine. Plays anything you throw at it.":
-    "Harbor का पूरा वीडियो इंजन। इसमें जो भी चलाएँ, यह चला देता है।",
   "Harbor's in-app installer animates the manifest install and keeps you in context. Anything Harbor installs is also synced to your Stremio account, so the official app stays the canonical library. Turn this off and Stremio becomes the only handler for stremio:// links; Harbor still installs anything you trigger from inside the app (Configure & install, paste, drag-and-drop).":
     "Harbor का इन-ऐप इंस्टॉलर मैनिफ़ेस्ट इंस्टॉल होने का एनिमेशन दिखाता है और आपको वहीं बनाए रखता है। Harbor जो कुछ भी इंस्टॉल करता है, वह आपके Stremio अकाउंट से भी सिंक होता है, इसलिए आधिकारिक ऐप ही आपकी मुख्य लाइब्रेरी बना रहता है। इसे बंद करने पर stremio:// लिंक केवल Stremio में खुलेंगे; ऐप के अंदर से शुरू की गई कोई भी चीज़ Harbor फिर भी इंस्टॉल करेगा (कॉन्फ़िगर & इंस्टॉल करें, पेस्ट, ड्रैग-एंड-ड्रॉप)।",
   "Harbor's native player chrome.": "Harbor के अपने प्लेयर कंट्रोल।",
@@ -426,11 +389,8 @@ const catalogGI: Record<string, string> = {
   "Hard stroke around each letter. High contrast.": "हर अक्षर के चारों ओर मोटी रेखा। अधिक कंट्रास्ट।",
   "Hardware acceleration": "हार्डवेयर एक्सेलरेशन",
   "Hardware acceleration (hwdec)": "हार्डवेयर एक्सेलरेशन (hwdec)",
-  "Harvey Award Winners": "हार्वे पुरस्कार विजेता",
-  "Harvey Winner": "हार्वे विजेता",
   "Have a file?": "कोई फ़ाइल है?",
   "Have a token from another device?": "किसी दूसरे डिवाइस से मिला टोकन है?",
-  "Have the policy cancelled automatically": "पॉलिसी अपने-आप रद्द हो जाए",
   Head: "शीर्ष",
   "Head to Discover. Cinemeta and OpenSubtitles cover the basics; Torrentio + a debrid key cover almost everything else.":
     "डिस्कवर पर जाएँ। Cinemeta और OpenSubtitles बुनियादी ज़रूरतें पूरी करते हैं; Torrentio + एक डीब्रिड कुंजी से लगभग बाकी सब कुछ मिल जाता है।",
@@ -452,21 +412,20 @@ const catalogGI: Record<string, string> = {
   Health: "स्थिति",
   "Health check returns 5xx": "स्थिति जाँच से 5xx मिलता है",
   "Health for {n} service": "{n} सेवा की स्थिति",
-  "Health for {n} service#few": "{n} सेवा की स्थिति#few",
-  "Health for {n} service#one": "{n} सेवा की स्थिति#one",
+  "Health for {n} service#few": "{n} सेवा की स्थिति",
+  "Health for {n} service#one": "{n} सेवा की स्थिति",
   "Health for {n} services": "{n} सेवाओं की स्थिति",
   "Health for {n} services below": "नीचे दी गई {n} सेवाओं की स्थिति",
-  "Health for {n} services below#few": "नीचे दी गई {n} सेवाओं की स्थिति#few",
-  "Health for {n} services below#one": "नीचे दी गई {n} सेवाओं की स्थिति#one",
-  "Health for {n} services#few": "{n} सेवाओं की स्थिति#few",
-  "Health for {n} services#one": "{n} सेवाओं की स्थिति#one",
+  "Health for {n} services below#few": "नीचे दी गई {n} सेवाओं की स्थिति",
+  "Health for {n} services below#one": "नीचे दी गई {n} सेवाओं की स्थिति",
+  "Health for {n} services#few": "{n} सेवाओं की स्थिति",
+  "Health for {n} services#one": "{n} सेवाओं की स्थिति",
   "Heartbreak Chronicles": "दिल टूटने की दास्तानें",
   Heartstrings: "दिल के तार",
   Heartwarming: "दिल छू लेने वाला",
   Heavy: "भारी",
   "Heavy Hitters": "दिग्गज",
   Hebrew: "हिब्रू",
-  Height: "ऊँचाई",
   "Heists & Cons": "डकैतियाँ और ठगी",
   "Hello World": "हैलो वर्ल्ड",
   Help: "मदद",
@@ -484,7 +443,6 @@ const catalogGI: Record<string, string> = {
   "Hero trailers": "हीरो ट्रेलर",
   "Hero, Top 10, Trending, In Theaters, per-service rails. Your addons append underneath.":
     "हीरो, टॉप 10, ट्रेंडिंग, सिनेमाघरों में, हर सेवा की पंक्तियाँ। आपके ऐडऑन नीचे जुड़ते हैं।",
-  Hiatus: "अंतराल पर",
   Hidden: "छिपा हुआ",
   "Hidden Gems": "छिपे हुए नगीने",
   "Hidden Gems from the {decade}": "{decade} के दशक के छिपे नगीने",
@@ -493,7 +451,6 @@ const catalogGI: Record<string, string> = {
     "डिफ़ॉल्ट रूप से छिपा हुआ। मैनिफ़ेस्ट पाथ में अक्सर API कुंजियाँ (डीब्रिड टोकन, OMDB कुंजियाँ आदि) होती हैं, जिन्हें आप नहीं चाहेंगे कि पास खड़ा कोई व्यक्ति देखे।",
   "Hidden by filter: {reason}": "फ़िल्टर के कारण छिपाया गया: {reason}",
   "Hidden card": "छिपा हुआ कार्ड",
-  "Hidden catalogs": "छिपे हुए कैटलॉग",
   "Hidden from visitors": "विज़िटर को नहीं दिखेगा",
   "Hidden gems": "छिपे हुए नगीने",
   "Hidden language": "छिपी हुई भाषा",
@@ -532,7 +489,6 @@ const catalogGI: Record<string, string> = {
   "Hide pack instructions": "पैक के निर्देश छिपाएँ",
   "Hide password": "पासवर्ड छिपाएँ",
   "Hide preview": "प्रीव्यू छिपाएँ",
-  "Hide replies": "जवाब छिपाएँ",
   "Hide row": "पंक्ति छिपाएँ",
   "Hide search": "खोज छिपाएँ",
   "Hide section": "सेक्शन छिपाएँ",
@@ -584,16 +540,13 @@ const catalogGI: Record<string, string> = {
   "Highlight, progress.": "हाइलाइट, प्रगति।",
   "Highlighted blocks.": "हाइलाइट किए गए ब्लॉक।",
   "Highlighted passage": "हाइलाइट किया गया अंश",
-  Highlights: "हाइलाइट्स",
   "Highly Rated, Quietly Loved": "बेहतरीन रेटिंग, कम चर्चा में खूब पसंद किए गए",
   "Highly rated by the community": "कम्युनिटी ने बहुत अच्छी रेटिंग दी",
   "Highly recommended. This is what gives you the full Harbor experience: Popular, Trending, In Theaters, and per-service rails. Free at":
     "इसकी पुरज़ोर सिफ़ारिश की जाती है। इसी से आपको Harbor का पूरा अनुभव मिलता है: लोकप्रिय, ट्रेंडिंग, सिनेमाघरों में और हर सेवा की अलग-अलग पंक्तियाँ। यहाँ मुफ़्त पाएँ",
-  Hindi: "हिंदी",
   "His Best": "उनकी सर्वश्रेष्ठ कृतियाँ",
   "His Comedy": "उनकी कॉमेडी",
   "Historical Drama": "ऐतिहासिक ड्रामा",
-  History: "इतिहास",
   "History Buff": "इतिहास प्रेमी",
   Hit: "हिट",
   "Hit your daily quota? Use Harbor's public relay, or host your own.":
@@ -607,9 +560,6 @@ const catalogGI: Record<string, string> = {
     "Harbor के इंटरफ़ेस का आकार आसानी से बदलने के लिए Ctrl या Cmd दबाकर रखें और स्क्रॉल करें।",
   "Hold for more options": "और विकल्पों के लिए दबाकर रखें",
   "Hold or right-click for models": "मॉडल के लिए दबाकर रखें या राइट-क्लिक करें",
-  "Hold to continue": "जारी रखने के लिए दबाकर रखें",
-  "Hold to skip or continue": "स्किप करने या जारी रखने के लिए दबाकर रखें",
-  "Holding the funds before settling": "निपटान से पहले रकम रोक रहा है",
   "Holdover Picks": "पिछले दौर की चुनिंदा पेशकशें",
   "Holds up to {size} in memory while a video plays.":
     "वीडियो चलने के दौरान {size} तक मेमोरी में रखता है।",
@@ -634,16 +584,12 @@ const catalogGI: Record<string, string> = {
   "Home · Continue Watching": "होम · देखना जारी रखें",
   "Honored writers": "सम्मानित लेखक",
   Hoopla: "Hoopla",
-  Horizontal: "क्षैतिज",
   "Horizontal view": "क्षैतिज दृश्य",
-  Horror: "हॉरर",
   "Horror & Supernatural": "हॉरर और अलौकिक",
-  Host: "होस्ट",
   "Host is watching": "होस्ट देख रहे हैं",
   "Host it with a repo.json": "इसे repo.json के साथ होस्ट करें",
   Hotkeys: "हॉटकी",
   "Hotkeys / keyboard shortcuts": "हॉटकी / कीबोर्ड शॉर्टकट",
-  "Hours you worked this week": "इस सप्ताह आपके काम के घंटे",
   "Hover a band to inspect a pillar": "किसी स्तंभ की जाँच के लिए बैंड पर होवर करें",
   "Hover a poster to peek at its rating, runtime, and synopsis without opening it.":
     "पोस्टर को खोले बिना उसकी रेटिंग, अवधि और सारांश देखने के लिए उस पर होवर करें।",
@@ -652,7 +598,6 @@ const catalogGI: Record<string, string> = {
   "Hover the row": "पंक्ति पर होवर करें",
   "Hover the speaker to reveal a horizontal slider.": "क्षैतिज स्लाइडर दिखाने के लिए स्पीकर पर होवर करें।",
   "Hover to peek": "झलक देखने के लिए होवर करें",
-  "How Harbor Rank works": "Harbor रैंक कैसे काम करती है",
   "How Harbor finds and resolves playable streams. Debrid keys and addon installs live here.":
     "Harbor चलाने योग्य स्ट्रीम कैसे खोजता और रिज़ॉल्व करता है। डीब्रिड कीज़ और ऐडऑन इंस्टॉल यहीं मैनेज किए जाते हैं।",
   "How Harbor squeezes HDR movies onto a normal screen. Auto is right for almost everyone; the curves below just change the look (punchy vs soft). Only matters on HDR sources.":
@@ -697,7 +642,6 @@ const catalogGI: Record<string, string> = {
     "दिशा को कितनी देर दबाए रखने पर वह दोहराना शुरू करती है।",
   "How loud the interface sounds are.": "इंटरफ़ेस की आवाज़ें कितनी तेज़ हैं।",
   "How many films?": "कितनी फ़िल्में?",
-  "How many months the loan lasts": "लोन कितने महीनों तक चलेगा",
   "How much of each source's description the Stremio picker layout shows. Full keeps everything the addon sends, which matters for AIOStreams and other custom formats.":
     "Stremio पिकर लेआउट हर स्रोत का कितना विवरण दिखाता है। पूर्ण विकल्प ऐडऑन से भेजी गई हर चीज़ रखता है, जो AIOStreams और दूसरे कस्टम फ़ॉर्मेट के लिए अहम है।",
   "How much the surface blurs what is behind it.": "सतह अपने पीछे की चीज़ों को कितना धुंधला करती है।",
@@ -705,11 +649,8 @@ const catalogGI: Record<string, string> = {
   "How often the profile screen appears when you have more than one profile.":
     "एक से ज़्यादा प्रोफ़ाइल होने पर प्रोफ़ाइल स्क्रीन कितनी बार दिखाई देती है।",
   "How packs work": "पैक कैसे काम करते हैं",
-  "How people find you across Harbor.": "लोग Harbor पर आपको कैसे ढूँढते हैं।",
   "How posters appear as they load. Blur up looks smoothest; Fade is lighter on older or low-power devices; Instant turns it off.":
     "लोड होते समय पोस्टर कैसे दिखाई देते हैं। ब्लर अप सबसे सहज दिखता है; फ़ेड पुराने या कम पावर वाले डिवाइस पर कम संसाधन इस्तेमाल करता है; इंस्टेंट यह प्रभाव बंद कर देता है।",
-  "How quickly the Harbor cursor moves with the right stick.":
-    "दाईं स्टिक से Harbor कर्सर कितनी तेज़ी से चलता है।",
   "How sharp the trailer is when you hit the preview button. Auto picks from your connection speed. 1080p and Best merge separate video and audio with the bundled ffmpeg, so they take a beat longer to start.":
     "प्रीव्यू बटन दबाने पर ट्रेलर कितना स्पष्ट होगा। ऑटो आपके कनेक्शन की स्पीड के अनुसार चुनता है। 1080p और सर्वश्रेष्ठ, साथ दिए गए ffmpeg से अलग वीडियो और ऑडियो को मिलाते हैं, इसलिए शुरू होने में थोड़ा ज़्यादा समय लेते हैं।",
   "How sharp trailers play, and when they start on their own.":
@@ -731,7 +672,6 @@ const catalogGI: Record<string, string> = {
   "How the on-screen controls read while you watch.": "देखते समय ऑन-स्क्रीन कंट्रोल कैसे दिखते हैं।",
   "How the volume widget behaves on click and hover.": "क्लिक और होवर पर वॉल्यूम विजेट कैसे काम करता है।",
   "How this is measured": "इसे कैसे मापा जाता है",
-  "How this is ranked": "इसकी रैंकिंग कैसे होती है",
   "How to fix": "कैसे ठीक करें",
   "How to get this": "इसे कैसे पाएँ",
   "How to make an award pack": "अवार्ड पैक कैसे बनाएँ",
@@ -751,9 +691,7 @@ const catalogGI: Record<string, string> = {
   "I've saved my recovery code somewhere safe.":
     "मैंने अपना रिकवरी कोड किसी सुरक्षित जगह पर सहेज लिया है।",
   "IBM Plex": "IBM Plex",
-  ID: "ID",
   "ID prefixes": "ID प्रीफ़िक्स",
-  IMDb: "IMDb",
   "IMDb Top": "IMDb टॉप",
   "IPTV lists": "IPTV सूचियाँ",
   Icon: "आइकन",
@@ -801,8 +739,6 @@ const catalogGI: Record<string, string> = {
     "अगर Watch Together पॉपओवर में पुराने रिले का बैनर दिखे, तो ऊपर दिए चरणों से दोबारा डिप्लॉय करने पर यह ठीक हो जाएगा। रिले के मौजूदा वर्ज़न की सूचना देने के बाद, अगली बार कनेक्ट करते ही बैनर अपने आप हट जाएगा।",
   "If the server is unreachable, playback fails instead of streaming locally. Use this when your VPN runs on the server machine and torrent traffic must never leave this one.":
     "अगर सर्वर तक नहीं पहुँचा जा सके, तो लोकल स्ट्रीमिंग के बजाय प्लेबैक विफल हो जाएगा। इसका उपयोग तब करें जब आपका VPN सर्वर मशीन पर चलता हो और टोरेंट ट्रैफ़िक इस मशीन से कभी बाहर नहीं जाना चाहिए।",
-  "If this account has Discord linked, we'll DM you a code to reset your password without the recovery key.":
-    "अगर इस अकाउंट से Discord लिंक है, तो रिकवरी कुंजी के बिना पासवर्ड रीसेट करने के लिए हम आपको DM में एक कोड भेजेंगे।",
   "If video keeps pausing to buffer, or you're on spotty Wi-Fi or a far-away server, this gives Harbor a bigger head start so playback rides through the rough patches.":
     "अगर वीडियो बफ़रिंग के लिए बार-बार रुकता है, आपका Wi-Fi अस्थिर है या सर्वर बहुत दूर है, तो इससे Harbor को ज़्यादा शुरुआती बढ़त मिलती है, ताकि खराब कनेक्शन के दौरान भी प्लेबैक चलता रहे।",
   "If you already rated a title, the imported score replaces it.":
@@ -849,7 +785,6 @@ const catalogGI: Record<string, string> = {
   "Import any pack": "कोई भी पैक इम्पोर्ट करें",
   "Import badge packs (Nuvio)": "बैज पैक इम्पोर्ट करें (Nuvio)",
   "Import cancelled": "इम्पोर्ट रद्द किया गया",
-  "Import data from {name}": "{name} से डेटा इंपोर्ट करें",
   "Import failed, try again": "इम्पोर्ट विफल रहा, फिर कोशिश करें",
   "Import folder": "फ़ोल्डर इम्पोर्ट करें",
   "Import font": "फ़ॉन्ट इंपोर्ट करें",
@@ -863,9 +798,8 @@ const catalogGI: Record<string, string> = {
   "Import ratings": "रेटिंग इम्पोर्ट करें",
   "Import your ratings": "अपनी रेटिंग इम्पोर्ट करें",
   "Import {n} JavaScript sources": "{n} JavaScript स्रोत इंपोर्ट करें",
-  "Import {n} JavaScript sources#few": "{n} JavaScript स्रोत इंपोर्ट करें#few",
-  "Import {n} JavaScript sources#one": "{n} JavaScript स्रोत इंपोर्ट करें#one",
-  Imported: "इंपोर्ट किया गया",
+  "Import {n} JavaScript sources#few": "{n} JavaScript स्रोत इंपोर्ट करें",
+  "Import {n} JavaScript sources#one": "{n} JavaScript स्रोत इंपोर्ट करें",
   "Imported and now playing": "इम्पोर्ट हो गया और अब चल रहा है",
   "Imported {n} ratings from {name}": "{name} से {n} रेटिंग इंपोर्ट की गईं",
   "Imported {n} sources": "{n} स्रोत इंपोर्ट किए गए",
@@ -881,7 +815,6 @@ const catalogGI: Record<string, string> = {
   "In Theaters": "सिनेमाघरों में",
   "In Theaters Now": "अभी सिनेमाघरों में",
   "In Theatres": "सिनेमाघरों में",
-  "In Watchlist": "वॉचलिस्ट में",
   "In a watch party": "वॉच पार्टी में",
   "In a watch party of {count}": "{count} लोगों की वॉच पार्टी में",
   "In contention": "दावेदारी में",
@@ -892,10 +825,8 @@ const catalogGI: Record<string, string> = {
   "In the running this awards season, from the latest nominations and wins.":
     "नवीनतम नामांकन और जीत के आधार पर, इस अवॉर्ड सीज़न की दौड़ में।",
   "In the sidebar": "साइडबार में",
-  "In this collection": "इस कलेक्शन में",
   "In watchlist": "वॉचलिस्ट में",
   "In your local library": "आपकी लोकल लाइब्रेरी में",
-  "In your queue": "आपकी कतार में",
   "In your watchlist": "आपकी वॉचलिस्ट में",
   "In your {providers} library": "आपकी {providers} लाइब्रेरी में",
   "In {name}": "{name} में",
@@ -906,20 +837,14 @@ const catalogGI: Record<string, string> = {
     "इसमें Comet, MediaFusion, AIOStreams, StremThru, Jackettio और अन्य के साथ TorBox और Usenet अकाउंट भी शामिल हैं। Docker, सर्वर या कॉन्फ़िग की ज़रूरत नहीं।",
   "Increase interface scale": "इंटरफ़ेस स्केल बढ़ाएँ",
   "Increase progress": "प्रगति बढ़ाएँ",
-  "Increase {name}": "{name} बढ़ाएँ",
   Independent: "स्वतंत्र",
   "Independent Spirit Awards": "इंडिपेंडेंट स्पिरिट पुरस्कार",
   "Independent film": "स्वतंत्र फ़िल्म",
   India: "भारत",
-  "Indian Cinema": "भारतीय सिनेमा",
   "Indian Films": "भारतीय फ़िल्में",
-  Indonesian: "इंडोनेशियाई",
   "Indy & Beyond": "इंडी और उससे आगे",
   Info: "जानकारी",
   "Info modal": "जानकारी मोडल",
-  Information: "जानकारी",
-  "Inherit the largest share": "सबसे बड़ा हिस्सा विरासत में पाएँ",
-  "Inherit their property automatically": "उनकी संपत्ति अपने-आप विरासत में पाएँ",
   "Initial delay": "शुरुआती विलंब",
   "Injected ad": "इंजेक्ट किया गया विज्ञापन",
   "Injected ad skip (experimental)": "इंजेक्ट किए गए विज्ञापन को स्किप करना (प्रायोगिक)",
@@ -946,7 +871,6 @@ const catalogGI: Record<string, string> = {
   "Install addon": "ऐडऑन इंस्टॉल करें",
   "Install an extension": "एक एक्सटेंशन इंस्टॉल करें",
   "Install an extension above to get sources": "स्रोत पाने के लिए ऊपर कोई एक्सटेंशन इंस्टॉल करें",
-  "Install and reopen": "इंस्टॉल करके फिर से खोलें",
   "Install default": "डिफ़ॉल्ट इंस्टॉल करें",
   "Install failed": "इंस्टॉल नहीं हो सका",
   "Install failed.": "इंस्टॉल नहीं हो सका.",
@@ -987,19 +911,14 @@ const catalogGI: Record<string, string> = {
     "तुरंत चलाएँ: चलाएँ पर क्लिक करने से अगली स्ट्रीम अपने-आप कतार में लग जाती है.",
   "Instant play": "तुरंत चलाएँ",
   "Instant play on the TV": "TV पर तुरंत चलाएँ",
-  "Instant playback preparation": "प्लेबैक की तुरंत तैयारी",
-  "Insurance that covers the home": "घर को कवर करने वाला बीमा",
   Integrations: "इंटीग्रेशन",
   Intelligence: "बुद्धिमत्ता",
   Inter: "Inter",
   Interceptions: "इंटरसेप्शन",
-  "Interest rate on a loan is shown as a percentage. It tells you:":
-    "लोन की ब्याज दर प्रतिशत में दिखाई जाती है। यह आपको बताती है:",
   Interface: "इंटरफ़ेस",
   "Interface language": "इंटरफ़ेस की भाषा",
   "Interface scale": "इंटरफ़ेस स्केल",
   "Interface scale (accessibility)": "इंटरफ़ेस स्केल (सुलभता)",
-  "Interface sounds": "इंटरफ़ेस की आवाज़ें",
   "Interface sounds on the TV": "TV पर इंटरफ़ेस साउंड",
   Internals: "आंतरिक जानकारी",
   "Internet speed": "इंटरनेट स्पीड",
@@ -1008,14 +927,11 @@ const catalogGI: Record<string, string> = {
     "ज़्यादा सहज पैनिंग के लिए फ़्रेम इंटरपोलेट करता है, खासकर ऐनिमे में. इसके लिए वीडियो के फ़्रेम रेट से ज़्यादा डिस्प्ले रिफ़्रेश रेट चाहिए और कमज़ोर GPUs पर यह अटक सकता है. केवल mpv.",
   "Interpolation invents frames between the drawn ones, so a pan travels in many small moves instead of a few big jumps.":
     "इंटरपोलेशन बनाए गए फ़्रेमों के बीच नए फ़्रेम बनाता है, इसलिए पैनिंग कुछ बड़ी छलाँगों के बजाय कई छोटे चरणों में होती है।",
-  Interrupted: "बाधित",
   "Interrupted: re-download to finish": "बाधित: पूरा करने के लिए फिर से डाउनलोड करें",
   "Into the Stars": "सितारों की ओर",
   "Into the Wild": "जंगल की ओर",
   Intros: "इंट्रो",
-  "Invalid SourceRow JSON format": "अमान्य SourceRow JSON फ़ॉर्मैट",
   "Invent your own award types": "अपने अवॉर्ड के प्रकार बनाएँ",
-  Invert: "उलटें",
   "Investigative Docs": "खोजी डॉक्यूमेंट्री",
   Invite: "आमंत्रित करें",
   "Invite a member": "सदस्य को आमंत्रित करें",
@@ -1029,9 +945,6 @@ const catalogGI: Record<string, string> = {
   Isekai: "इसेकाई",
   "Issue #{ticket}": "इश्यू #{ticket}",
   Issues: "समस्याएँ",
-  "It cancels and refunds": "यह रद्द करके रिफ़ंड देता है",
-  "It changes every quarter": "यह हर तिमाही बदलता है",
-  "It charges you for another period": "यह आपसे अगली अवधि का शुल्क लेता है",
   "It goes to a quick review, then it's live for everyone.":
     "यह पहले एक त्वरित समीक्षा से गुज़रता है, फिर सभी के लिए लाइव हो जाता है।",
   "It is not affiliated with the maker of {product}, or with any company, addon author, or trademark holder referenced inside the app.":
@@ -1048,14 +961,9 @@ const catalogGI: Record<string, string> = {
     "हो सकता है यह रेट लिमिट कर रहा हो या कुछ समय के लिए बंद हो। फिर से कोशिश करें या कोई दूसरा स्रोत चुनें।",
   "It only runs when you tap that button, so it never costs anything unless you ask.":
     "यह केवल तभी चलता है जब आप वह बटन टैप करते हैं, इसलिए आपके कहे बिना इसका कोई खर्च नहीं होता।",
-  "It pauses until you reactivate": "यह आपके दोबारा सक्रिय करने तक रुका रहता है",
   "It replies with your numeric ID. Copy that number. Paste it into the":
     "यह जवाब में आपकी अंकीय ID भेजता है। उस नंबर को कॉपी करें। इसे इसमें पेस्ट करें",
   "It updates automatically; nothing to do.": "यह अपने आप अपडेट होता है; आपको कुछ करने की ज़रूरत नहीं है।",
-  "It's broadly in line with the market": "यह मोटे तौर पर बाज़ार के अनुरूप है",
-  "It's commission-only": "इसमें केवल कमीशन मिलता है",
-  Italian: "इतालवी",
-  "Italian Cinema": "इतालवी सिनेमा",
   "Italian Films": "इतालवी फ़िल्में",
   Italic: "इटैलिक",
   Italy: "इटली",
@@ -1067,7 +975,6 @@ const catalogGI: Record<string, string> = {
   hidden: "छिपा हुआ",
   "hit {count} downloads": "{count} डाउनलोड पूरे हुए",
   "hours watched": "देखने में बिताए घंटे",
-  hr: "घं",
   "https URL, optional": "https URL, वैकल्पिक",
   "https:// API or site URL": "https:// API या साइट URL",
   "https://...manifest.json or stremio://...": "https://...manifest.json या stremio://...",

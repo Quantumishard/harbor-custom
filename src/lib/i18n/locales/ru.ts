@@ -1,6 +1,28 @@
+import discoverWords from "./ru/discover-words";
+import playerWords from "./ru/player-words";
+import pickerWords from "./ru/picker-words";
+import sourceFailure from "./ru/source-failure";
+import interfaceFill from "./ru/interface-fill";
+import interfaceFill2 from "./ru/interface-fill-2";
+import accountSync from "./ru/account-sync";
+import letterboxd from "./ru/letterboxd";
+import profilePrivacy from "./ru/profile-privacy";
+import readerTools from "./ru/reader-tools";
 import seekSteps from "./ru/seek-steps";
+import searchShortcuts from "./ru/search-shortcuts";
+import torboxLibrary from "./ru/torbox-library";
+import noSources from "./ru/no-sources";
+import libraryDetails from "./ru/library-details";
+import episodeHeatmap from "./ru/episode-heatmap";
+import screensaver from "./ru/screensaver";
 import reviews from "./ru/reviews";
+import personWords from "./ru/person-words";
+import simklRemoval from "./ru/simkl-removal";
+import listRemoval from "./ru/list-removal";
 import playOrders from "./ru/play-orders";
+import pickerModern from "./ru/picker-modern";
+import androidConnect from "./ru/android-connect";
+import hdrAuto from "./ru/hdr-auto";
 import gameRomLibrary from "./ru/game-rom-library";
 import gameNotes from "./ru/game-notes";
 import gameLibraryRefinements from "./ru/game-library-refinements";
@@ -69,6 +91,7 @@ import gameCompanion from "./ru/game-companion";
 import gameWow from "./ru/game-wow";
 import gameSearch from "./ru/game-search";
 import mediaStart from "./ru/media-start";
+import christmas from "./ru/christmas";
 import spooktober from "./ru/spooktober";
 import listenTogether from "./ru/listen-together";
 import music from "./ru/music";
@@ -85,7 +108,6 @@ import gap from "./ru/gap";
 import experimentalUpdates from "./ru/experimental-updates";
 import coverage from "./ru/coverage";
 import subtitles from "./ru/subtitles";
-import uiFallback from "./ui-fallback";
 import chrome from "./ru/chrome";
 import common from "./ru/common";
 import catalog from "./ru/catalog";
@@ -128,6 +150,7 @@ import plugins from "./ru/plugins";
 import brands from "./ru/brands";
 import bpSports from "./ru/bp-sports";
 import queueBasket from "./ru/queue-basket";
+import smartPicture from "./ru/smart-picture";
 import liveWeb from "./ru/live-web";
 
 import nytTv from "./ru/nyt-tv";
@@ -141,6 +164,12 @@ const ru: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "Возрастной рейтинг и предупреждения о содержании в начале просмотра.",
   ...gameCommunity,
+  ...episodeHeatmap,
+  ...searchShortcuts,
+  ...torboxLibrary,
+  ...noSources,
+  ...libraryDetails,
+  ...screensaver,
   ...torrentDialog,
   "nav.games": "Игры",
   "games.explore": "Обзор",
@@ -155,7 +184,6 @@ const ru: Record<string, string> = {
   Translations: "Переводы",
   "Translating…": "Перевод…",
   "Showing {lang}": "Показано: {lang}",
-  "Show all": "Показать все",
   "games.download.speed.title": "Скорость загрузки",
   "games.download.speed.note":
     "Общий лимит для прямых загрузок и торрентов этого профиля. У отдельного торрента лимит может быть ниже.",
@@ -302,12 +330,14 @@ const ru: Record<string, string> = {
   "games.cache.price": "Откройте Steam, чтобы узнать текущую цену.",
   ...mediaStart,
   ...spooktober,
+  ...christmas,
   ...videoCast,
+  ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
   ...ebookSources,
-  ...uiFallback,
   ...coverage,
   ...subtitles,
   ...gap,
@@ -428,8 +458,15 @@ const ru: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
+  ...hdrAuto,
+  ...androidConnect,
   ...reviews,
+  ...personWords,
+  ...simklRemoval,
+  ...listRemoval,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Синхронизация с Refract",
@@ -488,7 +525,23 @@ const ru: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract не удалось подтвердить изменение списка просмотра. Повторите попытку.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
+  ...themeHarbor,
+  ...discoverWords,
+  ...playerWords,
+  ...pickerWords,
+  ...awardWords,
+  ...sourceFailure,
+  ...profilePrivacy,
+  ...letterboxd,
+  ...accountSync,
+  ...interfaceFill,
+  ...interfaceFill2,
 };
 
 export default ru;
 import videoCast from "./ru/video-cast";
+import castStudio from "./ru/cast-studio";
+import externalAudio from "./ru/external-audio";
+import themeHarbor from "./ru/theme-harbor";
+import awardWords from "./ru/award-words";

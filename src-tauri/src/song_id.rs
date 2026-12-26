@@ -16,10 +16,14 @@ pub struct SongResult {
 pub async fn recognize_now_playing(
     api_token: String,
     seconds: Option<u32>,
+    _app: tauri::AppHandle,
 ) -> Result<Option<SongResult>, String> {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     {
         let secs = seconds.unwrap_or(7).clamp(3, 15);
+        #[cfg(target_os="android")]
+        let (pcm, sample_rate, channels, bits) = (crate::mobile::phone_player::samples::audio_clip(&_app, secs).await?, 16000, 1, 16);
+        #[cfg(not(target_os="android"))]
         let (pcm, sample_rate, channels, bits) =
             tauri::async_runtime::spawn_blocking(move || capture_loopback(secs))
                 .await
@@ -28,7 +32,7 @@ pub async fn recognize_now_playing(
         let wav = pcm_to_wav(&pcm, sample_rate, channels, bits)?;
         audd_recognize(wav, api_token).await
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         let _ = (api_token, seconds);
         Err("Song identification is only supported on Windows and Linux for now".into())
@@ -40,10 +44,14 @@ pub async fn recognize_now_playing_ai(
     api_key: String,
     model: Option<String>,
     seconds: Option<u32>,
+    _app: tauri::AppHandle,
 ) -> Result<Option<SongResult>, String> {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     {
         let secs = seconds.unwrap_or(8).clamp(3, 15);
+        #[cfg(target_os="android")]
+        let (pcm, sample_rate, channels, bits) = (crate::mobile::phone_player::samples::audio_clip(&_app, secs).await?, 16000, 1, 16);
+        #[cfg(not(target_os="android"))]
         let (pcm, sample_rate, channels, bits) =
             tauri::async_runtime::spawn_blocking(move || capture_loopback(secs))
                 .await
@@ -52,7 +60,7 @@ pub async fn recognize_now_playing_ai(
         let wav = pcm_to_wav(&pcm, sample_rate, channels, bits)?;
         crate::song_id_gemini::recognize(wav, api_key, model).await
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         let _ = (api_key, model, seconds);
         Err("Song identification is only supported on Windows and Linux for now".into())
@@ -347,11 +355,11 @@ fn pump(mainloop: &mut libpulse_binding::mainloop::standard::Mainloop) -> Result
 
 #[cfg(windows)]
 const SILENCE_HINT: &str = "Harbor heard silence on your default playback device. Play the scene with sound, and make sure Windows is playing it through the device set as default.";
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 const SILENCE_HINT: &str =
     "Harbor heard silence from its own player. Play the scene with sound, and make sure Harbor isn't muted.";
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 fn ensure_audible(pcm: &[u8]) -> Result<(), String> {
     let peak = pcm
         .chunks_exact(2)
@@ -364,7 +372,7 @@ fn ensure_audible(pcm: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 fn pcm_to_wav(pcm: &[u8], sample_rate: u32, channels: u16, bits: u16) -> Result<Vec<u8>, String> {
     use hound::{SampleFormat, WavSpec, WavWriter};
     use std::io::Cursor;
@@ -387,7 +395,7 @@ fn pcm_to_wav(pcm: &[u8], sample_rate: u32, channels: u16, bits: u16) -> Result<
     Ok(cursor.into_inner())
 }
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 async fn audd_recognize(wav: Vec<u8>, api_token: String) -> Result<Option<SongResult>, String> {
     use reqwest::multipart::{Form, Part};
 

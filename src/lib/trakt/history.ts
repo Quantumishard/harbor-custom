@@ -2,7 +2,7 @@ import { activeProfileId } from "@/lib/active-profile-id";
 import { getSession } from "./session";
 import { rememberTraktWatched } from "./watched-keys";
 import { traktRequest } from "./client";
-import type { TraktTarget } from "./types";
+import type { TraktSession, TraktTarget } from "./types";
 
 export type HistoryItem = {
   id: number;
@@ -86,14 +86,28 @@ function writtenCount(response: HistoryWriteResponse | undefined): number {
   );
 }
 
+/** A renewed sign-in is a new session of the same account. */
+function sameAccount(owner: TraktSession): boolean {
+  const current = getSession();
+  return owner.username ? current?.username === owner.username : current === owner;
+}
+
 export async function pushWatched(target: TraktTarget): Promise<boolean> {
+  const profile = activeProfileId();
+  const owner = getSession();
+  const owned = () => owner != null && activeProfileId() === profile && sameAccount(owner);
+  const assertCurrent = () => {
+    if (!owned()) throw new Error("Trakt history owner changed");
+  };
   try {
+    assertCurrent();
     if (target.kind === "movie") {
       const response = await traktRequest<HistoryWriteResponse>("/sync/history", {
         method: "POST",
         body: { movies: [{ ids: target.ids }] },
+        assertCurrent,
       });
-      return writtenCount(response) > 0;
+      return owned() && writtenCount(response) > 0;
     }
     if (target.kind === "episode") {
       const body =
@@ -110,8 +124,9 @@ export async function pushWatched(target: TraktTarget): Promise<boolean> {
       const response = await traktRequest<HistoryWriteResponse>("/sync/history", {
         method: "POST",
         body,
+        assertCurrent,
       });
-      return writtenCount(response) > 0;
+      return owned() && writtenCount(response) > 0;
     }
   } catch {
     return false;
@@ -121,10 +136,10 @@ export async function pushWatched(target: TraktTarget): Promise<boolean> {
 
 export async function fetchWatchedKeySet(): Promise<Set<string>> {
   const profile = activeProfileId();
-  const session = getSession();
+  const owner = getSession();
   const rows = await fetchWatchedHistory(1000, true);
-  if (profile !== activeProfileId() || session !== getSession())
-    throw new Error("Trakt session changed");
+  if (profile !== activeProfileId() || !owner || !sameAccount(owner))
+    throw new Error("Trakt account changed");
   const set = new Set<string>();
   for (const r of rows) {
     if (r.type === "movie") {

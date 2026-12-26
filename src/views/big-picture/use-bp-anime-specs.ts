@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  EMPTY_ROW,
-  ROW_MAX_PAGES,
-  ROW_MIN_VISIBLE,
-  SPECS,
-  type RowState,
-} from "@/views/anime/anime-rows";
+import { initialAnimeRows, loadAnimeRows } from "@/views/anime/load-anime-rows";
+import { sceneHomeEnabled } from "@/lib/scene/scene-page";
+import { ROW_MAX_PAGES, ROW_MIN_VISIBLE, SPECS, type RowState } from "@/views/anime/anime-rows";
 
 const MAX_ITEMS = 80;
 
@@ -16,14 +12,8 @@ export type BpAnimeSpecs = {
   itemCount: number;
 };
 
-function initRows(): Record<string, RowState> {
-  const init: Record<string, RowState> = {};
-  for (const s of SPECS) init[s.key] = EMPTY_ROW;
-  return init;
-}
-
 export function useBpAnimeSpecs(): BpAnimeSpecs {
-  const [rowsByKey, setRowsByKey] = useState<Record<string, RowState>>(initRows);
+  const [rowsByKey, setRowsByKey] = useState(() => initialAnimeRows(SPECS, sceneHomeEnabled()));
   const rowsRef = useRef(rowsByKey);
   const loadingRef = useRef<Set<string>>(new Set());
 
@@ -31,31 +21,16 @@ export function useBpAnimeSpecs(): BpAnimeSpecs {
     rowsRef.current = rowsByKey;
   }, [rowsByKey]);
 
-  // Fired flat, in SPECS order. Every fetcher lands on jikan's own 400ms queue
-  // chain in call order anyway, so windowing these into batches with a gap
-  // between them was a second serialiser that changed no request order and only
-  // added dead time between the rows it was pacing.
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all(
-      SPECS.map(async (s) => {
-        try {
-          const metas = await s.fetcher(1);
-          if (cancelled) return;
-          setRowsByKey((prev) => ({
-            ...prev,
-            [s.key]: { metas, page: 1, hasMore: metas.length >= ROW_MIN_VISIBLE, ready: true },
-          }));
-        } catch {
-          if (cancelled) return;
-          setRowsByKey((prev) => ({ ...prev, [s.key]: { ...EMPTY_ROW, ready: true } }));
-        }
-      }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  useEffect(
+    () =>
+      loadAnimeRows(
+        SPECS.filter((s) => !rowsRef.current[s.key].ready),
+        (incoming) => setRowsByKey((prev) => ({ ...prev, ...incoming })),
+        sceneHomeEnabled() ? "scene" : "immediate",
+        window,
+      ),
+    [],
+  );
 
   const loadMore = useCallback((key: string) => {
     if (loadingRef.current.has(key)) return;

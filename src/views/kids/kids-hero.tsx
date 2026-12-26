@@ -1,11 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { TitleLogo } from "@/components/title-logo";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import { tmdbLogo } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
 
-export function KidsHero({ featured }: { featured: Meta[] }) {
+export function KidsHero({
+  featured,
+  loading,
+  children,
+}: {
+  featured: Meta[];
+  loading: boolean;
+  /** What stands here when no title came. */
+  children?: ReactNode;
+}) {
   const t = useT();
   const { openMeta } = useView();
 
@@ -46,11 +56,12 @@ export function KidsHero({ featured }: { featured: Meta[] }) {
         </div>
         <div className="flex w-full flex-nowrap items-end justify-center gap-3.5">
           {cards.length === 0
-            ? Array.from({ length: 5 }).map((_, i) => <KidsHeroSkeleton key={i} />)
+            ? loading && Array.from({ length: 5 }).map((_, i) => <KidsHeroSkeleton key={i} />)
             : cards.map((m, i) => (
                 <KidsHeroCard key={m.id} meta={m} index={i} onOpen={() => openMeta(m)} />
               ))}
         </div>
+        {children}
       </div>
     </section>
   );
@@ -58,7 +69,15 @@ export function KidsHero({ featured }: { featured: Meta[] }) {
 
 function KidsHeroCard({ meta, index, onOpen }: { meta: Meta; index: number; onOpen: () => void }) {
   const { settings } = useSettings();
-  const art = upsizeCard(meta.background) || meta.poster;
+  const pictures = [upsizeCard(meta.background), meta.poster].filter(Boolean);
+  const [failed, setFailed] = useState(0);
+  const art = pictures[Math.min(failed, pictures.length - 1)];
+  useEffect(() => {
+    // With the line back both pictures may come.
+    const again = () => setFailed(0);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, []);
   const [logo, setLogo] = useState<string | undefined>(meta.logo);
   useEffect(() => {
     if (logo) return;
@@ -87,18 +106,20 @@ function KidsHeroCard({ meta, index, onOpen }: { meta: Meta; index: number; onOp
       {art && (
         <img
           src={art}
-          alt={meta.name}
+          alt=""
           draggable={false}
+          onError={() => setFailed(failed + 1)}
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
       {logo ? (
-        <img
+        <TitleLogo
           src={logo}
           alt={meta.name}
           draggable={false}
           className="absolute inset-x-3 bottom-3 mx-auto max-h-11 w-auto max-w-[86%] object-contain drop-shadow-[0_2px_9px_rgba(0,0,0,0.75)]"
+          onDark
         />
       ) : (
         <span className="absolute inset-x-2.5 bottom-2.5 line-clamp-2 text-center font-display text-[15px] font-semibold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">

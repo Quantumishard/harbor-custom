@@ -1,3 +1,4 @@
+import { usesAndroidMpv } from "@/lib/platform";
 import { useMusicSourceRequest, musicSourceRequestMatches } from "@/lib/music/source-request";
 import type { PlaylistView } from "@/lib/music/playlist-filters";
 import { MusicTrackRowsSkeleton } from "./music-skeletons";
@@ -39,6 +40,7 @@ import { musicTrackIdentity } from "@/lib/music/track-identity";
 import "./music-like-burst.css";
 
 const ROW_LIKE_SPOKES = [0, 45, 90, 135, 180, 225, 270, 315];
+import { forWhoBegan } from "./for-who-began";
 import { addTracksToMusicPlaylist, createMusicPlaylist } from "@/lib/music/library";
 import { recordMusicPlaylistPlayback } from "@/lib/music/playback-origin";
 import { useMusicNowPlaying } from "@/lib/music/use-now-playing";
@@ -545,11 +547,12 @@ export function PlaylistHeader({
     try {
       const { loadPlaylistLikeThis } = await import("@/lib/music/radio");
       const heard = freshOnly ? getMusicState().recents : [];
-      const mix = await loadPlaylistLikeThis(playlist.tracks, undefined, heard);
-      const made = await createMusicPlaylist(
-        t("music.playlist.likeThisName", { name: playlist.name }),
-      );
-      const built = mix.length ? await addTracksToMusicPlaylist(made.id, mix) : made;
+      const built = await forWhoBegan(async (whose) => {
+        const mix = await loadPlaylistLikeThis(playlist.tracks, undefined, heard);
+        const name = t("music.playlist.likeThisName", { name: playlist.name });
+        const made = await createMusicPlaylist(name, whose);
+        return mix.length ? addTracksToMusicPlaylist(made.id, mix, whose) : made;
+      });
       onRenamed(built);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
@@ -752,17 +755,19 @@ export function PlaylistHeader({
             <Trash2 size={26} />
           </button>
         </HoverTooltip>
-        <HoverTooltip label={t("music.m3u.export")} side="top" align="center">
-          <button
-            type="button"
-            aria-label={t("music.m3u.export")}
-            disabled={working || busy || !playlist.tracks.length}
-            onClick={onExport}
-            className="grid size-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-          >
-            <FileDown size={26} />
-          </button>
-        </HoverTooltip>
+        {!usesAndroidMpv() && (
+          <HoverTooltip label={t("music.m3u.export")} side="top" align="center">
+            <button
+              type="button"
+              aria-label={t("music.m3u.export")}
+              disabled={working || busy || !playlist.tracks.length}
+              onClick={onExport}
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            >
+              <FileDown size={26} />
+            </button>
+          </HoverTooltip>
+        )}
       </div>
       {cloning && (
         <p className="music-playlist-build-status" role="status">

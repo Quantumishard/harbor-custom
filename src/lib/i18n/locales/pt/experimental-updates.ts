@@ -32,7 +32,6 @@ export default {
     "A instalação experimental exige uma instalação do Windows gerenciada pelo Harbor com retorno testado para beta.",
   "Experimental builds": "Versões experimentais",
   Experimental: "Experimental",
-  Beta: "Beta",
   Stable: "Estável",
   "Test upcoming changes": "Teste as próximas mudanças",
   "Available to Harbor accounts with a Tester, Moderator, Admin, or Dev badge.":

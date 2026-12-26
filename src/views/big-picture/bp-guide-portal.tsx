@@ -127,6 +127,7 @@ export function BpGuidePortal({
   return (
     <div
       aria-hidden
+      data-bp-on-art=""
       className="pointer-events-none absolute overflow-hidden bg-[var(--bp-void)]"
       style={{
         insetInlineEnd: "calc(var(--bp-safe-x, 0px) + clamp(18px, 1.7vw, 40px))",

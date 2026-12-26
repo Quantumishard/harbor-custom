@@ -1,5 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Trash2 } from "lucide-react";
+import { trackerRemovalError, trackerRemovalMessage } from "@/lib/tracker-removal";
+import { BpConfirm } from "./bp-confirm";
 import { SFX } from "@/lib/sfx";
 import { pushBpBack } from "./bp-back";
 import type { BpTracker } from "./use-bp-trackers";
@@ -12,7 +14,70 @@ const CHOICE_SCOPE = {
   containIntrinsicSize: "auto 78px",
 } as const;
 
-export function BpStatusDialog({ tracker, onClose }: { tracker: BpTracker; onClose: () => void }) {
+export function BpStatusDialog({
+  tracker,
+  title,
+  onClose,
+}: {
+  tracker: BpTracker;
+  title: string;
+  onClose: () => void;
+}) {
+  const t = useBpT();
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = tracker.removing;
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
+
+  if (confirming || pending) {
+    return (
+      <BpConfirm
+        title={t("Remove from list")}
+        body={trackerRemovalMessage(t, title, tracker.name)}
+        cancelLabel={pending ? t("Close") : t("Cancel")}
+        confirmLabel={pending ? t("Removing...") : t("Remove")}
+        onCancel={() => (pending ? onClose() : setConfirming(false))}
+        onConfirm={async () => {
+          if (pending || !tracker.remove) return;
+          const removed = await tracker.remove().catch(() => false);
+          if (closed.current) return;
+          if (removed) onClose();
+          else {
+            setFailed(true);
+            setConfirming(false);
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <StatusChoices
+      tracker={tracker}
+      onClose={onClose}
+      error={failed ? trackerRemovalError(t, tracker.name) : null}
+      onRemove={() => setConfirming(true)}
+    />
+  );
+}
+
+function StatusChoices({
+  tracker,
+  onClose,
+  error,
+  onRemove,
+}: {
+  tracker: BpTracker;
+  onClose: () => void;
+  error: string | null;
+  onRemove: () => void;
+}) {
   const t = useBpT();
   const seedRef = useRef<HTMLButtonElement | null>(null);
 
@@ -54,6 +119,11 @@ export function BpStatusDialog({ tracker, onClose }: { tracker: BpTracker; onClo
           />
           {tracker.name}
         </h2>
+        {error && (
+          <p role="alert" className="text-[clamp(17px,2.2vh,22px)] text-danger">
+            {error}
+          </p>
+        )}
 
         <div
           data-bp-scroll-y
@@ -117,8 +187,7 @@ export function BpStatusDialog({ tracker, onClose }: { tracker: BpTracker; onClo
               data-bp-chip
               onClick={() => {
                 SFX.click();
-                tracker.remove?.();
-                onClose();
+                onRemove();
               }}
               className="flex h-[clamp(48px,5.6vh,66px)] flex-1 items-center justify-center gap-[clamp(7px,0.7vw,13px)] rounded-[var(--bp-r-xs)] border border-[var(--bp-edge-2)] text-[clamp(14px,1.95vh,22px)] font-bold text-ink"
             >

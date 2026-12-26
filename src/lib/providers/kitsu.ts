@@ -1,6 +1,7 @@
 import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import { lruGet, lruSet } from "@/lib/cache";
 import type { Meta } from "@/lib/cinemeta";
+import { decodeEntities } from "@/lib/html-text";
 import { registerEvictable } from "@/lib/maintenance";
 import { safeFetch } from "@/lib/safe-fetch";
 import { adultContentHidden } from "@/lib/addons-store/adult-filter";
@@ -22,6 +23,7 @@ type KitsuAnimeAttrs = {
   slug?: string;
   canonicalTitle?: string;
   titles?: { en?: string; en_jp?: string; ja_jp?: string };
+  abbreviatedTitles?: string[];
   synopsis?: string;
   description?: string;
   posterImage?: Img | null;
@@ -140,8 +142,10 @@ async function get<T>(
   const generation = mediaCacheGeneration();
   if (strict) {
     // Bypass the negative-caching loader: this caller must be able to tell a 404
-    // from a failure, and a failure must not be remembered as a miss.
-    const value = await requests.schedule(url, async () => {
+    // from a failure, and a failure must not be remembered as a miss. Its own
+    // key keeps it from joining a best-effort request, whose null for an outage
+    // would read as a 404 here.
+    const value = await requests.schedule(`strict:${url}`, async () => {
       let response: Response;
       try {
         response = await safeFetch(url, {
@@ -353,10 +357,8 @@ export async function kitsuAnime(
     id: Number(j.data.id),
     slug: a.slug ?? "",
     title: a.titles?.en || a.canonicalTitle || a.titles?.en_jp || "Unknown",
-    altTitles: [a.titles?.en, a.titles?.en_jp, a.titles?.ja_jp, a.canonicalTitle].filter(
-      (t): t is string => !!t,
-    ),
-    synopsis: a.synopsis || a.description || "",
+    altTitles: kitsuTitles(a),
+    synopsis: storyText(a),
     poster: pickPoster(a.posterImage),
     backdrop: pickImg(a.coverImage),
     rating: ratingToTen(a.averageRating),
@@ -378,14 +380,30 @@ export async function kitsuAnime(
   };
 }
 
+/** Plain text with a few HTML codes in it, so a "<" is a letter here and no tag. */
+function storyText(a: { synopsis?: string; description?: string }): string {
+  return decodeEntities(a.synopsis || a.description || "");
+}
+
+function kitsuTitles(a: KitsuAnimeAttrs): string[] {
+  return [
+    ...new Set(
+      [a.canonicalTitle, ...Object.values(a.titles ?? {}), ...(a.abbreviatedTitles ?? [])].filter(
+        (title): title is string => typeof title === "string" && !!title.trim(),
+      ),
+    ),
+  ];
+}
+
 function attrsToMeta(id: string, a: KitsuAnimeAttrs): Meta {
   return {
     id: `kitsu:${id}`,
     type: a.subtype === "movie" ? "movie" : "series",
     name: a.titles?.en || a.canonicalTitle || a.titles?.en_jp || "Unknown",
+    alternateTitles: kitsuTitles(a),
     poster: pickPoster(a.posterImage),
     background: pickImg(a.coverImage),
-    description: a.synopsis || a.description || "",
+    description: storyText(a),
     releaseInfo: a.startDate ? a.startDate.slice(0, 4) : undefined,
     imdbRating: ratingToTen(a.averageRating),
   };
@@ -524,7 +542,7 @@ export async function kitsuEpisodes(
         number: a.number ?? 0,
         seasonNumber: a.seasonNumber ?? 1,
         title: a.canonicalTitle || `Episode ${a.number ?? "?"}`,
-        synopsis: a.synopsis || a.description || "",
+        synopsis: storyText(a),
         titleLanguage: episodeTextLanguage(a.canonicalTitle, "en"),
         synopsisLanguage: episodeTextLanguage(a.synopsis || a.description, "en"),
         thumbnail: pickImg(a.thumbnail) ?? null,
@@ -603,6 +621,14 @@ export async function kitsuCharacters(id: number, limit = 30): Promise<KitsuChar
 }
 
 export async function kitsuRelated(id: number, identity = false): Promise<KitsuRelated[]> {
+  return (await kitsuRelatedOrNull(id, identity)) ?? [];
+}
+
+/** null when Kitsu did not answer, for a caller that keeps what it makes of the answer. */
+export async function kitsuRelatedOrNull(
+  id: number,
+  identity = false,
+): Promise<KitsuRelated[] | null> {
   type RelAttrs = { role?: string };
   type DestAttrs = KitsuAnimeAttrs;
   const j = await get<Doc<Resource<RelAttrs>[], DestAttrs>>(
@@ -610,7 +636,7 @@ export async function kitsuRelated(id: number, identity = false): Promise<KitsuR
     undefined,
     identity,
   );
-  if (!j?.data) return [];
+  if (!j?.data) return null;
   const animeById = new Map<string, Resource<DestAttrs>>();
   for (const inc of j.included ?? []) {
     if (inc.type === "anime") animeById.set(inc.id, inc);
@@ -625,16 +651,7 @@ export async function kitsuRelated(id: number, identity = false): Promise<KitsuR
     const at = a.attributes;
     out.push({
       role: rel.attributes.role || "related",
-      meta: {
-        id: `kitsu:${a.id}`,
-        type: at.subtype === "movie" ? "movie" : "series",
-        name: at.titles?.en || at.canonicalTitle || at.titles?.en_jp || "Unknown",
-        poster: pickPoster(at.posterImage),
-        background: pickImg(at.coverImage),
-        description: at.synopsis || at.description || "",
-        releaseInfo: at.startDate ? at.startDate.slice(0, 4) : undefined,
-        imdbRating: ratingToTen(at.averageRating),
-      },
+      meta: attrsToMeta(a.id, at),
     });
   }
   return out;
@@ -647,13 +664,14 @@ export async function kitsuMainTvSeries(id: number, identity = false): Promise<n
   const j = await get<
     Doc<Resource<{ role?: string }>[], { subtype?: string; episodeCount?: number }>
   >(`/anime/${id}/media-relationships?include=destination&page[limit]=20`, undefined, identity);
+  if (!j) return null;
   let best: number | null = null;
   let bestEps = -1;
   const animeById = new Map<string, { subtype?: string; episodeCount?: number }>();
-  for (const inc of j?.included ?? []) {
+  for (const inc of j.included ?? []) {
     if (inc.type === "anime") animeById.set(inc.id, inc.attributes ?? {});
   }
-  for (const rel of j?.data ?? []) {
+  for (const rel of j.data ?? []) {
     const role = (rel.attributes?.role ?? "").toLowerCase();
     if (role !== "parent_story" && role !== "full_story") continue;
     const destRef = rel.relationships?.destination?.data;

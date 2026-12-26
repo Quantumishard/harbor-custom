@@ -24,8 +24,6 @@ const settingsFill: Record<string, string> = {
   "Harbor times out-of-sync subtitles to the audio for you, on any external subtitle. It works on the mpv player and leaves embedded tracks alone, since those are already in sync.":
     "O Harbor sincroniza para você as legendas fora de sincronia com o áudio, em qualquer legenda externa. Funciona no reprodutor mpv e não mexe nas faixas incorporadas, já que essas já estão sincronizadas.",
   "Auto-sync subtitles": "Sincronizar legendas automaticamente",
-  "When a subtitle runs early or late, Harbor measures the speech and corrects the timing on its own. Off by default.":
-    "Quando uma legenda adianta ou atrasa, o Harbor mede a fala e corrige o tempo sozinho. Desativado por padrão.",
   "Let structural tiers auto-apply": "Permitir aplicação automática dos níveis estruturais",
   "Identity matches from content hashing and the community database always apply on their own. Timing worked out from the audio only offers a fix until it has earned trust. Turn this on to let those audio-derived fixes apply automatically too.":
     "Correspondências de identidade obtidas por hashing de conteúdo e pelo banco de dados da comunidade sempre são aplicadas por conta própria. O tempo calculado a partir do áudio apenas sugere uma correção até conquistar confiança. Ative esta opção para que essas correções derivadas do áudio também sejam aplicadas automaticamente.",
@@ -129,8 +127,6 @@ const settingsFill: Record<string, string> = {
     "Ligue a chave acima e os endereços do controle pelo celular e do controle do leitor de mangá aparecem aqui.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "Está tendo problemas com uma versão beta? Escolha uma versão anterior abaixo e execute o instalador dela sobre a sua cópia atual. Sua biblioteca, configurações e downloads continuam onde estão.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Enquanto as atualizações beta estiverem ativadas, o Harbor volta a oferecer a versão mais recente na próxima verificação. Desative as atualizações beta acima para permanecer em uma versão anterior.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "Os shaders de imagem são executados no motor mpv integrado ao aplicativo Harbor para desktop. Eles não têm efeito no navegador.",
   "Download the desktop app to use shaders.": "Baixe o aplicativo para desktop para usar shaders.",
@@ -187,8 +183,8 @@ const settingsFill: Record<string, string> = {
   "Harbor's built-in OpenSubtitles search, on by default. If you install an OpenSubtitles addon, this steps aside automatically so your results are never duplicated.":
     "A busca de OpenSubtitles integrada ao Harbor, ativada por padrão. Se você instalar um addon do OpenSubtitles, ela se desativa automaticamente para que seus resultados nunca sejam duplicados.",
   Wyzie: "Wyzie",
-  "A fast community subtitle index. Off by default; turn it on for extra coverage on newer or niche releases.":
-    "Um índice rápido de legendas da comunidade. Desativado por padrão; ative-o para ter cobertura extra em lançamentos mais recentes ou de nicho.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Pesquise no índice comunitário de legendas do Wyzie. Requer uma chave de API.",
   "Subtitle addons": "Addons de legendas",
   SUBDL: "SUBDL",
   "A large multi-language subtitle database. Off until you add your free SUBDL API key.":
@@ -263,7 +259,6 @@ const settingsFill: Record<string, string> = {
   "Following addon order": "Seguindo a ordem dos addons",
   "Use addon order": "Usar a ordem dos addons",
   "Not installed": "Não instalado",
-  "Remove from list": "Remover da lista",
   "Priority applies once you have two or more stream addons.":
     "A prioridade passa a valer quando você tem dois ou mais addons de stream.",
   "{n} addons don't provide streams and aren't listed.":
@@ -457,7 +452,6 @@ const settingsFill: Record<string, string> = {
   "Scan with your phone to sign in without typing on the remote.":
     "Escaneie com o celular para entrar sem digitar no controle.",
   Screen: "Tela",
-  "Set up Live TV": "Configurar TV ao vivo",
   Setup: "Configuração",
   "Setup QR code": "QR code de configuração",
   "Signed in as {name}": "Conectado como {name}",

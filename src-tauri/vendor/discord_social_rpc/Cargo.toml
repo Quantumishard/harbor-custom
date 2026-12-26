@@ -1,0 +1,27 @@
+[package]
+name = "discord_social_rpc"
+version = "0.2.4"
+edition = "2021"
+description = "A Rust library for Discord Rich Presence using the sdk.social_layer_presence OAuth2 scope"
+license = "MIT"
+keywords = ["discord", "rpc", "rich-presence", "oauth2", "social"]
+categories = ["api-bindings", "network-programming"]
+repository = "https://github.com/LeonLeBreton/Discord-Social-RPC"
+documentation = "https://docs.rs/discord_social_rpc"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = [
+  "connect",
+  "rustls-tls-webpki-roots",
+] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = [
+  "json",
+  "blocking",
+  "rustls-tls",
+] }
+thiserror = "2"
+log = "0.4"

@@ -7,20 +7,29 @@ import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { ToggleRow } from "@/views/settings/shared";
 
+// Asked for once and before the page opens: the name comes late otherwise, and it is wider than the
+// words that stand in for it, so the buttons beside it moved.
+let knownDefault = "";
+const askDefault = () =>
+  systemDownloadDir()
+    .then((dir) => (knownDefault = dir))
+    .catch(() => "");
+let askedDefault = askDefault();
+
 export function SaveLocationChip() {
   const t = useT();
   const { settings, update } = useSettings();
-  const [systemDefault, setSystemDefault] = useState("");
+  const [systemDefault, setSystemDefault] = useState(knownDefault);
   const [menuOpen, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    systemDownloadDir()
-      .then((d) => {
-        if (!cancelled) setSystemDefault(d);
-      })
-      .catch(() => {});
+    void askedDefault
+      .then((dir) => dir || (askedDefault = askDefault()))
+      .then((dir) => {
+        if (!cancelled) setSystemDefault(dir);
+      });
     return () => {
       cancelled = true;
     };
@@ -73,7 +82,10 @@ export function SaveLocationChip() {
         />
       </button>
       {menuOpen && (
-        <div className="animate-popover-in absolute end-0 top-[calc(100%+8px)] z-30 w-[400px] max-w-[calc(100vw-48px)] origin-top-right rounded-2xl border border-edge bg-elevated p-4 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)]">
+        <div
+          data-back-layer
+          className="animate-popover-in absolute end-0 top-[calc(100%+8px)] z-30 w-[400px] max-w-[calc(100vw-48px)] origin-top-right rounded-2xl border border-edge bg-elevated p-4 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)]"
+        >
           <div className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               {isCustom ? t("Saving to") : t("Saving to system default")}

@@ -10,8 +10,9 @@ function isAnime(id: string, imdb?: string): boolean {
   return isAnimeId(id) || isDetectedAnime(id) || (imdb != null && isDetectedAnime(imdb));
 }
 
-function localType(id: string): WatchType {
-  return isAnimeId(id) || isDetectedAnime(id) ? "anime" : "series";
+function localType(id: string, episode = true): WatchType {
+  if (isAnimeId(id) || isDetectedAnime(id)) return "anime";
+  return episode ? "series" : "movie";
 }
 
 function localAnimeEvents(exclude: Set<string>): WatchEvent[] {
@@ -91,7 +92,7 @@ export async function collectWatchEvents(opts: {
       events.push({
         id: p.metaId,
         title: p.parsedTitle || p.title || p.metaId,
-        type: localType(p.metaId),
+        type: localType(p.metaId, p.episode),
         watchedAt: p.savedAt,
       });
     }

@@ -1,7 +1,5 @@
 const gameHub: Record<string, string> = {
   "games.hub.filesTitle": "File proyek",
-  "games.hub.videoUnavailable": "Video gameplay tidak dapat dimuat.",
-  "games.hub.noVideos": "Belum ada video untuk ROM hack ini.",
   "games.media.exploreNote": "Film dan serial dari dunia game yang kamu mainkan.",
   "games.hub.search": "Cari ROM hack…",
   "games.hub.allOriginals": "Semua game asli",
@@ -17,9 +15,6 @@ const gameHub: Record<string, string> = {
   "games.hub.gettingFiles": "Memeriksa file…",
   "games.hub.creatorNotes": "Petunjuk kreator",
   "games.hub.fromLibrary": "Game asli di pustaka Anda",
-  "games.hub.originalNote": "Pilih game untuk melihat hack-nya.",
-  "games.hub.resources": "Komunitas ROM hacking",
-  "games.hub.toolkitNote": "Unduh patch untuk game asli Anda.",
   "games.hub.communityMade": "Buatan komunitas",
   "games.hub.title": "ROM hack",
   "games.hub.note":
@@ -28,8 +23,6 @@ const gameHub: Record<string, string> = {
   "games.hub.baseNote": "Temukan karya komunitas yang dibuat dari game ini.",
   "games.hub.how": "Cara memainkan ROM hack",
   "games.hub.stepFind": "Buka hack untuk menemukan situs proyek dan game asli yang diperlukan.",
-  "games.hub.stepPatch":
-    "Pilih ROM asli dan patch BPS atau IPS. Harbor memeriksa keduanya dan menyimpan salinan terpisah.",
   "games.hub.stepPlay":
     "Tambahkan salinan ke pustaka. Mainkan sistem yang didukung di Harbor atau gunakan emulator yang telah diatur.",
   "games.hub.byOriginal": "Hack menurut game asli",

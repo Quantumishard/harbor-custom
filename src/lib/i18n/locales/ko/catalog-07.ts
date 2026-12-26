@@ -131,7 +131,6 @@ const catalog07: Record<string, string> = {
   "Open manga": "만화 열기",
   "Open manga details": "만화 상세 정보 열기",
   "Open on IMDb": "IMDb에서 열기",
-  "Open on Letterboxd": "Letterboxd에서 열기",
   "Open on computer": "컴퓨터에서 열기",
   "Open or close the episode panel.": "에피소드 패널을 열거나 닫습니다.",
   "Open or close the in-player stream switcher.": "플레이어 내 스트림 전환기를 열거나 닫습니다.",
@@ -634,7 +633,6 @@ const catalog07: Record<string, string> = {
   "Playback speed {label}": "재생 속도 {label}",
   "Playback stats · press I to hide": "재생 통계 · I를 눌러 숨기기",
   "Played last": "최근 재생",
-  Player: "플레이어",
   "Player & quality": "플레이어 및 화질",
   "Player audio": "플레이어 오디오",
   "Player chrome": "플레이어 UI",
@@ -703,7 +701,6 @@ const catalog07: Record<string, string> = {
   "Popular Manga": "인기 만화",
   "Popular Movies": "인기 영화",
   "Popular Series": "인기 시리즈",
-  "Popular This Week": "이번 주 인기작",
   "Popular community addons ranked by the public directory's stars. Install anything else by URL on the Browse tab.":
     "공개 디렉터리의 별점순 인기 커뮤니티 애드온입니다. 그 밖의 애드온은 둘러보기 탭에서 URL로 설치하세요.",
   "Popular eBooks": "인기 eBook",
@@ -715,7 +712,6 @@ const catalog07: Record<string, string> = {
   Port: "포트",
   "Portuguese (Brazil)": "포르투갈어(브라질)",
   "Portuguese-Language": "포르투갈어권",
-  Position: "위치",
   "Position and size only": "위치와 크기만",
   "Position {position}": "위치 {position}",
   Possession: "점유율",
@@ -929,7 +925,6 @@ const catalog07: Record<string, string> = {
   "Quality-of-life upgrades. Sync, ratings, trailers.":
     "더 편리하게 해 주는 기능입니다. 동기화, 평점, 예고편.",
   "Queens & Icons": "여왕들과 아이콘",
-  Queue: "대기열",
   "Queue drives Next/Previous": "대기열에 따라 다음/이전 이동",
   Queued: "대기 중",
   "Queued {queued} of {total} episodes.":
@@ -993,7 +988,6 @@ const catalog07: Record<string, string> = {
   "Rate on stremio-addons.net": "stremio-addons.net에서 평가",
   "Rate this": "평가하기",
   "Rate this build": "이 빌드 평가",
-  "Rate this film": "이 영화 평가하기",
   "Rate this pack": "이 팩 평가",
   "Rate this theme": "이 테마 평가하기",
   "Rate {count} stars": "별 {count}개로 평가",

@@ -6,6 +6,7 @@ import ts from "typescript";
 import { metadataCacheTtl } from "../src/lib/media-cache.ts";
 import { memoryMediaCache } from "./helpers/media-cache.mjs";
 import { createRequestScheduler } from "../src/lib/request-scheduler.ts";
+import { ratingWithVotes } from "../src/lib/rating-with-votes.ts";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function fixture({
@@ -94,6 +95,8 @@ function fixture({
                   subtype: movie ? "movie" : "TV",
                   status: placeholder || upcoming ? "current" : "finished",
                   episodeCount: videos.length,
+                  averageRating: "82.4",
+                  popularityRank: 31,
                 },
               },
             },
@@ -117,6 +120,7 @@ function fixture({
       "@/lib/maintenance": { registerEvictable() {} },
       "@/lib/addons-store/adult-filter": { adultContentHidden: () => false },
       "@/lib/episode-text-language": { episodeTextLanguage: () => "en" },
+      "@/lib/html-text": { decodeEntities: (text) => text },
     });
     const no = async () => null;
     const detail = load("providers/anime-detail", {
@@ -293,6 +297,14 @@ test("an explicit retry refreshes a failed provider load without waiting out the
   const refreshed = await f.loadDetail(0);
   assert.ok(refreshed);
   assert.equal(refreshed.episodes[0].streamId, "kitsu:12:1");
+});
+
+test("the place on the popularity list is not shown as a number of votes", async () => {
+  const { detail } = await fixture().loadDetail();
+  assert.equal(
+    ratingWithVotes(detail, (key, { n }) => key.replace("{n}", n)),
+    "8.2",
+  );
 });
 
 test("a TV entry with no episode rows is unavailable", async () => {

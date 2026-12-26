@@ -7,6 +7,8 @@ import { episodeVariantMatch } from "@/lib/streams/episode-file";
 import { episodeSpanContains } from "@/lib/episode-span";
 import type { AddonProgress } from "@/lib/streams/addons";
 import { preferredSourceAddonPending, type PlaybackEntry } from "@/lib/playback-history";
+import { useTogether } from "@/lib/together/provider";
+import { autoStart, rememberAutoPick } from "./auto-position";
 
 const AUTO_SETTLE_MS = 1500;
 const AUTO_SETTLE_PACK_MS = 4000;
@@ -41,7 +43,13 @@ export function useAutoFire(args: {
   autoFiredRef: React.MutableRefObject<boolean>;
   setAutoSettleReady: (v: boolean) => void;
   setAutoCancelled: (v: boolean) => void;
-  onPlay: (s: ScoredStream, committed: boolean, skipP2pConfirm?: boolean, auto?: boolean) => void;
+  /** Called with null when every source was tried. */
+  onPlay: (
+    s: ScoredStream | null,
+    committed: boolean,
+    skipP2pConfirm?: boolean,
+    auto?: boolean,
+  ) => void;
 }): { waitingForPreferredSource: boolean } {
   const {
     autoActive,
@@ -89,6 +97,8 @@ export function useAutoFire(args: {
     episodeQualifies(s) &&
     !nameAbsent(s) &&
     (!hasStrongAddon || !isTorrentioStream(s));
+  const inRoom = useTogether().snapshot.state === "joined";
+  const startRef = useRef<number | null | undefined>(undefined);
   const highConfidenceSinceRef = useRef<number | null>(null);
   const [highConfidenceTick, setHighConfidenceTick] = useState(0);
 
@@ -208,8 +218,12 @@ export function useAutoFire(args: {
   ]);
 
   useEffect(() => {
+    if (startRef.current === undefined) startRef.current = autoStart(attempt ?? 0);
     if (!autoActive || autoFiredRef.current) return;
-    if (rememberedHandledFirst) return;
+    if (rememberedHandledFirst) {
+      if (preferredSourceMatched && autoCandidates[0]) rememberAutoPick(0, autoCandidates[0]);
+      return;
+    }
     if (waitingForHostSource || waitingForPreferredSource) return;
     const top = autoCandidates[0];
     const isFirstAttempt = (attempt ?? 0) === 0 && autoAttemptIdx === 0;
@@ -228,27 +242,40 @@ export function useAutoFire(args: {
     }
     if (autoCandidates.length === 0) return;
     if (resolving) return;
-    const idx = Math.min((attempt ?? 0) + autoAttemptIdx, autoCandidates.length - 1);
+    const start = startRef.current;
+    // A room keeps asking for its last source: everyone waits for that one.
+    const idx =
+      inRoom || start == null
+        ? Math.min((attempt ?? 0) + autoAttemptIdx, autoCandidates.length - 1)
+        : start + autoAttemptIdx;
     const pick = autoCandidates[idx];
-    if (!pick) return;
+    if (!pick) {
+      if (!pipelineDone) return;
+      autoFiredRef.current = true;
+      onPlay(null, false, false, true);
+      return;
+    }
     const pickInstant = isCached(pick) || !!pick.url || (p2pAutoConsent && engineP2pEligible(pick));
     if (!pickInstant) {
       if (pipelineDone) setAutoCancelled(true);
       return;
     }
     autoFiredRef.current = true;
+    rememberAutoPick(idx, pick);
     const p2pConsentPick =
       !isCached(pick) && !pick.url && p2pAutoConsent && engineP2pEligible(pick);
     onPlay(pick, p2pConsentPick, p2pConsentPick, true);
   }, [
     autoActive,
     rememberedHandledFirst,
+    preferredSourceMatched,
     attempt,
     autoCandidates,
     resolving,
     autoAttemptIdx,
     autoSettleReady,
     pipelineDone,
+    inRoom,
     isCached,
     preferredLangs,
     hasStrongAddon,

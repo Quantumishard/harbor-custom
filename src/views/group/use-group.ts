@@ -8,6 +8,7 @@ import {
   setGroupAvatar,
   type GroupDetail,
 } from "@/lib/social/groups";
+import { fileToWebp } from "@/views/profile/group-image-utils";
 
 export type GroupState = {
   detail: GroupDetail | null;
@@ -21,7 +22,7 @@ export type GroupState = {
   leave: () => Promise<void>;
   kick: (userId: string) => Promise<void>;
   destroy: () => Promise<void>;
-  changePhoto: (blob: Blob) => Promise<void>;
+  changePhoto: (file: File) => Promise<void>;
 };
 
 export function useGroup(id: string, onGone: () => void): GroupState {
@@ -89,7 +90,11 @@ export function useGroup(id: string, onGone: () => void): GroupState {
       [id, onGone, run],
     ),
     changePhoto: useCallback(
-      (blob: Blob) => run(() => setGroupAvatar(id, blob), "Could not update group photo."),
+      (file: File) =>
+        run(
+          async () => setGroupAvatar(id, await fileToWebp(file, 512)),
+          "Could not update group photo.",
+        ),
       [id, run],
     ),
   };

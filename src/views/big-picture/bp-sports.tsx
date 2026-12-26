@@ -10,7 +10,7 @@ import { usePageVisible } from "@/lib/visibility";
 import { forceBpMeta, unpinBpMeta } from "./bp-focus-meta";
 import { useBpT } from "./bp-i18n";
 import { BP_CHIP_EDGE_MASK } from "./bp-library-chips";
-import { BpRail, type BpRailEntry } from "./bp-rail";
+import { type BpRailEntry } from "./bp-rail";
 import { BpSportsBackdrop } from "./sports/bp-sports-backdrop";
 import { BpSportsWatchProvider } from "./sports/bp-sports-card";
 import { BpSportsChips } from "./sports/bp-sports-chips";
@@ -23,10 +23,10 @@ import { BpSportsPersonalize } from "./sports/bp-sports-personalize";
 import { BpSportsRow } from "./sports/bp-sports-row";
 import { BpSportsWatchLoader } from "./sports/bp-sports-watch";
 import { useBpSports } from "./sports/use-bp-sports";
-import { useBpRail } from "./use-bp-rail";
+import { BpCatalogRail } from "./bp-catalog-page";
 import { recoverBpFocus } from "./use-bp-focus";
-import { bpRailSignature, useBpLayoutReflow } from "./use-bp-row-layout";
-import { HUB_LEAGUES } from "@/lib/sports/hub-data";
+import { bpRailSignature } from "./use-bp-row-layout";
+import { failedFeedLabel } from "@/lib/sports/hub-data";
 
 const BAND_TOP = "calc(var(--bp-bar-h) + clamp(20px,2.6vh,36px))";
 
@@ -72,8 +72,6 @@ function BpSportsPage() {
   }, []);
 
   const signature = bpRailSignature([sports.signature, tuning ? "tune" : ""]);
-  const { railRef, activeRow, railShift } = useBpRail(signature);
-  useBpLayoutReflow({ railRef, signature, routeKey: "sports" });
 
   const anyLive = useMemo(
     () => rows.some((row) => row.games.some((game) => game.state === "in")),
@@ -139,9 +137,7 @@ function BpSportsPage() {
     sports.today,
   ]);
 
-  const brokenList = [...new Set(status.failedKeys.map((key) => key.split("@")[0]))].map((key) =>
-    key === "SOCCER_ALL" ? "Soccer" : (HUB_LEAGUES.find((l) => l.key === key)?.labelEn ?? key),
-  );
+  const brokenList = [...new Set(status.failedKeys.map(failedFeedLabel))];
   const brokenNames =
     brokenList.slice(0, 3).join(", ") + (brokenList.length > 3 ? ` +${brokenList.length - 3}` : "");
   const note = status.busy
@@ -206,12 +202,7 @@ function BpSportsPage() {
             {mode === "explore" ? (
               <BpSportsExplore onSport={sports.browse} onFocusGroup={setBrowsed} />
             ) : (
-              <BpRail
-                railRef={railRef}
-                entries={entries}
-                activeRow={activeRow}
-                railShift={railShift}
-              />
+              <BpCatalogRail entries={entries} signature={signature} routeKey={"sports"} />
             )}
           </>
         )}

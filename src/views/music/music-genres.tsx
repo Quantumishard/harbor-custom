@@ -1,3 +1,4 @@
+import { musicVideosAvailable } from "@/lib/music/phone-limits";
 import { musicGenreName } from "@/lib/music/genre-catalog";
 import { useEffect, useRef, useState } from "react";
 import { HoverTooltip } from "@/components/hover-tooltip";
@@ -217,9 +218,13 @@ export function MusicGenres({
               </button>
             </HoverTooltip>
           </header>
-          <MusicEventDiscovery onWatch={onWatch} active={active} />
-          <MusicPerformanceSpotlight onWatch={onWatch} active={active} />
-          <MusicVideoDiscovery active={active} onWatch={onWatch} />
+          {musicVideosAvailable && (
+            <>
+              <MusicEventDiscovery onWatch={onWatch} active={active} />
+              <MusicPerformanceSpotlight onWatch={onWatch} active={active} />
+              <MusicVideoDiscovery active={active} onWatch={onWatch} />
+            </>
+          )}
           <MusicExploreRecommendations active={active} onOpen={onOpen} />
         </>
       )}
@@ -265,7 +270,7 @@ export function MusicGenres({
             artists={chart.artists}
             onOpen={onOpen}
           />
-          {!loading && (
+          {!loading && musicVideosAvailable && (
             <MusicGenreVideos
               key={`videos:${genre.id}`}
               genre={genre}
@@ -274,7 +279,7 @@ export function MusicGenres({
               onWatch={onWatch}
             />
           )}
-          {!loading && (
+          {!loading && musicVideosAvailable && (
             <MusicGenreChannels
               key={`channels:${genre.id}`}
               genre={genre}

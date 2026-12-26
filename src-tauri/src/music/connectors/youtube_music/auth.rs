@@ -9,12 +9,24 @@ use super::innertube::{
     music_context, now_seconds, read_response, DESKTOP_AGENT, MUSIC_API, MUSIC_ORIGIN,
     REQUEST_TIMEOUT,
 };
+#[cfg(desktop)]
 use crate::ytmusic::AccountCookie;
 use reqwest::header::{AUTHORIZATION, COOKIE, ORIGIN, USER_AGENT};
 use sha1::{Digest, Sha1};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use tauri::Manager;
+
+/// Phones have no YouTube Music window to borrow a session from, so they stay anonymous.
+#[cfg(mobile)]
+#[derive(Debug, Clone)]
+pub struct AccountCookie {
+    pub domain: String,
+    pub path: String,
+    pub secure: bool,
+    pub name: String,
+    pub value: String,
+}
 
 /// The Google session cookie family. `__Secure-3PAPISID` is what YouTube's own web client
 /// signs with; the 1P and legacy spellings are fallbacks for older sessions. `APISID` is not
@@ -109,6 +121,12 @@ pub fn forget(app: &tauri::AppHandle) {
     }
 }
 
+#[cfg(mobile)]
+pub async fn session_from(_app: &tauri::AppHandle) -> Result<Session, String> {
+    Err("YouTube Music sign-in is not available on this device".to_string())
+}
+
+#[cfg(desktop)]
 pub async fn session_from(app: &tauri::AppHandle) -> Result<Session, String> {
     let cookies = crate::ytmusic::account_cookies(app).await?;
     let cookie_header = cookie_header(&cookies);

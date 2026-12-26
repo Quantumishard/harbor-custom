@@ -190,6 +190,11 @@ test("animeMappingByKitsu forwards an explicit refresh to its mapping lookups", 
       },
       kitsuFromExternal: async () => null,
     },
+    "@/lib/safe-fetch": {
+      safeFetch: async () => {
+        throw new Error("unexpected live request");
+      },
+    },
   });
 
   await api.animeMappingByKitsu(42, [], 0);
@@ -289,26 +294,23 @@ test("cold concurrent AniDB XML lookups share hydration and return the fetched m
       },
       animeDbWriteProvider: async () => true,
     },
+    "@/lib/safe-fetch": {
+      safeFetch: async () => {
+        fetches++;
+        return {
+          ok: true,
+          text: async () =>
+            '<anime anidbid="77" tvdbid="888" imdbid="tt1234567" defaulttvdbseason="1" />',
+        };
+      },
+    },
   });
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (async () => {
-    fetches++;
-    return {
-      ok: true,
-      text: async () =>
-        '<anime anidbid="77" tvdbid="888" imdbid="tt1234567" defaulttvdbseason="1" />',
-    } as any;
-  }) as any;
-  try {
-    const one = api.loadAnidbMaps();
-    const two = api.loadAnidbMaps();
-    release(null);
-    const [a, b] = await Promise.all([one, two]);
-    assert.equal(reads, 1);
-    assert.equal(fetches, 1);
-    assert.equal(a.tvdb["77"], 888);
-    assert.deepEqual(b.tvdb, a.tvdb);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
+  const one = api.loadAnidbMaps();
+  const two = api.loadAnidbMaps();
+  release(null);
+  const [a, b] = await Promise.all([one, two]);
+  assert.equal(reads, 1);
+  assert.equal(fetches, 1);
+  assert.equal(a.tvdb["77"], 888);
+  assert.deepEqual(b.tvdb, a.tvdb);
 });

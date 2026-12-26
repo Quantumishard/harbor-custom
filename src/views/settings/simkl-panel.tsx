@@ -4,7 +4,7 @@ import { TrackerConnect } from "./tracker-connect";
 import { Info, LogOut, PenLine, Radio, Star } from "./icons";
 import { useEffect, useState } from "react";
 import { SimklDeviceModal } from "@/components/simkl/simkl-device-modal";
-import { useProfiles } from "@/lib/profiles";
+import { useNewServiceAvatar, useServiceAvatar } from "@/lib/account/service-avatar";
 import { useSettings } from "@/lib/settings";
 import { fetchSimklAvatar } from "@/lib/simkl/profile";
 import { useSimkl } from "@/lib/simkl/provider";
@@ -21,7 +21,6 @@ export function SimklPanel() {
   const t = useT();
   const { isConnected, username, disconnect } = useSimkl();
   const { settings, update } = useSettings();
-  const { activeProfile, updateProfile } = useProfiles();
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [simklAvatar, setSimklAvatar] = useState<string | null>(null);
@@ -40,25 +39,8 @@ export function SimklPanel() {
     };
   }, [isConnected]);
 
-  const pushAvatar = (url: string | null) => {
-    if (activeProfile) updateProfile(activeProfile.id, { avatar: url });
-  };
-
-  useEffect(() => {
-    if (settings.useSimklAvatar && simklAvatar && settings.harborAvatar !== simklAvatar) {
-      pushAvatar(simklAvatar);
-    }
-  }, [settings.useSimklAvatar, simklAvatar]);
-
-  const toggleSimklAvatar = (on: boolean) => {
-    if (on) {
-      if (simklAvatar) pushAvatar(simklAvatar);
-      update({ useSimklAvatar: true });
-    } else {
-      update({ useSimklAvatar: false });
-      if (settings.harborAvatar === simklAvatar) pushAvatar(null);
-    }
-  };
+  useNewServiceAvatar("simkl", username, simklAvatar);
+  const { worn, wear } = useServiceAvatar("simkl", username, simklAvatar);
 
   const filters = settings.simklGranularFilters;
   const railsOn = settings.simklHomeRailsEnabled;
@@ -100,8 +82,8 @@ export function SimklPanel() {
               <ToggleRow
                 label={t("Use my Simkl avatar as my Harbor avatar")}
                 sub={t("Wear your Simkl profile picture across Harbor instead of the default.")}
-                value={settings.useSimklAvatar}
-                onChange={toggleSimklAvatar}
+                value={worn}
+                onChange={wear}
                 leading={
                   <img
                     src={simklAvatar}
@@ -261,11 +243,8 @@ export function SimklPanel() {
                 <SButton
                   variant="danger"
                   onClick={() => {
-                    if (settings.useSimklAvatar && settings.harborAvatar === simklAvatar) {
-                      pushAvatar(null);
-                    }
+                    if (worn) wear(false);
                     update({
-                      useSimklAvatar: false,
                       simklScrobbleEnabled: true,
                       simklEnableUserRatings: true,
                       simklHomeRailsEnabled: false,

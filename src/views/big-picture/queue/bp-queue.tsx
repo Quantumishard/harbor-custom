@@ -229,7 +229,7 @@ export function BpQueue({ onSelect }: { onSelect: (m: Meta) => void }) {
       : [back];
 
   return (
-    <div ref={rootRef} className="absolute inset-0">
+    <div ref={rootRef} data-bp-on-art="" className="absolute inset-0">
       <BpQueueStage
         art={ready ? art : null}
         dir={queue.dir}

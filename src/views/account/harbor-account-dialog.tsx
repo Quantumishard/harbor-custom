@@ -96,7 +96,7 @@ export function HarborAccountDialog({
       dismissOnBackdrop={!busy}
       width={520}
       labelledBy={headingId}
-      backdropClassName="bg-black/45 backdrop-blur-sm !p-4 sm:!p-8 [&>div]:rounded-[24px] [&>div]:border [&>div]:border-edge-soft [&>div]:shadow-2xl"
+      backdropClassName="bg-black/45 backdrop-blur-sm !p-4 sm:!p-8 [&>div]:rounded-[24px]"
     >
       <div ref={contentRef} className="flex min-h-0 flex-col overflow-y-auto font-sans">
         <div className="flex items-center gap-3 px-6 pt-5">

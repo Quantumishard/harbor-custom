@@ -1,10 +1,14 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type PageRowCustomization = {
   order: string[];
   hidden: string[];
   renamed: Record<string, string>;
 };
+
+/** The big banner on top. It can be hidden, but not moved. */
+export const PAGE_HERO = "section-hero";
 
 const EMPTY: PageRowCustomization = { order: [], hidden: [], renamed: {} };
 const keyFor = (page: string) => `harbor.pageRows.${page}`;
@@ -26,13 +30,16 @@ export function loadPageRows(page: string): PageRowCustomization {
 
 export function savePageRows(page: string, c: PageRowCustomization): void {
   try {
-    localStorage.setItem(keyFor(page), JSON.stringify(c));
+    durableSetItem(keyFor(page), JSON.stringify(c));
   } catch {
     void 0;
   }
 }
 
-export function orderedRowKeys(available: string[], c: PageRowCustomization): string[] {
+export function orderedRowKeys(
+  available: string[],
+  c: Pick<PageRowCustomization, "order">,
+): string[] {
   const set = new Set(available);
   const out: string[] = [];
   for (const k of c.order) if (set.has(k)) out.push(k);
@@ -125,6 +132,13 @@ export function applyPageRows<T extends { key: string; title: string }>(
 export function usePageRows(page: string) {
   const [custom, setCustom] = useState<PageRowCustomization>(() => loadPageRows(page));
   const [editMode, setEditMode] = useState(false);
+  // Rows arriving from the account replace the ones on screen, but not while they are being edited.
+  useEffect(() => {
+    if (editMode) return;
+    const reload = () => setCustom(loadPageRows(page));
+    window.addEventListener("harbor:page-layout-changed", reload);
+    return () => window.removeEventListener("harbor:page-layout-changed", reload);
+  }, [page, editMode]);
   const persist = useCallback(
     (next: PageRowCustomization) => {
       setCustom(next);

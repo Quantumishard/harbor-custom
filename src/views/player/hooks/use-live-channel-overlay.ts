@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlaylists } from "@/lib/iptv/playlists-store";
+import { describeLiveChannel } from "@/lib/iptv/playback-source";
 import { headersFromChannel } from "@/lib/iptv/channel-headers";
 import type { IptvChannel, IptvPlaylistSource } from "@/lib/iptv/types";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayerSrc } from "@/lib/view";
 import { preservePreviewMode } from "@/lib/player/docked-navigation";
+import { watchEscape } from "@/lib/player/overlay-dismiss";
 
 export function useLiveChannelOverlay(params: {
   src: PlayerSrc;
@@ -66,11 +68,7 @@ export function useLiveChannelOverlay(params: {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return watchEscape(() => setOpen(false));
   }, [open]);
 
   const currentChannelId = useMemo(() => {
@@ -110,7 +108,7 @@ export function useLiveChannelOverlay(params: {
         poster: channel.logo ?? undefined,
         logo: channel.logo ?? undefined,
         background: channel.logo ?? undefined,
-        description: channel.group ? `Live channel: ${channel.group}` : "Live channel",
+        description: describeLiveChannel(channel),
         releaseInfo: "Live",
       };
       const newSrc: PlayerSrc = {

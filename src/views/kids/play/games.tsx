@@ -1,5 +1,6 @@
 import { Expand, Gamepad2, Loader2, Minimize, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { chosen } from "@/lib/chosen";
 import { useT } from "@/lib/i18n";
 
 type Category = "Action" | "Puzzle" | "Learning" | "Sports & Racing" | "Build & Cook" | "Clickers";
@@ -183,6 +184,7 @@ export function GameArcade({
                 ? "bg-[#ffd166] text-[#4a3200]"
                 : "bg-white/20 text-white hover:bg-white/30"
             }`}
+            {...chosen(f === filter)}
           >
             {t(f)}
           </button>
@@ -194,6 +196,7 @@ export function GameArcade({
             <button
               key={g.scratchId}
               type="button"
+              data-tv-initial-focus={i === 0 || undefined}
               onClick={() => setPlaying(g)}
               className="kids-card group flex flex-col overflow-hidden rounded-[22px] border-4 border-white/35 bg-white/95 text-start shadow-[0_18px_44px_-16px_rgba(0,20,40,0.6)] transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]"
               style={{ animationDelay: `${Math.min(i, 12) * 50}ms` }}

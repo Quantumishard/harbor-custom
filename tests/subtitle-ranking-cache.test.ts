@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import test from "node:test";
-import { rankSubtitleCandidates } from "../src/lib/subtitles/candidate-ranking.ts";
+import {
+  compareSubtitleMatch,
+  rankSubtitleCandidates,
+} from "../src/lib/subtitles/candidate-ranking.ts";
 import { subtitleSourceQueryKey } from "../src/lib/subtitles/autosync/sub-source-contract.ts";
 import { deduplicateAndRankSubtitleResults } from "../src/lib/subtitles/search.ts";
 import type { SubResult } from "../src/lib/subtitles/types.ts";
@@ -179,4 +182,14 @@ test("duplicate merging is deterministic under reversed provider completion", as
   assert.equal(forward[0].downloadAuth?.credentialId, "opaque-handle");
   assert.deepEqual(forward[0].providerMatch?.matchedBy, ["hash", "title"]);
   assert.deepEqual(forward[0].providerMatch?.reasons, ["exact provider hash", "title only"]);
+});
+
+test("equal subtitles stand in the order of their numbers", () => {
+  const numbered = [1, 10, 11, 2].map((n) =>
+    candidate(`n${n}`, { title: `OpenSubtitles V3 #${n}` }),
+  );
+  assert.deepEqual(
+    numbered.sort((a, b) => compareSubtitleMatch(a, b, hints)).map((entry) => entry.id),
+    ["n1", "n2", "n10", "n11"],
+  );
 });

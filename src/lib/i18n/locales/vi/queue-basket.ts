@@ -1,5 +1,4 @@
 const queueBasket: Record<string, string> = {
-  Queue: "Hàng đợi",
   "Your queue": "Hàng đợi phát",
   "Watching queue": "Hàng đợi xem",
   "Watching history": "Lịch sử xem",

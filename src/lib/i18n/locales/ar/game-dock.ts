@@ -65,7 +65,7 @@ export default {
   "games.dock.empty": "ألعابك في متناول يدك",
   "games.dock.emptyNote": "تظهر هنا الألعاب المثبتة والمحلية والمحفوظة.",
   "games.dock.tryFilters": "جرّب بحثًا آخر أو أعد ضبط عوامل التصفية.",
-  "games.badge.shown": "إظهار في القائمة",
+  "games.badge.shown": "شارات الحالة",
   "games.badge.downloading": "جارٍ التنزيل",
   "games.badge.paused": "التحديث متوقف مؤقتًا",
   "games.badge.validating": "جارٍ التحقق من الملفات",

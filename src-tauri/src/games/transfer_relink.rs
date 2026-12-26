@@ -3,6 +3,7 @@ use super::*;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields, rename = "TransferRelink"))]
 pub struct Relink {
     pub profile: String,
     pub id: String,
@@ -11,6 +12,7 @@ pub struct Relink {
     pub filename: String,
     pub source_link: Option<String>,
     pub browser_ticket: Option<String>,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub expected_bytes: Option<u64>,
     pub expected_sha256: Option<String>,
 }

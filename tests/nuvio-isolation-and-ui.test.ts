@@ -8,7 +8,6 @@ const movieWatched = read("../src/lib/movie-watched.ts");
 const nuvioSync = read("../src/lib/nuvio/nuvio-sync.ts");
 const detail = read("../src/views/detail.tsx");
 const accountSettings = read("../src/views/settings/account.tsx");
-const accountProviderPanel = read("../src/views/settings/account/account-provider-panel.tsx");
 const home = read("../src/views/home.tsx");
 const cwSection = read("../src/views/home/cw-section.tsx");
 const useCwAdvance = read("../src/views/home/hooks/use-cw-advance.ts");
@@ -37,9 +36,12 @@ test("reconcileNuvioWatched passes profileIndex to setWatchedFlag and setMovieWa
 });
 
 test("detail page clears watched state on profile switch and isolates Nuvio profile slot", () => {
-  assert.match(detail, /setStremioWatched\(new Set\(\)\)/);
+  assert.match(
+    detail,
+    /\[stremioWatched, setStremioWatched\] = useStateOf<[^(]*\(viewer, new Set\(\)\)/,
+  );
   assert.match(detail, /harbor:nuvio-profile-changed/);
-  assert.match(detail, /profileTick/);
+  assert.match(detail, /const viewer = `\$\{profileTick\} \$\{authKey\} \$\{meta\.id\}`/);
 });
 
 test("useMarkSeason pushes and deletes watched items to Nuvio cloud for the active slot", () => {
@@ -50,11 +52,6 @@ test("useMarkSeason pushes and deletes watched items to Nuvio cloud for the acti
 test("disconnecting Nuvio redirects to account provider settings tab", () => {
   assert.match(accountSettings, /harbor:account-provider-changed/);
   assert.match(accountSettings, /setTab\("provider"\)/);
-});
-
-test("account provider panel detects Stremio connection status even in Nuvio mode", () => {
-  assert.match(accountProviderPanel, /readPrimaryStremioSession/);
-  assert.match(accountProviderPanel, /stremioUser\s*\?\s*t\("Connected as \{email\}"/);
 });
 
 test("home continue watching uses Nuvio sign-in state in Nuvio mode", () => {
@@ -72,10 +69,12 @@ test("detail view advances sequentially on episode completion and never jumps to
   assert.match(detail, /nextEpisode = latest\.episode \+ 1/);
 });
 
-test("useCwAdvance preserves sequential rewatch and prevents jumping to later seasons", () => {
+test("useCwAdvance preserves sequential rewatch without falling back to a watched finale", () => {
+  assert.match(useCwAdvance, /orderKey\(immediateNext\.season, immediateNext\.episode\) </);
   assert.match(
     useCwAdvance,
-    /if \(immediateNext && nextEp && nextEp\.season > immediateNext\.season\)/,
+    /!watchedWithAliases\(immediateNext\.season, immediateNext\.episode\)/,
+    "the immediate next must be unwatched before it replaces the resolved target",
   );
 });
 
@@ -92,19 +91,11 @@ test("CWSection maintains stable Row key and supports loading skeletons for smoo
   assert.match(cwSection, /aspect-\[16\/9\] w-full rounded-xl bg-elevated/);
 });
 
-test("signing out or switching accounts cleanly purges watched badges and catalog caches", () => {
-  const auth = read("../src/lib/auth.tsx");
+test("signing out of Nuvio cleanly purges watched badges and catalog caches", () => {
   const nuvioAuth = read("../src/lib/nuvio/nuvio-auth.ts");
 
-  // Stremio auth purge
-  assert.match(auth, /export function purgeStremioAccountData/);
-  assert.match(auth, /purgeStremioAccountData\(pid\)/);
-  assert.match(auth, /harbor:watched-changed/);
-
   // Watched flag and movie watched clear exports
-  assert.match(watchedFlag, /export function clearWatchedFlags/);
   assert.match(watchedFlag, /export function clearAllNuvioWatchedFlags/);
-  assert.match(movieWatched, /export function clearMovieWatched/);
   assert.match(movieWatched, /export function clearAllNuvioMovieWatched/);
 
   // Nuvio auth purge
@@ -169,7 +160,7 @@ test("readActiveStremioAuthKey is blocked when Nuvio provider is active", () => 
 
 test("stremio-episode-watched is guarded against syncing in Nuvio mode", () => {
   const stremioEp = read("../src/lib/stremio-episode-watched.ts");
-  assert.match(stremioEp, /if \(isNuvioProviderActive\(\)\) return;/);
+  assert.match(stremioEp, /if \(isNuvioProviderActive\(\)\) return true;/);
 });
 
 test("mark-watched functions guard Stremio cloud writes against Nuvio mode", () => {
@@ -229,9 +220,4 @@ test("unscoped local CW calls are eliminated from nuvio-sync and useMarkSeason",
   );
   assert.doesNotMatch(useMarkSeason, /saveLocalCw\(nextCw\);\s*saveLocalCw\(nextCw, `nuvio-/);
   assert.doesNotMatch(useMarkSeason, /saveLocalCw\(resetCw\);\s*saveLocalCw\(resetCw, `nuvio-/);
-});
-
-test("stremio module exports expungeLeachedNuvioItemsFromStremio to sanitize leached cloud entries", () => {
-  const stremio = read("../src/lib/stremio.ts");
-  assert.match(stremio, /export async function expungeLeachedNuvioItemsFromStremio/);
 });

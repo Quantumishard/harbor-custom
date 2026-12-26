@@ -5,7 +5,6 @@ const library: Record<string, string> = {
     "Lista de interesse é o que você salvou para depois. Histórico é tudo o que você já assistiu. Local são arquivos no seu computador.",
   "Watchlist only": "Somente lista de interesse",
   "Watchlist shows only saved titles": "A lista de interesse mostra apenas títulos salvos",
-  "In Watchlist": "Na Watchlist",
   "Add to Watchlist": "Adicionar à Watchlist",
   "Add to favorites": "Adicionar aos favoritos",
   "Remove from favorites": "Remover dos favoritos",

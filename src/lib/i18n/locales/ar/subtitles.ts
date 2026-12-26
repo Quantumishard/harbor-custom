@@ -7,6 +7,9 @@ const subtitles: Record<string, string> = {
     "يرسل Harbor ترجماته إلى mpv الخاص بك. اختر واحدة من قائمة الترجمات في mpv نفسه.",
   "Keeps the file's colors, size, and sign placement, but swaps in your font.":
     "تحتفظ الترجمات المنسّقة (ASS) بألوانها وحجمها ومواضع النصوص على الشاشة، لكنها تستخدم خطك.",
+  "{count} hidden by Subtitle languages in Settings":
+    "مخفي بواسطة «لغات الترجمة» في الإعدادات: {count}",
+  "No subtitles in your languages right now.": "لا توجد ترجمات بلغاتك حاليًا.",
 };
 
 export default subtitles;

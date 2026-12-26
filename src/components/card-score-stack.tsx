@@ -1,6 +1,6 @@
 import { Popcorn } from "lucide-react";
-import { ImdbIcon } from "./icons/imdb-icon";
-import { MalLogo } from "./icons/mal-logo";
+import { imdbIconFace } from "./icons/imdb-icon";
+import { malLogoFace } from "./icons/mal-logo";
 import { RtBadge } from "./rt-badge";
 import mdblistLogo from "@/assets/addon-logos/mdblist.png";
 import letterboxdLogo from "@/assets/addon-logos/letterboxd.png";
@@ -22,19 +22,19 @@ function metacriticTone(v: number): string {
   return "bg-red-500";
 }
 
-function BadgeContent({ badge }: { badge: CardBadge }) {
+function badgeContent(badge: CardBadge) {
   switch (badge.kind) {
     case "rating":
       return (
         <span className="flex items-center gap-1">
           {badge.source === "mal" ? (
-            <MalLogo className="h-[11px] w-auto text-ink-muted" />
+            malLogoFace({ className: "h-[11px] w-auto text-ink-muted" })
           ) : badge.source === "tmdb" ? (
             <span className="text-[8.5px] font-bold leading-none tracking-tight text-ink-muted">
               TMDB
             </span>
           ) : (
-            <ImdbIcon className="h-[11px] w-auto rounded-[2px]" />
+            imdbIconFace({ className: "h-[11px] w-auto rounded-[2px]" })
           )}
           <span>{badge.value}</span>
         </span>
@@ -104,7 +104,7 @@ function BadgeContent({ badge }: { badge: CardBadge }) {
   }
 }
 
-export function ScoreStack({
+export function scoreStackFace({
   badges,
   limit = 3,
   placement = "bottom",
@@ -142,9 +142,11 @@ export function ScoreStack({
       {shown.map((b, i) => (
         <span key={i} className="flex items-center gap-1">
           {i > 0 && <span className="opacity-30">·</span>}
-          <BadgeContent badge={b} />
+          {badgeContent(b)}
         </span>
       ))}
     </div>
   );
 }
+
+export const ScoreStack = scoreStackFace;

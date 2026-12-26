@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode, useRef } from "react";
 import { getCustomThemes, subscribeCustomThemes } from "@/lib/custom-themes";
 import { useSettings } from "@/lib/settings";
 import {
+  DEFAULT_THEME,
   FEATURED_CUSTOM_THEMES,
   getThemeById,
   THEME_PRESETS,
@@ -20,6 +21,7 @@ import { subscribeThemeEditorRequest } from "./theme-panel/theme-editor-store";
 import {
   consumeThemeLibraryRequest,
   requestThemeLibrary,
+  requestThemeLibraryClose,
   subscribeThemeLibraryRequest,
   useThemeLibraryOpen,
 } from "./theme-panel/library-open-store";
@@ -74,7 +76,9 @@ export function ThemePanel() {
     ...(isTauri ? [{ id: "window" as const, label: t("Window") }] : []),
   ];
 
-  const active: Tab = libraryOpen && tab !== "mylibrary" ? "library" : tab;
+  // The library opened from another tab covers the page while that tab stays the chosen one.
+  const overLibrary = libraryOpen && tab !== "mylibrary";
+  const active: Tab = overLibrary ? "library" : tab;
 
   const wasLibraryOpen = useRef(false);
   useEffect(() => {
@@ -82,7 +86,12 @@ export function ThemePanel() {
     wasLibraryOpen.current = libraryOpen;
   }, [libraryOpen, tab]);
 
-  useSubTabs(libraryOpen && tab !== "mylibrary" ? [] : tabs, tab, (id) => setTab(id as Tab));
+  // The sidebar lists these tabs while the library is open too, so they stay registered: it
+  // marks "My library" as the open page, and a click on any other tab leaves the library.
+  useSubTabs(tabs, overLibrary ? "mylibrary" : tab, (id) => {
+    if (id !== "mylibrary") requestThemeLibraryClose();
+    setTab(id as Tab);
+  });
 
   return (
     <>
@@ -136,7 +145,7 @@ function ThemeTab() {
           onClearCustom={() =>
             setTheme({
               customColors: null,
-              preset: theme.preset === "custom" ? "cool-grey" : theme.preset,
+              preset: theme.preset === "custom" ? DEFAULT_THEME.preset : theme.preset,
             })
           }
         />
@@ -188,6 +197,7 @@ function TypographyTab() {
   const t = useT();
   const { settings, update } = useSettings();
   const theme = settings.theme;
+  const fixedPair = getThemeById(theme.preset)?.fontPair;
 
   const setTheme = (patch: Partial<ThemeSettings>) => {
     update({ theme: { ...theme, ...patch } });
@@ -195,13 +205,18 @@ function TypographyTab() {
 
   return (
     <Section title={t("Typography")} bare>
-      <p className={`mb-3 max-w-[70ch] ${ROW_DESC}`}>
-        {t("Pick a display and body pairing, or upload your own font to use across Harbor.")}
-      </p>
+      {!fixedPair && (
+        <p className={`mb-3 max-w-[70ch] ${ROW_DESC}`}>
+          {t("Pick a display and body pairing, or upload your own font to use across Harbor.")}
+        </p>
+      )}
       <FontGrid
-        pairValue={theme.fontPair}
+        fixed={!!fixedPair}
+        pairValue={fixedPair ?? theme.fontPair}
         customValue={theme.customFontId ?? null}
-        onPickPair={(f) => setTheme({ fontPair: f, customFontId: null })}
+        onPickPair={(f) =>
+          setTheme({ fontPair: fixedPair ? theme.fontPair : f, customFontId: null })
+        }
         onPickCustom={(id) => setTheme({ customFontId: id })}
       />
     </Section>
@@ -278,6 +293,7 @@ function NativeTitleBarRow() {
   const on = settings.useNativeTitleBar;
   return (
     <ToggleRow
+      desktopOnly
       label={t("Use the native window title bar")}
       sub={t(
         "Show your operating system's own title bar with its minimize, maximize, and close buttons. They stay reachable everywhere, including while a video is playing. Turn this off to use Harbor's built-in window buttons.",
@@ -301,6 +317,7 @@ function HybridBarRow() {
   const on = settings.hybridTitleBar && !nativeOn;
   return (
     <ToggleRow
+      desktopOnly
       label={t("Native-style hybrid bar")}
       sub={t(
         "Tuck clean, native-looking window buttons into the top corner, with hover labels. On macOS they become traffic-light dots. Blends into Harbor while feeling like your system's own title bar.",
@@ -385,6 +402,7 @@ function DragAnywhereRow() {
   const on = settings.dragAnywhere;
   return (
     <ToggleRow
+      desktopOnly
       label={t("Drag the window from anywhere")}
       newId="theme:drag-anywhere"
       sub={t(

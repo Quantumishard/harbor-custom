@@ -1,10 +1,28 @@
+import { chosen } from "@/lib/chosen";
+import { ProfileReviewActions } from "@/components/ratings/profile-review-actions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRatingPoster } from "@/lib/ratings/poster";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, Eye, Loader2, MessageSquare, X } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  Heart,
+  Loader2,
+  MessageSquare,
+  X,
+} from "lucide-react";
+import { Dropdown } from "@/components/dropdown";
+import {
+  loadProfileRatingEngagement,
+  type RatingEngagement,
+} from "@/lib/social/profile-rating-engagement";
 import { Search } from "@/components/icons/search-icon";
+import { WrittenReviewIcon } from "@/components/icons/written-review-icon";
 import { Poster } from "@/components/poster";
 import { RatingStars } from "@/components/ratings/rating-stars";
+import { MutualMatchBadge } from "@/components/ratings/mutual-match-badge";
 import { rate, REVIEW_MAX } from "@/lib/ratings/actions";
 import { useT } from "@/lib/i18n";
 import { fetchUserRatings } from "@/lib/social/ratings-api";
@@ -14,6 +32,7 @@ import { useProfileTitle } from "@/views/profile/use-profile-title";
 import { profileMediaMeta } from "@/lib/social/profile-media-meta";
 import { useTitleContext } from "@/components/context-menu/use-title-context";
 import { useProfileThemeSurfaceStyle } from "@/views/profile/profile-theme-context";
+import { MutualRatings } from "./mutual-ratings";
 
 const TABS: Array<{ id: string; label: string; countKey: keyof RatingCounts }> = [
   { id: "all", label: "All", countKey: "total" },
@@ -26,12 +45,14 @@ const TABS: Array<{ id: string; label: string; countKey: keyof RatingCounts }> =
 const EMPTY_COUNTS: RatingCounts = { movie: 0, series: 0, anime: 0, manga: 0, total: 0 };
 
 /** Ordering reads the whole list, so it needs every page loaded first. */
-type SortMode = "default" | "high" | "low";
+type SortMode = "default" | "high" | "low" | "liked" | "commented";
 
 const SORT_LABELS: Record<SortMode, string> = {
   default: "Default order",
   high: "Highest rated",
   low: "Lowest rated",
+  liked: "Most liked",
+  commented: "Most comments",
 };
 
 type RatingsRequest = {
@@ -50,22 +71,28 @@ export function UserRatings({
   handle,
   alias,
   isOwner = false,
+  mutualHandle,
   onOpenMeta,
   onClose,
-  onComment,
-  commentDisabled = false,
+  onQuoteProfile,
+  quoteDisabled = false,
+  initialDiscussion,
 }: {
   handle: string;
   alias: string;
   isOwner?: boolean;
+  mutualHandle?: string;
   onOpenMeta?: (metaId: string, kind?: string, hint?: { name?: string; poster?: string }) => void;
   onClose: () => void;
-  onComment?: (rating: PublicRating) => void;
-  commentDisabled?: boolean;
+  onQuoteProfile?: (rating: PublicRating) => void;
+  quoteDisabled?: boolean;
+  initialDiscussion?: Pick<PublicRating, "itemKey" | "mediaType">;
 }) {
   const t = useT();
   const surfaceStyle = useProfileThemeSurfaceStyle();
   const [type, setType] = useState("all");
+  const [showMutual, setShowMutual] = useState(false);
+  const mutualVisible = !!mutualHandle && showMutual;
   const [items, setItems] = useState<PublicRating[]>([]);
   const [counts, setCounts] = useState<RatingCounts>(EMPTY_COUNTS);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -83,6 +110,29 @@ export function UserRatings({
   // Keep the lock above RatingRow so switching tabs cannot start another save for the same item.
   const pendingSaves = useRef(new Set<string>());
   const [savingKeys, setSavingKeys] = useState<Set<string>>(() => new Set());
+
+  const [engagement, setEngagement] = useState<{ handle: string; values: RatingEngagement }>();
+  const [loadingEngagement, setLoadingEngagement] = useState(false);
+  const [engagementFailed, setEngagementFailed] = useState(false);
+  const engagementSort = sort === "liked" || sort === "commented";
+
+  useEffect(() => {
+    if (!engagementSort) return;
+    const controller = new AbortController();
+    setLoadingEngagement(true);
+    setEngagementFailed(false);
+    void loadProfileRatingEngagement(handle, controller.signal)
+      .then((values) => {
+        if (!controller.signal.aborted) setEngagement({ handle, values });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEngagementFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingEngagement(false);
+      });
+    return () => controller.abort();
+  }, [engagementSort, handle, walkAttempt]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -254,9 +304,11 @@ export function UserRatings({
   // Ordering a partly loaded list would visibly reshuffle as pages stream in, so
   // the list is held until the walk finishes. Searching still streams: matches
   // appearing as they are found is the point of it.
-  const holdForOrder = loadingAll && sort !== "default";
+  const holdForOrder =
+    (loadingAll && sort !== "default") ||
+    (engagementSort && (loadingEngagement || (engagement?.handle !== handle && !engagementFailed)));
   // An unfinished walk is a reason to retry, not a finished result to report as final.
-  const walkError = walkFailed && walkAll;
+  const walkError = (walkFailed && walkAll) || (engagementSort && engagementFailed);
   const retryWalk = () => setWalkAttempt((n) => n + 1);
 
   const filtered = items.filter(
@@ -266,12 +318,22 @@ export function UserRatings({
   const visible =
     sort === "default"
       ? filtered
-      : [...filtered].sort((a, b) => (sort === "high" ? b.score - a.score : a.score - b.score));
+      : [...filtered].sort((a, b) => {
+          if (sort === "high") return b.score - a.score;
+          if (sort === "low") return a.score - b.score;
+          const counts = engagement?.handle === handle ? engagement.values : undefined;
+          const count = (r: PublicRating) => {
+            const value = counts?.get(r.mediaType + ":" + r.itemKey);
+            return (sort === "liked" ? value?.likes : value?.comments) ?? 0;
+          };
+          return count(b) - count(a);
+        });
 
   const changeRating = useCallback(
     async (r: PublicRating, score: number, review?: string): Promise<boolean> => {
       const nextReview = review?.trim() || undefined;
-      if (score === r.score && nextReview === r.review) return true;
+      const reworded = nextReview !== (r.review || undefined);
+      if (score === r.score && !reworded) return true;
       const key = r.mediaType + ":" + r.itemKey;
       // A row can be unmounted by switching tabs or changing filters mid-save. Lock at the
       // modal level, rather than in RatingRow, to prevent overlapping writes across tabs.
@@ -282,7 +344,7 @@ export function UserRatings({
         await rate(
           { itemKey: r.itemKey, mediaType: r.mediaType, title: r.title, poster: r.posterUrl },
           score,
-          { review: nextReview, spoiler: r.spoiler },
+          reworded ? { review: nextReview, spoiler: r.spoiler } : undefined,
         );
         // Do not optimistically change the filtered rows: clearing a review while the
         // "With review" filter is selected would unmount its editor before errors can
@@ -323,23 +385,28 @@ export function UserRatings({
         className="animate-modal-in relative m-6 flex max-h-[calc(100vh-3rem)] w-full max-w-[900px] flex-col overflow-hidden rounded-3xl border border-edge-soft bg-surface shadow-[0_30px_120px_-30px_rgba(0,0,0,0.85)]"
       >
         <header className="flex items-center justify-between gap-4 border-b border-edge-soft px-7 py-5">
-          <h2 className="min-w-0 truncate font-display text-[24px] font-medium leading-tight tracking-tight text-ink">
-            {t("{name}'s ratings", { name: alias })}
-          </h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h2 className="min-w-0 truncate font-display text-[24px] font-medium leading-tight tracking-tight text-ink">
+              {t("{name}'s ratings", { name: alias })}
+            </h2>
+            <MutualMatchBadge handle={mutualHandle} />
+          </div>
           <div className="flex shrink-0 items-center gap-2">
-            <div className="relative">
-              <Search
-                size={15}
-                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-subtle"
-              />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={t("Search ratings")}
-                aria-label={t("Search ratings")}
-                className="h-10 w-44 rounded-full border border-edge bg-canvas ps-9 pe-3 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-subtle focus:border-ink-subtle focus:bg-elevated sm:w-56"
-              />
-            </div>
+            {!mutualVisible && (
+              <div className="relative">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={t("Search ratings")}
+                  aria-label={t("Search ratings")}
+                  className="h-10 w-44 rounded-full border border-edge bg-canvas ps-9 pe-3 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-subtle focus:border-ink-subtle focus:bg-elevated sm:w-56"
+                />
+              </div>
+            )}
             <button
               onClick={onClose}
               aria-label={t("Close")}
@@ -350,75 +417,93 @@ export function UserRatings({
           </div>
         </header>
 
-        <div className="flex flex-wrap gap-1.5 border-b border-edge-soft px-7 py-3">
-          {TABS.map((tab) => {
-            const n = counts[tab.countKey];
-            if (tab.id !== "all" && n === 0) return null;
-            const active = type === tab.id;
-            return (
+        {mutualHandle && (
+          <div
+            role="group"
+            aria-label={t("Ratings view")}
+            className="flex gap-1.5 border-b border-edge-soft px-7 py-3"
+          >
+            {[false, true].map((mutual) => (
               <button
-                key={tab.id}
+                key={String(mutual)}
                 type="button"
-                onClick={() => setType(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
-                  active ? "bg-ink text-canvas" : "text-ink-muted hover:bg-elevated hover:text-ink"
+                aria-pressed={mutualVisible === mutual}
+                onClick={() => setShowMutual(mutual)}
+                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${mutualVisible === mutual ? "bg-ink text-canvas" : "text-ink-muted hover:bg-elevated hover:text-ink"}`}
+              >
+                {mutual ? t("Mutual ratings") : t("All ratings")}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!mutualVisible && (
+          <div className="flex flex-wrap gap-1.5 border-b border-edge-soft px-7 py-3">
+            {TABS.map((tab) => {
+              const n = counts[tab.countKey];
+              if (tab.id !== "all" && n === 0) return null;
+              const active = type === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setType(tab.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    active
+                      ? "bg-ink text-canvas"
+                      : "text-ink-muted hover:bg-elevated hover:text-ink"
+                  }`}
+                  {...chosen(active)}
+                >
+                  {t(tab.label)}
+                  <span className={`tabular-nums ${active ? "text-canvas/70" : "text-ink-subtle"}`}>
+                    {n}
+                  </span>
+                </button>
+              );
+            })}
+            <div className="ms-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReviewsOnly((v) => !v)}
+                aria-pressed={reviewsOnly}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium ring-1 transition-colors ${
+                  reviewsOnly
+                    ? "bg-ink/10 text-ink ring-ink/25"
+                    : "text-ink-muted ring-edge-soft hover:bg-elevated hover:text-ink"
                 }`}
               >
-                {t(tab.label)}
-                <span className={`tabular-nums ${active ? "text-canvas/70" : "text-ink-subtle"}`}>
-                  {n}
-                </span>
+                <WrittenReviewIcon />
+                {t("With review")}
               </button>
-            );
-          })}
-          <div className="ms-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setReviewsOnly((v) => !v)}
-              aria-pressed={reviewsOnly}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium ring-1 transition-colors ${
-                reviewsOnly
-                  ? "bg-ink/10 text-ink ring-ink/25"
-                  : "text-ink-muted ring-edge-soft hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              <MessageSquare size={13} strokeWidth={2.2} />
-              {t("With review")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSort((s) => (s === "high" ? "default" : "high"))}
-              aria-pressed={sort === "high"}
-              aria-label={t("Highest rated first")}
-              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                sort === "high"
-                  ? "bg-ink text-canvas"
-                  : "text-ink-subtle hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              <ChevronUp size={15} strokeWidth={2.4} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSort((s) => (s === "low" ? "default" : "low"))}
-              aria-pressed={sort === "low"}
-              aria-label={t("Lowest rated first")}
-              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                sort === "low"
-                  ? "bg-ink text-canvas"
-                  : "text-ink-subtle hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              <ChevronDown size={15} strokeWidth={2.4} />
-            </button>
-            <span className="ms-1 text-[12.5px] font-medium text-ink-muted">
-              {t(SORT_LABELS[sort])}
-            </span>
+              <Dropdown
+                value={sort}
+                onChange={(value) => setSort(value as SortMode)}
+                ariaLabel={t("Sort ratings")}
+                size="xs"
+                className="min-w-36"
+                options={(
+                  [
+                    ["default", ArrowDownWideNarrow],
+                    ["high", ChevronUp],
+                    ["low", ChevronDown],
+                    ["liked", Heart],
+                    ["commented", MessageSquare],
+                  ] as const
+                ).map(([value, Icon]) => ({
+                  value,
+                  label: t(SORT_LABELS[value]),
+                  left: <Icon size={14} strokeWidth={1.8} />,
+                }))}
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex-1 overflow-y-auto px-7 py-6">
-          {loading || holdForOrder ? (
+          {mutualVisible ? (
+            <MutualRatings key={mutualHandle} handle={mutualHandle} />
+          ) : loading || holdForOrder ? (
             <div className="flex h-40 flex-col items-center justify-center gap-2 text-[13.5px] text-ink-muted">
               <Loader2 size={22} className="animate-spin text-ink-subtle" />
               {holdForOrder && <span>{t("Loading all ratings")}</span>}
@@ -436,11 +521,16 @@ export function UserRatings({
             <div className="flex flex-col gap-3">
               {visible.map((r) => (
                 <RatingRow
-                  key={`${r.mediaType}:${r.itemKey}`}
+                  key={`${handle}:${r.mediaType}:${r.itemKey}`}
                   r={r}
+                  handle={handle}
+                  initiallyOpen={
+                    initialDiscussion?.itemKey === r.itemKey &&
+                    initialDiscussion?.mediaType === r.mediaType
+                  }
                   onOpenMeta={onOpenMeta}
-                  onComment={onComment}
-                  commentDisabled={commentDisabled}
+                  onQuoteProfile={onQuoteProfile}
+                  quoteDisabled={quoteDisabled}
                   onRate={isOwner ? changeRating : undefined}
                   pendingSave={savingKeys.has(`${r.mediaType}:${r.itemKey}`)}
                 />
@@ -488,16 +578,20 @@ export function UserRatings({
 
 function RatingRow({
   r,
+  handle,
+  initiallyOpen,
   onOpenMeta,
-  onComment,
-  commentDisabled,
+  onQuoteProfile,
+  quoteDisabled,
   onRate,
   pendingSave = false,
 }: {
   r: PublicRating;
+  handle: string;
+  initiallyOpen?: boolean;
   onOpenMeta?: (metaId: string, kind?: string, hint?: { name?: string; poster?: string }) => void;
-  onComment?: (rating: PublicRating) => void;
-  commentDisabled: boolean;
+  onQuoteProfile?: (rating: PublicRating) => void;
+  quoteDisabled: boolean;
   onRate?: (r: PublicRating, score: number, review?: string) => Promise<boolean> | void;
   pendingSave?: boolean;
 }) {
@@ -667,23 +761,36 @@ function RatingRow({
             )}
           </div>
         )}
-        {onComment && (
+        <ProfileReviewActions
+          key={handle + ":" + r.mediaType + ":" + r.itemKey}
+          handle={handle}
+          rating={r}
+          initiallyOpen={initiallyOpen}
+          showCommentPreview={!r.spoiler || revealed}
+        />
+        {onQuoteProfile && (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <button
               type="button"
-              onClick={() => onComment(r)}
-              disabled={commentDisabled}
-              title={commentDisabled ? t("Comments are hidden") : undefined}
+              onClick={() => onQuoteProfile(r)}
+              disabled={quoteDisabled}
+              title={t(
+                quoteDisabled
+                  ? "Profile comments are hidden"
+                  : "Post a separate profile comment quoting this rating.",
+              )}
               className={`inline-flex items-center gap-1.5 rounded-full border border-edge px-3 py-1.5 text-[12.5px] font-medium text-ink-muted ${
-                commentDisabled
+                quoteDisabled
                   ? "cursor-not-allowed opacity-50"
                   : "transition-colors hover:bg-elevated hover:text-ink"
               }`}
             >
-              <MessageSquare size={14} /> {t("Comment on it")}
+              <MessageSquare size={14} /> {t("Quote on profile")}
             </button>
-            {commentDisabled && (
-              <span className="text-[11.5px] text-ink-subtle">{t("Comments are hidden")}</span>
+            {quoteDisabled && (
+              <span className="text-[11.5px] text-ink-subtle">
+                {t("Profile comments are hidden")}
+              </span>
             )}
           </div>
         )}

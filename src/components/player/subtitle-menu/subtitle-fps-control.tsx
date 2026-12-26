@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import type { TrackInfo } from "@/lib/player/bridge";
 import { readMpvSubtitleFps } from "@/lib/player/mpv-properties";
 import { createSubtitleFpsAvailabilityController } from "@/lib/player/subtitle-fps";
+import { PlayerMenuKeys } from "../menu-keys";
 import { SubtitleFpsIcon } from "./subtitle-fps-icon";
 import { SubtitleFpsPanel } from "./subtitle-fps-panel";
 
@@ -106,17 +107,8 @@ export function SubtitleFpsControl({
       if ((target as Element).closest?.("[data-dropdown-menu]")) return;
       setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      closeAndRestoreFocus();
-    };
     window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
+    return () => window.removeEventListener("pointerdown", onPointerDown, true);
   }, [open]);
 
   if (engine !== "mpv" || !supported) return null;
@@ -144,7 +136,11 @@ export function SubtitleFpsControl({
       </HoverTooltip>
 
       {open && (
-        <div className="absolute end-0 top-[calc(100%+6px)] z-[60] w-[300px] overflow-hidden rounded-md bg-elevated shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)] animate-menu-pop">
+        <div
+          data-tv-focus-scope
+          className="absolute end-0 top-[calc(100%+6px)] z-[60] w-[300px] overflow-hidden rounded-md bg-elevated shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)] animate-menu-pop"
+        >
+          <PlayerMenuKeys nested onClose={closeAndRestoreFocus} />
           <SubtitleFpsPanel
             track={track}
             engine={engine}

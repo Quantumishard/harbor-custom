@@ -6,13 +6,18 @@ export type BrowseKey = "top" | "trending";
 export function createBrowseCache(fetcher: (key: BrowseKey) => Promise<Meta[]>, now = Date.now) {
   const cache = new Map<BrowseKey, { metas: Meta[]; at: number }>();
   const inflight = new Map<BrowseKey, Promise<Meta[]>>();
+  function fresh(key: BrowseKey) {
+    const hit = cache.get(key);
+    return hit && now() - hit.at < 5 * 60_000 ? hit.metas : undefined;
+  }
   return {
+    fresh,
     peek(key: BrowseKey): Meta[] {
       return cache.get(key)?.metas ?? [];
     },
     load(key: BrowseKey): Promise<Meta[]> {
-      const hit = cache.get(key);
-      if (hit && now() - hit.at < 5 * 60_000) return Promise.resolve(hit.metas);
+      const hit = fresh(key);
+      if (hit) return Promise.resolve(hit);
       const pending = inflight.get(key);
       if (pending) return pending;
       const request = Promise.resolve()

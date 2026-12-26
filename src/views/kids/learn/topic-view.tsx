@@ -86,6 +86,7 @@ export function TopicView({ topic, onDone }: { topic: LearnTopic; onDone: () => 
         {last ? (
           <button
             type="button"
+            data-tv-initial-focus
             onClick={() => setQuiz(true)}
             className="flex h-14 items-center gap-2.5 rounded-full bg-[#ffd166] px-8 text-[18px] font-bold text-[#4a3200] transition-transform duration-150 hover:scale-[1.05] active:scale-95"
           >
@@ -95,6 +96,7 @@ export function TopicView({ topic, onDone }: { topic: LearnTopic; onDone: () => 
         ) : (
           <button
             type="button"
+            data-tv-initial-focus
             onClick={() => setIdx((v) => Math.min(topic.cards.length - 1, v + 1))}
             aria-label={t("Next card")}
             className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ffd166] text-[#4a3200] transition-transform duration-150 hover:scale-[1.08] active:scale-95"

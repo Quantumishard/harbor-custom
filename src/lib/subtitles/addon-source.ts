@@ -1,3 +1,4 @@
+import { filterAdultAddons } from "@/lib/addons-store/adult-filter";
 import { userAddons, type Addon } from "@/lib/addons";
 import {
   fetchManifestAt,
@@ -51,13 +52,14 @@ export function gatherSubtitleAddons(authKey: string | null): Promise<Addon[]> {
     .join("|")}|${disabled}`;
   const now = Date.now();
   const hit = cachedSubtitleAddons;
-  if (hit && hit.key === key && now - hit.at < ADDON_CACHE_TTL_MS) return hit.promise;
+  if (hit && hit.key === key && now - hit.at < ADDON_CACHE_TTL_MS)
+    return hit.promise.then((addons) => filterAdultAddons(addons));
   const promise = collectSubtitleAddons(authKey, localInstalled, isNuvio, nuvioMode);
   cachedSubtitleAddons = { key, at: now, promise };
   void promise.catch(() => {
     if (cachedSubtitleAddons?.promise === promise) cachedSubtitleAddons = null;
   });
-  return promise;
+  return promise.then((addons) => filterAdultAddons(addons));
 }
 
 async function collectSubtitleAddons(

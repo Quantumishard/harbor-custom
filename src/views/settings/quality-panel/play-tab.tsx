@@ -2,7 +2,7 @@ import { useT } from "@/lib/i18n";
 import { PlayModePanel } from "../player-panel";
 import { ROW_DESC, Section } from "../shared";
 
-export function PlayTab() {
+export function PlayTab({ paired = false }: { paired?: boolean } = {}) {
   const t = useT();
   return (
     <Section title={t("Play button behavior")} bare>
@@ -12,7 +12,7 @@ export function PlayTab() {
             "Choose what happens when you hit Play on a title. Manual gives you full control over quality and source.",
           )}
         </p>
-        <PlayModePanel />
+        <PlayModePanel paired={paired} />
       </div>
     </Section>
   );

@@ -1,3 +1,5 @@
+import { BP_TILE_BOX, bpBoxCss } from "./bp-art";
+
 export const BP_TOKENS = `
 [data-bp-root] {
   --bp-void: color-mix(in oklab, var(--color-canvas) 78%, #000 22%);
@@ -5,16 +7,22 @@ export const BP_TOKENS = `
   --bp-panel: color-mix(in oklab, var(--color-surface) 88%, #000 12%);
   --bp-panel-2: color-mix(in oklab, var(--color-elevated) 92%, #000 8%);
   --bp-glass: color-mix(in oklab, var(--color-ink) 7%, transparent);
-  --bp-edge: color-mix(in oklab, var(--color-ink) 11%, transparent);
-  --bp-edge-2: color-mix(in oklab, var(--color-ink) 18%, transparent);
+  --bp-edge: var(--theme-edge, color-mix(in oklab, var(--color-ink) 11%, transparent));
+  --bp-edge-2: var(--theme-edge-strong, color-mix(in oklab, var(--color-ink) 18%, transparent));
   --bp-on: color-mix(in oklab, var(--color-ink) 22%, var(--bp-void));
 
   --bp-plate-lo: color-mix(in oklab, var(--color-ink) 7%, transparent);
   --bp-plate-hi: color-mix(in oklab, var(--color-ink) 11%, transparent);
 
   --bp-touch: var(--color-accent);
-  --bp-focus-stroke: color-mix(in oklab, var(--color-ink) 86%, transparent);
+  --bp-focus-stroke: var(
+    --theme-focus,
+    color-mix(in oklab, var(--color-ink) 86%, transparent)
+  );
   --bp-focus-face: color-mix(in oklab, var(--color-ink) 22%, var(--bp-panel-2));
+  --bp-primary: var(--theme-primary, var(--bp-on));
+  --bp-on-primary: var(--theme-on-primary, var(--color-ink));
+  --bp-button-radius: var(--theme-button-radius, var(--bp-r-xs));
   --bp-live: #4ade80;
 
   --bp-scrim-up: linear-gradient(
@@ -34,10 +42,10 @@ export const BP_TOKENS = `
     transparent 70%
   );
 
-  --bp-r-xs: 8px;
-  --bp-r-sm: 10px;
-  --bp-r-md: 16px;
-  --bp-r-lg: 24px;
+  --bp-r-xs: calc(8px * var(--theme-radius-scale, 1));
+  --bp-r-sm: calc(10px * var(--theme-radius-scale, 1));
+  --bp-r-md: calc(16px * var(--theme-radius-scale, 1));
+  --bp-r-lg: calc(24px * var(--theme-radius-scale, 1));
 
   --bp-dur-fast: 160ms;
   --bp-dur: 260ms;
@@ -154,6 +162,74 @@ export const BP_TOKENS = `
   --service-logo-filter: brightness(0) invert(1);
 }
 
+/* Mixing in black deepens a dark page and only muddies a light one. Where colors cannot be
+   mixed, the plain ones further down have to win over this more specific rule. */
+@supports (color: color-mix(in oklab, red, blue)) {
+  html[data-theme-mode="light"] [data-bp-root] {
+    --bp-void: color-mix(in oklab, var(--color-canvas) 96%, #000 4%);
+    --bp-panel: color-mix(in oklab, var(--color-surface) 98%, #000 2%);
+    --bp-panel-2: color-mix(in oklab, var(--color-elevated) 96%, #000 4%);
+  }
+}
+
+html[data-theme-mode="light"] [data-bp-player-surface] {
+  --color-canvas: #0c0c0f;
+}
+
+[data-bp-root] [data-bp-processing] [data-bp-rail-row][data-bp-row] {
+  content-visibility: visible;
+}
+
+[data-bp-processing] [data-bp-rail-row] > span:first-child {
+  font-size: clamp(15px, 2.1vh, 23px);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
+
+[data-bp-processing] [data-bp-scroll-x] button > span {
+  font-size: clamp(14px, 1.95vh, 22px);
+}
+
+/* Words over a picture or a video stay light on a dark fade in a light theme too:
+   dark ink on whatever the artwork holds cannot be read from a sofa. Written out, since
+   older TVs drop a rule that uses :is(). */
+html[data-theme-mode="light"] [data-bp-on-art],
+html[data-theme-mode="light"] [data-bp-player-surface] {
+  --color-ink: #ffffff;
+  --color-ink-muted: rgba(255, 255, 255, 0.8);
+  --color-ink-subtle: rgba(255, 255, 255, 0.64);
+  --bp-void: #0c0c0f;
+  --bp-page: #0c0c0f;
+  --bp-panel: #18181c;
+  --bp-panel-2: #232328;
+  --bp-on: #3b3b42;
+  --bp-glass: rgba(255, 255, 255, 0.08);
+  --bp-edge: rgba(255, 255, 255, 0.12);
+  --bp-edge-2: rgba(255, 255, 255, 0.2);
+  --bp-scrim-up: linear-gradient(0deg, rgba(12, 12, 15, 0.94), rgba(12, 12, 15, 0.55) 40%, transparent 82%);
+  --bp-scrim-side: linear-gradient(100deg, rgba(12, 12, 15, 0.82), rgba(12, 12, 15, 0.5) 30%, transparent 70%);
+}
+
+/* Big Picture injects mixed colors at runtime, outside the CSS build. */
+@supports not (color: color-mix(in oklab, red, blue)) {
+  [data-bp-root] {
+    --bp-void: var(--color-canvas);
+    --bp-panel: var(--color-surface);
+    --bp-panel-2: var(--color-elevated);
+    --bp-glass: rgba(255, 255, 255, 0.07);
+    --bp-edge: var(--theme-edge, rgba(255, 255, 255, 0.11));
+    --bp-edge-2: var(--theme-edge-strong, rgba(255, 255, 255, 0.18));
+    --bp-on: var(--color-raised);
+    --bp-plate-lo: var(--bp-glass);
+    --bp-plate-hi: var(--bp-edge);
+    --bp-focus-stroke: var(--theme-focus, var(--color-ink));
+    --bp-focus-face: var(--color-raised);
+    --bp-scrim-up: linear-gradient(0deg, var(--bp-void), transparent 70%);
+    --bp-scrim-side: linear-gradient(100deg, var(--bp-void), transparent 70%);
+  }
+}
+
 [dir="rtl"] [data-bp-root] {
   --bp-scrim-side: linear-gradient(
     260deg,
@@ -174,24 +250,70 @@ export const BP_TOKENS = `
   --bp-hero-give: 56px;
 }
 
-/* ==========================================================================
-   NON-TV UPSCALE. Desktop and Steam Deck read Big Picture ~1.25x larger than
-   the authored ten-foot floor, while the 1080x607 Android television is left
-   exactly as it was.
+/* At 1080p a full-height poster and its focus ring must clear the hint bar. */
+[data-harbor-tv] [data-bp-root][data-bp-tv] [data-bp-home-hero],
+[data-harbor-tv] [data-bp-root][data-bp-tv] [data-bp-page-hero] {
+  --bp-hero-give: clamp(56px, calc(50vh - 408px), 132px);
+}
 
-   Two guards, and each excludes that television on its own, so it can never take
-   a rule in this block: it carries [data-bp-tv] (so :not([data-bp-tv]) fails)
-   AND it is 607px tall (so min-height:800px fails). The height guard also spares
-   a short desktop window, which falls back to the floor rather than inheriting a
-   raised one. Every value here is the element's OWN authored clamp multiplied by
+/* Off the television, the hero of a page never takes the room of the first row.
+   --bp-first-row is one row of posters as it stands on the page: the see-all's
+   overhang, the heading, the paddings and a grown card with its ring. A page asks
+   for its own hero height and gets it when that row still ends above --bp-hint-h.
+   A 1080p laptop at 150 percent and a 4K panel at 300 percent both lay out at
+   1280x720, where the posters used to end 151px inside the hint bar.
+   207px is what the logo, the facts and two lines of overview need. Only a small
+   window is too low for both, and there the words win. */
+[data-bp-root]:not([data-bp-tv]) {
+  --bp-first-row: calc(
+    22px + var(--bp-row-title) * 1.25 + clamp(4px, 0.5vh, 10px) + clamp(12px, 1.5vh, 24px) +
+      ${bpBoxCss(BP_TILE_BOX.poster)} * 1.52
+  );
+  --bp-hero-room: max(
+    207px,
+    calc(100vh - var(--bp-page-top) - var(--bp-first-row) - var(--bp-hint-h))
+  );
+}
+[data-bp-root]:not([data-bp-tv]) [data-bp-hero-box] {
+  --bp-hero-h: min(clamp(300px, 42vh, 430px), var(--bp-hero-room));
+  height: var(--bp-hero-h);
+}
+
+/* Home asks for less: its hero stays open on every row, and it carries only logo,
+   facts and overview. */
+[data-bp-root]:not([data-bp-tv]) [data-bp-home-hero] [data-bp-hero-box] {
+  --bp-hero-h: min(clamp(260px, 34vh, 380px), var(--bp-hero-room));
+}
+[data-bp-root]:not([data-bp-tv]) [data-bp-hero-logo] {
+  max-height: min(clamp(104px, 16.2vh, 188px), calc(var(--bp-hero-h) - 140px));
+}
+
+/* The line clamp sets display even on the logo's hidden fallback. */
+[data-bp-root] [data-bp-hero-title][hidden] {
+  display: none !important;
+}
+
+[data-harbor-tv] [data-bp-root] [data-bp-anime-hero] {
+  max-height: max(374px, 54vh);
+}
+
+/* ==========================================================================
+   TALL CANVAS UPSCALE. Anything laid out 800px or taller reads Big Picture ~1.25x
+   larger than the authored ten-foot floor: desktop, Steam Deck, and the webOS and
+   Android TV apps, which both lay out at 1920x1080. The 1080x607 television from
+   index-tv.html is left exactly as it was.
+
+   The height guard alone excludes that television, and a short desktop window
+   with it. Hero heights are not in here: the television sizes them through
+   --bp-hero-give, everything else through --bp-hero-room. Every value here is the element's OWN authored clamp multiplied by
    --bp-up, so the clamp-audit norms are untouched and there is exactly ONE dial:
-   change --bp-up and the whole non-TV surface rescales. Card, grid, portrait and
+   change --bp-up and the whole tall surface rescales. Card, grid, portrait and
    continue-watching widths are inline styles a stylesheet cannot reach; they read
    the same var through bpBoxCss / bp-grid, and their art buckets read BP_UP in
    bp-art. Keep that number in step with --bp-up here. No backticks below, the
    whole sheet is a template literal. */
 @media (min-height: 800px) {
-  [data-bp-root]:not([data-bp-tv]) {
+  :root [data-bp-root] {
     --bp-up: 1.3;
 
     /* Chrome heights, row rhythm and the hoisted heading/gap tokens, each the
@@ -210,46 +332,29 @@ export const BP_TOKENS = `
     --bp-action-box: calc(44px * var(--bp-up));
   }
 
-  /* Hero. Movies, shows and the anime hero keep the base fill. The anime hero in
-     particular packs a logo, a facts line, two action buttons and the
-     availability line, which measured about 383px and overflows UPWARD past a
-     shorter box under justify-end, putting its logo behind the nav. Copy is
-     bottom anchored, so --bp-hero-give is a no-op off the television either way. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-box] {
-    height: calc(clamp(300px, 42vh, 430px) - var(--bp-hero-give, 0px));
-  }
-
-  /* Home alone caps the hero short. Home is the one surface whose hero never
-     collapses off row 0, so its first rail otherwise parks its 2:3 posters under
-     --bp-hint-h with their titles cut. Its spotlight carries only logo, facts and
-     overview, which fits the shorter box with room to spare. Do NOT widen this to
-     the bare [data-bp-hero-box] rule above or the taller anime hero clips. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-home-hero] [data-bp-hero-box] {
-    height: calc(clamp(260px, 34vh, 380px) - var(--bp-hero-give, 0px));
-  }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-tab-icon] > * {
+  :root [data-bp-root] [data-bp-tab-icon] > * {
     height: calc(26px * var(--bp-up));
     width: calc(26px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-title] {
+  :root [data-bp-root] [data-bp-hero-title] {
     font-size: calc(clamp(30px, 4.7vh, 44px) * var(--bp-up));
     max-width: calc(min(36vw, 410px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-logo] {
+  :root [data-bp-root][data-bp-tv] [data-bp-hero-logo] {
     max-height: clamp(104px, 16.2vh, 188px);
     max-width: min(32vw, 380px);
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-mark] {
+  :root [data-bp-root] [data-bp-hero-mark] {
     height: calc(clamp(19px, 3.2vh, 29px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-meta] {
+  :root [data-bp-root] [data-bp-hero-meta] {
     font-size: calc(clamp(13.4px, 1.45vh, 17px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-desc] {
+  :root [data-bp-root] [data-bp-hero-desc] {
     font-size: calc(clamp(14.2px, 1.7vh, 20px) * var(--bp-up));
     max-width: calc(min(36vw, 410px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hero-desc-anime] {
+  :root [data-bp-root] [data-bp-hero-desc-anime] {
     font-size: calc(clamp(15px, 1.7vh, 26px) * var(--bp-up));
     max-width: calc(min(36vw, 410px) * var(--bp-up));
   }
@@ -263,28 +368,40 @@ export const BP_TOKENS = `
     max-width: min(40vw, 480px);
   }
 
+  /* The shared awards corner sits 40px from the edge, outside the gutter that
+     every row and heading keeps, and right on top of the rail's See all. */
+  :root [data-bp-root] [data-bp-hero-box] .harbor-awards-corner {
+    inset-inline-end: var(--bp-gutter);
+    bottom: 60px;
+    transform: scale(var(--bp-up));
+    transform-origin: 100% 100%;
+  }
+  :root[dir="rtl"] [data-bp-root] [data-bp-hero-box] .harbor-awards-corner {
+    transform-origin: 0% 100%;
+  }
+
   /* The anime hero facts are fixed px baked at the television floor, not clamps,
      so they scale with a literal multiply. The MAL mark and the Sub/Dub check
      ride inside them. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-facts] {
+  :root [data-bp-root] [data-bp-anime-facts] {
     height: calc(20px * var(--bp-up));
     font-size: calc(13.4px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-facts] svg {
+  :root [data-bp-root] [data-bp-anime-facts] svg {
     height: calc(13px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-pill-top] {
-    height: calc(20px * var(--bp-up));
-    font-size: calc(9.8px * var(--bp-up));
+  :root [data-bp-root] [data-bp-anime-pill-top] {
+    height: calc(21px * var(--bp-up));
+    font-size: calc(11.4px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-pill-grey] {
+  :root [data-bp-root] [data-bp-anime-pill-grey] {
     height: calc(19px * var(--bp-up));
-    font-size: calc(10.7px * var(--bp-up));
+    font-size: calc(11.6px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-avail] {
+  :root [data-bp-root] [data-bp-anime-avail] {
     font-size: calc(12.5px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-anime-avail] svg {
+  :root [data-bp-root] [data-bp-anime-avail] svg {
     height: calc(13px * var(--bp-up));
     width: calc(13px * var(--bp-up));
   }
@@ -297,109 +414,113 @@ export const BP_TOKENS = `
      a mistake. The award mark is MetaAwardsCorner, shared with other heroes, so
      its base sizes must not move: it is scaled in place on the detail instance
      alone, from its own bottom-end corner so the anchor does not shift. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-detail-logo] {
+  :root [data-bp-root] [data-bp-detail-logo] {
     max-height: clamp(120px, 18vh, 196px);
     max-width: min(32vw, 420px);
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-detail-tagline] {
+  :root [data-bp-root] [data-bp-detail-tagline] {
     font-size: calc(13.4px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-detail-synopsis] {
+  :root [data-bp-root] [data-bp-detail-synopsis] {
     font-size: calc(clamp(13px, 1.85vh, 22px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-detail-awards] > div {
+  :root [data-bp-root] [data-bp-detail-awards] > div {
     transform: scale(var(--bp-up));
     transform-origin: 100% 100%;
   }
-  [dir="rtl"] [data-bp-root]:not([data-bp-tv]) [data-bp-detail-awards] > div {
+  :root[dir="rtl"] [data-bp-root] [data-bp-detail-awards] > div {
     transform-origin: 0% 100%;
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-primary] {
+  :root [data-bp-root] [data-bp-action-primary] {
     font-size: calc(13.4px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-primary] svg {
+  :root [data-bp-root] [data-bp-action-primary] svg {
     width: calc(14px * var(--bp-up));
     height: calc(14px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-icon] svg {
+  :root [data-bp-root] [data-bp-action-icon] svg {
     width: calc(20px * var(--bp-up));
     height: calc(20px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-icon] img {
+  :root [data-bp-root] [data-bp-action-icon] img {
     width: calc(20px * var(--bp-up));
     height: calc(20px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-icon] > span {
+  :root [data-bp-root] [data-bp-action-icon] > span {
     font-size: calc(13.4px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-action-hint] {
+  :root [data-bp-root] [data-bp-action-hint] {
     font-size: calc(12.5px * var(--bp-up));
   }
 
   /* Home rails. Card widths already track --bp-up through bpBoxCss; these are the
      texts that ride inside or beside them. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-row-see-all] {
+  :root [data-bp-root] [data-bp-row-see-all] {
     font-size: calc(clamp(15px, 1.9vh, 22px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-tile-title] {
+  :root [data-bp-root] [data-bp-tile-title] {
     font-size: calc(clamp(10.5px, 1.4vh, 16px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cw-pad] {
+  :root [data-bp-root] [data-bp-cw-pad] {
     padding: calc(clamp(11px, 1.3vw, 20px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cw-title] {
+  :root [data-bp-root] [data-bp-cw-title] {
     font-size: calc(clamp(14px, 1.98vh, 23px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cw-logo] {
+  :root [data-bp-root] [data-bp-cw-logo] {
     max-height: calc(clamp(24px, 3.8vh, 52px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cw-pill] {
+  :root [data-bp-root] [data-bp-cw-pill] {
     font-size: calc(clamp(10.5px, 1.4vh, 16px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-result-title] {
+  :root [data-bp-root] [data-bp-result-title] {
     font-size: calc(clamp(13px, 1.85vh, 22px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-result-logo] {
+  :root [data-bp-root] [data-bp-result-logo] {
     max-height: calc(clamp(26px, 3.4vh, 48px) * var(--bp-up));
   }
 
   /* Detail, person and collection. The cells grow through bpBoxCss, so their
      inner text moves with them, and the headers sit beside a portrait or poster
      that has already grown. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cell-name] {
+  :root [data-bp-root] [data-bp-cell-name] {
     font-size: calc(clamp(11.5px, 1.55vh, 17.5px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cell-sub] {
+  /* A portrait cell is too narrow for a full name at the desktop size. */
+  :root [data-bp-root][data-bp-tv] [data-bp-cell-name] {
+    font-size: calc(clamp(11.5px, 1.55vh, 17.5px) * 1.1);
+  }
+  :root [data-bp-root] [data-bp-cell-sub] {
     font-size: calc(clamp(10px, 1.3vh, 14.5px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cell-meta] {
+  :root [data-bp-root] [data-bp-cell-meta] {
     font-size: calc(clamp(12px, 1.6vh, 18px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-cell-rank] {
+  :root [data-bp-root] [data-bp-cell-rank] {
     font-size: calc(clamp(9.5px, 1.2vh, 13px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-eyebrow] {
+  :root [data-bp-root] [data-bp-eyebrow] {
     font-size: calc(clamp(11px, 1.5vh, 17px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-person-name] {
+  :root [data-bp-root] [data-bp-person-name] {
     font-size: calc(clamp(26px, 4.6vh, 64px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-person-facts] {
+  :root [data-bp-root] [data-bp-person-facts] {
     font-size: calc(clamp(12px, 1.7vh, 20px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-person-bio] {
+  :root [data-bp-root] [data-bp-person-bio] {
     font-size: calc(clamp(13px, 1.85vh, 22px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-coll-title] {
+  :root [data-bp-root] [data-bp-coll-title] {
     font-size: calc(clamp(24px, 4.4vh, 54px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-coll-meta] {
+  :root [data-bp-root] [data-bp-coll-meta] {
     font-size: calc(clamp(11.5px, 1.55vh, 18px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-coll-overview] {
+  :root [data-bp-root] [data-bp-coll-overview] {
     font-size: calc(clamp(12.5px, 1.75vh, 20px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-filter-chip] {
+  :root [data-bp-root] [data-bp-filter-chip] {
     height: calc(clamp(44px, 4.8vh, 58px) * var(--bp-up));
     font-size: calc(clamp(12.5px, 1.78vh, 20px) * var(--bp-up));
   }
@@ -409,43 +530,45 @@ export const BP_TOKENS = `
      fill on see-alls and filter chips is not caught. The brand mark and wordmark
      are reached structurally because HarborMark forwards only className: the
      first child of the brand column is the mark, the second is the wordmark. */
-  [data-bp-root]:not([data-bp-tv]) [data-bp-top-bar] .col-start-1 > :first-child {
+  :root [data-bp-root] [data-bp-top-bar] .col-start-1 > :first-child {
     height: calc(clamp(28px, 3.4vh, 44px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-top-bar] .col-start-1 > svg:first-child {
+  :root [data-bp-root] [data-bp-top-bar] .col-start-1 > svg:first-child {
     width: calc(clamp(28px, 3.4vh, 44px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-top-bar] .col-start-1 > :nth-child(2) {
+  :root [data-bp-root] [data-bp-top-bar] .col-start-1 > :nth-child(2) {
     height: calc(clamp(22px, 2.7vh, 36px) * var(--bp-up));
     font-size: calc(clamp(24px, 3vh, 40px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-clock] {
+  :root [data-bp-root] [data-bp-clock] {
     font-size: calc(clamp(14px, 1.9vh, 22px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-top-bar] [data-bp-chip] {
+  :root [data-bp-root] [data-bp-top-bar] [data-bp-chip] {
     height: calc(clamp(44px, 5vh, 58px) * var(--bp-up));
     font-size: calc(clamp(15px, 1.6vh, 17px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-tab-icon] {
+  :root [data-bp-root] [data-bp-tab-icon] {
     height: calc(26px * var(--bp-up));
     width: calc(26px * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-tab-icon] > svg {
+  :root [data-bp-root] [data-bp-tab-icon] > svg {
     height: 100%;
     width: 100%;
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hint-chip] {
+  :root [data-bp-root] [data-bp-hint-chip] {
     height: calc(clamp(22px, 2.5vh, 28px) * var(--bp-up));
     min-width: calc(clamp(22px, 2.5vh, 28px) * var(--bp-up));
     font-size: calc(clamp(13.4px, 1.5vh, 18px) * var(--bp-up));
   }
-  [data-bp-root]:not([data-bp-tv]) [data-bp-hint-label] {
+  :root [data-bp-root] [data-bp-hint-label] {
     font-size: calc(clamp(13.4px, 1.5vh, 18px) * var(--bp-up));
   }
 }
 
 
-[data-bp-root] [data-bp-row] {
+/* A row drawn on a canvas brings its own gutter and position. This sheet has no
+   cascade layer, so on current engines it would outrank those utilities. */
+[data-bp-root] [data-bp-row]:not([data-scene-row]) {
   padding: 0 var(--bp-gutter);
   margin: 0 calc(var(--bp-gutter) * -1);
   position: relative;
@@ -466,6 +589,21 @@ export const BP_TOKENS = `
 [data-bp-root] [data-bp-row]:not([data-bp-row-focus]) {
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
+}
+
+/* The catalog canvas and the hero actions are initial focus targets.
+   Skipping them before focus forces a second layout on webOS. */
+[data-bp-root] [data-bp-row][data-bp-scene-viewport],
+[data-bp-root] [data-bp-row][data-bp-hero-actions] {
+  content-visibility: visible;
+}
+
+/* Touch has no focus pass before a tap on the seasonal invitation. */
+@media (any-pointer: coarse) {
+  [data-bp-root] [data-bp-row-key="christmas-picks"] [data-bp-row-see-all] {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 
 [data-bp-root] [data-bp-row][data-bp-row-focus] {
@@ -578,6 +716,7 @@ export const BP_TOKENS = `
 [data-bp-root] [data-bp-chip][data-bp-focus="true"] {
   background: var(--color-ink);
   color: var(--color-canvas);
+  --service-logo-filter: brightness(0);
   /* The fill is the whole affordance, so the resting outline has to go with it.
      An unselected chip carries border-[var(--bp-edge)] from bp-library-chips,
      nothing here used to clear it, and the focused chip painted as an amber
@@ -675,6 +814,18 @@ export const BP_TOKENS = `
 [data-bp-root] [data-bp-plate] {
   background-color: var(--bp-plate-lo);
   animation: bp-plate 2000ms var(--bp-ease) var(--bp-plate-delay, 0ms) infinite alternate;
+}
+
+/* Repeated plates use currentColor for the fill and all its copies so
+   they follow the same theme colors and pulse together. */
+[data-bp-root] [data-bp-plate="repeat"] {
+  background-color: currentColor;
+  color: var(--bp-plate-lo);
+  animation-name: bp-plate-repeat;
+}
+
+@keyframes bp-plate-repeat {
+  to { color: var(--bp-plate-hi); }
 }
 
 @keyframes bp-plate {
@@ -831,5 +982,8 @@ export function ensureBigPictureTokens(): void {
   const el = document.createElement("style");
   el.id = BP_STYLE_ID;
   el.textContent = BP_TOKENS;
-  document.head.appendChild(el);
+  // Big Picture can load after custom styles. Its defaults and legacy
+  // colour fallbacks must precede both user and theme overrides.
+  const overrides = document.head.querySelector("#harbor-custom-css, #harbor-theme-css");
+  document.head.insertBefore(el, overrides);
 }

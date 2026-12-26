@@ -10,6 +10,7 @@ import {
   Star,
   Trash2,
 } from "../../../icons";
+import { Facts } from "@/components/facts";
 import { authToken } from "@/lib/theme-auth";
 import { deleteUpload, setVisibility, themeVersions, type StoreTheme } from "@/lib/theme-store";
 import { useT } from "@/lib/i18n";
@@ -117,13 +118,14 @@ export function MyThemeRow({
               </span>
             )}
           </div>
-          <span className={`flex flex-wrap items-center gap-1.5 ${ROW_DESC}`}>
+          <Facts as="span" gap={4} className={ROW_DESC}>
             {t.downloads === 1 ? tr("1 download") : tr("{count} downloads", { count: t.downloads })}
-            <span className="text-ink-subtle">·</span>
-            <Star size={15} className="fill-accent text-accent" />
-            {t.ratingAvg || "-"}
-            <span className="text-ink-subtle">({t.ratingCount})</span>
-          </span>
+            <span className="flex items-center gap-1.5">
+              <Star size={15} className="fill-accent text-accent" />
+              {t.ratingAvg || "-"}
+              <span className="text-ink-subtle">({t.ratingCount})</span>
+            </span>
+          </Facts>
           {t.blurb && <span className={`line-clamp-1 max-w-[66ch] ${ROW_DESC}`}>{t.blurb}</span>}
         </div>
       </div>

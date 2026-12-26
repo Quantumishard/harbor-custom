@@ -80,16 +80,61 @@ export function cwDisplayOwnerKey(parts: readonly unknown[]): string {
   } catch {
     return "";
   }
-  const mask = 0xffff_ffff_ffff_ffffn;
-  const prime = 0x100000001b3n;
-  let a = 0xcbf29ce484222325n;
-  let b = 0x84222325cbf29ce4n;
+  // The multipliers are 2^40 + 435 and 2^40 + 437. Split each accumulator
+  // into unsigned halves to keep products exact (under 2^42) and avoid
+  // allocating BigInts per UTF-16 code unit on the navigation thread.
+  let ah = 0xcbf29ce4,
+    al = 0x84222325;
+  let bh = 0x84222325,
+    bl = 0xcbf29ce4;
   for (let i = 0; i < source.length; i++) {
-    const point = BigInt(source.charCodeAt(i));
-    a = ((a ^ point) * prime) & mask;
-    b = ((b ^ point) * (prime + 2n)) & mask;
+    const point = source.charCodeAt(i);
+    const a = (al ^ point) >>> 0;
+    const b = (bl ^ point) >>> 0;
+    const ap = a * 435;
+    const bp = b * 437;
+    ah = (ah * 435 + a * 256 + Math.floor(ap / 0x100000000)) >>> 0;
+    bh = (bh * 437 + b * 256 + Math.floor(bp / 0x100000000)) >>> 0;
+    al = ap >>> 0;
+    bl = bp >>> 0;
   }
-  return [a, b].map((value) => value.toString(16).padStart(16, "0")).join("");
+  return [ah, al, bh, bl].map((value) => value.toString(16).padStart(8, "0")).join("");
+}
+
+export type CwEpisodeListOwner = {
+  privacyOwner: string | null;
+  profileId: string | null;
+  stremioSourceId: string | null;
+  stremioAuthKey: string | null;
+  nuvioSlot: number;
+  nuvioAccountId: string | null;
+  accountProvider: string;
+};
+
+/** Owner scope of the persisted CW episode lists, shared by the Home advancer and the Nuvio verifier. */
+export function cwEpisodeListScope(owner: CwEpisodeListOwner): string {
+  return cwDisplayOwnerKey([
+    owner.privacyOwner,
+    owner.profileId,
+    owner.stremioSourceId,
+    owner.stremioAuthKey,
+    owner.nuvioSlot,
+    owner.nuvioAccountId,
+    owner.accountProvider,
+  ]);
+}
+
+/** The scope Home derives for a Nuvio slot: Nuvio profiles share no Stremio storage or auth key. */
+export function nuvioCwEpisodeListScope(slot: number, accountId: string | null): string {
+  return cwEpisodeListScope({
+    privacyOwner: null,
+    profileId: `nuvio-${slot}`,
+    stremioSourceId: `nuvio-${slot}`,
+    stremioAuthKey: null,
+    nuvioSlot: slot,
+    nuvioAccountId: accountId,
+    accountProvider: "nuvio",
+  });
 }
 
 /**

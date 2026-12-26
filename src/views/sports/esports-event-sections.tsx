@@ -21,11 +21,12 @@ function LiquipediaCreditLine({ detail }: { detail: EsportsEventDetail }) {
 }
 
 function BracketMatch({ match }: { match: LiquipediaBracketMatch }) {
+  const t = useT();
   return (
     <article className="eev-bracket-match">
       {match.opponents.map((side, index) => (
         <span className="eev-bracket-side" key={index} data-winner={side.winner || undefined}>
-          <strong>{side.name || "TBD"}</strong>
+          <strong>{side.name || t("TBD")}</strong>
           <b dir="ltr">{side.scoreRaw ?? side.score ?? ""}</b>
         </span>
       ))}

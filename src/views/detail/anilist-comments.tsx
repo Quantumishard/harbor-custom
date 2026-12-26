@@ -12,6 +12,7 @@ import {
   Eye,
   Lock,
 } from "lucide-react";
+import { Facts } from "@/components/facts";
 import { useT } from "@/lib/i18n";
 import { useAnilist } from "@/lib/anilist/provider";
 import { resolveAnilistMediaId } from "@/lib/anilist/sync";
@@ -255,19 +256,16 @@ function ThreadRow({
           <span className="truncate text-[14px] font-semibold text-ink">{thread.title}</span>
           {thread.isLocked && <Lock size={12} className="shrink-0 text-ink-muted/60" />}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+        <Facts className="mt-1 gap-y-1 text-[11px] text-ink-muted">
           <span>{thread.user.name}</span>
-          <span>·</span>
           <span>{timeAgo(thread.createdAt)}</span>
-          <span>·</span>
           <span className="flex items-center gap-1">
             <MessageCircle size={11} /> {thread.replyCount}
           </span>
-          <span>·</span>
           <span className="flex items-center gap-1">
             <Eye size={11} /> {thread.viewCount}
           </span>
-        </div>
+        </Facts>
       </div>
       <ChevronRight size={16} className="shrink-0 text-ink-muted" />
     </button>

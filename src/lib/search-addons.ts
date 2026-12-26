@@ -1,3 +1,9 @@
+import {
+  adultContentHidden,
+  adultMetaVisible,
+  filterAdultAddons,
+  isAdultCatalog,
+} from "./addons-store/adult-filter";
 import { addonBaseUrl, addonResourceUrl } from "@/lib/addon-url";
 import { isCollectionCatalog, type Addon, type CatalogDef } from "./addons";
 import type { Meta } from "./cinemeta";
@@ -64,6 +70,7 @@ const NON_SEARCHABLE_TYPES = new Set(["addon_catalog"]);
 function catalogIsSearchable(c: CatalogDef | undefined | null): boolean {
   if (!c?.type || !c?.id) return false;
   if (NON_SEARCHABLE_TYPES.has(c.type.toLowerCase())) return false;
+  if (adultContentHidden() && isAdultCatalog(c)) return false;
   return catalogSupportsSearch(c);
 }
 
@@ -79,7 +86,7 @@ export async function searchAddonCatalogs(
   // breaking at the cap spent the whole budget on whichever addons happened to
   // sort first, so a title carried only by a later addon appeared under that
   // addon's own row and was missing from the fused Movies and Series rows.
-  const perAddon = addons.map((addon) => ({
+  const perAddon = filterAdultAddons(addons).map((addon) => ({
     addon,
     catalogs: (addon.manifest.catalogs ?? []).filter(
       (c) => catalogIsSearchable(c) && (c.type === "movie" || c.type === "series"),
@@ -123,7 +130,7 @@ export async function searchAddonCatalogs(
   for (const r of settled) {
     if (r.status !== "fulfilled") continue;
     for (const m of r.value.metas) {
-      if (!m?.id || seen.has(m.id)) continue;
+      if (!m?.id || !adultMetaVisible(m) || seen.has(m.id)) continue;
       seen.add(m.id);
       const tagged: Meta = {
         ...m,
@@ -233,7 +240,7 @@ export async function searchAddonGroups(
     string,
     { addon: Addon; targets: Array<{ type: string; id: string; collection: boolean }> }
   >();
-  for (const addon of addons) {
+  for (const addon of filterAdultAddons(addons)) {
     for (const c of addon.manifest.catalogs ?? []) {
       if (!catalogIsSearchable(c)) continue;
       const entry = byAddon.get(addon.manifest.id) ?? { addon, targets: [] };
@@ -299,7 +306,7 @@ export async function searchAddonGroups(
         if (r.value.answered) answered = true;
         if (metas.length >= cap) continue;
         for (const m of r.value.metas) {
-          if (!m?.id || seen.has(m.id)) continue;
+          if (!m?.id || !adultMetaVisible(m) || seen.has(m.id)) continue;
           seen.add(m.id);
           metas.push({
             ...m,

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, Eye, EyeOff, Maximize, Minimize } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ModeSwitcher } from "./mode-switcher";
 import type { LocalMode } from "./local-reader-types";
@@ -14,6 +14,8 @@ export function ReaderTopbar({
   onPickMode,
   onTogglePreview,
   onToggleDirection,
+  fullscreen,
+  onToggleFullscreen,
 }: {
   chapterLabel: string;
   pageLabel: string;
@@ -25,6 +27,8 @@ export function ReaderTopbar({
   onPickMode: (m: LocalMode) => void;
   onTogglePreview: (v: boolean) => void;
   onToggleDirection: () => void;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
 }) {
   const t = useT();
   return (
@@ -57,6 +61,20 @@ export function ReaderTopbar({
           className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90 motion-reduce:transition-none ${rtl ? "text-accent" : "text-ink-muted"}`}
         >
           <ArrowLeftRight size={20} strokeWidth={2.2} />
+        </button>
+        <button
+          type="button"
+          aria-label={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+          aria-pressed={fullscreen}
+          title={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+          onClick={onToggleFullscreen}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90 motion-reduce:transition-none"
+        >
+          {fullscreen ? (
+            <Minimize size={20} strokeWidth={2.2} />
+          ) : (
+            <Maximize size={20} strokeWidth={2.2} />
+          )}
         </button>
         <button
           type="button"

@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type RefObject } from "react";
+import { TitleLogo } from "@/components/title-logo";
+import { memo, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { peekCachedLogo, resolveLogo } from "@/lib/logo";
 import { sizeImageUrl } from "@/lib/img-size";
@@ -6,9 +7,10 @@ import { useContextMenu, type MembershipContext } from "@/lib/context-menu";
 import { useSettings } from "@/lib/settings";
 import { useViewActions } from "@/lib/view";
 import { usePosterChain } from "@/components/poster";
+import { RowCardWidthContext } from "./row";
 import { animeArtworkKind } from "@/lib/providers/anime-format";
 import { ensureStaticHeroArt, peekStaticHeroArt } from "@/lib/providers/anime-hero-art-static";
-import { prepareExpandingCardArtwork } from "@/lib/expanding-card-artwork";
+import { expandingCardArtworkKey, prepareExpandingCardArtwork } from "@/lib/expanding-card-artwork";
 import { ScoreStack, type CardBadge } from "@/components/card-score-stack";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import {
@@ -99,6 +101,8 @@ export const TvCard = memo(function TvCard({
   const { openMeta, openManga } = useViewActions();
   const { open: openContextMenu } = useContextMenu();
   const cardRef = useRef<HTMLButtonElement>(null);
+  // A card its row shows is built before that row is on screen. Lazy loading would wait until it is.
+  const shownByRow = useContext(RowCardWidthContext) !== null;
   const { settings } = useSettings();
   const cardSettings = { ...settings, ...settings.tvCardOptions };
   const logo = useLogo(meta);
@@ -156,41 +160,44 @@ export const TvCard = memo(function TvCard({
   };
 
   return (
-    <button
-      ref={cardRef}
-      type="button"
-      onClick={open}
-      onContextMenu={(e) => openContextMenu(e, { kind: "meta", meta, membership })}
-      onFocus={(e) => !kids && hoverPreviewFocus(meta, e.currentTarget)}
-      onBlur={(e) => !kids && hoverPreviewBlur(e.currentTarget)}
-      style={{ borderRadius: settings.posterRadius }}
-      className="group relative block aspect-[16/9] w-full overflow-hidden bg-elevated ring-1 ring-edge-soft transition-[box-shadow,--tw-ring-color] duration-200 ease-out hover:ring-edge hover:shadow-[0_10px_28px_-18px_rgba(0,0,0,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/70"
-    >
-      <span
-        data-preview-anchor
-        className="absolute inset-0"
-        onPointerEnter={(e) => !kids && hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
-        onPointerLeave={(e) => !kids && hoverPreviewLeave(e.currentTarget)}
+    <div className="flex w-full min-w-0 flex-col gap-2.5">
+      <button
+        ref={cardRef}
+        type="button"
+        onClick={open}
+        onContextMenu={(e) => openContextMenu(e, { kind: "meta", meta, membership })}
+        onFocus={(e) => !kids && hoverPreviewFocus(meta, e.currentTarget)}
+        onBlur={(e) => !kids && hoverPreviewBlur(e.currentTarget)}
+        style={{ borderRadius: settings.posterRadius }}
+        className="group relative block aspect-[16/9] w-full overflow-hidden bg-elevated ring-1 ring-edge-soft transition-[box-shadow,--tw-ring-color] duration-200 ease-out hover:ring-edge hover:shadow-[0_10px_28px_-18px_rgba(0,0,0,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/70"
       >
-        <TvCardArtwork
-          meta={meta}
-          awardLookupName={awardLookupName}
-          kids={kids}
-          logo={logo}
-          posterSrc={poster.src}
-          backdropSrc={poster.backdrop}
-          imdbId={imdbId}
-          onPosterError={poster.onError}
-          reason={reason}
-          curatedBadgeAtTopStart={curatedBadgeAtTopStart}
-          cardSettings={cardSettings}
-          scoreBadges={cardBadges}
-          sharedState={sharedCardState}
-          isAnime={isAnimeCardId}
-          cardRef={cardRef}
-        />
-      </span>
-    </button>
+        <span
+          data-preview-anchor
+          className="absolute inset-0"
+          onPointerEnter={(e) => !kids && hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
+          onPointerLeave={(e) => !kids && hoverPreviewLeave(e.currentTarget)}
+        >
+          <TvCardArtwork
+            meta={meta}
+            awardLookupName={awardLookupName}
+            kids={kids}
+            logo={logo}
+            posterSrc={poster.src}
+            backdropSrc={poster.backdrop}
+            imdbId={imdbId}
+            onPosterError={poster.onError}
+            reason={reason}
+            curatedBadgeAtTopStart={curatedBadgeAtTopStart}
+            cardSettings={cardSettings}
+            scoreBadges={cardBadges}
+            sharedState={sharedCardState}
+            isAnime={isAnimeCardId}
+            cardRef={cardRef}
+            imageLoading={shownByRow ? "eager" : "lazy"}
+          />
+        </span>
+      </button>
+    </div>
   );
 });
 
@@ -198,8 +205,11 @@ export const TvCard = memo(function TvCard({
 function useAnimeBackdrop(meta: Meta): string | undefined {
   const { settings } = useSettings();
   const isAnime = isTvCardAnimeId(meta.id);
-  const [backdrop, setBackdrop] = useState<{ meta: Meta; url?: string }>(() => ({
-    meta,
+  // The title and its artwork, as the poster card's expanding artwork keys it. A rebuilt list hands
+  // the same title down as a new object, and that must not drop the artwork.
+  const key = expandingCardArtworkKey(meta, settings.tmdbKey);
+  const [backdrop, setBackdrop] = useState<{ key: string; url?: string }>(() => ({
+    key,
     url: isAnime ? peekStaticHeroArt(meta.id, animeArtworkKind(meta))?.bg : undefined,
   }));
   useEffect(() => {
@@ -207,24 +217,30 @@ function useAnimeBackdrop(meta: Meta): string | undefined {
       return;
     }
     let cancelled = false;
+    // Returning the previous object skips the render when the lookup finds what is already shown.
+    const show = (url: string) =>
+      setBackdrop((shown) => (shown.key === key && shown.url === url ? shown : { key, url }));
     const resolve = async () => {
       await ensureStaticHeroArt().catch(() => {});
       if (cancelled) return;
       const staticBg = peekStaticHeroArt(meta.id, animeArtworkKind(meta))?.bg;
       if (staticBg) {
-        setBackdrop({ meta, url: staticBg });
+        show(staticBg);
         return;
       }
       const url = await prepareExpandingCardArtwork(meta, settings.tmdbKey).catch(() => undefined);
-      if (!cancelled) setBackdrop({ meta, url: url && url !== meta.poster ? url : undefined });
+      // A miss sets nothing: it must not take away what an earlier lookup found for this title.
+      if (!cancelled && url && url !== meta.poster) show(url);
     };
     void resolve();
     return () => {
       cancelled = true;
     };
-  }, [meta, isAnime, settings.tmdbKey]);
+    // `meta` and not only `key`: the lookup also reads the name, the year and the MAL id, and
+    // artwork can arrive after a miss, so a rebuilt row looks again.
+  }, [meta, key, isAnime, settings.tmdbKey]);
   // Reused cards must not display the previous title while its replacement resolves.
-  return isAnime && backdrop.meta === meta ? backdrop.url : undefined;
+  return isAnime && backdrop.key === key ? backdrop.url : undefined;
 }
 
 export function TvCardArtwork({
@@ -243,6 +259,7 @@ export function TvCardArtwork({
   sharedState,
   isAnime = false,
   cardRef,
+  imageLoading = "lazy",
 }: {
   meta: Meta;
   awardLookupName?: string;
@@ -259,6 +276,7 @@ export function TvCardArtwork({
   sharedState: CardSharedState;
   isAnime?: boolean;
   cardRef?: RefObject<HTMLElement | null>;
+  imageLoading?: "eager" | "lazy";
 }) {
   const { settings } = useSettings();
   const card = cardSettings ?? { ...settings, ...settings.tvCardOptions };
@@ -328,7 +346,7 @@ export function TvCardArtwork({
           src={sizeImageUrl(wide, 640)}
           alt=""
           draggable={false}
-          loading="lazy"
+          loading={imageLoading}
           onError={() => setFailedBackdrop(wide)}
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -338,7 +356,7 @@ export function TvCardArtwork({
           onError={onPosterError}
           alt=""
           draggable={false}
-          loading="lazy"
+          loading={imageLoading}
           className="absolute inset-0 h-full w-full scale-110 object-cover blur-[18px] saturate-[1.2]"
         />
       )}
@@ -368,18 +386,17 @@ export function TvCardArtwork({
             </span>
             <span className="flex min-w-0 flex-1 flex-col justify-end gap-1">
               {logo ? (
-                <img
+                <TitleLogo
                   src={logo}
                   alt={meta.name}
                   draggable={false}
-                  loading="lazy"
-                  onLoad={(event) => {
-                    const { naturalWidth, naturalHeight } = event.currentTarget;
+                  loading={imageLoading}
+                  onLoad={({ naturalWidth, naturalHeight }) => {
                     const ratio = naturalHeight > 0 ? naturalWidth / naturalHeight : Infinity;
                     const threshold = naturalWidth <= 500 ? 2.1 : 2.7;
                     setLogoAspect({ src: logo, compact: ratio < threshold });
                   }}
-                  className={`${logoAspect?.src === logo && logoAspect.compact ? "max-h-[54px]" : "max-h-[34px]"} w-auto max-w-full self-start object-contain object-left [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.8))]`}
+                  className={`${logoAspect?.src === logo && logoAspect.compact ? "max-h-[54px]" : "max-h-[34px]"} w-auto max-w-full self-start object-contain object-left rtl:object-right drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]`}
                 />
               ) : (
                 <span className="line-clamp-2 text-[14.5px] font-semibold leading-tight text-ink [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">
@@ -410,7 +427,7 @@ export function TvCardArtwork({
         <span
           className={`pointer-events-none absolute ${curatedPosition === "end" ? "end-2" : "start-2"} ${stackTop(0, overlayRibbonShift, "tv")} z-10 rounded-md bg-accent/90 px-2 py-1 text-[10px] font-extrabold text-canvas`}
         >
-          DUB
+          {t("DUB")}
         </span>
       )}
       {card.showCardBadges && (
@@ -493,7 +510,7 @@ export function TvCardArtwork({
       )}
       {card.showLocalLibraryBadge && inLocalLibrary && (
         <LocalDot
-          title="In your local library"
+          title={t("In your local library")}
           className={`bottom-2 ${card.watchlistBadge === "bottomStart" ? "start-10" : "start-2"}`}
         />
       )}

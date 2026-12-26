@@ -52,7 +52,6 @@ export function useFullscreen() {
           await invoke("webview_reapply_transparency").catch(() => {});
         }
         await invoke("mpv_force_below").catch(() => {});
-        await invoke("hdr_overlay_sync").catch(() => {});
       } catch {
         /* not tauri */
       }

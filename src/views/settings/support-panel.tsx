@@ -1,3 +1,4 @@
+import { BadgeImage } from "@/components/badge-image";
 import { ArrowUpRight } from "./icons";
 import type { ReactNode } from "react";
 import stremioLogo from "@/assets/stremio.png";
@@ -112,10 +113,8 @@ export function SupportPanel() {
         </Prose>
         <Callout
           icon={
-            <img
+            <BadgeImage
               src={badgeIconUrl("stremio_supporter")}
-              alt=""
-              draggable={false}
               className="mt-[1px] h-5 w-5 shrink-0 object-contain"
             />
           }
@@ -149,16 +148,12 @@ export function SupportPanel() {
         )}
       >
         <SRow
-          leading={
-            <img src={badgeIconUrl("donator")} alt="" draggable={false} className={LEAD_IMG} />
-          }
+          leading={<BadgeImage src={badgeIconUrl("donator")} className={LEAD_IMG} />}
           title={t("Charity")}
           description={t("For donating to a charity.")}
         />
         <SRow
-          leading={
-            <img src={badgeIconUrl("top_donator")} alt="" draggable={false} className={LEAD_IMG} />
-          }
+          leading={<BadgeImage src={badgeIconUrl("top_donator")} className={LEAD_IMG} />}
           title={t("Charity $100+")}
           description={t("For giving more than $100 to charity.")}
         />

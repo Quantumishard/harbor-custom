@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
 use std::net::IpAddr;

@@ -4,20 +4,26 @@ import { usePinchZoom } from "./hooks/use-pinch-zoom";
 
 export function ModePaged({
   pages,
+  enhancedUrls,
+  cropBorders,
   anchor,
   total,
   rtl,
   double,
+  spread,
   onTurn,
   onToggleChrome,
   zoom = 1,
   onZoom,
 }: {
   pages: string[];
+  enhancedUrls?: (string | null)[];
+  cropBorders?: boolean;
   anchor: number;
   total: number;
   rtl: boolean;
   double: boolean;
+  spread?: number[];
   onTurn: (dir: "next" | "prev") => void;
   onToggleChrome: () => void;
   zoom?: number;
@@ -25,7 +31,7 @@ export function ModePaged({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pinch = usePinchZoom({ zoom, onZoom, rootRef });
-  const pair = [anchor, anchor + 1].filter((i) => i < total);
+  const pair = (spread ?? [anchor, anchor + 1]).filter((i) => i < total);
   const ordered = double ? (rtl ? pair.slice().reverse() : pair) : [anchor];
   const solo = ordered.length <= 1;
 
@@ -81,6 +87,8 @@ export function ModePaged({
           <ProxiedImg
             key={i}
             url={pages[i] ?? ""}
+            enhancedUrl={enhancedUrls?.[i]}
+            cropBorders={cropBorders}
             className="block shrink-0 object-contain"
             style={imgStyle}
           />

@@ -267,15 +267,12 @@ impl SessionPersistenceStore for JsonSessionPersistenceStore {
         if let Some(t) = removed {
             debug!(?id, "deleted from in-memory db, flushing");
             self.flush().await?;
-            for tf in [
-                self.torrent_bytes_filename(&t.info_hash),
-                self.bitv_filename(&t.info_hash),
-            ] {
-                if let Err(e) = tokio::fs::remove_file(&tf).await {
-                    warn!(error=?e, filename=?tf, "error removing");
-                } else {
-                    debug!(filename=?tf, "removed");
-                }
+            // The bitfield is not removed here: Session::delete clears it when it deletes the files.
+            let tf = self.torrent_bytes_filename(&t.info_hash);
+            if let Err(e) = tokio::fs::remove_file(&tf).await {
+                warn!(error=?e, filename=?tf, "error removing");
+            } else {
+                debug!(filename=?tf, "removed");
             }
         } else {
             bail!("error deleting: didn't find torrent id={id}")

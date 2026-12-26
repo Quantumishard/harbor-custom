@@ -3,6 +3,7 @@ import { LEAGUES } from "./espn";
 
 const BASE = "https://site.web.api.espn.com/apis/site/v2/sports";
 const TTL = 300_000;
+const FAILED_TTL = 60_000;
 
 export type H2HTeam = { id: string; name: string; abbr: string; logo: string };
 
@@ -125,7 +126,7 @@ function parseSchedule(data: Raw, leagueTag: string): TeamSchedule | null {
   };
 }
 
-const cache = new Map<string, { at: number; schedule: TeamSchedule | null }>();
+const cache = new Map<string, { until: number; schedule: TeamSchedule | null }>();
 const inflight = new Map<string, Promise<TeamSchedule | null>>();
 
 async function fetchTeamScheduleRaw(
@@ -137,7 +138,7 @@ async function fetchTeamScheduleRaw(
   if (!path || !teamId) return null;
   const query = season ? `?season=${season}` : "";
   const res = await safeFetch(`${BASE}/${path}/teams/${teamId}/schedule${query}`);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`ESPN schedule: ${res.status}`);
   const data = (await res.json()) as Raw;
   return parseSchedule(data, leagueTag);
 }
@@ -149,15 +150,19 @@ export function fetchTeamSchedule(
 ): Promise<TeamSchedule | null> {
   const key = season ? `${leagueTag}:${teamId}@${season}` : `${leagueTag}:${teamId}`;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < TTL) return Promise.resolve(cached.schedule);
+  if (cached && Date.now() < cached.until) return Promise.resolve(cached.schedule);
   const existing = inflight.get(key);
   if (existing) return existing;
   const p = fetchTeamScheduleRaw(leagueTag, teamId, season)
     .then((schedule) => {
-      cache.set(key, { at: Date.now(), schedule });
+      cache.set(key, { until: Date.now() + TTL, schedule });
       return schedule;
     })
-    .catch(() => cache.get(key)?.schedule ?? null)
+    .catch(() => {
+      const schedule = cached?.schedule ?? null;
+      cache.set(key, { until: Date.now() + FAILED_TTL, schedule });
+      return schedule;
+    })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;

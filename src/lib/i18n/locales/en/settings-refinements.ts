@@ -1,10 +1,14 @@
 const settingsRefinements: Record<string, string> = {
-  "Temporary seasonal settings for Spooktober.": "Temporary seasonal settings for Spooktober.",
+  "View on Harbor": "View on Harbor",
+  "View Episode on Harbor": "View Episode on Harbor",
+  "Answer three questions to turn off the adult content filter.":
+    "Answer three questions to turn off the adult content filter.",
+  "Hides adult content and prevents adult addons and plugins from running. On by default.":
+    "Hides adult content and prevents adult addons and plugins from running. On by default.",
+  "Turn off Hide adult content in Settings to install this addon.":
+    "Turn off Hide adult content in Settings to install this addon.",
+  "Legacy compatibility option": "Legacy compatibility option",
   "Spooktober banner": "Spooktober banner",
-  "Hide the banner, keep it small in the top-right corner of the hero, or show the full banner below the hero.":
-    "Hide the banner, keep it small in the top-right corner of the hero, or show the full banner below the hero.",
-  "Small - Top Right": "Small - Top Right",
-  "Below hero": "Below hero",
   "Prefer IMDb IDs for anime": "Prefer IMDb IDs for anime",
   "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
     "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.",
@@ -94,7 +98,6 @@ const settingsRefinements: Record<string, string> = {
   "Browse pages": "Browse pages",
   "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.":
     "Browse your anime lists in Harbor and update your episode progress as you watch. Sign in to AniList to connect.",
-  "Browser details": "Browser details",
   "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
     "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.",
   "Buster Keaton sets off to recover his stolen locomotive.":
@@ -444,8 +447,8 @@ const settingsRefinements: Record<string, string> = {
   "Play a trailer in the featured area after a short pause.":
     "Play a trailer in the featured area after a short pause.",
   "Play preview": "Play preview",
-  "Playback and navigation preferences stay as they are.":
-    "Playback and navigation preferences stay as they are.",
+  "settings.hotkeys.resetEffects":
+    "Shortcuts will return to their defaults. Hidden shortcut hints will be shown again in enabled tooltips.",
   "Playback buffering": "Playback buffering",
   "Playback controls": "Playback controls",
   "Please check the details you entered and try again.":
@@ -511,8 +514,17 @@ const settingsRefinements: Record<string, string> = {
   "Saved {name}.": "Saved {name}.",
   "Saved.": "Saved.",
   "Saving {name}…": "Saving {name}…",
+  "Get a free key at themoviedb.org": "Get a free key at themoviedb.org",
+  "Get a free key at sub.wyzie.io/redeem": "Get a free key at sub.wyzie.io/redeem",
+  "Get a free key at opensubtitles.com": "Get a free key at opensubtitles.com",
   "Search SUBDL for subtitles in multiple languages. Requires an API key.":
     "Search SUBDL for subtitles in multiple languages. Requires an API key.",
+  "Search the Wyzie community subtitle index. Requires an API key.":
+    "Search the Wyzie community subtitle index. Requires an API key.",
+  "Wyzie API key": "Wyzie API key",
+  "Paste your Wyzie API key": "Paste your Wyzie API key",
+  "Wyzie returns nothing until a key is saved here.":
+    "Wyzie returns nothing until a key is saved here.",
   "Search the Subsource community database. Requires an API key.":
     "Search the Subsource community database. Requires an API key.",
   "Secondary copy sits here": "Secondary copy sits here",
@@ -696,6 +708,9 @@ const settingsRefinements: Record<string, string> = {
   "Unknown sizes still match. Leave blank or enter 0 for any.":
     "Unknown sizes still match. Leave blank or enter 0 for any.",
   "Unrecognized file.": "Unrecognized file.",
+  "Translate missing text": "Translate missing text",
+  "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.":
+    "When TMDB has no translation, machine-translate titles and descriptions into the language above. Harbor sends that text to your AI Search provider, or to Google Translate without a key.",
   "Untranslated text stays in English. Choose a language, then select Apply and reload.":
     "Untranslated text stays in English. Choose a language, then select Apply and reload.",
   "Unwatched episodes": "Unwatched episodes",
@@ -759,8 +774,7 @@ const settingsRefinements: Record<string, string> = {
   "Your session expired. Sign in again.": "Your session expired. Sign in again.",
   "Your sign-in, the services that track what you watch, and your relay.":
     "Your sign-in, the services that track what you watch, and your relay.",
-  "Your {n} custom shortcuts will return to their defaults.":
-    "Your {n} custom shortcuts will return to their defaults.",
+  "settings.hotkeys.resetCounts": "Custom shortcuts ({bindings}) · Hidden shortcut hints ({hints})",
   code: "code",
   "each poster": "each poster",
   "on hover": "on hover",
@@ -796,6 +810,205 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "The settings sidebar uses a separate icon set, not drawn by Abiyyu.",
   "Controller button glyphs:": "Controller button glyphs:",
+  "Previous season": "Previous season",
+  "Next season": "Next season",
+  "Jump to the next unwatched episode": "Jump to the next unwatched episode",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Scroll the episode list to the first episode you have not watched when you open a show or change season.",
+  "Loading releases…": "Loading releases…",
+  "Checking {done} of {total} titles": "Checking {done} of {total} titles",
+  "Undo skip": "Undo skip",
+  "Hide Undo skip": "Hide Undo skip",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Jump back to where you were before the last skip, while Undo skip is showing.",
+  "Skip intro / credits": "Skip intro / credits",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Skip the intro, recap, credits or ad that is playing now.",
+  "Auto-skip": "Auto-skip",
+  Recaps: "Recaps",
+  "Injected ads": "Injected ads",
+  "Scroll over the speed button to change speed": "Scroll over the speed button to change speed",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+  Resumed: "Resumed",
+  "Speed pop-up": "Speed pop-up",
+  "Speed pop-up while watching": "Speed pop-up while watching",
+  "Speed pop-up position": "Speed pop-up position",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Show the playback speed when you change it with a shortcut or the speed menu.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Refresh the Harbor remote page to update the reader controls.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.",
+  "Pair {name} with this Harbor?": "Pair {name} with this Harbor?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Type this code on that computer. Only pair computers you trust.",
+  "Another computer": "Another computer",
+  "Paired computers": "Paired computers",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "These computers paired with this Harbor and can send it titles with Play on.",
+  "No computer has paired with this Harbor yet.": "No computer has paired with this Harbor yet.",
+  "Review theme script": "Review theme script",
+  "{name} includes JavaScript.": "{name} includes JavaScript.",
+  "Import with script off": "Import with script off",
+  "Import and run script": "Import and run script",
+  "Harbor blocked this script because the theme contains unsafe code.":
+    "Harbor blocked this script because the theme contains unsafe code.",
+  "This theme's script is turned off": "This theme's script is turned off",
+  "This theme's script is running": "This theme's script is running",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.",
+  "Run this theme's script": "Run this theme's script",
+  "Turn off script": "Turn off script",
+  "Reload source": "Reload source",
+  "Restart streaming server": "Restart streaming server",
+  "Lock player controls": "Lock player controls",
+  "Previous channel": "Previous channel",
+  "Previous channel (Live TV)": "Previous channel (Live TV)",
+  "Record GIF": "Record GIF",
+  "Stop GIF recording": "Stop GIF recording",
+  "Saving GIF…": "Saving GIF…",
+  "Save video clip": "Save video clip",
+  "Save the last {n} seconds": "Save the last {n} seconds",
+  "Clip length": "Clip length",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "How many seconds Save video clip keeps, counting back from where you are.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
+  "Cycle subtitles backward": "Cycle subtitles backward",
+  "Cycle through subtitle tracks in reverse order.":
+    "Cycle through subtitle tracks in reverse order.",
+  "Set loop start (A)": "Set loop start (A)",
+  "Mark where the A-B loop starts.": "Mark where the A-B loop starts.",
+  "Set loop end (B)": "Set loop end (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Mark where the A-B loop ends; playback then repeats between the two marks.",
+  "Clear A-B loop": "Clear A-B loop",
+  "Clear the A-B loop and play on normally.": "Clear the A-B loop and play on normally.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
+  "A-B loop": "A-B loop",
+  "Looping {a} – {b}": "Looping {a} – {b}",
+  "Start set at {a}": "Start set at {a}",
+  Off: "Off",
+  "Show stats": "Show stats",
+  "Hide stats": "Hide stats",
+  "Open search": "Open search",
+  "Open or close the search overlay.": "Open or close the search overlay.",
+  "Next room": "Next room",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Go to the next room in the sidebar. Off while the player is open.",
+  "Previous room": "Previous room",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Go to the previous room in the sidebar. Off while the player is open.",
+  "Go to room 1-9": "Go to room 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.",
+  "Toggle window fullscreen": "Toggle window fullscreen",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Make Harbor's window fill the screen, or restore it.",
+  "Toggle memory monitor": "Toggle memory monitor",
+  "Show or hide the memory and cache monitor.": "Show or hide the memory and cache monitor.",
+  "Show test error page": "Show test error page",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Open Harbor's error page with a sample error, to check how it looks.",
+  "Jump through video 0-9": "Jump through video 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.":
+    "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want.",
+  "Write a chat message": "Write a chat message",
+  "Open the watch-party chat box (in a Together room).":
+    "Open the watch-party chat box (in a Together room).",
+  "Toggle fullscreen": "Toggle fullscreen",
+  "Enter or exit fullscreen while reading.": "Enter or exit fullscreen while reading.",
+  "Press {key}": "Press {key}",
+  "Press a modifier + digit…": "Press a modifier + digit…",
+  Chat: "Chat",
+  Developer: "Developer",
+  "Jump to {time}": "Jump to {time}",
+  "Next frame": "Next frame",
+  "Previous frame": "Previous frame",
+  "Aspect ratio": "Aspect ratio",
+  Zoom: "Zoom",
+  "RTX Video HDR": "RTX Video HDR",
+  "RTX Video Super Resolution": "RTX Video Super Resolution",
+  "Sleep timer": "Sleep timer",
+  "End of episode": "End of episode",
+  "Interface scale": "Interface scale",
+  "Start set": "Start set",
+  "End set": "End set",
+  Subtitles: "Subtitles",
+  On: "On",
+  Embedded: "Embedded",
+  Unknown: "Unknown",
+  "Checking GitHub for a newer build.": "Checking GitHub for a newer build.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.",
+  "Disk cache": "Disk cache",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.",
+  "Cache streams on disk": "Cache streams on disk",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.",
+  "Cache size limit": "Cache size limit",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Maximum disk space used for one video's cache, ahead and behind.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Pick a drive with room to spare. Harbor only writes inside its own subfolder.",
+  "Disk cache folder": "Disk cache folder",
+  "Local subtitles": "Local subtitles",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Choose a folder to automatically load matching subtitles for movies and episodes.",
+  "Subtitle folder": "Subtitle folder",
+  "No folder selected": "No folder selected",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor couldn't find this episode's file in this source. Pick another source.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Your debrid couldn't serve the selected file from this source. Pick another source.",
+  "Save the last": "Save the last",
+  Shorter: "Shorter",
+  Longer: "Longer",
+  "Right-click or hold for more options": "Right-click or hold for more options",
+  "Short seek": "Short seek",
+  "Change seek steps": "Change seek steps",
+  Started: "Started",
+  Screenshots: "Screenshots",
+  GIFs: "GIFs",
+  "Video clips": "Video clips",
+  "Player captures": "Player captures",
+  "Pictures/Harbor": "Pictures/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Start downloading the video you are watching, or cancel a download in progress.",
+  "Open the list of devices to cast to.": "Open the list of devices to cast to.",
+  "Cycle audio tracks backward": "Cycle audio tracks backward",
+  "Switch to the previous audio track.": "Switch to the previous audio track.",
+  "Drop here": "Drop here",
+  "Drop here to hide": "Drop here to hide",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Click any control to edit it, or drag it to a new spot.",
+  "Show {label}, or drag it onto the player": "Show {label}, or drag it onto the player",
+  "Open the layout editor over the video, without leaving playback.":
+    "Open the layout editor over the video, without leaving playback.",
+  Example: "Example",
+  "Sign in to your Harbor account to link Discord once for all your devices.":
+    "Sign in to your Harbor account to link Discord once for all your devices.",
+  "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:":
+    "Approve Harbor on the Discord page that opened. If it asks for a code, enter this one:",
+  "Discord didn't link. Try again.": "Discord didn't link. Try again.",
+  "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.":
+    "Link Discord once and it works on every device signed in to your Harbor account. Harbor's server keeps the permission, encrypted, until you unlink.",
+  "Open Discord": "Open Discord",
+  "Scan this with your phone, or open the address and enter the code.":
+    "Scan this with your phone, or open the address and enter the code.",
 };
 
 export default settingsRefinements;

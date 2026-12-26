@@ -1,3 +1,4 @@
+import { SETUP_ADDRESS } from "@/lib/tv-handoff/handoff-code";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import type { HandoffQr } from "@/lib/tv-handoff/handoff-qr";
@@ -20,11 +21,6 @@ const QR_SIDE = "clamp(190px,30vh,250px)";
 
 /**
  * The phone route, stated as one card.
- *
- * No URL chip. The address used to print here as a truncated monospace string
- * beside the code, which on a television is an instruction to go and find a
- * laptop, set in the least legible type on the screen. The QR carries the same
- * address and a phone camera reads it from the sofa.
  *
  * grid, never flex-wrap: at 1140 the code column has only a few px of slack, and
  * a locale that widens either half used to drop the text under the QR and take
@@ -81,9 +77,12 @@ export function BpConnectQr({
 
       <div className="flex min-w-0 flex-col gap-[clamp(8px,1.2vh,16px)]">
         {codeDisplay ? (
-          <span className="font-display text-[clamp(34px,4.4vh,48px)] font-semibold leading-none tracking-[0.09em] text-ink">
-            {codeDisplay}
-          </span>
+          <div dir="ltr" className="flex flex-col gap-2">
+            <span className="font-display text-[clamp(23px,3.1vh,36px)] font-semibold leading-none tracking-[0.05em] text-ink">
+              {codeDisplay}
+            </span>
+            <span className={BODY}>{SETUP_ADDRESS}</span>
+          </div>
         ) : (
           <span className={`${BODY} text-ink`}>{idleLabel}</span>
         )}

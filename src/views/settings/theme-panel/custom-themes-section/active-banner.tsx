@@ -54,7 +54,7 @@ export function ActiveBanner({
         className="relative flex flex-wrap items-center justify-between gap-4 px-5 py-5"
         style={{ zIndex: 2 }}
       >
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1 [overflow-wrap:anywhere]">
           <div className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase leading-[17px] tracking-[0.72px] text-ink-muted">
             <Check size={14} strokeWidth={2.6} />
             {t("Now using")}
@@ -76,18 +76,18 @@ export function ActiveBanner({
             {theme.bokeh && <Chip>{t("Bokeh")}</Chip>}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onCustomize}
-            className="harbor-press-pop flex h-11 items-center gap-2 rounded-[8px] bg-ink/[0.08] px-4 text-[15.5px] font-semibold text-ink transition-colors hover:bg-ink/[0.14]"
+            className="harbor-press-pop flex min-h-11 items-center gap-2 rounded-[8px] bg-ink/[0.08] px-4 text-[15.5px] font-semibold text-ink transition-colors hover:bg-ink/[0.14]"
           >
             {t("Edit colors")}
           </button>
           <button
             type="button"
             onClick={onExport}
-            className="harbor-press-pop flex h-11 items-center gap-2 rounded-[8px] bg-ink px-4 text-[15.5px] font-semibold text-canvas transition-opacity hover:opacity-90"
+            className="harbor-press-pop flex min-h-11 items-center gap-2 rounded-[8px] bg-ink px-4 text-[15.5px] font-semibold text-canvas transition-opacity hover:opacity-90"
           >
             <Copy size={18} strokeWidth={2.2} />
             {t("Copy theme")}

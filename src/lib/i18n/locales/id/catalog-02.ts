@@ -30,19 +30,15 @@ const catalog: Record<string, string> = {
   "Confirm you own your Stremio account.":
     "Konfirmasikan bahwa akun Stremio Anda memang milik Anda.",
   "Confirm your PIN": "Konfirmasi PIN Anda",
-  "Confirm your current PIN to remove the lock.":
-    "Konfirmasikan PIN saat ini untuk menghapus kunci.",
   "Confirm your current PIN, then pick a new one.":
     "Konfirmasikan PIN saat ini, lalu pilih PIN baru.",
   Conflict: "Konflik",
   Connect: "Hubungkan",
-  "Connect / Verify": "Hubungkan / Verifikasi",
   "Connect AniList": "Hubungkan AniList",
   "Connect AniList in Harbor on your computer to see your lists here.":
     "Hubungkan AniList di Harbor pada komputer Anda untuk melihat daftar Anda di sini.",
   "Connect Discord or Telegram and Harbor posts a message when something you follow is about to drop. Hit Test to send yourself a sample first.":
     "Hubungkan Discord atau Telegram, lalu Harbor akan mengirim pesan saat sesuatu yang Anda ikuti akan segera dirilis. Tekan Uji untuk mengirim contoh pesan kepada diri sendiri terlebih dahulu.",
-  "Connect Letterboxd": "Hubungkan Letterboxd",
   "Connect MyAnimeList": "Hubungkan MyAnimeList",
   "Connect MyAnimeList in Harbor on your computer to see your lists here.":
     "Hubungkan MyAnimeList di Harbor pada komputer Anda untuk melihat daftar Anda di sini.",
@@ -73,8 +69,6 @@ const catalog: Record<string, string> = {
   "Connect your Simkl account to mark what you finish as watched and sync your plan-to-watch list across apps.":
     "Hubungkan akun Simkl Anda untuk menandai tontonan yang selesai sebagai sudah ditonton dan menyinkronkan daftar rencana tontonan Anda di berbagai aplikasi.",
   "Connect your Trakt account": "Hubungkan akun Trakt Anda",
-  "Connect your Trakt account to scrobble playback, sync your watchlist, and pull personalized recommendations.":
-    "Hubungkan akun Trakt Anda untuk melakukan scrobble Pemutaran, menyinkronkan daftar tontonan, dan mengambil rekomendasi yang dipersonalisasi.",
   "Connect your Trakt account to leave comments and reviews.":
     "Hubungkan akun Trakt untuk menulis komentar dan ulasan.",
   "Connect your provider.": "Hubungkan penyedia Anda.",
@@ -96,8 +90,6 @@ const catalog: Record<string, string> = {
   Connecting: "Menghubungkan",
   Connection: "Koneksi",
   "Connection refused": "Koneksi ditolak",
-  "Connection refused / DNS does not resolve": "Koneksi ditolak / DNS tidak dapat di-resolve",
-  "Connection reset by server": "Koneksi direset oleh server",
   Consensus: "Konsensus",
   "Consensus #1": "Konsensus #1",
   "Consensus ranking": "Peringkat konsensus",
@@ -112,13 +104,9 @@ const catalog: Record<string, string> = {
   "Content advisory on start": "Peringatan konten saat mulai",
   "Content advisory style": "Gaya peringatan konten",
   "Content filters": "Filter konten",
-  "Content filters (hide anime / manga / live tv / sports / adult)":
-    "Filter konten (sembunyikan anime / manga / TV langsung / olahraga / dewasa)",
   Continue: "Lanjutkan",
   "Continue Watching": "Lanjutkan Menonton",
   "Continue Watching at top": "Lanjutkan Menonton di bagian atas",
-  "Continue Watching first, then your addon catalogs in install order.":
-    "Lanjutkan Menonton terlebih dahulu, lalu katalog addon Anda sesuai urutan instalasi.",
   "Continue Watching screenshots": "Tangkapan layar Lanjutkan Menonton",
   "Continue Watching suggestions cache": "Cache saran Lanjutkan Menonton",
   "Continue Watching, then your addon catalogs in install order. No hero, no Harbor rails.":
@@ -135,13 +123,8 @@ const catalog: Record<string, string> = {
   "Continue your voyage": "Lanjutkan pelayaran Anda",
   Continuing: "Melanjutkan",
   Contrast: "Kontras",
-  "Contrast Adaptive Sharpening": "Penajaman Adaptif Kontras",
-  "Contrast Adaptive Sharpening (CAS)": "Penajaman Adaptif Kontras (CAS)",
   "Contribute on GitHub": "Berkontribusi di GitHub",
   "Control bar": "Bilah kontrol",
-  "Control from your phone": "Kontrol dari ponsel Anda",
-  "Control the manga flipbook from your phone while reading on the big screen: turn pages, zoom, and switch modes. The reader also shows this link while you read.":
-    "Kontrol flipbook manga dari ponsel saat membaca di layar besar: balik halaman, perbesar, dan ganti mode. Pembaca juga menampilkan tautan ini saat Anda membaca.",
   "Control who can see your friends, activity, and stats.":
     "Atur siapa yang dapat melihat teman, aktivitas, dan statistik Anda.",
   "Controller connected": "Pengontrol terhubung",
@@ -161,14 +144,11 @@ const catalog: Record<string, string> = {
   "Copied for Discord": "Disalin untuk Discord",
   "Copied to clipboard": "Disalin ke papan klip",
   "Copied {n} settings": "Berhasil menyalin {n} pengaturan",
-  "Copied. Paste it to your friend.": "Disalin. Tempelkan kepada teman Anda.",
   Copy: "Salin",
   "Copy URL": "Salin URL",
   "Copy Webhook URL": "Salin URL Webhook",
   "Copy code": "Salin kode",
   "Copy diagnostics": "Salin diagnostik",
-  "Copy diagnostics grabs the engine status and your P2P settings as JSON, handy to paste into a bug report. The engine folder holds the DHT cache (dht.json) and active transfer data.":
-    "Salin diagnostik mengambil status mesin dan pengaturan P2P Anda dalam format JSON, praktis untuk ditempelkan ke laporan bug. Folder mesin berisi cache DHT (dht.json) dan data transfer aktif.",
   "Copy error": "Kesalahan penyalinan",
   "Copy example": "Salin contoh",
   "Copy filename": "Salin nama file",
@@ -181,8 +161,6 @@ const catalog: Record<string, string> = {
   "Copy relay URL": "Salin URL relay",
   "Copy room code": "Salin kode ruang",
   "Copy stream link": "Salin tautan stream",
-  "Copy the settings you already tuned here onto the TV in one go. It overwrites the matching TV rows and leaves everything else alone.":
-    "Salin sekaligus pengaturan yang telah Anda sesuaikan di sini ke TV. Tindakan ini menimpa baris TV yang sesuai tanpa mengubah yang lain.",
   'Copy the value labelled "API Key (v3 auth)".': 'Salin nilai berlabel "API Key (v3 auth)".',
   "Copy theme": "Salin tema",
   "Copy your API Key": "Salin API Key Anda",
@@ -193,8 +171,6 @@ const catalog: Record<string, string> = {
   "Corner Kicks": "Tendangan Sudut",
   "Corner radius": "Radius sudut",
   Corners: "Sudut",
-  "Corners keep it clear of subtitles along the bottom.":
-    "Sudut membuatnya tidak menghalangi subtitle di bagian bawah.",
   Costs: "Biaya",
   "Couch hours": "Waktu bersantai",
   "Could not add member.": "Tidak dapat menambahkan anggota.",
@@ -255,8 +231,6 @@ const catalog: Record<string, string> = {
   "Could not remove photo.": "Tidak dapat menghapus foto.",
   "Could not remove your rating": "Tidak dapat menghapus rating Anda",
   "Could not resolve hostname": "Tidak dapat menemukan alamat IP dari nama host",
-  "Could not resolve that Letterboxd list URL.":
-    "Tidak dapat memproses URL daftar Letterboxd tersebut.",
   "Could not respond to that invite.": "Tidak dapat menanggapi undangan tersebut.",
   "Could not save changes.": "Tidak dapat menyimpan perubahan.",
   "Could not save that edit.": "Tidak dapat menyimpan hasil edit tersebut.",
@@ -270,7 +244,6 @@ const catalog: Record<string, string> = {
   "Could not send. Try again.": "Tidak dapat mengirim. Coba lagi.",
   "Could not send:": "Tidak dapat mengirim:",
   "Could not send: {error}": "Tidak dapat mengirim: {error}",
-  "Could not start serving": "Tidak dapat mulai melayani",
   "Could not update banner.": "Tidak dapat memperbarui banner.",
   "Could not update group photo.": "Tidak dapat memperbarui foto grup.",
   "Could not update photo.": "Tidak dapat memperbarui foto.",
@@ -333,8 +306,6 @@ const catalog: Record<string, string> = {
     "Tidak dapat menghubungi Harbor, periksa koneksi Anda",
   "Couldn't reach Harbor. Showing this device only.":
     "Tidak dapat menghubungi Harbor. Hanya menampilkan perangkat ini.",
-  "Couldn't reach Letterboxd. Try refreshing.":
-    "Tidak dapat menghubungi Letterboxd. Coba muat ulang.",
   "Couldn't reach MyAnimeList. Check the connection and reopen Big Picture.":
     "Tidak dapat menghubungi MyAnimeList. Periksa koneksi lalu buka kembali Big Picture.",
   "Couldn't reach MyAnimeList. Try refreshing.":
@@ -353,12 +324,8 @@ const catalog: Record<string, string> = {
   "Couldn't reach Trakt. Try refreshing.": "Tidak dapat menghubungi Trakt. Coba muat ulang.",
   "Couldn't reach GitHub to load earlier builds. Check your connection and try again.":
     "Tidak dapat menghubungi GitHub untuk memuat build sebelumnya. Periksa koneksi Anda lalu coba lagi.",
-  "Couldn't reach that pack": "Tidak dapat menghubungi paket tersebut",
-  "Couldn't reach that pack (HTTP {n})": "Tidak dapat menghubungi paket tersebut (HTTP {n})",
   "Couldn't reach the update server. Try again in a moment.":
     "Tidak dapat menghubungi server pembaruan. Coba lagi sebentar lagi.",
-  "Couldn't reach {names}, so they stayed on this device.":
-    "Tidak dapat menghubungi {names}, jadi data mereka tetap tersimpan di perangkat ini.",
   "Couldn't reach {name}. Try refreshing.": "Tidak dapat menghubungi {name}. Coba muat ulang.",
   "Couldn't read that addon URL.": "Tidak dapat membaca URL addon tersebut.",
   "Couldn't read that font file.": "Tidak dapat membaca file font tersebut.",
@@ -369,13 +336,9 @@ const catalog: Record<string, string> = {
   "Couldn't remove. Try again.": "Tidak dapat menghapus. Coba lagi.",
   "Couldn't rename the profile. {error}": "Tidak dapat mengganti nama profil. {error}",
   "Couldn't restart the streaming server.": "Tidak dapat memulai ulang server streaming.",
-  "Couldn't save the playlist. Free up storage space in Settings and try again.":
-    "Tidak dapat menyimpan playlist. Kosongkan ruang penyimpanan di Pengaturan lalu coba lagi.",
   "Couldn't save the synced subtitle. Try again.":
     "Tidak dapat menyimpan subtitle yang disinkronkan. Coba lagi.",
   "Couldn't save your layout. {error}": "Tidak dapat menyimpan tata letak Anda. {error}",
-  "Couldn't save: the reordered list failed safety validation. Nothing was written.":
-    "Tidak dapat menyimpan: daftar yang diurutkan ulang gagal dalam validasi keamanan. Tidak ada yang ditulis.",
   "Couldn't scan that folder.": "Tidak dapat memindai folder tersebut.",
   "Couldn't set up SVP: {err}": "Tidak dapat menyiapkan SVP: {err}",
   "Couldn't start SVP Manager: {err}": "Tidak dapat memulai SVP Manager: {err}",
@@ -385,7 +348,6 @@ const catalog: Record<string, string> = {
   "Couldn't switch subtitles. Try again.": "Tidak dapat mengganti subtitle. Coba lagi.",
   Countries: "Negara",
   Country: "Negara",
-  "Country release rule": "Aturan rilis negara",
   Couple: "Pasangan",
   Court: "Pengadilan",
   "Cover Image URL": "URL Gambar Sampul",
@@ -395,7 +357,6 @@ const catalog: Record<string, string> = {
   Create: "Buat",
   "Create Custom Token": "Buat Token Kustom",
   "Create Harbor account": "Buat akun Harbor",
-  "Create Token": "Buat Token",
   "Create a Harbor account": "Buat akun Harbor",
   "Create a group": "Buat grup",
   "Create a group to watch and share together.": "Buat grup untuk menonton dan berbagi bersama.",
@@ -435,7 +396,6 @@ const catalog: Record<string, string> = {
   "Critics' Choice": "Pilihan Kritikus",
   "Critics' Picks": "Rekomendasi Kritikus",
   "Cross %": "Silang %",
-  "Cross-referencing titles and episodes": "Mencocokkan silang judul dan episode",
   Crosses: "Persilangan",
   "Crossfade when the backdrop changes. Turn it off if the TV stutters while browsing.":
     "Gunakan crossfade saat latar berubah. Nonaktifkan jika TV tersendat saat menjelajah.",
@@ -444,13 +404,9 @@ const catalog: Record<string, string> = {
   "Crunch cards": "Kartu ringkas",
   Crunchy: "Crunchy",
   Crunchyroll: "Crunchyroll",
-  "Crunchyroll (detail logo)": "Crunchyroll (logo detail)",
   "Crunchyroll Anime Awards": "Crunchyroll Anime Awards",
-  "Cult Classics": "Klasik Kultus",
   "Curated for popularity and reliability. No paid placements. Install anything else by URL on the Browse tab.":
     "Dikurasi berdasarkan popularitas dan keandalan. Tanpa penempatan berbayar. Instal yang lain melalui URL di tab Jelajahi.",
-  "Curated, themed sets you can make beautiful and share by link. A Studio Ghibli shelf, the best heist movies, a marathon for a rainy weekend.":
-    "Kumpulan tematik pilihan yang bisa Anda percantik dan bagikan lewat tautan. Rak Studio Ghibli, film perampokan terbaik, atau maraton untuk akhir pekan yang hujan.",
   CuriosityStream: "CuriosityStream",
   "Currency is gaining strength": "Mata uang menguat",
   Current: "Saat ini",
@@ -479,13 +435,6 @@ const catalog: Record<string, string> = {
   "Custom location": "Lokasi kustom",
   "Custom model id": "ID model kustom",
   "Custom model id (optional)": "ID model kustom (opsional)",
-  "Custom palette": "Palet khusus",
-  "Custom poster service": "Layanan poster khusus",
-  "Custom regex badge rules": "Aturan badge regex khusus",
-  "Custom rules": "Aturan khusus",
-  "Custom source": "Sumber khusus",
-  "Custom style": "Gaya khusus",
-  "Custom subtitle FPS": "FPS subtitle khusus",
   "Custom...": "Khusus...",
   Customize: "Sesuaikan",
   "Customize anime": "Sesuaikan anime",
@@ -495,14 +444,9 @@ const catalog: Record<string, string> = {
   "Customize page": "Sesuaikan halaman",
   "Customizing the player": "Menyesuaikan pemutar",
   Cyan: "Sian",
-  "Cycle aspect / crop": "Ganti aspek / pangkas",
-  "Cycle aspect and crop modes: Fit, Fill, Zoom, 16:9, 4:3, Original.":
-    "Ganti mode aspek dan pangkas: Pas, Isi, Zoom, 16:9, 4:3, Asli.",
   "Cycle subtitles": "Ganti subtitle",
-  "Cycle subtitles (alt)": "Ganti subtitle (alternatif)",
   "Cycle the backdrop": "Ganti latar",
   "Cycle the backdrop on show pages": "Ganti latar di halaman acara",
-  "Cycle through available subtitle tracks.": "Telusuri trek subtitle yang tersedia.",
   Czech: "Ceko",
   "César Award": "Penghargaan César",
   "César Awards": "Penghargaan César",
@@ -546,8 +490,6 @@ const catalog: Record<string, string> = {
   "Debrid services (RealDebrid / TorBox / AllDebrid / Premiumize / Debrid-Link)":
     "Layanan debrid (RealDebrid / TorBox / AllDebrid / Premiumize / Debrid-Link)",
   "Debrid-Link API key": "Kunci API Debrid-Link",
-  "Debridge is the part that finds you a working file. A TorBox and a Usenet account come with it, so you do not need to buy a debrid service separately. Already have Real-Debrid or AllDebrid? Plug it in instead.":
-    "Debridge adalah bagian yang mencarikan file yang berfungsi. Akun TorBox dan Usenet sudah disertakan, jadi Anda tidak perlu membeli layanan debrid secara terpisah. Sudah punya Real-Debrid atau AllDebrid? Hubungkan saja sebagai gantinya.",
   Decline: "Tolak",
   "Decrease interface scale": "Perkecil skala antarmuka",
   "Decrease progress": "Kurangi progres",
@@ -571,12 +513,10 @@ const catalog: Record<string, string> = {
   "Defending champion": "Juara bertahan",
   "Defends privacy, free expression, and the open internet, in the courts and in the code.":
     "Membela privasi, kebebasan berekspresi, dan internet terbuka, baik di pengadilan maupun melalui kode.",
-  "Defensive Rebounds": "Rebound Bertahan",
   "Defining moments": "Momen penting",
   "Defining the 2010s": "Ikon era 2010-an",
   Delay: "Tunda",
   Delete: "Hapus",
-  "Delete after I finish watching": "Hapus setelah selesai saya tonton",
   "Delete all": "Hapus semua",
   "Delete comment": "Hapus komentar",
   "Delete current": "Hapus yang aktif",
@@ -610,18 +550,9 @@ const catalog: Record<string, string> = {
   "Demanding a raise within 14 days": "Menuntut kenaikan gaji dalam 14 hari",
   "Denoise + upscale. Lightest, cleanest on already-sharp video.":
     "Kurangi noise + tingkatkan resolusi. Paling ringan dan bersih untuk video yang sudah tajam.",
-  "Denoise then restore. Balanced cleanup and detail.":
-    "Kurangi noise, lalu pulihkan. Pembersihan dan detail yang seimbang.",
   "Dense plots and rich worlds for when sleep is not happening.":
     "Plot yang padat dan dunia yang kaya untuk saat Anda tidak bisa tidur.",
   Department: "Departemen",
-  Deploy: "Terapkan",
-  "Deploy a relay": "Terapkan relay",
-  "Deploy a relay (desktop only)": "Terapkan relay (khusus desktop)",
-  "Deploy mine instead": "Terapkan milik saya saja",
-  "Deploy relay": "Terapkan relay",
-  "Deploy your relay": "Terapkan relay Anda",
-  "Deploy:": "Terapkan:",
   Descending: "Menurun",
   Description: "Deskripsi",
   Deselect: "Batalkan pilihan",
@@ -643,8 +574,6 @@ const catalog: Record<string, string> = {
   "Detecting...": "Mendeteksi...",
   Devices: "Perangkat",
   Diagnostics: "Diagnostik",
-  "Diagnostics, manual overrides, things most users never need.":
-    "Diagnostik, pengaturan manual, dan hal-hal yang hampir tidak pernah dibutuhkan sebagian besar pengguna.",
   "Diagonal stripes across the fill, retro vibe.": "Garis diagonal pada isian, bernuansa retro.",
   Diary: "Diari",
   "Didn't answer": "Tidak menjawab",
@@ -672,7 +601,6 @@ const catalog: Record<string, string> = {
     "Dinonaktifkan saat streaming jarak jauh ketat aktif",
   "Discard changes": "Buang perubahan",
   "Discard recording": "Buang rekaman",
-  "Discard sync?": "Batalkan sinkronisasi?",
   Disconnect: "Putuskan koneksi",
   "Disconnect AniList? Your lists will stop showing on the Anime page until you reconnect.":
     "Putuskan koneksi AniList? Daftar Anda tidak akan ditampilkan di halaman Anime sampai Anda menghubungkannya kembali.",
@@ -687,15 +615,11 @@ const catalog: Record<string, string> = {
   "Disconnect from Simkl": "Putuskan koneksi dari Simkl",
   "Disconnect from Trakt": "Putuskan koneksi dari Trakt",
   "Discord Rich Presence": "Discord Rich Presence",
-  "Discord confirmed. Pick a username and password to finish.":
-    "Discord terkonfirmasi. Pilih nama pengguna dan kata sandi untuk menyelesaikan.",
   "Discord linked": "Discord ditautkan",
   "Discord posts a message to a channel whenever Harbor pings it. Takes about a minute to set up.":
     "Discord mengirim pesan ke sebuah channel setiap kali menerima ping dari Harbor. Penyiapannya memerlukan waktu sekitar satu menit.",
   "Discord webhook URL": "URL webhook Discord",
-  Discover: "Jelajahi",
   "Discover more": "Jelajahi lainnya",
-  "Discovery Queue": "Antrean Penemuan",
   Dismiss: "Tutup",
   "Dismiss all": "Tutup semua",
   "Dismiss episode panel": "Tutup panel episode",
@@ -712,43 +636,34 @@ const catalog: Record<string, string> = {
   "Display language on the TV": "Bahasa tampilan di TV",
   "Display name": "Nama tampilan",
   "Display panel": "Panel tampilan",
-  "Display the live progress bar showing how far into the title you are.":
-    "Tampilkan bilah progres langsung yang menunjukkan sudah sejauh mana Anda menonton judul ini.",
   "Display the local time when the current video is expected to end.":
     "Tampilkan waktu lokal saat video yang sedang diputar diperkirakan selesai.",
-  "Display the raw release filename under each source in the condensed picker. Off keeps rows compact.":
-    "Tampilkan nama file rilis asli di bawah setiap sumber dalam pemilih ringkas. Nonaktifkan agar baris tetap ringkas.",
   "Display today's trending movies, TV shows, and anime from Simkl.":
     "Tampilkan film, acara TV, dan anime yang sedang tren hari ini dari Simkl.",
   "Display upcoming episodes from your watching and plan-to-watch lists.":
     "Tampilkan episode mendatang dari daftar sedang ditonton dan rencana tontonan Anda.",
-  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Requires the Discord desktop app to be running.":
-    "Tampilkan apa yang sedang Anda tonton di profil Discord, lengkap dengan poster acara dan bilah progres langsung. Aplikasi desktop Discord harus berjalan.",
+  "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer, or a linked Discord account.":
+    "Tampilkan apa yang sedang Anda tonton di profil Discord, lengkap dengan poster acara dan bilah progres langsung. Perlu aplikasi Discord yang terbuka di komputer ini, atau akun Discord yang tertaut.",
   "Display your Watching, Plan to Watch, Up Next, and Trending rows on the home screen.":
     "Tampilkan baris Sedang Ditonton, Rencana Tontonan, Berikutnya, dan Sedang Tren di layar utama.",
   "Displays the resolution, HDR format and audio (e.g. 4K · Dolby Vision · TrueHD 7.1) under the movie or episode title while playing. Off by default.":
     "Tampilkan resolusi, format HDR, dan audio (mis. 4K · Dolby Vision · TrueHD 7.1) di bawah judul film atau episode selama pemutaran. Nonaktif secara default.",
   "Distance from bottom": "Jarak dari bawah",
-  "Do it once on a browse page, once on a series page, once in the reader.":
-    "Lakukan sekali di halaman jelajah, sekali di halaman serial, dan sekali di pembaca.",
   "Do not disturb": "Jangan ganggu",
   "Do not show this again": "Jangan tampilkan ini lagi",
   "Do this later": "Lakukan nanti",
   Documentaries: "Dokumenter",
   Documentary: "Dokumenter",
-  "Documentary & Discovery": "Dokumenter & Penjelajahan",
   "Documentary Series": "Serial Dokumenter",
   "Documentary Spotlight": "Sorotan Dokumenter",
   Documentation: "Dokumentasi",
   "Documentation: run your own relay": "Dokumentasi: jalankan relay Anda sendiri",
   "Does Harbor {version} feel better or worse than the version you had before?":
     "Apakah Harbor {version} terasa lebih baik atau lebih buruk daripada versi yang Anda gunakan sebelumnya?",
-  "Does this stream look right?": "Apakah stream ini terlihat benar?",
   "Don't ask again": "Jangan tanya lagi",
   "Don't ask me again": "Jangan tanya saya lagi",
   "Don't have an account?": "Belum punya akun?",
   "Don't have an account? Create one →": "Belum punya akun? Buat akun →",
-  "Donating to Harbor": "Berdonasi ke Harbor",
   Done: "Selesai",
   "Done editing": "Selesai mengedit",
   "Done.": "Selesai.",
@@ -756,16 +671,13 @@ const catalog: Record<string, string> = {
   "Dot image": "Gambar titik",
   "Dot size": "Ukuran titik",
   Double: "Ganda",
-  "Double page gap": "Jarak halaman ganda",
   "Double pay to catch you up": "Bayar dua kali lipat untuk menyusul",
   "Double restore. Sharpest detail, for high-quality sources.":
     "Pemulihan ganda. Detail paling tajam, untuk sumber berkualitas tinggi.",
   "Double soft restore. For heavy compression artifacts.":
     "Pemulihan lembut ganda. Untuk artefak kompresi berat.",
   Down: "Turun",
-  "Down {n} this week": "Turun {n} minggu ini",
   Download: "Unduh",
-  "Download Subtitle": "Unduh Subtitle",
   "Download all": "Unduh semua",
   "Download and run the installer to finish updating. If it keeps failing, run it as administrator once.":
     "Unduh dan jalankan penginstal untuk menyelesaikan pembaruan. Jika masih gagal, jalankan sekali sebagai administrator.",
@@ -810,23 +722,18 @@ const catalog: Record<string, string> = {
   "Downloaded themes are managed in Theme & appearance. Video and manga downloads are managed on the Downloads page.":
     "Tema yang diunduh dikelola di Tema & tampilan. Unduhan video dan manga dikelola di halaman Unduhan.",
   "Downloaded. Ready to install and restart.": "Sudah diunduh. Siap diinstal dan dimulai ulang.",
-  "Downloading speech model": "Mengunduh model ucapan",
-  "Downloading speech model {pct}%": "Mengunduh model ucapan {pct}%",
   "Downloading the start of the file. Playback begins once there is enough to keep going.":
     "Mengunduh bagian awal file. Pemutaran dimulai setelah cukup banyak bagian terunduh agar dapat terus diputar.",
   "Downloading to": "Mengunduh ke",
   "Downloading {pct} percent, click to cancel":
     "Sedang mengunduh {pct} persen, klik untuk membatalkan",
   "Downloading {pct}%": "Sedang mengunduh {pct}%",
-  "Downloading {pct}%  ·  cancel": "Sedang mengunduh {pct}%  ·  batalkan",
   "Downloading {pct}%  ·  click to cancel": "Sedang mengunduh {pct}%  ·  klik untuk membatalkan",
-  "Downloading {pct}% · cancel": "Sedang mengunduh {pct}% · batalkan",
   "Downloading {pct}%, click to cancel": "Sedang mengunduh {pct}%, klik untuk membatalkan",
   "Downloading...": "Sedang mengunduh...",
   "Downloading…": "Sedang mengunduh…",
   Downloads: "Unduhan",
   "Downloads folder": "Folder unduhan",
-  "Downmix surround to stereo": "Campur audio surround menjadi stereo",
   Dracula: "Dracula",
   "Dracula sidebar": "Bilah sisi Dracula",
   "Drag a dial and watch the still update. Each dial resets on its own.":
@@ -840,7 +747,6 @@ const catalog: Record<string, string> = {
     "Seret untuk mengubah ukuran. Gunakan tombol panah untuk menyesuaikan, atau Home untuk mengatur ulang.",
   Drama: "Drama",
   "Drama Series": "Serial Drama",
-  Draw: "Seri",
   "Draw on screen": "Gambar di layar",
   "Draw on video": "Gambar di video",
   "Dread Incarnate": "Dread Incarnate",
@@ -855,18 +761,10 @@ const catalog: Record<string, string> = {
     "Dinding poster bergerak di belakang antarmuka. Nonaktifkan pada perangkat berdaya rendah.",
   "Drop a clip of the bug if you can. A 5-second screen recording usually says more than five paragraphs.":
     "Jika bisa, kirim klip bug tersebut. Rekaman layar 5 detik biasanya lebih jelas daripada lima paragraf.",
-  "Drop a wallpaper behind the app. The dim slider keeps text readable.":
-    "Pasang wallpaper di belakang aplikasi. Penggeser redup menjaga teks tetap mudah dibaca.",
   "Drop images to add them": "Taruh gambar untuk menambahkannya",
-  "Drop screenshots or screen recordings, or click to browse":
-    "Taruh tangkapan atau rekaman layar, atau klik untuk menelusuri",
   "Drop shadow": "Bayangan jatuh",
   "Drop your export here, or click to browse":
     "Taruh hasil ekspor Anda di sini, atau klik untuk menelusuri",
-  "Drop-in chapters and long arcs for the post-dinner stretch.":
-    "Bab singkat dan alur panjang untuk bersantai setelah makan malam.",
-  Dropped: "Dihentikan",
-  "Dropped (decode / vo)": "Dihentikan (decode / vo)",
   "Drops anything already finished out of the browse rows.":
     "Menghapus semua yang sudah selesai dari baris penelusuran.",
   "Dual subtitles": "Subtitle ganda",
@@ -896,8 +794,6 @@ const catalog: Record<string, string> = {
   "Each style keeps its own arrangement, icons and profiles, so switching back and forth never loses work.":
     "Setiap gaya menyimpan susunan, ikon, dan profilnya sendiri, jadi pekerjaan tidak akan hilang saat berganti-ganti gaya.",
   Earlier: "Sebelumnya",
-  "Earn badges and they will appear here to feature":
-    "Raih lencana dan lencana akan ditampilkan di sini",
   "Eases mouse-wheel scrolling instead of jumping line by line. Turn off if you prefer an instant response or notice any lag.":
     "Memperhalus pengguliran roda mouse agar tidak melompat per baris. Nonaktifkan jika Anda lebih suka respons instan atau mengalami lag.",
   "Easiest path. Harbor uploads the worker, creates the Durable Object namespace, and stores the resulting URL.":
@@ -929,7 +825,6 @@ const catalog: Record<string, string> = {
   "Edit profile": "Edit profil",
   "Edit reminder": "Edit pengingat",
   "Edit review": "Edit ulasan",
-  "Edit row": "Edit baris",
   "Edit rule": "Edit aturan",
   "Edit your profile and reorder it your way: pick a font, a background, and drag your cards into the order you like.":
     "Edit profil Anda dan atur ulang sesuka hati: pilih font dan latar belakang, lalu seret kartu ke urutan yang Anda inginkan.",
@@ -943,7 +838,6 @@ const catalog: Record<string, string> = {
   Editors: "Editor",
   "Effective Clearances": "Sapuan Efektif",
   "Effective Tackles": "Tekel Efektif",
-  "Elapsed and remaining": "Waktu berlalu dan tersisa",
   "Elapsed only": "Hanya waktu berlalu",
   ElegantFin: "ElegantFin",
   Elevated: "Menonjol",
@@ -960,8 +854,6 @@ const catalog: Record<string, string> = {
   "Embedded subtitles keep their own styling. Click to force your style onto them.":
     "Subtitle tertanam mempertahankan gayanya sendiri. Klik untuk memaksakan gaya Anda pada subtitle tersebut.",
   "Embedded track": "Trek tertanam",
-  "Emergency medical care in crisis zones, independent of politics.":
-    "Layanan medis darurat di zona krisis, independen dari politik.",
   "Cached source resolution and direct download links.":
     "Resolusi sumber yang di-cache dan tautan unduhan langsung.",
   "Cached source resolution and cloud library access.":

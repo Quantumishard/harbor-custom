@@ -21,6 +21,7 @@ function load(file, mocks = {}, globals = {}) {
   return exports;
 }
 const nav = load("src/chrome/nav-items.tsx", {
+  "@/lib/platform": { isMobilePhoneLayout: () => false },
   "@/lib/features/install": {
     useInstallFeatures: () => ({
       plugins: true,
@@ -35,6 +36,7 @@ const nav = load("src/chrome/nav-items.tsx", {
   "@/lib/streams/plugins/available": { usePluginCataloguesAvailable: () => false },
 });
 const navWithPlugins = load("src/chrome/nav-items.tsx", {
+  "@/lib/platform": { isMobilePhoneLayout: () => false },
   "@/lib/features/install": {
     useInstallFeatures: () => ({
       plugins: true,
@@ -52,6 +54,7 @@ const cfg = () => ({ order: [], hidden: [], renamed: {} });
 
 test("navigation destinations respect the current installation's available features", () => {
   const limited = load("src/chrome/nav-items.tsx", {
+    "@/lib/platform": { isMobilePhoneLayout: () => false },
     "@/lib/features/install": {
       useInstallFeatures: () => ({
         plugins: false,
@@ -105,7 +108,7 @@ function migrate(parsed) {
   const code = ts.transpileModule(source.slice(begin, end), {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  new Function("parsed", code)(parsed);
+  new Function("parsed", "storedAdultFilter", code)(parsed, () => true);
   return parsed;
 }
 test("settings repair no longer wipes saved hidden tabs", () => {

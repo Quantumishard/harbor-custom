@@ -123,7 +123,10 @@ test("live tap records the player's own stream instead of seeking the source", (
 test("Auto sync uses the complete pipeline while Sync from playback remains distinct", () => {
   const hook = read("src/views/player/hooks/use-auto-sync.ts");
   assert.match(hook, /const run = useCallback\(\(\) => \{/);
-  assert.match(hook, /if \(cls !== "torrent" && isLoopback\(active\.url\)\)/);
+  assert.match(
+    hook,
+    /cls !== "torrent" && isLoopback\(active\.url\) && !isStreamProxyLink\(active\.url\)/,
+  );
   assert.match(hook, /beginRun\(true\);\s*\}, \[beginRun, listen\]\);/);
   assert.match(hook, /listen: \(\) => listen\(true\),/);
   assert.doesNotMatch(

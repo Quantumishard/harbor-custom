@@ -16,7 +16,10 @@ export async function saveTextFileWithPath(
       const { invoke } = await import("@tauri-apps/api/core");
       const path = await save({ defaultPath: filename, filters: [{ name: label, extensions }] });
       if (!path) return { saved: false, path: null };
-      await invoke("save_text_file", { path, contents: text });
+      if (path.startsWith("content://")) {
+        const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+        await writeTextFile(path, text);
+      } else await invoke("save_text_file", { path, contents: text });
       return { saved: true, path };
     } catch (err) {
       if (options.nativeFailure === "throw") throw err;

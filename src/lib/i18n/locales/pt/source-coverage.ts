@@ -40,7 +40,6 @@ const sourceCoverage: Record<string, string> = {
   Film: "Filme",
   Isekai: "Isekai",
   Slice: "Cotidiano",
-  Score: "Trilha sonora",
   Song: "Música",
   Opening: "Abertura",
   Ending: "Encerramento",

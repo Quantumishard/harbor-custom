@@ -387,6 +387,10 @@ const sourceWiring: Record<string, string> = {
   "Share watch activity": "Chia sẻ hoạt động xem",
   "Off by default. Let visitors see what you have been watching":
     "Mặc định tắt. Cho phép khách truy cập xem nội dung bạn đã xem",
+  "Needs Share watch activity on and a public profile.":
+    'Cần bật "Chia sẻ hoạt động xem" và hồ sơ công khai.',
+  "Save your profile to apply the Share watch activity change.":
+    'Lưu hồ sơ để áp dụng thay đổi "Chia sẻ hoạt động xem".',
   "Share live watching status": "Chia sẻ trạng thái đang xem",
   "Off by default. Show what you are watching right now, or your watch party, on your profile. Applies instantly":
     "Mặc định tắt. Hiển thị nội dung bạn đang xem hoặc buổi xem chung trên hồ sơ. Áp dụng ngay lập tức",
@@ -486,7 +490,6 @@ const sourceWiring: Record<string, string> = {
   "GIF saved to {path}": "Đã lưu GIF vào {path}",
   "GIF export failed": "Không thể xuất GIF",
   "Download interrupted": "Tải xuống bị gián đoạn",
-  Video: "Video",
   "Save dialog failed": "Không thể mở hộp thoại lưu",
   "Your computer": "Máy tính của bạn",
   "Connecting...": "Đang kết nối...",
@@ -615,7 +618,6 @@ const sourceWiring: Record<string, string> = {
   "Connect books you own, trusted reading sources, and metadata services. Harbor keeps the shelf coherent while every source stays under your control.":
     "Kết nối sách bạn sở hữu, các nguồn đọc đáng tin cậy và dịch vụ siêu dữ liệu. Harbor giữ giá sách nhất quán, đồng thời mọi nguồn vẫn do bạn kiểm soát.",
   "Source overview": "Tổng quan nguồn",
-  Repositories: "Kho lưu trữ",
   "Private reading collection": "Bộ sưu tập đọc riêng tư",
   "eBook source settings": "Cài đặt nguồn eBook",
   "Your shelf, your rules.": "Giá sách của bạn, quy tắc của bạn.",
@@ -973,8 +975,6 @@ const sourceWiring: Record<string, string> = {
   Soon: "Sắp có",
   "MAL Score": "Điểm MAL",
   "AniList Favorites": "Lượt yêu thích trên AniList",
-  Win: "Giải",
-  Wins: "Giải",
   Nomination: "Đề cử",
   Nominations: "Đề cử",
   "Recognized at the {award}.": "Được vinh danh tại {award}.",

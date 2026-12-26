@@ -22,6 +22,8 @@ const STREAM_MARGIN = 30_000;
 const EXPIRE_PATTERNS = [/[?&]expire=(\d{10,})/, /\/expire\/(\d{10,})[/?&]/];
 const PREFETCH_LIMIT = 2;
 const PREFETCH_QUEUE_LIMIT = 4;
+const PREFETCH_FAILURE_TTL = 2 * 60_000;
+const PREFETCH_FAILURE_LIMIT = 64;
 
 const MUSIC_VIDEO_UNAVAILABLE = "music.video.unavailable";
 const MUSIC_VIDEO_RESOLVE_TIMEOUT = 30_000;
@@ -30,6 +32,9 @@ type CachedStream = { expires: number; stream: MusicVideoStream; sessions: strin
 const streamCache = new Map<string, CachedStream>();
 const streamRequests = new Map<string, Promise<MusicVideoStream>>();
 const prefetchQueue: MusicTrack[] = [];
+// Playback publishes frequently. A failed warmup must not turn every tick
+// into another search/extraction. Explicit foreground requests stay retryable.
+const prefetchFailures = new Map<string, number>();
 let prefetchKey = "";
 
 /**
@@ -125,8 +130,17 @@ function boundedResolve(
 ): Promise<MusicVideoStream> {
   const work = (async () => {
     const resolved = videoTargetResolver ? await videoTargetResolver(track) : null;
+    // A catalog ID is metadata, not an upload. For an explicit video lookup,
+    // no match means audio-only playback, not an attempt to decode that ID.
+    const target = resolved ?? track;
+    if (
+      (!resolved && track.videoSearch === true) ||
+      !target.connectorId ||
+      target.connectorId === "catalog"
+    )
+      throw new Error(MUSIC_VIDEO_UNAVAILABLE);
     return invoke<MusicVideoStream>("music_video_stream", {
-      track: resolved ?? track,
+      track: target,
       maxHeight: musicVideoMaxHeight(quality),
     });
   })();
@@ -181,7 +195,17 @@ export function musicVideoStream(
       } else {
         releaseSessions(next.sessions);
       }
+      if (streamRequests.get(key) === request) prefetchFailures.delete(key);
       return next.stream;
+    })
+    .catch((error: unknown) => {
+      if (streamRequests.get(key) === request) {
+        prefetchFailures.delete(key);
+        prefetchFailures.set(key, Date.now() + PREFETCH_FAILURE_TTL);
+        while (prefetchFailures.size > PREFETCH_FAILURE_LIMIT)
+          prefetchFailures.delete(prefetchFailures.keys().next().value!);
+      }
+      throw error;
     })
     .finally(() => {
       if (streamRequests.get(key) === request) streamRequests.delete(key);
@@ -199,10 +223,14 @@ function foregroundResolving(): boolean {
 
 function runPrefetch(): void {
   if (prefetchKey || foregroundResolving()) return;
-  const next = prefetchQueue.shift();
+  const quality = defaultMusicVideoQuality();
+  let next = prefetchQueue.shift();
+  // A queued warmup may have become cached or failed while a foreground
+  // request was resolving. Recheck before invoking the provider.
+  while (next && !canPrefetch(next, quality)) next = prefetchQueue.shift();
   if (!next) return;
-  prefetchKey = musicVideoStreamKey(next);
-  void musicVideoStream(next, false, undefined, defaultMusicVideoQuality())
+  prefetchKey = `${musicVideoStreamKey(next)}|${quality}`;
+  void musicVideoStream(next, false, undefined, quality)
     .catch(() => {})
     .finally(() => {
       prefetchKey = "";
@@ -215,14 +243,25 @@ function runPrefetch(): void {
  * Each one spawns yt-dlp natively, so they run one at a time, never alongside a resolution the
  * viewer is already waiting on, and only a couple deep so the bounded cache keeps what is playing.
  */
+function canPrefetch(track: MusicTrack, quality: MusicVideoQuality): boolean {
+  if ((!track.connectorId || track.connectorId === "catalog") && track.videoSearch !== true)
+    return false;
+  const key = `${musicVideoStreamKey(track)}|${quality}`;
+  const until = prefetchFailures.get(key);
+  if (until !== undefined) {
+    if (until > Date.now()) return false;
+    prefetchFailures.delete(key);
+  }
+  const hit = streamCache.get(key);
+  return !(hit && hit.expires > Date.now()) && !streamRequests.has(key);
+}
+
 export function prefetchMusicVideoStreams(tracks: MusicTrack[], limit = PREFETCH_LIMIT): void {
   const quality = defaultMusicVideoQuality();
   for (const track of tracks.slice(0, Math.max(0, limit))) {
     if (prefetchQueue.length >= PREFETCH_QUEUE_LIMIT) break;
     const base = musicVideoStreamKey(track);
-    const key = `${base}|${quality}`;
-    const hit = streamCache.get(key);
-    if ((hit && hit.expires > Date.now()) || streamRequests.has(key)) continue;
+    if (!canPrefetch(track, quality)) continue;
     if (prefetchQueue.some((queued) => musicVideoStreamKey(queued) === base)) continue;
     prefetchQueue.push(track);
   }

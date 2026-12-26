@@ -4,6 +4,7 @@ import { simklRequest } from "./client";
 import type { SimklIds, SimklTarget } from "./types";
 import { updateCachedRatingByTarget, getCachedRatingByTarget } from "./activities";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
+import { recentFailures } from "@/lib/recent-failures";
 
 export { getCachedRatingByTarget };
 
@@ -11,6 +12,7 @@ const RATINGS_PROXY = `${HARBOR_API_BASE}/api/simkl/ratings`;
 const MAX_BATCH = 120;
 
 const ratingCache = new Map<string, number | null>();
+const failures = recentFailures();
 const pending = new Map<string, Array<(v: number | null) => void>>();
 let flushTimer: number | null = null;
 
@@ -25,7 +27,10 @@ function flush(): void {
 
   const url = `${RATINGS_PROXY}?ids=${encodeURIComponent(specs.join(","))}`;
   safeFetch(url)
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => {
+      if (!r.ok) throw new Error(`Simkl ratings: ${r.status}`);
+      return r.json();
+    })
     .then((data: { ratings?: Record<string, { rating?: number } | null> } | null) => {
       for (const [spec, fns] of resolvers) {
         const hit = data?.ratings?.[spec];
@@ -35,7 +40,10 @@ function flush(): void {
       }
     })
     .catch(() => {
-      for (const [, fns] of resolvers) fns.forEach((fn) => fn(null));
+      for (const [spec, fns] of resolvers) {
+        failures.add(spec);
+        fns.forEach((fn) => fn(null));
+      }
     });
 }
 
@@ -46,7 +54,8 @@ function scheduleFlush(): void {
 
 function resolveRatingBySpec(rawSpec: string): Promise<number | null> {
   const spec = rawSpec.toLowerCase();
-  if (ratingCache.has(spec)) return Promise.resolve(ratingCache.get(spec) ?? null);
+  if (ratingCache.has(spec) || failures.has(spec))
+    return Promise.resolve(ratingCache.get(spec) ?? null);
   return new Promise((resolve) => {
     const arr = pending.get(spec);
     if (arr) arr.push(resolve);
@@ -66,7 +75,7 @@ function useProxyRating(spec: string | null): { rating: number | null; loading: 
       return;
     }
     const key = spec.toLowerCase();
-    if (ratingCache.has(key)) {
+    if (ratingCache.has(key) || failures.has(key)) {
       setRating(ratingCache.get(key) ?? null);
       setLoading(false);
       return;

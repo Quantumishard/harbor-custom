@@ -1,9 +1,11 @@
+import { ResultList } from "./result-list";
+import { PacedImage } from "@/components/paced-image";
 import { Music2 } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import type { MusicSearchHit } from "@/lib/search";
 import { useT } from "@/lib/i18n";
 import { useView } from "@/lib/view";
-import { requestMusicSearch } from "@/lib/music/navigation";
+import { requestMusicHit } from "@/lib/music/navigation";
 
 const KIND_LABEL: Record<MusicSearchHit["kind"], string> = {
   artist: "Artist",
@@ -18,7 +20,7 @@ export function MusicRow({ items, onClose }: { items: MusicSearchHit[]; onClose:
 
   const open = (hit: MusicSearchHit) => {
     onClose();
-    requestMusicSearch(hit.kind === "artist" ? hit.title : `${hit.title} ${hit.subtitle}`.trim());
+    requestMusicHit(hit);
     setView("music");
   };
 
@@ -28,7 +30,7 @@ export function MusicRow({ items, onClose }: { items: MusicSearchHit[]; onClose:
         <Music2 size={11} strokeWidth={2.2} />
         {t("Music")}
       </h3>
-      <div className="grid min-w-0 gap-1">
+      <ResultList className="grid min-w-0 gap-1">
         {items.slice(0, 8).map((hit) => (
           <button
             key={hit.id}
@@ -42,6 +44,7 @@ export function MusicRow({ items, onClose }: { items: MusicSearchHit[]; onClose:
             >
               {hit.artwork ? (
                 <CoverImg
+                  as={PacedImage}
                   src={hit.artwork}
                   alt=""
                   loading="lazy"
@@ -64,7 +67,7 @@ export function MusicRow({ items, onClose }: { items: MusicSearchHit[]; onClose:
             </div>
           </button>
         ))}
-      </div>
+      </ResultList>
     </section>
   );
 }

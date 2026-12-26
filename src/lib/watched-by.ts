@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { setItemWithRecovery } from "@/lib/storage-recovery";
 import {
   capWatchedBy,
   normalizeWatchedBy,
@@ -57,7 +58,7 @@ export function recordWatchedBy(mediaId: string | null, profileId: string | null
   const next = capWatchedBy({ ...map, [mediaId]: { p: profileId, t: Date.now() } }, WATCHED_BY_MAX);
   cache = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    setItemWithRecovery(KEY, JSON.stringify(next));
   } catch {
     // Quota. The in-memory copy still serves this session.
   }
@@ -76,7 +77,7 @@ export function readWatchedByMap(): WatchedByMap {
 export function replaceWatchedByMap(next: WatchedByMap): void {
   cache = capWatchedBy(next, WATCHED_BY_MAX);
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    setItemWithRecovery(KEY, JSON.stringify(cache));
   } catch {
     // Quota. The in-memory copy still serves this session.
   }

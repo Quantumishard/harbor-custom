@@ -67,7 +67,7 @@ export default {
   "games.dock.empty": "Ваши игры под рукой",
   "games.dock.emptyNote": "Здесь появятся установленные, локальные и сохранённые игры.",
   "games.dock.tryFilters": "Измените запрос или сбросьте фильтры.",
-  "games.badge.shown": "Показывать в списке",
+  "games.badge.shown": "Значки состояния",
   "games.badge.downloading": "Загрузка",
   "games.badge.paused": "Обновление приостановлено",
   "games.badge.validating": "Проверка файлов",

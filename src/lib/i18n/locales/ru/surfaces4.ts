@@ -197,7 +197,6 @@ const surfaces4: Record<string, string> = {
   "unavailable: {error}": "недоступно: {error}",
   App: "Приложение",
   OS: "ОС",
-  Viewport: "Область просмотра",
   Locale: "Локаль",
   "TMDB key": "Ключ TMDB",
   yes: "да",
