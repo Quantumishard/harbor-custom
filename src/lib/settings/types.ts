@@ -583,6 +583,10 @@ export type Settings = {
   gameArtworkSelection: "first" | "random" | "manual";
   gameArtworkScreenshots: boolean;
   gameArtworkCoverIcon: boolean;
+  filmModel: string;
+  filmAuto: boolean;
+  filmBackup: boolean;
+  filmHideWatched: boolean;
   aiSearchModel: string;
   aiSearchProvider: "openrouter" | "groq";
   aiGroqKey: string;

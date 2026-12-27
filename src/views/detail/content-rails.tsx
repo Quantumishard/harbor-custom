@@ -11,6 +11,7 @@ export type DetailSection = {
   label: string;
   node: ReactNode;
   minHeight?: number;
+  eager?: boolean;
 };
 
 export function ContentRails({
@@ -68,14 +69,17 @@ export function ContentRails({
                 </div>
               </div>
             </div>
-            {!hidden && (
-              <LazyMount
-                minHeight={s.minHeight ?? 280}
-                rootMargin={tv && !editMode ? "800px 0px" : undefined}
-              >
-                {s.node}
-              </LazyMount>
-            )}
+            {!hidden &&
+              (s.eager ? (
+                s.node
+              ) : (
+                <LazyMount
+                  minHeight={s.minHeight ?? 280}
+                  rootMargin={tv && !editMode ? "800px 0px" : undefined}
+                >
+                  {s.node}
+                </LazyMount>
+              ))}
           </div>
         );
       })}

@@ -8653,6 +8653,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "More Like This · ChatGPT",
+    section: "library",
+    tab: "ai",
+    anchorTitle: "AI search",
+    keywords: [
+      "chatgpt",
+      "film recommendations",
+      "automatic recommendations",
+      "ai picks",
+      "include watched",
+      "free backup",
+    ],
+  },
+  {
     label: "AI search provider (OpenRouter / Groq)",
     section: "library",
     tab: "ai",

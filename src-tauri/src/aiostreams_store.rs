@@ -9,7 +9,7 @@ pub(super) struct SavedSession {
 }
 
 #[cfg(windows)]
-fn crypt(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>, String> {
+pub(crate) fn crypt(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>, String> {
     use windows::{
         core::PCWSTR,
         Win32::{

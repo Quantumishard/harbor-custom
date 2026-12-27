@@ -340,6 +340,10 @@ export function parseStoredSettings(raw: string | null): {
     ) {
       parsed.songIdAiModel = DEFAULT.songIdAiModel;
     }
+    if (typeof parsed.filmModel !== "string") parsed.filmModel = "";
+    if (typeof parsed.filmAuto !== "boolean") parsed.filmAuto = true;
+    if (typeof parsed.filmBackup !== "boolean") parsed.filmBackup = true;
+    if (typeof parsed.filmHideWatched !== "boolean") parsed.filmHideWatched = true;
     if (parsed.aiSearchModel) parsed.aiSearchModel = migrateModelId(parsed.aiSearchModel);
     if (typeof parsed.steamSearchShortcut !== "boolean")
       parsed.steamSearchShortcut = DEFAULT.steamSearchShortcut;

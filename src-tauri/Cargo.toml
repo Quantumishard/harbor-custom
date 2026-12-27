@@ -220,6 +220,7 @@ windows = { version = "0.62", features = [
 window-vibrancy = "0.6"
 wasapi = "0.15"
 webview2-com = "0.39"
+jsonwebtoken = { version = "9.3.1", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18", features = ["v3_24"] }

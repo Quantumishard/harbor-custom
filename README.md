@@ -8,6 +8,20 @@ Download the Windows x64 portable ZIP and `SHA256SUMS.txt` from [the latest rele
 
 **Older downloads** may include the removed Stremboxd integration. Avoid signing in or generating links through those builds. This version reads public Letterboxd movie reviews independently. An optional public username can be used for friends' reviews.
 
+## AI picks for movies and series
+
+In the Windows desktop app, open **Settings → AI search → Continue with ChatGPT**. Sign in through your browser with your own eligible account and allow plan usage. Use **Manage usage** to review limits and credit permissions. No account or API key is included in the download.
+
+Open a movie or series and look under **More Like This**. The default matches the title's format. Choose **Movies**, **Series** or **Both** to change the results. Both requests 20 recommendations in total. Results appear as Harbor verifies them. Some lists may be shorter because of metadata matches, duplicates or watched filters. Try **Include watched**, **Similar mood**, **Hidden gems**, or type a refinement such as “slower, with a smaller cast.” **More picks** excludes previous results. **Classic** switches to the usual Trakt or metadata recommendations.
+
+Automatic picks are on by default. Turn off **Use AI picks by default** to make requests manually. **Automatic · Fast** prefers an available Instant or mini model. You can select a specific model instead.
+
+### Accounts and privacy
+
+- Each Harbor profile has its own ChatGPT connection on this Windows installation. Use separate Harbor profiles for different accounts. Windows protects saved credentials with DPAPI. Anyone who can access your signed-in Harbor profile can use that connection. Sign out before sharing a profile.
+- Requests send the starting title, release information, requested format, refinements and excluded titles to the provider. Harbor filters watched entries locally and looks up suggested titles through TMDB or Cinemeta. Recommendation lists and refinements are cached locally by profile for up to 30 days.
+- **Free backup** uses the OpenRouter free router with your configured OpenRouter key if ChatGPT is unavailable. Turn it off to prevent fallback requests to OpenRouter. If AI is unavailable, Harbor can still show classic recommendations.
+
 ## What's in this build
 
 - Type a country, language, year or genre into the main search bar and select the Browse result. Country pages offer the complete movie genre list. Use See all beside language row headings for a paginated grid. Most language rows require 25 votes, with a 5-vote minimum for new releases and genre rows.

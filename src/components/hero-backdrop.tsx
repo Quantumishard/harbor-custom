@@ -30,7 +30,7 @@ function Layer({
   openingScene: boolean;
   fullQuality: boolean;
   onReady: () => void;
-  onMeasured: (suitable: boolean) => void;
+  onMeasured: (suitable: boolean) => boolean;
   onUnavailable: () => void;
   objectPosition?: string;
 }) {
@@ -44,25 +44,24 @@ function Layer({
   const [ready, setReady] = useState(false);
   const measured = useRef(false);
   const done = (width: number, height: number) => {
-    if (!measured.current) {
-      measured.current = true;
-      const suitable =
-        isHighQualityHeroArt(width, height) ||
-        // A TMDB w1280 response is intentionally capped by the user's quality setting.
-        // Accept that rendition when it is close to its size ceiling and well proportioned.
-        (!fullQuality &&
-          highUrl !== url &&
-          width >= 1200 &&
-          height >= 640 &&
-          width / height >= 1.45 &&
-          width / height <= 2.4);
-      rememberHeroArtQuality(
-        url,
-        suitable ? Math.max(width, 1600) : width,
-        suitable ? Math.max(height, 800) : height,
-      );
-      onMeasured(suitable);
-    }
+    if (measured.current) return;
+    measured.current = true;
+    const suitable =
+      isHighQualityHeroArt(width, height) ||
+      // A TMDB w1280 response is intentionally capped by the user's quality setting.
+      // Accept that rendition when it is close to its size ceiling and well proportioned.
+      (!fullQuality &&
+        tmdbBackdropAtSize(highUrl, "original") !== highUrl &&
+        width >= 1200 &&
+        height >= 640 &&
+        width / height >= 1.45 &&
+        width / height <= 2.4);
+    rememberHeroArtQuality(
+      url,
+      suitable ? Math.max(width, 1600) : width,
+      suitable ? Math.max(height, 800) : height,
+    );
+    if (!onMeasured(suitable)) return;
     setReady(true);
     onReady();
   };
@@ -150,6 +149,9 @@ export function HeroBackdrop({
   const [chosen, setChosen] = useState(() => firstUsableHeroBackdrop(candidates) ?? url);
   const [layers, setLayers] = useState<{ id: number; url: string }[]>([{ id: 0, url: chosen }]);
   const nextId = useRef(1);
+  // Keep the first decodable image while checking alternatives. Rejected
+  // candidates must never flash over it, even when all eight are cached.
+  const displayed = useRef<string | null>(null);
 
   useEffect(() => {
     setChosen((current) =>
@@ -202,7 +204,13 @@ export function HeroBackdrop({
           fullQuality={fullQuality}
           onReady={() => settle(layer.id)}
           onMeasured={(suitable) => {
-            if (!suitable) advance(layer.url);
+            if (layer.url !== chosen) return false;
+            if (!suitable) {
+              advance(layer.url);
+              if (displayed.current && candidates.includes(displayed.current)) return false;
+            }
+            displayed.current = layer.url;
+            return true;
           }}
           onUnavailable={() => advance(layer.url)}
           objectPosition={objectPosition}

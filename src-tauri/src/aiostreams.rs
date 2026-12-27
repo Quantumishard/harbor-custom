@@ -26,7 +26,7 @@ use std::{
 #[cfg(desktop)]
 use tauri::Manager;
 #[path = "aiostreams_store.rs"]
-mod stored;
+pub(crate) mod stored;
 
 #[cfg(desktop)]
 fn stored_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {

@@ -67,15 +67,23 @@ export const DetailRecommendationRail = memo(function DetailRecommendationRail({
   title,
   items,
   reasons,
+  controls,
   scrollKey,
 }: {
   title: string;
   items: Meta[];
   reasons?: Map<string, GraphReason>;
+  controls?: React.ReactNode;
   scrollKey: string;
 }) {
   return (
-    <Row title={title} scrollKey={scrollKey}>
+    <Row
+      title={title}
+      scrollKey={scrollKey}
+      headerDescription={controls}
+      placeholder={controls && !items.length ? <span /> : undefined}
+      scrollAnchorKey={controls ? items[0]?.id : undefined}
+    >
       {items.map((item) => (
         <PickCard
           key={item.id}

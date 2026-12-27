@@ -159,7 +159,9 @@ import { CollectionRow } from "./detail/collection-row";
 import { SharedCrewLine } from "./detail/shared-crew-line";
 import { orderByReason, useGraphReasons } from "./detail/use-graph-reasons";
 import { MediaGallery } from "./detail/media-gallery";
-import { isTvBuild } from "@/lib/platform";
+import { isTvBuild, isWindowsDesktop } from "@/lib/platform";
+import { activeProfileId } from "@/lib/active-profile-id";
+import { FilmDiscovery } from "./detail/film-discovery";
 import { useTitleBackdrop } from "@/lib/title-backdrop";
 import { anilistAnimeEntry } from "@/lib/anilist/entry";
 import { htmlToText } from "@/lib/html-text";
@@ -1853,10 +1855,15 @@ function DetailContent({
   const runtime = detail?.runtime ?? capstanMeta?.meta.runtime;
   const genres = detail?.genres ?? meta.genres ?? cinemetaFull?.genres ?? [];
   const similar = detail?.similar ?? NO_METAS;
+  const filmDiscovery =
+    isWindowsDesktop() &&
+    (meta.type === "movie" || meta.type === "series") &&
+    !isAnime &&
+    !addonNative;
   const recommendations = useMoreLikeThis(
     meta,
     detail,
-    !isAnime && !detectingAnime && !addonNative,
+    !isAnime && !detectingAnime && !addonNative && !filmDiscovery,
   );
   const shownRecommendations = useHideAnimeMetas(recommendations);
   const shownSimilar = useHideAnimeMetas(similar);
@@ -2996,6 +3003,7 @@ function DetailContent({
             ))
           ) : backdrop ? (
             <HeroBackdrop
+              key={meta.id}
               url={backdrop}
               fallbacks={backdropPool}
               fullQuality={settings.heroFullQuality}
@@ -3653,7 +3661,33 @@ function DetailContent({
               node: <CollectionRow collection={detail.collection} currentId={meta.id} />,
             });
           }
-          if (reasonedRecommendations.length > 0) {
+          if (filmDiscovery) {
+            railSections.push({
+              key: "moreLikeThis",
+              label: t("More Like This"),
+              eager: settings.filmAuto,
+              node: (
+                <FilmDiscovery
+                  key={JSON.stringify([
+                    activeProfileId(),
+                    meta.type,
+                    meta.id,
+                    settings.filmModel,
+                    settings.filmAuto,
+                  ])}
+                  active={active && !detectingAnime}
+                  seed={meta}
+                  imdb={detail?.imdbId}
+                  items={
+                    reasonedRecommendations.length
+                      ? reasonedRecommendations
+                      : (capstanMeta?.recommendations ?? [])
+                  }
+                  reasons={graphReasons}
+                />
+              ),
+            });
+          } else if (reasonedRecommendations.length > 0) {
             railSections.push({
               key: "moreLikeThis",
               label: t("More Like This"),
@@ -3668,6 +3702,7 @@ function DetailContent({
             });
           }
           if (
+            !filmDiscovery &&
             capstanMeta &&
             capstanMeta.recommendations.length > 0 &&
             reasonedRecommendations.length === 0

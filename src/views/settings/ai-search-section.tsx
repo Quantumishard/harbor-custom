@@ -1,3 +1,6 @@
+import { activeProfileId } from "@/lib/active-profile-id";
+import { FilmPlanSettings } from "./film-plan-settings";
+import { isWindowsDesktop } from "@/lib/platform";
 import { useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -68,6 +71,7 @@ export function AiSearchSection() {
   return (
     <>
       <Section title={t("AI search")}>
+        {isWindowsDesktop() && <FilmPlanSettings key={activeProfileId()} />}
         <SettingRow
           icon={<Sparkles size={18} strokeWidth={2} />}
           label={t("Provider")}

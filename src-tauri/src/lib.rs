@@ -22,6 +22,8 @@ mod download_files;
 mod ebook_tts;
 mod fonts;
 mod gamepad;
+#[cfg(windows)]
+mod film_plan;
 mod http_fetch;
 mod http_redirect;
 #[cfg(test)]
@@ -2363,6 +2365,8 @@ pub fn run(make_context: fn() -> tauri::Context<tauri::Wry>) {
             multiview::multiview_close,
             multiview::multiview_visibility,
             multiview::multiview_stop_all,
+            #[cfg(windows)]
+            film_plan::film_plan,
             http_fetch::harbor_fetch,
             aiostreams::aiostreams_connect,
             aiostreams::aiostreams_remember,
