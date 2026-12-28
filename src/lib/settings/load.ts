@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL, GEMINI_MODELS } from "../film-gemini-models";
 import { storedAdultFilter } from "./adult-filter";
 import { usesAndroidMpv, isWindowsDesktop } from "@/lib/platform";
 import {
@@ -340,6 +341,9 @@ export function parseStoredSettings(raw: string | null): {
     ) {
       parsed.songIdAiModel = DEFAULT.songIdAiModel;
     }
+    if (parsed.filmProvider !== "gemini") parsed.filmProvider = "chatgpt";
+    if (!GEMINI_MODELS.some((m) => m.id === parsed.filmGeminiModel))
+      parsed.filmGeminiModel = DEFAULT_GEMINI_MODEL;
     if (typeof parsed.filmModel !== "string") parsed.filmModel = "";
     if (typeof parsed.filmAuto !== "boolean") parsed.filmAuto = true;
     if (typeof parsed.filmBackup !== "boolean") parsed.filmBackup = true;

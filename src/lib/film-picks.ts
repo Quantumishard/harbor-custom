@@ -1,3 +1,4 @@
+import { geminiPicks } from "./film-gemini";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { activeProfileId } from "./active-profile-id";
 import { extractJsonArray } from "./ai-search";
@@ -346,6 +347,7 @@ export async function discover(
   preview?: (result: FilmList) => void,
   kind: PickKind = seed.type === "series" ? "series" : "movie",
   automatic = false,
+  provider: "chatgpt" | "gemini" = "chatgpt",
 ): Promise<FilmList> {
   const profile = activeProfileId();
   const prompt = filmPrompt(seed, filters, omitted, kind);
@@ -379,41 +381,49 @@ export async function discover(
   };
   let suggestions: Idea[];
   try {
-    const cached = catalog.get(profile);
-    const models =
-      cached && Date.now() - cached.at < 900000 ? cached.choices : await planModels(profile);
-    if (profile !== activeProfileId()) throw Error("profile");
-    const chosen = model ? models.find((m) => m.id === model) : fastModel(models);
-    if (!chosen) throw Error("model");
-    source = "ChatGPT · " + chosen.id;
-    let streaming = true;
-    const progress = preview
-      ? new Channel<string>((text) => {
-          if (streaming && active && profile === activeProfileId())
-            previewIdeas(text, kind).forEach((idea) => void lookup(idea));
-        })
-      : undefined;
-    try {
-      suggestions = ideas(
-        await invoke<string>("film_plan", {
-          action: "recommend",
-          prompt,
-          profile,
-          model: chosen.id,
-          effort: chosen.effort,
-          progress,
-        }),
-        kind,
-      );
-    } finally {
-      streaming = false;
+    const onText = (text: string) => {
+      if (preview && active && profile === activeProfileId())
+        previewIdeas(text, kind).forEach((idea) => void lookup(idea));
+    };
+    if (provider === "gemini") {
+      source = "Gemini · " + model;
+      suggestions = ideas(await geminiPicks(profile, model, prompt, onText), kind);
+    } else {
+      const cached = catalog.get(profile);
+      const models =
+        cached && Date.now() - cached.at < 900000 ? cached.choices : await planModels(profile);
+      if (profile !== activeProfileId()) throw Error("profile");
+      const chosen = model ? models.find((m) => m.id === model) : fastModel(models);
+      if (!chosen) throw Error("model");
+      source = "ChatGPT · " + chosen.id;
+      let streaming = true;
+      const progress = preview
+        ? new Channel<string>((text) => {
+            if (streaming) onText(text);
+          })
+        : undefined;
+      try {
+        suggestions = ideas(
+          await invoke<string>("film_plan", {
+            action: "recommend",
+            prompt,
+            profile,
+            model: chosen.id,
+            effort: chosen.effort,
+            progress,
+          }),
+          kind,
+        );
+      } finally {
+        streaming = false;
+      }
     }
   } catch (error) {
-    catalog.delete(profile);
+    if (provider === "chatgpt") catalog.delete(profile);
     pending = new Map();
     rows.length = 0;
     if (
-      (automatic && error === "signin") ||
+      (automatic && (error === "signin" || error === "gemini-missing")) ||
       !backup.trim() ||
       error === "busy" ||
       profile !== activeProfileId()

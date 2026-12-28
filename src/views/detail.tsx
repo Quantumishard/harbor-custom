@@ -3672,7 +3672,10 @@ function DetailContent({
                     activeProfileId(),
                     meta.type,
                     meta.id,
-                    settings.filmModel,
+                    settings.filmProvider,
+                    settings.filmProvider === "gemini"
+                      ? settings.filmGeminiModel
+                      : settings.filmModel,
                     settings.filmAuto,
                   ])}
                   active={active && !detectingAnime}

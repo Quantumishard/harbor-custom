@@ -33,7 +33,9 @@ const SHARED_SESSIONS = [
 // API keys as the Harbor account last held them, by synced document; never exported in backups.
 export const SYNC_BASE_KEYS_PREFIX = "harbor.sync-base-keys.v1";
 
+export const FILM_GEMINI_KEY = "harbor.film-gemini.v1";
 const SECRET_PREFIXES = [
+  FILM_GEMINI_KEY,
   NUVIO_EXCHANGE_PINS_PREFIX,
   SYNC_BASE_KEYS_PREFIX,
   STREMIO_SESSION_SECRET_PREFIX,

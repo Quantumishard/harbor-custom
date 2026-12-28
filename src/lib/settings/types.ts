@@ -583,6 +583,8 @@ export type Settings = {
   gameArtworkSelection: "first" | "random" | "manual";
   gameArtworkScreenshots: boolean;
   gameArtworkCoverIcon: boolean;
+  filmProvider: "chatgpt" | "gemini";
+  filmGeminiModel: string;
   filmModel: string;
   filmAuto: boolean;
   filmBackup: boolean;

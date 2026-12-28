@@ -2,6 +2,7 @@ const SENSITIVE_HEADERS = new Set([
   "authorization",
   "proxy-authorization",
   "x-api-key",
+  "x-goog-api-key",
   "api-key",
   "simkl-api-key",
   "x-auth-token",

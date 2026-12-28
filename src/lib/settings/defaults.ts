@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from "../film-gemini-models";
 import { usesAndroidMpv, isTvBuild, isWindowsDesktop } from "@/lib/platform";
 import {
   DEFAULT_CONTROLLER_CURSOR_HIDE_MS,
@@ -460,6 +461,8 @@ export const DEFAULT: Settings = {
   gameArtworkSelection: "first",
   gameArtworkScreenshots: true,
   gameArtworkCoverIcon: false,
+  filmProvider: "chatgpt",
+  filmGeminiModel: DEFAULT_GEMINI_MODEL,
   filmModel: "",
   filmAuto: true,
   filmBackup: true,

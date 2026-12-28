@@ -8653,12 +8653,14 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "More Like This · ChatGPT",
+    label: "More Like This · ChatGPT or Gemini",
     section: "library",
     tab: "ai",
     anchorTitle: "AI search",
     keywords: [
       "chatgpt",
+      "gemini",
+      "gemini api key",
       "film recommendations",
       "automatic recommendations",
       "ai picks",

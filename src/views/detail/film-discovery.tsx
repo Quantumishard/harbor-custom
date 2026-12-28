@@ -1,3 +1,4 @@
+import { ExtLink } from "../settings/shared";
 import { useWatchedFlagIds } from "@/lib/watched-flag";
 import {
   manualWatchedRawKeys,
@@ -50,7 +51,10 @@ export function FilmDiscovery({
   const { settings } = useSettings();
   const profile = activeProfileId();
   const [kind, setKind] = useState<PickKind>(seed.type === "series" ? "series" : "movie");
-  const key = pickKey(seed, settings.filmModel, kind);
+  const gemini = settings.filmProvider === "gemini";
+  const model = gemini ? settings.filmGeminiModel : settings.filmModel;
+  const cacheModel = gemini ? "gemini:" + model : model;
+  const key = pickKey(seed, cacheModel, kind);
   const [carry, setCarry] = useState<string[]>([]);
   const [explicit, setExplicit] = useState(false);
   const [savedList, setList] = useState<FilmList | undefined>(() => recall(key));
@@ -141,7 +145,7 @@ export function FilmDiscovery({
   }, [active, settings.filmAuto, savedList, busy, classic, seed.name, retry, kind, explicit]);
   function choose(next: PickKind) {
     if (next === kind && !classic && !notice) return;
-    const cachedList = recall(pickKey(seed, settings.filmModel, next));
+    const cachedList = recall(pickKey(seed, cacheModel, next));
     setCarry(cachedList?.filters ?? list?.filters ?? carry);
     setKind(next);
     setExplicit(true);
@@ -168,7 +172,7 @@ export function FilmDiscovery({
         seed,
         filters,
         omit,
-        settings.filmModel,
+        model,
         backup,
         settings.tmdbKey,
         (partial) => {
@@ -179,6 +183,7 @@ export function FilmDiscovery({
         },
         kind,
         automatic && !explicit,
+        settings.filmProvider,
       );
       if (profile !== activeProfileId()) return;
       if (!visiblePicks(next.picks, seed, imdb).length) {
@@ -194,6 +199,16 @@ export function FilmDiscovery({
       if (automatic && e === "busy" && retry < 75) {
         autoStarted.current = false;
         setRetry(retry + 1);
+        return;
+      }
+      if (gemini && String(e) !== "Error: matches") {
+        setNotice(
+          e === "gemini-missing" || e === "gemini-key"
+            ? t("Check your Gemini API key in Settings → AI search.")
+            : e === "limit"
+              ? t("Gemini quota reached. Check usage or enable free backup.")
+              : t("Gemini picks unavailable. Check your model and API key in AI search settings."),
+        );
         return;
       }
       setNotice(
@@ -367,7 +382,9 @@ export function FilmDiscovery({
                         ? t("Saved")
                         : null,
                     list.fallback === "limit"
-                      ? t("ChatGPT limit reached · Free backup")
+                      ? gemini
+                        ? t("Gemini quota reached · Free backup")
+                        : t("ChatGPT limit reached · Free backup")
                       : list.fallback
                         ? t("Free backup")
                         : null,
@@ -375,15 +392,21 @@ export function FilmDiscovery({
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                : t("AI picks use your ChatGPT plan.") +
+                : (gemini
+                    ? t("AI picks use your Gemini API key.")
+                    : t("AI picks use your ChatGPT plan.")) +
                   (backup ? t(" Free backup via OpenRouter.") : ""))}
-        <button
-          type="button"
-          className="underline underline-offset-2"
-          onClick={() => void plan("usage").catch(() => setNotice(t("Could not open browser.")))}
-        >
-          {t("Manage usage")}
-        </button>
+        {gemini ? (
+          <ExtLink href="https://aistudio.google.com/usage">{t("Manage usage")}</ExtLink>
+        ) : (
+          <button
+            type="button"
+            className="underline underline-offset-2"
+            onClick={() => void plan("usage").catch(() => setNotice(t("Could not open browser.")))}
+          >
+            {t("Manage usage")}
+          </button>
+        )}
       </div>
     </div>
   );

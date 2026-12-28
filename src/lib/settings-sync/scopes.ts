@@ -378,6 +378,8 @@ export const SETTING_SCOPES: Record<keyof Settings, SettingScope> = {
   gameArtworkSelection: "platform",
   gameArtworkScreenshots: "platform",
   gameArtworkCoverIcon: "platform",
+  filmProvider: "device",
+  filmGeminiModel: "device",
   filmModel: "device",
   filmAuto: "device",
   filmBackup: "device",
