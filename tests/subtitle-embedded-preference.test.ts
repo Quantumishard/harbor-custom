@@ -33,13 +33,19 @@ test("aligned external results cannot outrank preferred embedded subtitles", () 
   assert.equal(pickDesiredSubtitleTrack([external], ["en"], true)?.id, "2");
 });
 
-test("embedded preference still respects language and forced-track exclusions", () => {
+test("embedded forced tracks outrank late external subtitles in the same language", () => {
   const tracks = [
     { id: "foreign", lang: "ar", external: false },
     { id: "forced", lang: "en", external: false, forced: true },
     { id: "external", lang: "en", external: true, prepared: true, autoSelectionEligible: true },
   ];
-  assert.equal(pickDesiredSubtitleTrack(tracks, ["en"], true)?.id, "external");
+  assert.equal(pickDesiredSubtitleTrack(tracks, ["en"], true)?.id, "forced");
+  assert.equal(desiredSubtitleIsEmbedded(tracks, ["en"], true), true);
+  assert.equal(pickDesiredSubtitleTrack(tracks, ["en"], false)?.id, "external");
+  assert.equal(pickDesiredSubtitleTrack(tracks, ["fr"], true), null);
+  const full = { id: "full", lang: "eng", external: false };
+  assert.equal(pickDesiredSubtitleTrack([...tracks, full], ["en"], true)?.id, "full");
+  assert.equal(pickDesiredSubtitleTrack([...tracks, full], ["en"], true, true)?.id, "forced");
 });
 
 test("desiredSubtitleIsEmbedded mirrors the track pick used by autoload gating", () => {
@@ -70,7 +76,7 @@ test("a better language match keeps external candidates selectable", () => {
   assert.equal(desiredSubtitleIsEmbedded([embedded, arabicExternal], ["ar"], true), false);
 });
 
-test("no eligible embedded track leaves external selection open", () => {
+test("only a forced embedded track still protects the selection", () => {
   assert.equal(desiredSubtitleIsEmbedded([], ["en"], true), false);
   assert.equal(
     desiredSubtitleIsEmbedded(
@@ -78,7 +84,7 @@ test("no eligible embedded track leaves external selection open", () => {
       ["en"],
       true,
     ),
-    false,
+    true,
   );
 });
 

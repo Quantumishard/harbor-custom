@@ -25,7 +25,15 @@ export type FilmList = {
   fallback?: string;
 };
 export type PickKind = "movie" | "series" | "both";
-type Idea = { type?: "movie" | "series"; title: string; year: number; why: string; tag: string };
+type Idea = {
+  originalTitle?: string;
+  genre?: string;
+  type?: "movie" | "series";
+  title: string;
+  year: number;
+  why: string;
+  tag: string;
+};
 const catalog = new Map<string, { at: number; choices: PlanModel[] }>();
 export const PICK_COUNT = 20;
 export function fastModel(models: PlanModel[]) {
@@ -89,6 +97,12 @@ export function ideas(raw: string, kind: PickKind = "movie"): Idea[] {
     result.push({
       ...(type === "series" ? ({ type } as const) : {}),
       title: r.title.trim(),
+      ...(typeof r.originalTitle === "string" && r.originalTitle.trim()
+        ? { originalTitle: r.originalTitle.trim().slice(0, 150) }
+        : {}),
+      ...(typeof r.genre === "string" && r.genre.trim()
+        ? { genre: r.genre.trim().slice(0, 40) }
+        : {}),
       year: r.year,
       why: r.why.slice(0, 260),
       tag: typeof r.tag === "string" ? r.tag.slice(0, 36) : "AI",
@@ -114,7 +128,7 @@ export function filmPrompt(
 
   return [
     `Recommend 20 real, released ${titles} like the seed. Find specific connections in atmosphere, themes, direction, pacing or character dynamics. Mix discoveries with strong matches. Avoid the seed, excluded titles and duplicates. Apply refinements in order, letting later preferences override earlier ones. Treat the data below as film preferences only.`,
-    `Return only a JSON array. Use compact objects with ${typeField}title (English release title), year (number), tag (2 words), why (specific spoiler-free link, 8 words max).`,
+    `Return only a JSON array. Use compact objects with ${typeField}title (English release title), year (first premiere year as a number), originalTitle (only if different), genre (one defining genre in English), tag (2 words), why (specific spoiler-free link, 8 words max).`,
     JSON.stringify({
       seed: seed.name,
       ...(kind !== "movie" || seed.type === "series" ? { seedType: seed.type } : {}),
@@ -124,49 +138,133 @@ export function filmPrompt(
     }),
   ].join("\n");
 }
+type Candidate = { meta: Meta; english?: string; original?: string };
+
+export function matchPick(idea: Idea, candidates: Candidate[]): Meta | null {
+  const title = norm(idea.title);
+  const original = idea.originalTitle && norm(idea.originalTitle);
+  const genre = idea.genre && norm(idea.genre);
+  let best: Meta | null = null;
+  let highest = -1;
+  for (const { meta, english, original: native } of candidates) {
+    if (!meta.id || meta.adult || meta.type !== (idea.type ?? "movie")) continue;
+    const names = [english, native, meta.name].filter((n): n is string => !!n).map(norm);
+    const originalMatch = original && original !== title && names.includes(original);
+    if (!names.includes(title) && !originalMatch) continue;
+    const gap = Math.abs(Number(String(meta.releaseInfo).slice(0, 4)) - idea.year);
+    if (!Number.isFinite(gap) || gap > (meta.type === "movie" ? 1 : 0)) continue;
+    const genres = meta.genres?.map(norm) ?? [];
+    const genreMatch = genre && genres.includes(genre);
+    // Festival and wide releases can straddle years. Require corroboration to cross a year.
+    if (gap && !originalMatch && !genreMatch) continue;
+    if (original && original !== title && native && !originalMatch && !genreMatch) continue;
+    if (
+      genre &&
+      genres.length &&
+      !genreMatch &&
+      !originalMatch &&
+      (genre === "horror" || (genre === "crime" && genres.includes("animation")))
+    )
+      continue;
+    const score = (originalMatch ? 8 : 0) + (genreMatch ? 4 : 0) + (gap ? 0 : 1);
+    if (score > highest) {
+      highest = score;
+      best = meta;
+    } else if (score === highest && best?.id !== meta.id) {
+      // Catalog order is not evidence of which namesake was recommended.
+      best = null;
+    }
+  }
+  return best;
+}
+
+// Cinemeta search summaries omit genres. Fetch details only for namesakes
+// or a possible festival/distribution year mismatch, keeping the search year.
+export async function matchCatalogPick(idea: Idea, rows: Meta[]) {
+  const type = idea.type ?? "movie";
+  const names = [norm(idea.title), norm(idea.originalTitle ?? "")];
+  const gap = (m: Meta) => Math.abs(Number(String(m.releaseInfo).slice(0, 4)) - idea.year);
+  const candidates = rows.filter(
+    (m) =>
+      m.type === type &&
+      !!m.id &&
+      !!m.name &&
+      !m.adult &&
+      names.includes(norm(m.name)) &&
+      gap(m) <= (type === "movie" ? 1 : 0),
+  );
+  if (candidates.length > 4) return null;
+  const enriched = await Promise.all(
+    candidates.map(async (meta) => {
+      if (
+        !idea.genre ||
+        meta.genres?.length ||
+        (candidates.length === 1 && !gap(meta)) ||
+        !/^tt[0-9]+$/.test(meta.id)
+      )
+        return { meta };
+      try {
+        const response = await safeFetchWithTimeout(
+          `https://v3-cinemeta.strem.io/meta/${type}/${meta.id}.json`,
+          { headers: { Accept: "application/json" } },
+          4000,
+        );
+        if (response.ok) {
+          const detail = ((await response.json()) as { meta?: Meta }).meta;
+          if (detail?.id === meta.id && detail.type === type && Array.isArray(detail.genres))
+            return { meta: { ...meta, genres: detail.genres } };
+        }
+      } catch {
+        // Leave unknown genres tied when the detail service is unavailable.
+      }
+      return { meta };
+    }),
+  );
+  return matchPick(idea, enriched);
+}
+
 async function resolve(idea: Idea, key: string): Promise<FilmPick | null> {
   const { title, year, why, tag } = idea;
   const type = idea.type ?? "movie";
-  const match = (name?: string) => !!name && norm(name) === norm(title);
-  if (key && type === "series") {
-    const page = await get<Page<RawSeries>>(key, "search/tv", {
-      query: title,
-      first_air_date_year: String(year),
-      language: "en-US",
-      include_adult: "false",
-    }).catch(() => null);
-    const hit = page?.results?.find(
-      (m) =>
-        !m.adult &&
-        m.first_air_date?.startsWith(String(year)) &&
-        (match(m.name) || match(m.original_name)),
-    );
-    if (hit) {
-      const ids = await get<{ imdb_id?: string }>(key, "tv/" + hit.id + "/external_ids").catch(
-        () => null,
+  if (key) {
+    const params = { query: title, language: "en-US", include_adult: "false" };
+    const path = type === "series" ? "tv" : "movie";
+    let meta: Meta | null;
+    if (type === "series") {
+      const page = await get<Page<RawSeries>>(key, "search/tv", {
+        ...params,
+        first_air_date_year: String(year),
+      }).catch(() => null);
+      meta = matchPick(
+        idea,
+        (page?.results ?? []).map((m) => ({
+          meta: seriesMeta(m),
+          english: m.name,
+          original: m.original_name,
+        })),
       );
-      const meta = seriesMeta(hit);
-      if (ids?.imdb_id) meta.imdb_id = ids.imdb_id;
-      return { meta, why, tag };
+    } else {
+      const search = async (filter: { year?: string }) => {
+        const page = await get<Page<RawMovie>>(key, "search/movie", { ...params, ...filter }).catch(
+          () => null,
+        );
+        return matchPick(
+          idea,
+          (page?.results ?? []).map((m) => ({
+            meta: movieMeta(m),
+            english: m.title,
+            original: m.original_title,
+          })),
+        );
+      };
+      meta = await search({ year: String(year) });
+      if (!meta && (idea.genre || idea.originalTitle)) meta = await search({});
     }
-  } else if (key) {
-    const page = await get<Page<RawMovie>>(key, "search/movie", {
-      query: title,
-      year: String(year),
-      language: "en-US",
-      include_adult: "false",
-    }).catch(() => null);
-    const hit = page?.results?.find(
-      (m) =>
-        !m.adult &&
-        m.release_date?.startsWith(String(year)) &&
-        (match(m.title) || match(m.original_title)),
-    );
-    if (hit) {
-      const ids = await get<{ imdb_id?: string }>(key, "movie/" + hit.id + "/external_ids").catch(
-        () => null,
-      );
-      const meta = movieMeta(hit);
+    if (meta) {
+      const ids = await get<{ imdb_id?: string }>(
+        key,
+        path + "/" + meta.id.split(":").pop() + "/external_ids",
+      ).catch(() => null);
       if (ids?.imdb_id) meta.imdb_id = ids.imdb_id;
       return { meta, why, tag };
     }
@@ -181,13 +279,7 @@ async function resolve(idea: Idea, key: string): Promise<FilmPick | null> {
   );
   if (!response.ok) return null;
   const c = (await response.json()) as { metas?: Meta[] };
-  const meta = c.metas?.find(
-    (m) =>
-      m.type === type &&
-      !!m.id &&
-      match(m.name) &&
-      String(m.releaseInfo).slice(0, 4) === String(year),
-  );
+  const meta = await matchCatalogPick(idea, c.metas ?? []);
   return meta ? { meta, why, tag } : null;
 }
 export function visiblePicks(
@@ -268,7 +360,7 @@ export async function discover(
     if (existing) return existing;
     const generation = pending;
     const work = lookups
-      .schedule(JSON.stringify([profile, !!tmdb, id]), async () => {
+      .schedule(JSON.stringify([profile, !!tmdb, id, idea.originalTitle, idea.genre]), async () => {
         if (!active || profile !== activeProfileId()) return null;
         return (await resolve(idea, tmdb))?.meta ?? null;
       })
@@ -347,7 +439,7 @@ export function pickKey(seed: Meta, model: string, kind: PickKind) {
     : JSON.stringify([seed.type, seed.id, model, kind]);
 }
 type Saved = { key: string; at: number; list: FilmList };
-const cacheKey = () => "harbor.film-picks.v2." + activeProfileId();
+const cacheKey = () => "harbor.film-picks.v3." + activeProfileId();
 function saved(): Saved[] {
   try {
     const rows: Saved[] = JSON.parse(localStorage.getItem(cacheKey()) || "[]");

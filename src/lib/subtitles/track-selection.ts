@@ -77,7 +77,7 @@ export function pickDesiredSubtitleTrack<T extends SelectableSubtitleTrack>(
 ): T | null {
   const eligible = tracks.filter(
     (track) =>
-      isForcedTrack(track) === forcedOnly &&
+      (isForcedTrack(track) === forcedOnly || (!forcedOnly && preferEmbedded && !track.external)) &&
       isAutoSelectableSubtitleTrack(track) &&
       langScore(track.lang ?? "", preferredLanguages) >= 0,
   );
@@ -91,6 +91,9 @@ export function pickDesiredSubtitleTrack<T extends SelectableSubtitleTrack>(
       const embeddedDelta = Number(!b.external) - Number(!a.external);
       if (embeddedDelta !== 0) return embeddedDelta;
     }
+    // Prefer full dialogue within the same source and language unless forced-only was requested.
+    const forcedDelta = Number(isForcedTrack(a)) - Number(isForcedTrack(b));
+    if (forcedDelta !== 0) return forcedDelta;
     const timingDelta = Number(b.timingStatus === "aligned") - Number(a.timingStatus === "aligned");
     if (timingDelta !== 0) return timingDelta;
     const confidenceDelta = confidenceRank(b, preferEmbedded) - confidenceRank(a, preferEmbedded);

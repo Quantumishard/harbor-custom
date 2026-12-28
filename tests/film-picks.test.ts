@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ideas,
+  matchPick,
   freeRequest,
   filmPrompt,
   visiblePicks,
@@ -287,7 +288,12 @@ test("mixed recommendations resolve through the correct catalogs and signed-out 
     const type = url.includes("/series/") ? "series" : "movie";
     return Response.json({
       metas: [
-        { id: type === "movie" ? "tt103" : "tt104", name: "Twins", type, releaseInfo: "2014–2019" },
+        {
+          id: type === "movie" ? "tt103" : "tt104",
+          name: "Twins",
+          type,
+          releaseInfo: "2014–2019",
+        },
       ],
     });
   };
@@ -354,6 +360,98 @@ test("different Harbor profiles use separate native connections and cached resul
     await plan("logout");
     if (original === null) localStorage.removeItem("harbor.profiles.v1");
     else localStorage.setItem("harbor.profiles.v1", original);
+    if (prior) Object.defineProperty(globalThis, "window", prior);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("same-year series resolve by original title or genre, never catalog order", () => {
+  const [idea] = ideas(
+    JSON.stringify([
+      {
+        title: "Bordertown",
+        year: 2016,
+        originalTitle: "Sorjonen",
+        genre: "Crime",
+        tag: "Border Crimes",
+        why: "Bleak investigations",
+      },
+    ]),
+    "series",
+  );
+  const base = { ...seed, type: "series" as const, name: "Bordertown", releaseInfo: "2016–2019" };
+  const cartoon = {
+    meta: { ...base, id: "cartoon", genres: ["Animation", "Comedy"] },
+    original: "Bordertown",
+  };
+  const crime = {
+    meta: { ...base, id: "crime", genres: ["Crime", "Drama"] },
+    original: "Sorjonen",
+  };
+  assert.equal(matchPick(idea, [cartoon, crime])?.id, "crime");
+  assert.equal(matchPick(idea, [{ meta: cartoon.meta }, { meta: crime.meta }])?.id, "crime");
+  assert.equal(matchPick(idea, [cartoon]), null);
+  assert.equal(
+    matchPick({ ...idea, genre: undefined, originalTitle: undefined }, [cartoon, crime]),
+    null,
+  );
+});
+test("movie premiere and distribution years can differ with supporting evidence", () => {
+  const idea = {
+    title: "The Beach House",
+    year: 2020,
+    genre: "Horror",
+    tag: "Coastal horror",
+    why: "Eerie isolation",
+  };
+  const drama = {
+    meta: { ...seed, id: "drama", name: idea.title, releaseInfo: "2018", genres: ["Drama"] },
+  };
+  const horror = { meta: { ...drama.meta, id: "horror", releaseInfo: "2019", genres: ["Horror"] } };
+  assert.equal(matchPick(idea, [drama, horror])?.id, "horror");
+  assert.equal(matchPick({ ...idea, year: 2019 }, [drama, horror])?.id, "horror");
+  assert.equal(matchPick({ ...idea, year: 2018 }, [drama]), null);
+  assert.equal(matchPick({ ...idea, genre: undefined }, [horror]), null);
+});
+
+test("sparse search summaries use genre details only when needed", async () => {
+  const { matchCatalogPick } = await import("../src/lib/film-picks");
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const oldFetch = globalThis.fetch;
+  const idea = {
+    title: "Bordertown",
+    type: "series" as const,
+    year: 2016,
+    genre: "Crime",
+    tag: "Border Crimes",
+    why: "Police work",
+  };
+  const base = { type: idea.type, name: idea.title, releaseInfo: "2016" };
+  const rows = [
+    { ...base, id: "tt3323254" },
+    { ...base, id: "tt4937942" },
+  ];
+  let calls = 0;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location: { hostname: "localhost" } },
+  });
+  globalThis.fetch = async (url) => {
+    calls++;
+    const i = String(url).endsWith("/tt4937942.json") ? 1 : 0;
+    return Response.json({ meta: { ...rows[i], genres: i ? ["Crime"] : ["Animation", "Comedy"] } });
+  };
+  try {
+    assert.equal((await matchCatalogPick(idea, [rows[1]]))?.id, rows[1].id);
+    assert.equal(calls, 0);
+    assert.equal((await matchCatalogPick(idea, rows))?.id, rows[1].id);
+    assert.equal(calls, 2);
+    globalThis.fetch = async () => {
+      throw Error("offline");
+    };
+    assert.equal(await matchCatalogPick(idea, rows), null);
+  } finally {
+    globalThis.fetch = oldFetch;
     if (prior) Object.defineProperty(globalThis, "window", prior);
     else Reflect.deleteProperty(globalThis, "window");
   }
