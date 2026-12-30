@@ -13,11 +13,12 @@ type RawItem = {
   release_year?: number;
   rank?: number;
 };
+export type ListOrder = { sort: string; order: "asc" | "desc"; title: string };
 export type MdblistPage = { items: Meta[]; cursor?: string };
 
-export function parseMdblistPage(value: unknown): MdblistPage {
+export function parseMdblistPage(value: unknown, preserveOrder = false): MdblistPage {
   if (!value || typeof value !== "object") throw new Error("Invalid MDBList response");
-  const raw = value as {
+  const raw = (Array.isArray(value) ? { items: value } : value) as {
     movies?: RawItem[];
     shows?: RawItem[];
     items?: RawItem[];
@@ -32,7 +33,8 @@ export function parseMdblistPage(value: unknown): MdblistPage {
       : []),
     ...(Array.isArray(raw.shows) ? raw.shows.map((item) => ({ ...item, mediatype: "show" })) : []),
     ...(Array.isArray(raw.items) ? raw.items : []),
-  ].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  ];
+  if (!preserveOrder) rows.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
   const seen = new Set<string>();
   const items: Meta[] = [];
   for (const item of rows) {
@@ -68,6 +70,7 @@ export function fetchMdblistPage(
   listUrl: string,
   cursor?: string,
   refresh = false,
+  options?: ListOrder,
 ): Promise<MdblistPage> {
   if (!key.trim())
     return Promise.reject(
@@ -75,7 +78,7 @@ export function fetchMdblistPage(
     );
   const parsed = parseMdblistUrl(listUrl);
   if (!parsed) return Promise.reject(new Error("Enter a valid MDBList list URL."));
-  const ck = JSON.stringify([key, parsed.path, cursor]);
+  const ck = JSON.stringify([key, parsed.path, cursor, options]);
   const hit = cache.get(ck);
   if (!refresh && hit && hit.expires > Date.now()) return Promise.resolve(hit.page);
   const pending = inflight.get(ck);
@@ -85,6 +88,12 @@ export function fetchMdblistPage(
     url.searchParams.set("apikey", key.trim());
     url.searchParams.set("limit", "100");
     url.searchParams.set("append_to_response", "poster,description");
+    if (options) {
+      url.searchParams.set("unified", "true");
+      url.searchParams.set("sort", options.sort);
+      url.searchParams.set("order", options.order);
+      if (options.title) url.searchParams.set("filter_title", options.title);
+    }
     if (cursor) url.searchParams.set("cursor", cursor);
     const response = await safeFetch(url.toString());
     if (!response.ok) {
@@ -95,7 +104,7 @@ export function fetchMdblistPage(
         throw new Error("MDBList rate limit reached. Please try again later.");
       throw new Error("Could not load this MDBList list. Please try again.");
     }
-    const page = parseMdblistPage(await response.json());
+    const page = parseMdblistPage(await response.json(), !!options);
     if (cache.size >= 100) cache.delete(cache.keys().next().value!);
     cache.set(ck, { page, expires: Date.now() + 15 * 60000 });
     return page;

@@ -3,7 +3,7 @@ import { traktRequest, TraktApiError } from "@/lib/trakt/client";
 import { getSession } from "@/lib/trakt/session";
 import { traktItemToMeta } from "@/lib/trakt/to-meta";
 import type { TraktItem } from "@/lib/trakt/types";
-import { fetchMdblistPage, type MdblistPage } from "./mdblist-lists";
+import { fetchMdblistPage, type ListOrder, type MdblistPage } from "./mdblist-lists";
 
 type TraktRow = {
   type: "movie" | "show";
@@ -17,10 +17,12 @@ export async function fetchGroupListPage(
   url: string,
   cursor?: string,
   refresh = false,
+  options?: ListOrder,
 ): Promise<MdblistPage> {
   const parsed = parseGroupListUrl(url);
   if (!parsed) throw new Error("Enter an MDBList or Trakt list URL.");
-  if (parsed.source === "mdblist") return fetchMdblistPage(key, parsed.url, cursor, refresh);
+  if (parsed.source === "mdblist")
+    return fetchMdblistPage(key, parsed.url, cursor, refresh, options);
   const session = getSession();
   const ck = JSON.stringify([parsed.path, cursor, session?.accessToken]);
   const hit = cache.get(ck);

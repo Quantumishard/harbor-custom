@@ -1,3 +1,4 @@
+import { MdblistBrowser } from "./discover/mdblist-browser";
 import { FeedSurfaces } from "@/components/feed-shelf";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
@@ -90,6 +91,7 @@ const isSection = (key: string) => key.startsWith("section-");
 const isSpecialRow = (key: string) => key.startsWith("special:");
 
 export function Discover({ active = true }: { active?: boolean }) {
+  const [browsing, setBrowsing] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   useScrollMemory("discover", scrollRef, active, false, { rowsArriveLater: true });
 
@@ -444,12 +446,23 @@ export function Discover({ active = true }: { active?: boolean }) {
     visibleRails[0]?.key === "section-featured" &&
     (!pageRows.editMode || editRails[0]?.key === "section-featured");
   const customizeBar = (
-    <CatalogCustomizeBar
-      editMode={pageRows.editMode}
-      hasChanges={hasPageRowChanges(pageRows.custom)}
-      onToggleEdit={() => pageRows.setEditMode((v) => !v)}
-      onReset={() => pageRows.persist(resetPageRows())}
-    />
+    <div className="flex items-center gap-2">
+      {!pageRows.editMode && (
+        <button
+          type="button"
+          onClick={() => setBrowsing(true)}
+          className="rounded-full border border-edge bg-canvas/90 px-4 py-2 text-sm font-semibold text-ink hover:bg-raised"
+        >
+          {t("MDBList lists")}
+        </button>
+      )}
+      <CatalogCustomizeBar
+        editMode={pageRows.editMode}
+        hasChanges={hasPageRowChanges(pageRows.custom)}
+        onToggleEdit={() => pageRows.setEditMode((v) => !v)}
+        onReset={() => pageRows.persist(resetPageRows())}
+      />
+    </div>
   );
 
   const renderRow = (item: RowItem) => {
@@ -531,74 +544,78 @@ export function Discover({ active = true }: { active?: boolean }) {
   };
 
   return (
-    <main
-      data-catalog-page
-      ref={scrollRef}
-      className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-20 pt-28"
-    >
-      <FeedSurfaces enabled={!pageRows.editMode}>
-        <ScrollRootContext.Provider value={scrollRef}>
-          <div {...contentDrag} data-context-page-background className="flex flex-col gap-14">
-            {!featuredLeads && <div className="flex justify-end">{customizeBar}</div>}
+    <>
+      {browsing && <MdblistBrowser active={active} close={() => setBrowsing(false)} />}
+      <main
+        style={browsing ? { display: "none" } : undefined}
+        data-catalog-page
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-20 pt-28"
+      >
+        <FeedSurfaces enabled={!pageRows.editMode}>
+          <ScrollRootContext.Provider value={scrollRef}>
+            <div {...contentDrag} data-context-page-background className="flex flex-col gap-14">
+              {!featuredLeads && <div className="flex justify-end">{customizeBar}</div>}
 
-            {nothingCame && (
-              <NothingCame
-                title={t("Couldn't load your catalogs")}
-                onRetry={() => setAttempt((n) => n + 1)}
-              />
-            )}
+              {nothingCame && (
+                <NothingCame
+                  title={t("Couldn't load your catalogs")}
+                  onRetry={() => setAttempt((n) => n + 1)}
+                />
+              )}
 
-            {pageRows.editMode
-              ? editRails.map((item) => {
-                  const hidden = pageRows.custom.hidden.includes(item.key);
-                  const idx = orderKeys.indexOf(item.key);
-                  return (
-                    <div key={item.key} data-scroll-anchor={`discover:${item.key}`}>
-                      <RowControls
-                        name={item.key in pageRows.custom.renamed ? item.title : t(item.title)}
-                        hidden={hidden}
-                        canMoveUp={idx > 0}
-                        canMoveDown={idx >= 0 && idx < orderKeys.length - 1}
-                        onMoveUp={() =>
-                          pageRows.persist(movePageRow(pageRows.custom, railKeys, item.key, -1))
-                        }
-                        onMoveDown={() =>
-                          pageRows.persist(movePageRow(pageRows.custom, railKeys, item.key, 1))
-                        }
-                        onToggleHidden={() =>
-                          pageRows.persist(togglePageRowHidden(pageRows.custom, item.key))
-                        }
-                        onRename={(label) =>
-                          pageRows.persist(renamePageRow(pageRows.custom, item.key, label))
-                        }
-                        onResetName={() =>
-                          pageRows.persist(renamePageRow(pageRows.custom, item.key, ""))
-                        }
-                        isRenamed={item.key in pageRows.custom.renamed}
-                        canRename={!isSection(item.key)}
-                      />
-                      {!hidden && renderRow(item)}
-                    </div>
-                  );
-                })
-              : visibleRails.map((item) => {
-                  const row = renderRow(item);
-                  if (!isSpecialRow(item.key)) return row;
-                  return row ? (
-                    <div
-                      key={item.key}
-                      data-scroll-anchor={`discover:${item.key}`}
-                      className="empty:hidden"
-                    >
-                      <LazyMount minHeight={340}>{row}</LazyMount>
-                    </div>
-                  ) : null;
-                })}
-          </div>
-        </ScrollRootContext.Provider>
-      </FeedSurfaces>
-      <BackToTop scrollRef={scrollRef} />
-    </main>
+              {pageRows.editMode
+                ? editRails.map((item) => {
+                    const hidden = pageRows.custom.hidden.includes(item.key);
+                    const idx = orderKeys.indexOf(item.key);
+                    return (
+                      <div key={item.key} data-scroll-anchor={`discover:${item.key}`}>
+                        <RowControls
+                          name={item.key in pageRows.custom.renamed ? item.title : t(item.title)}
+                          hidden={hidden}
+                          canMoveUp={idx > 0}
+                          canMoveDown={idx >= 0 && idx < orderKeys.length - 1}
+                          onMoveUp={() =>
+                            pageRows.persist(movePageRow(pageRows.custom, railKeys, item.key, -1))
+                          }
+                          onMoveDown={() =>
+                            pageRows.persist(movePageRow(pageRows.custom, railKeys, item.key, 1))
+                          }
+                          onToggleHidden={() =>
+                            pageRows.persist(togglePageRowHidden(pageRows.custom, item.key))
+                          }
+                          onRename={(label) =>
+                            pageRows.persist(renamePageRow(pageRows.custom, item.key, label))
+                          }
+                          onResetName={() =>
+                            pageRows.persist(renamePageRow(pageRows.custom, item.key, ""))
+                          }
+                          isRenamed={item.key in pageRows.custom.renamed}
+                          canRename={!isSection(item.key)}
+                        />
+                        {!hidden && renderRow(item)}
+                      </div>
+                    );
+                  })
+                : visibleRails.map((item) => {
+                    const row = renderRow(item);
+                    if (!isSpecialRow(item.key)) return row;
+                    return row ? (
+                      <div
+                        key={item.key}
+                        data-scroll-anchor={`discover:${item.key}`}
+                        className="empty:hidden"
+                      >
+                        <LazyMount minHeight={340}>{row}</LazyMount>
+                      </div>
+                    ) : null;
+                  })}
+            </div>
+          </ScrollRootContext.Provider>
+        </FeedSurfaces>
+        <BackToTop scrollRef={scrollRef} />
+      </main>
+    </>
   );
 }
 
