@@ -339,21 +339,48 @@ fn apply_art(hwnd: HWND) {
 fn post_art(small: Option<HICON>, big: Option<HICON>) {
     let raw = HWND_RAW.load(Ordering::Relaxed);
     if raw == 0 {
+        for icon in [small, big].into_iter().flatten() {
+            unsafe {
+                let _ = DestroyIcon(icon);
+            }
+        }
         return;
     }
-    if let Some(icon) = small {
-        NEXT_SMALL.store(icon.0 as isize, Ordering::Relaxed);
+    // Each slot owns its icon until apply_art takes it. A superseded
+    // pending icon was never installed, so the producer must release it.
+    let slots = [(&NEXT_SMALL, small), (&NEXT_BIG, big)];
+    for (slot, icon) in slots {
+        if let Some(icon) = icon {
+            let old = swap(slot, icon);
+            if !old.is_invalid() {
+                unsafe {
+                    let _ = DestroyIcon(old);
+                }
+            }
+        }
     }
-    if let Some(icon) = big {
-        NEXT_BIG.store(icon.0 as isize, Ordering::Relaxed);
-    }
-    unsafe {
-        let _ = PostMessageW(
+    let posted = unsafe {
+        PostMessageW(
             Some(HWND(raw as *mut std::ffi::c_void)),
             WM_ART,
             WPARAM(0),
             LPARAM(0),
-        );
+        )
+    };
+    if posted.is_err() {
+        for (slot, icon) in slots {
+            if let Some(icon) = icon {
+                // Never free an icon already taken by the UI thread.
+                if slot
+                    .compare_exchange(icon.0 as isize, -1, Ordering::Relaxed, Ordering::Relaxed)
+                    .is_ok()
+                {
+                    unsafe {
+                        let _ = DestroyIcon(icon);
+                    }
+                }
+            }
+        }
     }
 }
 

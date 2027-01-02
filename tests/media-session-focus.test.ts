@@ -190,6 +190,37 @@ test("explicit clear waits for a pending update and a failed update does not blo
   assert.equal(h.calls[2].args?.title, "New");
 });
 
+test("stalled Windows controls retain only current state across clear and seek bursts", async () => {
+  const blocked = deferred<void>();
+  const h = fixture({ invoke: () => blocked.promise });
+  h.updateMediaControls(true, "First", "", null, 30000, 0);
+  for (let n = 1; n <= 10000; n++) {
+    h.updateMediaControls(true, "Old", "", null, 30000, n * 2);
+    h.notifyMediaSeeked(n * 2 + 1);
+  }
+  h.clearMediaControls();
+  h.updateMediaControls(true, "Stale", "", null, 120, 0);
+  h.notifyMediaSeeked(3);
+  h.updateMediaControls(false, "Current", "", null, 120, 10);
+  h.notifyMediaSeeked(11);
+  h.notifyMediaSeeked(12);
+  await settle();
+  assert.equal(h.calls.length, 1);
+  blocked.resolve();
+  await settle();
+  assert.deepEqual(
+    h.calls.map((call) => call.command),
+    [
+      "media_controls_update",
+      "media_controls_clear",
+      "media_controls_update",
+      "media_controls_seeked",
+    ],
+  );
+  assert.equal(h.calls[2].args?.title, "Current");
+  assert.equal(h.calls[3].args?.positionSec, 12);
+});
+
 test("Linux/macOS paused session behavior and web controls remain unchanged", async () => {
   const h = fixture({ windows: false, focused: false });
   h.updateMediaControls(false, "Track", "");

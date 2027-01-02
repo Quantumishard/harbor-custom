@@ -240,6 +240,10 @@ struct Popup {
 }
 
 impl Popup {
+    fn idle_for(&self, id: u64) -> bool {
+        self.enabled && self.open_id == id && !self.open && !self.presented && !self.creating
+    }
+
     fn can_present(&self, id: u64) -> bool {
         self.open && self.open_id == id && !self.presented && self.display.is_some()
     }
@@ -303,6 +307,10 @@ fn with_state<T>(app: &AppHandle, f: impl FnOnce(&mut Popup) -> T) -> Result<T, 
 
 fn emit_state(app: &AppHandle) -> Result<Snapshot, String> {
     let snapshot = with_state(app, |state| state.snapshot())?;
+    // A cold popup reads the latest snapshot after registering its listener.
+    if app.get_webview_window(LABEL).is_none() {
+        return Ok(snapshot);
+    }
     app.emit_to(LABEL, EVENT, &snapshot)
         .map_err(|error| error.to_string())?;
     Ok(snapshot)
@@ -340,7 +348,8 @@ pub fn initialize(app: &AppHandle, tray: &TrayIcon) -> Result<(), String> {
         state.enabled = true;
         state.display = Some(default_display());
     })?;
-    ensure_window(app.clone());
+    // request_open creates the renderer on demand. A hidden WebView2 must
+    // not live for the entire playback session when the tray is never used.
     Ok(())
 }
 
@@ -416,11 +425,13 @@ fn ensure_window(app: AppHandle) {
                     return;
                 }
                 let handle = app.clone();
-                let popup = window.clone();
                 // A request that arrived while the window was still being created
                 // never reached the frontend, so the state is sent again here.
                 window.on_window_event(move |event| match event {
                     WindowEvent::Focused(false) => {
+                        let Some(popup) = handle.get_webview_window(LABEL) else {
+                            return;
+                        };
                         let over = pointer_over_popup(&popup);
                         let shell = shell_owns_foreground();
                         let presented =
@@ -448,6 +459,8 @@ fn ensure_window(app: AppHandle) {
                     }
                     _ => {}
                 });
+                // A click can be cancelled before WebView2 finishes starting.
+                schedule_idle_release(&app);
             }
             Err(error) => {
                 let requested = with_state(&app, |state| {
@@ -694,8 +707,33 @@ fn dismiss_immediately(app: &AppHandle) -> Result<Snapshot, String> {
 fn hide_window(app: &AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(LABEL) {
         window.hide().map_err(|error| error.to_string())?;
+        schedule_idle_release(app);
     }
     Ok(())
+}
+
+fn schedule_idle_release(app: &AppHandle) {
+    let Ok(Some(id)) = with_state(app, |state| {
+        state.idle_for(state.open_id).then_some(state.open_id)
+    }) else {
+        return;
+    };
+    // Reuse the view for quick successive clicks. Check the request generation
+    // on the UI thread so a stale timeout cannot destroy a reopened menu.
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        let ui = handle.clone();
+        let _ = handle.run_on_main_thread(move || {
+            if with_state(&ui, |state| state.idle_for(id)).unwrap_or(false) {
+                if let Some(window) = ui.get_webview_window(LABEL) {
+                    if let Err(error) = window.destroy() {
+                        eprintln!("[harbor::tray] release idle menu: {error}");
+                    }
+                }
+            }
+        });
+    });
 }
 
 pub fn prefs_changed(app: &AppHandle) -> Result<(), String> {
@@ -1135,6 +1173,29 @@ pub fn tray_popup_action(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn idle_release_only_reclaims_a_fully_dismissed_matching_request() {
+        let mut popup = Popup {
+            enabled: true,
+            open_id: 4,
+            open: true,
+            presented: true,
+            ..Default::default()
+        };
+        assert!(!popup.idle_for(4));
+        assert!(popup.begin_dismiss());
+        assert!(!popup.idle_for(4));
+        assert!(popup.complete_dismiss(4));
+        assert!(popup.idle_for(4));
+        popup.open_id = 5;
+        assert!(!popup.idle_for(4));
+        popup.creating = true;
+        assert!(!popup.idle_for(5));
+        popup.creating = false;
+        popup.enabled = false;
+        assert!(!popup.idle_for(5));
+    }
 
     fn display() -> TrayDisplay {
         let labels = Labels {

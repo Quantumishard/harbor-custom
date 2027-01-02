@@ -11,9 +11,42 @@ let lastPositionAt = 0;
 let lastPlaying = false;
 let requestedSession: Parameters<typeof updateMediaControls> | null = null;
 let pendingCommand: Promise<unknown> = Promise.resolve();
+type MediaCommand = { command: string; args?: Record<string, unknown> };
+const pendingWindows: MediaCommand[] = [];
+let sendingWindows = false;
+
+async function drainWindows(): Promise<void> {
+  if (sendingWindows) return;
+  sendingWindows = true;
+  try {
+    while (pendingWindows.length) {
+      const next = pendingWindows.shift()!;
+      try {
+        await invoke(next.command, next.args);
+      } catch {
+        // A failed native update must not block a later clear or new session.
+      }
+    }
+  } finally {
+    sendingWindows = false;
+  }
+}
 
 // Serialize native updates so a late update cannot re-enable an explicitly cleared session.
 function send(command: string, args?: Record<string, unknown>): void {
+  if (isWindowsDesktop()) {
+    // A stalled shell must not retain an entire playback history. Keep one
+    // clear barrier, the newest full snapshot and its most recent seek.
+    if (command === "media_controls_clear") pendingWindows.length = 0;
+    else if (command === "media_controls_update") {
+      pendingWindows.length = pendingWindows[0]?.command === "media_controls_clear" ? 1 : 0;
+    } else if (pendingWindows.at(-1)?.command === "media_controls_seeked") {
+      pendingWindows.pop();
+    }
+    pendingWindows.push({ command, args });
+    void drainWindows();
+    return;
+  }
   pendingCommand = pendingCommand.then(() => invoke(command, args)).catch(() => {});
 }
 
